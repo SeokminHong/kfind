@@ -34,3 +34,10 @@
 # 정부 발표의 서울G20정상회의 명칭과 개최지를 뺀 약칭.
 서울G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148701835,F,서울G20정상회의,Compound,NNP,NNG,서울/NNP/지명+G20/NNP/*+정상/NNG/*+회의/NNG/*
 G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148679039,F,G20정상회의,Compound,NNP,NNG,G20/NNP/*+정상/NNG/*+회의/NNG/*
+# 영화·방송 크레디트와 작가·배역 자료에서 확인한 성과 이름.
+김남길,0,0,0,NNP,https://www.kobis.or.kr/kobis/business/mast/peop/searchPeoplePrintList.do?peopleCd=10003788,T,김남길,RefinedCompound,NNP,NNP,김/NNP/인명+남길/NNP/인명
+박하선,0,0,0,NNP,https://koreanfilm.or.kr/eng/news/news.jsp?blbdComCd=601006&mode=VIEW&seq=5533,T,박하선,RefinedCompound,NNP,NNP,박/NNP/인명+하선/NNP/인명
+김경주,0,0,0,NNP,https://star.ohmynews.com/NWS_Web/OhmyStar/at_pg.aspx?CNTN_CD=A0001668288,F,김경주,RefinedCompound,NNP,NNP,김/NNP/인명+경주/NNP/인명
+윤은혜,0,0,0,NNP,https://www.favor.im/actors/144,F,윤은혜,RefinedCompound,NNP,NNP,윤/NNP/인명+은혜/NNP/인명
+김진민,0,0,0,NNP,https://about.netflix.com/en/news/netflix-confirms-production-of-undercover-working-title-directed-by-kim-jin-min-of-extracurricular,T,김진민,RefinedCompound,NNP,NNP,김/NNP/인명+진민/NNP/인명
+김여진,0,0,0,NNP,https://www.koreanfilm.or.kr/eng/films/index/peopleView2.jsp?peopleCd=10004911,T,김여진,RefinedCompound,NNP,NNP,김/NNP/인명+여진/NNP/인명

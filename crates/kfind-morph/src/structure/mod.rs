@@ -332,6 +332,15 @@ impl PreparedStructuralContext {
 
     #[must_use]
     pub fn has_aligned_nominal_prefix_before(&self, span: &Range<usize>, end: usize) -> bool {
+        self.has_aligned_prefix_before(span, end, DataFinePos::Nng)
+    }
+
+    #[must_use]
+    pub fn has_aligned_proper_name_prefix_before(&self, span: &Range<usize>, end: usize) -> bool {
+        self.has_aligned_prefix_before(span, end, DataFinePos::Nnp)
+    }
+
+    fn has_aligned_prefix_before(&self, span: &Range<usize>, end: usize, pos: DataFinePos) -> bool {
         let token = self.token.as_ref();
         let whole = 0..token.text.len();
         let evidence = &token.evidence;
@@ -340,15 +349,15 @@ impl PreparedStructuralContext {
                 && span.end < host.end
                 && span.end <= end
                 && end <= host.end
-                && evidence.has_unambiguous_nominal_source_component(host, span, DataFinePos::Nng)
+                && evidence.has_unambiguous_nominal_source_component(host, span, pos)
                 && !evidence
                     .units
                     .starting_at(host.start)
                     .iter()
                     .any(|unit| unit.span == *host && unit.pos == DataFinePos::Np)
         };
-        // A bare prefix needs an independently completed particle or copula path.
-        (span.end < end && is_aligned(&whole))
+        // A bare common-noun prefix needs an independently completed particle or copula path.
+        ((pos == DataFinePos::Nnp || span.end < end) && is_aligned(&whole))
             || evidence.nominal_copula_hosts.iter().any(is_aligned)
             || evidence.nominal_particle_hosts.iter().any(|host| {
                 is_aligned(host)

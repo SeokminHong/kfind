@@ -2610,6 +2610,12 @@ regression.attested-g20-conference.short	정상	noun	smart-only-exact	3	9	G20정
 regression.attested-g20-conference.spaced	정상	noun	smart-only-exact	4	10	G20 정상회의가 열렸다.
 regression.attested-g20-conference.imf	통화	noun	smart-only-exact	6	12	국제통화기금에서 보고서를 발표했다.
 regression.attested-g20-conference.broadcaster	방송	noun	smart-only-exact	6	12	한국방송공사에 원고를 보냈다.
+regression.attested-person-surname.overlapping-topic	윤	noun	smart-exact	0	3	윤은혜는 팬들에게 인사했다.
+regression.attested-person-surname.real-topic	윤	noun	smart-only-exact	0	6	윤은 회의에 참석했다.
+regression.attested-person-surname.overlapping-copula	김	noun	smart-exact	0	3	김여진은 김진민에게 책을 건넸다.
+regression.attested-person-surname.second-name	김	noun	smart-exact	13	16	김여진은 김진민에게 책을 건넸다.
+regression.attested-person-surname.location-contrast	김	noun	smart-exact	20	23	김해시에서 온 김남길을 만났다.
+regression.attested-person-surname.topic	박	noun	smart-only-exact	0	3	박하선은 부산역을 방문했다.
 regression.comparative.level-nominal	기대	noun	smart-exact	10	16	결과는 기대 수준이었다.
 regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 수준 높은 시를 읽었다.
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.
