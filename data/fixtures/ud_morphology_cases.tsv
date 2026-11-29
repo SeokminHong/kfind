@@ -3164,6 +3164,14 @@ regression.bound-prefix.gun-dumpling	군	noun	no-match	0	15	군만두부터 먹�
 regression.bound-prefix.gun-drool	군	noun	no-match	0	9	군침이 돈다.
 regression.bound-prefix.gun-army	군	noun	smart-only-exact	0	6	군이 나섰다.
 regression.bound-prefix.gun-army-compound	군	noun	smart-only-exact	0	3	군부대 앞을 지나갔다.
+regression.bound-prefix.super-investor-and-store	슈퍼	noun	smart-only-exact	23	32	슈퍼개미가 동네 슈퍼에 들렀다.
+regression.bound-prefix.super-store-particles	슈퍼	noun	smart-only-exact	8	23	집 앞 슈퍼에서도 우유를 판다.
+regression.bound-prefix.super-store-modifier	슈퍼	noun	smart-only-exact	7	13	동네 슈퍼 주인에게 물었다.
+regression.bound-prefix.super-investor-whole	슈퍼개미	noun	smart-only-exact	0	15	슈퍼개미의 매매 내역을 분석했다.
+regression.bound-prefix.super-hero	슈퍼	noun	no-match	10	28	관객은 슈퍼히어로를 응원했다.
+regression.bound-prefix.super-computer-copula	슈퍼	noun	no-match	14	32	이 시설은 슈퍼컴퓨터다.
+regression.bound-prefix.super-computer-tail	컴퓨터	noun	smart-only-exact	19	31	연구진은 슈퍼컴퓨터를 이용했다.
+regression.bound-prefix.super-rice	슈퍼	noun	no-match	13	25	연구진이 슈퍼쌀을 개발했다.
 regression.nominalizer-hanja.south-verb	나다	verb	no-match	10	13	우리는 남쪽으로 움직였다.
 regression.nominalizer-hanja.south-noun	남쪽	noun	smart-only-exact	10	22	우리는 남쪽으로 움직였다.
 regression.nominalizer-hanja.region	나다	verb	no-match	0	3	남아시아에서 열렸다.
