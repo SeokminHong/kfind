@@ -76,6 +76,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut entries = Vec::new();
     let mut refined_compounds: HashMap<String, HashSet<String>> = HashMap::new();
     let mut refined_noun_suffixes = HashMap::new();
+    let mut attested_people = HashSet::new();
     for csv in &arguments[3..] {
         let path = Path::new(csv);
         let extraction = extract_mecab_source_morphology(
@@ -101,6 +102,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                     .entry(entry.surface.clone())
                     .or_default()
                     .insert(entry.pos.clone());
+                if entry.pos == "NNP"
+                    && entry
+                        .expression
+                        .split('+')
+                        .all(|part| part.ends_with("/NNP/인명"))
+                {
+                    attested_people.insert(entry.surface.clone());
+                }
                 if entry.pos == "NNG"
                     && let Some(suffix) = alignment.components.last()
                     && suffix.pos == "XSN"
@@ -153,6 +162,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     entries.sort_unstable();
     entries.dedup();
+    roles.extend(
+        attested_people
+            .iter()
+            .map(|name| (name.as_str(), NominalRole::Person)),
+    );
     let resource = encode_component_resource_with_nominal_roles(source_digest, &entries, &roles)?;
     let decoded =
         decode_component_resource(&output.display().to_string(), resource, &source_digest)?;

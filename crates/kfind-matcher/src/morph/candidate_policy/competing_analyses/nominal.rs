@@ -877,6 +877,45 @@ pub(super) fn has_bound_nominal_suffix(
         })
 }
 
+pub(super) fn has_competing_named_component(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || (is_boundary_before(haystack, core.start) && is_boundary_after(haystack, core.end))
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    let annotated = crate::morph::parenthesized_hanja(haystack, whole.end);
+    let predicate = context::next_word_on_line(haystack, whole.end)
+        .filter(|(_, predicate)| predicate.starts_with("설치"));
+    if annotated.is_none() && predicate.is_none() {
+        return false;
+    }
+    context::normalized_token(haystack, whole.clone()).is_some_and(|word| {
+        context::normalized_token(haystack, whole.start..core.start)
+            .zip(context::normalized_token(haystack, core.clone()))
+            .is_some_and(|(before, surface)| {
+                let start = before.len();
+                let end = start + surface.len();
+                annotated.is_some_and(|(annotation, _)| {
+                    resolver.has_annotated_nominal_without_component(start..end, &word, annotation)
+                }) || predicate.is_some_and(|(_, predicate)| {
+                    resolver.has_incompatible_person_component(start..end, &word, &predicate)
+                })
+            })
+    })
+}
+
 pub(super) fn has_fused_nominal_in_question(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
