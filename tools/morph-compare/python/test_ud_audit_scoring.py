@@ -223,6 +223,9 @@ class UDAuditScoringTests(unittest.TestCase):
         raw_gold = {"byte_start": 96, "byte_end": 102}
         corrected_gold = {"byte_start": 94, "byte_end": 100}
         self.assertEqual(raw[case_id]["source_spans"], [raw_gold])
+        self.assertEqual(raw[case_id]["source_excluded_spans"], [
+            {"byte_start": 11, "byte_end": 18, "surface": "한 층"},
+        ])
         self.assertEqual(corrected[case_id]["source_spans"], [corrected_gold])
 
         case = {
@@ -234,11 +237,16 @@ class UDAuditScoringTests(unittest.TestCase):
             "gold_byte_start": 96,
             "gold_byte_end": 102,
         }
-        spans = {case_id: [raw_gold, {"byte_start": 11, "byte_end": 14}]}
+        # The mock match in 한 층 is excluded. The one in 팬들 is still an error.
+        spans = {case_id: [
+            {"byte_start": 11, "byte_end": 14},
+            {"byte_start": 73, "byte_end": 79},
+            raw_gold,
+        ]}
         result = SCORE_CONTRACT([case], {case_id: True}, spans, raw, include_residual=True)
         self.assertEqual(result["contract"]["contract_tp"], 1)
         self.assertEqual(result["contract_errors"]["fpc"], 1)
-        self.assertEqual(result["residual"][0]["extra"], [(11, 14)])
+        self.assertEqual(result["residual"][0]["extra"], [(73, 79)])
         with self.assertRaisesRegex(ValueError, "source range review identity differs"):
             SCORE_CONTRACT([case], {case_id: True}, spans, corrected, include_residual=True)
 
