@@ -95,6 +95,21 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 패전국,0,0,0,NNG,stdict:344110,T,패전국,RefinedCompound,NNG,XSN,패전/NNG/행위+국/XSN/*
 합중국,0,0,0,NNG,stdict:367108,T,합중국,RefinedCompound,NNG,XSN,합중/NNG/*+국/XSN/*
 회원국,0,0,0,NNG,stdict:382220,T,회원국,RefinedCompound,NNG,XSN,회원/NNG/*+국/XSN/*
+# 한국어기초사전 72700·72701의 사람·시설 접미사 -원(員/院).
+원,0,0,0,XSN,"krdict:72700,72701",T,원,*,*,*,*
+수련원,0,0,0,NNG,stdict:535685,T,수련원,Compound,NNG,XSN,수련/NNG/*+원/XSN/*
+# 대구경북첨단의료산업진흥재단 직급·직명 표의 수석급, 책임급, 선임급.
+수석연구원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,수석연구원,Compound,NNG,XSN,수석/NNG/*+연구/NNG/*+원/XSN/*
+책임연구원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,책임연구원,Compound,NNG,XSN,책임/NNG/*+연구/NNG/*+원/XSN/*
+선임연구원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,선임연구원,Compound,NNG,XSN,선임/NNG/*+연구/NNG/*+원/XSN/*
+수석기술원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,수석기술원,Compound,NNG,XSN,수석/NNG/*+기술/NNG/*+원/XSN/*
+책임기술원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,책임기술원,Compound,NNG,XSN,책임/NNG/*+기술/NNG/*+원/XSN/*
+선임기술원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,선임기술원,Compound,NNG,XSN,선임/NNG/*+기술/NNG/*+원/XSN/*
+수석행정원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,수석행정원,Compound,NNG,XSN,수석/NNG/*+행정/NNG/*+원/XSN/*
+책임행정원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,책임행정원,Compound,NNG,XSN,책임/NNG/*+행정/NNG/*+원/XSN/*
+선임행정원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,선임행정원,Compound,NNG,XSN,선임/NNG/*+행정/NNG/*+원/XSN/*
+# 조합의 공식 명칭과 표준국어대사전의 교직원(34053)·노동조합(408499).
+전국교직원노동조합,0,0,0,NNP,https://www.eduhope.net/,T,전국교직원노동조합,Compound,NNG,NNG,전국/NNG/*+교직/NNG/*+원/XSN/*+노동/NNG/*+조합/NNG/*
 # 한국어기초사전 88482의 바다 접미사 -해(海). 북해의 방위 명사와 흑해의 한자 어근.
 해,0,0,0,XSN,krdict:88482,F,해,*,*,*,*
 북해,0,0,0,NNG,https://www.kma.go.kr/marine/marine_08/pdf/data_12.pdf,F,북해,Compound,NNG,XSN,북/NNG/*+해/XSN/*

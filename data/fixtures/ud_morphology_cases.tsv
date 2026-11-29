@@ -3959,3 +3959,19 @@ regression.original-prefix.words	원	noun	no-match	0	3	원뜻과 원이름은 �
 regression.original-prefix.position	원	noun	no-match	10	13	기구를 원위치로 옮겼다.
 regression.original-prefix.surname	원	noun	smart-exact	0	3	원 씨가 설계한 원의 반지름을 구했다.
 regression.original-prefix.circle	원	noun	smart-exact	21	27	원 씨가 설계한 원의 반지름을 구했다.
+regression.role-nominal.currency	원	noun	smart-only-exact	29	35	간호원과 경비원은 300원을 받았다.
+regression.role-nominal.ranks	원	noun	no-match	12	18	수석연구원은 책임기술원 및 선임행정원과 만났다.
+regression.role-nominal.whole-rank	수석연구원	noun	smart-only-exact	0	18	수석연구원은 책임기술원 및 선임행정원과 만났다.
+regression.role-nominal.rank-head	연구원	noun	smart-exact	6	18	수석연구원은 연구원들과 만났다.
+regression.role-nominal.separate-worker	연구원	noun	smart-exact	19	34	수석연구원은 연구원들과 만났다.
+regression.role-nominal.org-suffix	원	noun	no-match	12	15	전국교직원노동조합은 교직원의 의견을 모았다.
+regression.role-nominal.org-whole	전국교직원노동조합	noun	smart-only-exact	0	30	전국교직원노동조합은 교직원의 의견을 모았다.
+regression.role-nominal.org-head	교직원	noun	smart-exact	6	15	전국교직원노동조합은 교직원의 의견을 모았다.
+regression.role-nominal.separate-staff	교직원	noun	smart-exact	31	43	전국교직원노동조합은 교직원의 의견을 모았다.
+regression.role-nominal.surname	원	noun	smart-exact	0	3	원 씨가 원의 반지름을 계산했다.
+regression.role-nominal.circle	원	noun	smart-exact	11	17	원 씨가 원의 반지름을 계산했다.
+regression.role-nominal.source-homographs-circle	원	noun	smart-exact	6	12	보조원과 판매원 및 정보원을 언급했다.
+regression.role-nominal.source-homographs-origin	원	noun	smart-exact	19	22	보조원과 판매원 및 정보원을 언급했다.
+regression.role-nominal.spaced-rank	원	noun	smart-only-exact	0	3	원 의원은 수석 연구원과 대화했다.
+regression.role-nominal.institute	원	noun	smart-only-exact	6	12	원로원은 문화원의 방문을 받았다.
+regression.role-nominal.whole-institute	연구원	noun	smart-only-exact	4	16	새 연구원은 지난달 문을 열었다.
