@@ -4133,3 +4133,18 @@ regression.completion-auxiliary.conditional	나	pronoun	no-match	17	23	일을 �
 regression.completion-auxiliary.homographic-topic	나	pronoun	smart-exact	24	30	철수는 밥을 먹고 나는 책을 읽었다.
 regression.completion-auxiliary.subject-question	나	pronoun	smart-exact	24	27	이번에 갈 사람은 나니?
 regression.completion-auxiliary.recipient	나	pronoun	smart-exact	27	36	철수는 계속 일하고 나에게 서류를 줬다.
+regression.lexical-evaluation.polite-verb	끝내주다	verb	smart-only-exact	24	39	두 음식의 궁합이 끝내줍니다.
+regression.lexical-evaluation.polite-no-adverb	끝내	adverb	no-match	24	30	두 음식의 궁합이 끝내줍니다.
+regression.lexical-evaluation.contracted-verb	끝내주다	verb	smart-only-exact	14	23	국물 맛이 끝내줘.
+regression.lexical-evaluation.contracted-no-adverb	끝내	adverb	no-match	14	20	국물 맛이 끝내줘.
+regression.lexical-evaluation.separate-adverb	끝내	adverb	smart-only-exact	46	52	반대에도 불구하고 선생님은 상을 끝내 줬다.
+regression.lexical-evaluation.separate-auxiliary	끝내다	verb	smart-only-exact	31	37	동생이 나 대신 숙제를 끝내 줬다.
+regression.lexical-evaluation.taste-adjective	맛나다	adjective	smart-only-exact	25	37	이 가게 음식이 다 맛나네요.
+regression.lexical-evaluation.taste-no-noun	맛나	noun	no-match	25	31	이 가게 음식이 다 맛나네요.
+regression.lexical-evaluation.family-ne	맛나	noun	smart-only-exact	7	13	어제 맛나네 집에 갔어.
+regression.lexical-evaluation.quoted-name	맛나	noun	smart-only-exact	16	22	간판에는 ‘맛나’라고 적혀 있었다.
+regression.lexical-evaluation.copular-noun	짱	noun	smart-only-exact	33	36	고소하고 싱싱한 전복이 짱입니다.
+regression.lexical-evaluation.copular-no-adverb	짱	adverb	no-match	33	45	고소하고 싱싱한 전복이 짱입니다.
+regression.lexical-evaluation.copular-no-adverb-yo	짱	adverb	no-match	7	10	정말 짱입니다요.
+regression.lexical-evaluation.sound-adverb	짱	adverb	smart-only-exact	20	23	두꺼운 얼음이 짱 갈라졌다.
+regression.lexical-evaluation.degree-adverb	짱	adverb	smart-only-exact	14	17	여기 빵이 짱 맛있다.

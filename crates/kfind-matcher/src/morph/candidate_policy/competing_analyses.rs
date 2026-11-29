@@ -81,6 +81,12 @@ pub(super) fn rejects(
         || nominal::has_fused_nominal_in_question(haystack, candidate, branch, resolver)
         || nominal::has_repeated_organization_title(haystack, candidate, branch, resolver)
         || nominal::has_former_office_determiner(haystack, candidate, branch, atom, resolver)
+        || nominal::has_predicate_instead_of_inner_nominal(
+            haystack, candidate, branch, atom, resolver,
+        )
+        || nominal::has_predicate_instead_of_inner_adverb(
+            haystack, candidate, branch, atom, resolver,
+        )
         || nominal::has_adverb_instead_of_genitive(haystack, candidate, resolver)
         || nominal::has_adverb_between_object_and_predicate(haystack, candidate, branch, resolver)
         || nominal::has_degree_adverb_in_predicate_frame(haystack, candidate, branch, resolver)
