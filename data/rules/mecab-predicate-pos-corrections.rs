@@ -1,3 +1,4 @@
-// 한국어기초사전 70811과 표준 발음법은 맛있다를 합성 형용사로 설명한다.
+// 한국어기초사전 70811과 표준국어대사전의 맛있다는 형용사다.
 // https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=70811
+// https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=90&pageIndex=1&qna_seq=333006
 &[("맛있", "VV")]
