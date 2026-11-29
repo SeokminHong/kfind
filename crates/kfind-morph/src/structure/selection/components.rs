@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 const NIKL_ATTACHED_NOMINAL_SUFFIXES: &str =
     include_str!("../../../../../data/rules/nikl-attached-nominal-suffixes.tsv");
 const UNSEGMENTED_LOANWORD_HEADS: &[&str] =
-    include!("../../../../../data/rules/krdict-unsegmented-loanword-heads.rs");
+    include!("../../../../../data/rules/attested-unsegmented-loanword-heads.rs");
 
 pub(super) fn is_inside_unsegmented_loanword(
     pattern: &QueryMorphPattern,
