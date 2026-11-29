@@ -2,7 +2,8 @@ use kfind_morph::{CoarsePos, ConstraintResolver};
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{
-    bounded_surrounding_token_span, is_sentence_end_after, surrounding_token_span,
+    bounded_surrounding_token_span, is_boundary_before, is_sentence_end_after,
+    surrounding_token_span,
 };
 
 use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
@@ -336,4 +337,61 @@ pub(super) fn has_volitional_clause(
                     })
                 })
         })
+}
+
+pub(super) fn has_conditional_motion_instead_of_nominal(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || !haystack.get(core.end..).is_some_and(|tail| {
+        tail.starts_with("라면".as_bytes()) || tail.starts_with("라면".as_bytes())
+    }) || branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
+        })
+        || !is_boundary_before(haystack, core.start)
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    if context::normalized_token(haystack, core.end..whole.end).as_deref() != Some("라면")
+        || !context::normalized_token(haystack, core.clone())
+            .is_some_and(|host| host.ends_with(kfind_morph::has_rieul_final))
+        || !context::normalized_token(haystack, whole.clone()).is_some_and(|word| {
+            !resolver.has_exact_nominal_surface(&word)
+                && resolver.has_deictic_motion_inflection(&word)
+        })
+    {
+        return false;
+    }
+    let mut at = whole.end;
+    let limit = at.saturating_add(MAX_CONSUMPTION_BYTES);
+    while let Some((end, word)) = context::next_word_on_line(haystack, at) {
+        if end > limit {
+            break;
+        }
+        if context::has_direction_argument(&word, resolver) {
+            return context::next_word_on_line(haystack, end).is_some_and(|(end, predicate)| {
+                end <= limit && resolver.has_deictic_motion_inflection(&predicate)
+            });
+        }
+        if !(resolver.has_nominal_genitive_surface(&word)
+            || resolver.has_exact_proper_name_surface(&word)
+            || context::has_unmarked_adverbial_modifier(&word, resolver))
+        {
+            break;
+        }
+        at = end;
+    }
+    false
 }

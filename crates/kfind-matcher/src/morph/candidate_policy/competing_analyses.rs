@@ -74,6 +74,9 @@ pub(super) fn rejects(
         || has_negative_connective_instead_of_future_question(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
+        || argument::has_conditional_motion_instead_of_nominal(
+            haystack, candidate, branch, atom, resolver,
+        )
         || nominal::has_competing_named_component(haystack, candidate, branch, resolver)
         || nominal::has_nominal_instead_of_deictic_contraction(
             haystack, candidate, branch, resolver,
