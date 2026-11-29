@@ -689,3 +689,92 @@ explicit-pos	raw-gsd	gsd:test-s800:6	경제	noun	true	6043a7a4dc98590893aedffd52
 explicit-pos	raw-gsd	gsd:test-s803:4	쇼트	noun	true	7ee56f166f9fb213cd1774e8034790a668f03eae5ca53fb406ea21d3c090a9ed	confirmed	implementation-target	쇼트는 피겨 스케이팅 프로그램의 종류를 나타낸다.
 explicit-pos	raw-gsd	gsd:test-s835:12	기본	noun	true	84b4bd959c7969096747dcbcbf5edfc08df81a670f31b758a3563b5b789a8b06	confirmed	implementation-target	기본은 선거의 원칙을 수식한다.
 explicit-pos	raw-gsd	gsd:test-s901:6	요양	noun	true	d9ce41ae170cfdd9cfbecd60d0f47097d57d5898c266eee4c3a4b95014b8a90b	confirmed	implementation-target	두 요양은 각각 병원의 용도를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s1:3	수석	noun	true	dd6994a043945a8694114cc4efe482870c43f5961ebb7af32fb3c1342d96c997	confirmed	implementation-target	수석은 연구원의 직급이다.
+explicit-pos	raw-gsd	gsd:test-s1:6	통화	noun	true	dd6994a043945a8694114cc4efe482870c43f5961ebb7af32fb3c1342d96c997	confirmed	implementation-target	통화는 당국의 담당 분야를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s10:3	수석	noun	true	1be2d535f14472ebce9faf859a43f1f402a4f3805d695c505b13207714618fca	confirmed	implementation-target	수석은 연구원의 직급이다.
+explicit-pos	raw-gsd	gsd:test-s15:8	해물	noun	true	34359b1c6c43c4fbc8f21ba20835c61bd95bf8e08e8f24c97fa197b6a34fd4a2	confirmed	implementation-target	해물은 뚝배기 요리의 재료다.
+explicit-pos	raw-gsd	gsd:test-s18:6	오리	noun	true	0a86f863c8986f453d8915a3a148da81b343be32c045b162a4c3d0f0e65b2f4f	confirmed	implementation-target	오리는 불고기의 재료다.
+explicit-pos	raw-gsd	gsd:test-s27:15	야생	noun	true	db44ef64f57be8684d1c45f1a8d62ec473d52940984111a5a42bfcd542f8810c	confirmed	implementation-target	야생은 동물이 사는 환경을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s41:3	정상	noun	true	b10db480db63ad0f119fd2187122392088042e3f2673db29bc3e6b7c625a2484	confirmed	implementation-target	정상은 회의에 참석하는 각국의 최고 책임자를 뜻한다.
+explicit-pos	raw-gsd	gsd:test-s55:10	떡국	noun	true	28d65a2bd8e245af332c2ad1d38ceb60586d44f144c2886e0231991024c6db4c	confirmed	implementation-target	떡국은 맛을 평가하는 음식이다.
+explicit-pos	raw-gsd	gsd:test-s69:3	전체	noun	true	aa6d05af74e1c9e3be414a5fcd2ba61762380ad93b72ec884d8a6d7c19f5870c	confirmed	implementation-target	전체는 회의 참가 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s80:4	투자	noun	true	c07c23f3c60d0db107020f79ffa528e584aa4ff61e76bf96b295d7afe4cdc99b	confirmed	implementation-target	투자는 등급이 적용되는 영역이다.
+explicit-pos	raw-gsd	gsd:test-s100:12	문자	noun	true	8425172f9d6cea1d6cfcd983aee2beb5e0a00f64a5f90a53945c0db315253605	confirmed	implementation-target	문자는 메시지의 전달 형식을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s142:18	재정	noun	true	f2e19293f99e2ebd97ea70900b9d10e98da0c25f203087341d8b2cf2c4d1ab75	confirmed	implementation-target	재정은 해결할 문제의 분야다.
+explicit-pos	raw-gsd	gsd:test-s178:11	신용	noun	true	198557b7dcd6659d5e3176b4baaf794cf4652c4f84f049cfb8528862ccc7934c	confirmed	implementation-target	신용은 등급의 평가 대상이다.
+explicit-pos	raw-gsd	gsd:test-s200:4	카드	noun	true	761c957d3ea98cb885f1fa0b322290d586986df35bb518e2ab3b0c92bbb91945	confirmed	implementation-target	카드는 결제의 수단이다.
+explicit-pos	raw-gsd	gsd:test-s201:5	부속	noun	true	aa309d77c2c26c154f315fbac47b0013fca5d26b10679a61cef9620dc1dffcb3	confirmed	implementation-target	부속은 협상의 추가 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s205:2	경기	noun	true	b75cda9ad639f4d8ceb3b624df53eb27c4d314aedf55bcfed9f4b4c78913f2cd	confirmed	implementation-target	두 경기는 회복의 대상과 체감의 대상을 각각 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s205:5	체감	noun	true	b75cda9ad639f4d8ceb3b624df53eb27c4d314aedf55bcfed9f4b4c78913f2cd	confirmed	implementation-target	체감은 경기의 종류를 한정한다.
+explicit-pos	raw-gsd	gsd:test-s205:6	조기	noun	true	b75cda9ad639f4d8ceb3b624df53eb27c4d314aedf55bcfed9f4b4c78913f2cd	confirmed	implementation-target	조기는 회복과 집행의 시점을 각각 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s205:9	조기	noun	true	b75cda9ad639f4d8ceb3b624df53eb27c4d314aedf55bcfed9f4b4c78913f2cd	confirmed	implementation-target	조기는 회복과 집행의 시점을 각각 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s232:4	탑승	noun	true	fb017c701c045af9a787bbe97a58d31958e3e6b1efae1de6341da95b81e43128	confirmed	implementation-target	탑승은 소요 시간을 잰 행위이다.
+explicit-pos	raw-gsd	gsd:test-s239:5	품질	noun	true	e97e19d85c23ad02d55c859f5bcc7538e6f385b8d72a25db0f2a02089865ccf4	confirmed	implementation-target	품질은 경쟁력을 평가하는 기준이다.
+explicit-pos	raw-gsd	gsd:test-s242:11	사주	noun	true	65533aad86db75507c77e4b23c2dd84f12774bcc91d13023ac5a7f699210f45d	confirmed	implementation-target	사주는 일가의 기준이 되는 사람이다.
+explicit-pos	raw-gsd	gsd:test-s243:20	신입	noun	true	4fae06f75bfc06c85d1439fad72ad86c581167f2c475d64b85ee4dc1c3058408	confirmed	implementation-target	신입은 두 위치에서 사원을 꾸민다.
+explicit-pos	raw-gsd	gsd:test-s250:3	패드	noun	true	6662a1697a9a1f3ba1634fea8b77b0bc33055bf254710f0a9a41d24dec3149a4	confirmed	implementation-target	패드는 방법에 쓰이는 물건과 탈부착의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s256:1	소비	noun	true	6add83a3cd4c0b45d4bcbb94f7aaa1009095e67fa30d86e2ccb1c508377ef92a	confirmed	implementation-target	소비는 환경이 적용되는 활동이다.
+explicit-pos	raw-gsd	gsd:test-s268:6	수출	noun	true	8e98d513f6cf0373131961612c60fe80647a2ab5a32529147f017d4fb4269ca6	confirmed	implementation-target	수출은 시장을 구분하는 기준이다.
+explicit-pos	raw-gsd	gsd:test-s277:12	혈통	noun	true	7ca6ec61c99344e0ab6d47927cbb52ecdd5e1324cb4ebac426db0ce6b2dc62df	confirmed	implementation-target	부의 혈통만이, 모의 혈통은, 개인의 혈통관계의 세 곳을 각각 확인했다.
+explicit-pos	raw-gsd	gsd:test-s296:6	최고	noun	true	47eebff73968e7aebc26b922577edbb32194e8130a5696e16a70b4e55e14f797	confirmed	implementation-target	최고는 경영자의 지위를 한정한다.
+explicit-pos	raw-gsd	gsd:test-s301:21	기초	noun	true	05fd1546ddc864abf8ac7c758925987b422f03d6f560a0a7dcbca976c24d0af7	confirmed	implementation-target	기초는 화장용 제품의 기능을 한정한다.
+explicit-pos	raw-gsd	gsd:test-s325:10	공사	noun	true	f8376946788ab1d82545e15f75a94ac90c701dd3a871b2c03ab99cc3cc377488	confirmed	implementation-target	공사는 대금을 지급하는 대상이다.
+explicit-pos	raw-gsd	gsd:test-s333:1	수용	noun	true	0ca78a70e42b1afea50ef735fce0e9885271dfdc373f45d19a8307e9797bd519	confirmed	implementation-target	수용은 인원을 산정하는 활동이다.
+explicit-pos	raw-gsd	gsd:test-s342:1	최고	noun	true	a024579e5b1c52bfdca16a61570400440c89006399add93c60cb262066a49f9d	confirmed	implementation-target	최고는 고도의 상한으로 최저와 병렬이다.
+explicit-pos	raw-gsd	gsd:test-s342:3	최저	noun	true	a024579e5b1c52bfdca16a61570400440c89006399add93c60cb262066a49f9d	confirmed	implementation-target	최저는 고도의 하한으로 최고와 병렬이다.
+explicit-pos	raw-gsd	gsd:test-s354:5	부가	noun	true	57d624b8fedfb17e5f1f0edaa2d55679ef84a7a00f0b034e105995a2469bb847	confirmed	implementation-target	부가는 산업이 추가로 창출하는 가치를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s355:3	코다리	noun	true	93fb25cc7cfc17a517fde832f43849dcf59c21407ccee69128e16e7eaa110645	confirmed	implementation-target	코다리는 찜의 재료다.
+explicit-pos	raw-gsd	gsd:test-s384:17	탈퇴	noun	true	b609f699550f7eda9bf536298373bfd70cb2412199f01885c17d3168d1c0f646	confirmed	implementation-target	탈퇴는 신고서의 용도다.
+explicit-pos	raw-gsd	gsd:test-s388:2	건강	noun	true	2e92d9d33626d840d83bdcc780a275e1c24ffcc849f7d1ef992f38ad5c73ad42	confirmed	implementation-target	건강은 전문가가 연구하는 문제의 분야다.
+explicit-pos	raw-gsd	gsd:test-s403:8	단축	noun	true	f781d29fc6db779941f7492aac6587ec50e5c1201eeef2c15a5f834f381e1b0d	confirmed	implementation-target	단축은 조정하는 계획의 내용이다.
+explicit-pos	raw-gsd	gsd:test-s403:18	복무	noun	true	f781d29fc6db779941f7492aac6587ec50e5c1201eeef2c15a5f834f381e1b0d	confirmed	implementation-target	복무는 두 위치에서 기간 범위를 한정한다.
+explicit-pos	raw-gsd	gsd:test-s452:12	생활	noun	true	f5303bea8f403082b50658d57c91b2c35d3e1035068725d00001a6a8b62297c3	confirmed	implementation-target	생활은 출판 분야가 병렬로 나열된 서적의 분류다.
+explicit-pos	raw-gsd	gsd:test-s459:16	국내	noun	true	a8f4550523e973793121240dc256b67f437773521388727c16df0ba167491b50	confirmed	implementation-target	국내는 유일하다고 한정하는 지리적 범위다.
+explicit-pos	raw-gsd	gsd:test-s459:19	성장	noun	true	a8f4550523e973793121240dc256b67f437773521388727c16df0ba167491b50	confirmed	implementation-target	성장은 구축할 기반의 목적이다.
+explicit-pos	raw-gsd	gsd:test-s469:2	쌈밥	noun	true	c6033b45f7de6003909d6ee4e626a032229d27817de232fe45cfe4d69f6fd9c0	confirmed	implementation-target	쌈밥은 집에서 판매하는 음식이다.
+explicit-pos	raw-gsd	gsd:test-s473:3	게임	noun	true	0d6626bfca46fb08aaa76660f88e1d7645c71b88c0eb2aa3245aa64757903543	confirmed	implementation-target	게임은 시장과 산업의 대상이며 비디오 게임으로도 쓰였다.
+explicit-pos	raw-gsd	gsd:test-s473:5	비디오	noun	true	0d6626bfca46fb08aaa76660f88e1d7645c71b88c0eb2aa3245aa64757903543	confirmed	implementation-target	비디오는 게임이 제공되는 매체를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s473:12	게임	noun	true	0d6626bfca46fb08aaa76660f88e1d7645c71b88c0eb2aa3245aa64757903543	confirmed	implementation-target	게임은 시장과 산업의 대상이며 비디오 게임으로도 쓰였다.
+explicit-pos	raw-gsd	gsd:test-s490:3	저장	noun	true	7b25016e8cc45e07d1c88c930d1f693b5d0d4ee1ba6d9084ae4292109edf4d27	confirmed	implementation-target	저장은 원유 시설의 기능이다.
+explicit-pos	raw-gsd	gsd:test-s491:13	날개	noun	true	4bde5bbcf65043ddd42e69b5bfb1903cfefb78f8ff36ee557b37d27be5ead642	confirmed	implementation-target	날개는 부재 모양의 기준이다.
+explicit-pos	raw-gsd	gsd:test-s519:15	안전	noun	true	a70792f496909d65bbdd478986a7dc96b73dc0a4e42e7c46832b4611e1dc46ad	confirmed	implementation-target	안전은 함미에 남은 탄약과 관련된 문제의 영역이다.
+explicit-pos	raw-gsd	gsd:test-s578:32	제국	noun	true	9a8232a555831b34da69730ef0cd2b153bc14e72ec3f8e16610f85d5d3c88f94	confirmed	implementation-target	제국은 연합을 이루는 여러 나라를 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s582:3	편의	noun	true	65f9779aef3d8198df301aac653bad20b00e78ff94965e2847471feb0e8ef828	confirmed	implementation-target	편의는 시설을 사용하는 목적이다.
+explicit-pos	raw-gsd	gsd:test-s594:8	공직	noun	true	fea602f842eff1bf54137611571e3ca8aa18557438ba611ccb62ec5e7f7f9207	confirmed	implementation-target	공직은 풍토가 형성되는 영역이다.
+explicit-pos	raw-gsd	gsd:test-s594:17	감찰	noun	true	fea602f842eff1bf54137611571e3ca8aa18557438ba611ccb62ec5e7f7f9207	confirmed	implementation-target	감찰은 계속 실시하는 활동의 종류다.
+explicit-pos	raw-gsd	gsd:test-s625:6	당기	noun	true	6b9d8d2261936090815cfe885b26bf2840f7ecc09642508c2deb54b9c50f284f	confirmed	implementation-target	당기는 순이익을 집계하는 회계 기간이다.
+explicit-pos	raw-gsd	gsd:test-s632:4	양파	noun	true	6233459971a2166fe41468223ebc22dd3c363904b10a5ccd7a607aa8a020d3d8	confirmed	implementation-target	양파는 김치의 재료다.
+explicit-pos	raw-gsd	gsd:test-s667:32	정상	noun	true	553724bb0d6d6abd177d0c88b36e251f07b1cb3e82557d36d494f39e77fcf123	confirmed	implementation-target	정상은 회담의 당사자인 남북의 최고 책임자를 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s670:1	우승	noun	true	aee854e7cf8b7483820613c31b82d41d9d3ec4c39f75fbdfe43bb9381fd16ea9	confirmed	implementation-target	우승은 팀의 경기 성적을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s674:14	합동	noun	true	15c2b3d688c782f7135e3208309de9523b9ec7cd61e42fc885e368e1eb7c8f03	confirmed	implementation-target	합동은 여러 기관이 함께 단속하는 방식을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s681:5	감액	noun	true	8df3e9273278b3c41e3680132ccea5ecaaf017b5b6ae13baa04cbade517e9ec2	confirmed	implementation-target	감액은 심사할 부분에 적용되는 조정이다.
+explicit-pos	raw-gsd	gsd:test-s681:20	합의	noun	true	8df3e9273278b3c41e3680132ccea5ecaaf017b5b6ae13baa04cbade517e9ec2	confirmed	implementation-target	합의는 두 곳에서 처리 방식을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s681:25	합의	noun	true	8df3e9273278b3c41e3680132ccea5ecaaf017b5b6ae13baa04cbade517e9ec2	confirmed	implementation-target	합의는 두 곳에서 처리 방식을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s683:9	재배	noun	true	8f2aed1b1bfbe8093d7331898574e09525a729921e0cf81f9195482a41236765	confirmed	implementation-target	재배는 농작물 관리 방법의 대상 행위다.
+explicit-pos	raw-gsd	gsd:test-s692:3	하산	noun	true	54286010fc69646a4831df771d3c2b60143be720e1860b0003a9426c256111cd	confirmed	implementation-target	하산은 내려오는 길의 용도를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s695:1	상장	noun	true	626f34d1ca36e5454ace67a533ff9fef8878f22144530a5337a948fe7244188d	confirmed	implementation-target	상장은 날짜가 예정된 행사다.
+explicit-pos	raw-gsd	gsd:test-s715:2	실질	noun	true	cc0b38d982f41834bf7914fa0228c9a15bc07db730f3d57067bcd4e62dbbe0d0	confirmed	implementation-target	실질은 구속영장 심사의 내용을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s727:6	노사	noun	true	59c3d5ee0facab7cc01d92fe5f059c753ad322351a8c16d785ed84b1b03767f1	confirmed	implementation-target	노사는 상생하는 두 당사자다.
+explicit-pos	raw-gsd	gsd:test-s731:13	장애인	noun	true	7f88d9f71598b21fb9fbd3b16ed44736806aa2121fff3e6f2674197a2d5bdc03	confirmed	implementation-target	장애인은 운동의 주체이자 권리의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s742:1	입체	noun	true	cc08b16ad49ce041947c10158d73ff5481e9d599431e8f539f3faa1cd24d6c65	confirmed	implementation-target	입체는 음향에서 느끼는 공간의 성격이다.
+explicit-pos	raw-gsd	gsd:test-s742:5	공간	noun	true	cc08b16ad49ce041947c10158d73ff5481e9d599431e8f539f3faa1cd24d6c65	confirmed	implementation-target	공간은 음향으로 느끼는 감각의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s743:1	여자	noun	true	edc3b239009434e907e9c10ee76db35af8a12ebccfa7d51b634ff61b72ccd39d	confirmed	implementation-target	여자는 농구 참가자의 구분이다.
+explicit-pos	raw-gsd	gsd:test-s746:2	검찰	noun	true	183a018594850c9a5bfea146f484a708e0b0c342fea08231286586f8c49d9cd7	confirmed	implementation-target	검찰은 사법과 별도로 거론된 개혁의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s747:14	탈북자	noun	true	540f4492b09446afd1f8c5e35f68f0f89ab6af5e183248790f39396673ef6e25	confirmed	implementation-target	탈북자는 단체의 구성원이다.
+explicit-pos	raw-gsd	gsd:test-s747:17	대북	noun	true	540f4492b09446afd1f8c5e35f68f0f89ab6af5e183248790f39396673ef6e25	confirmed	implementation-target	대북은 전단을 보내는 방향과 대상을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s752:8	거래	noun	true	09f675ccacd09aa9084d12f6f462f3075cdaebdd6628429607e306520c6310d7	confirmed	implementation-target	거래는 시장의 기능이다.
+explicit-pos	raw-gsd	gsd:test-s754:6	영업	noun	true	d2e6e8742b34aef821b81aa059b9ac1f56d2db4e6960fbf5c1fa8f2d66a79a19	confirmed	implementation-target	영업은 재무상 이익의 원천이다.
+explicit-pos	raw-gsd	gsd:test-s774:9	인명	noun	true	10aa4c36f5c3ef90a10348efc36a665cea9f776edb0d35b9f7a0853304d96273	confirmed	implementation-target	인명은 피해의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s778:7	주택	noun	true	1c317225b5ae1b8fd81fa2ec421355e0b28323ff2f4b93e470ecc1837e116bd2	confirmed	implementation-target	주택은 시장과 가격의 대상을 각각 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s778:11	주택	noun	true	1c317225b5ae1b8fd81fa2ec421355e0b28323ff2f4b93e470ecc1837e116bd2	confirmed	implementation-target	주택은 시장과 가격의 대상을 각각 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s785:1	견본	noun	true	42fc6e6feb548a59083c4b58c56005e7cee7302f324397a9f7364bee9fd04bb6	confirmed	implementation-target	견본은 주택의 역할을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s819:5	차단	noun	true	81ba32b5828ac31734bae4b86fa15aba90d12ce4c90222b77352bc92b3ad4c0e	confirmed	implementation-target	차단은 벽의 목적이다.
+explicit-pos	raw-gsd	gsd:test-s822:5	부품	noun	true	5aa4a432a98c83b45167baeb7c0ad7c39d39be17f414a50b4eddff177b4e60b2	confirmed	implementation-target	부품은 결함이 발생하는 대상이다.
+explicit-pos	raw-gsd	gsd:test-s831:5	어업	noun	true	dbc1c4e0d2f29f766ba9d33774fd3a321a20d126e43238523a3feb9ba0f3184e	confirmed	implementation-target	어업은 중단된 활동의 종류다.
+explicit-pos	raw-gsd	gsd:test-s846:6	들깨	noun	true	c413d720a27f546fe4ab2f096128913158b8856c9dcd1ba527af32a23bce7cd7	confirmed	implementation-target	들깨는 칼국수의 재료다.
+explicit-pos	raw-gsd	gsd:test-s875:4	양념	noun	true	7b1a8dd458ba9452234e40b7720e64bea5dd2eb5bd6248d6d9962bd7ebb3f95d	confirmed	implementation-target	양념은 고기의 조리 방식을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s905:6	오리	noun	true	71562d0f2bf0e4b981822a0df209df7400ea92b3bb7a670c80a23ff273c84d32	confirmed	implementation-target	오리는 불고기의 재료다.
+explicit-pos	raw-gsd	gsd:test-s931:8	해물	noun	true	34359b1c6c43c4fbc8f21ba20835c61bd95bf8e08e8f24c97fa197b6a34fd4a2	confirmed	implementation-target	해물은 뚝배기 요리의 재료다.
+explicit-pos	raw-gsd	gsd:test-s940:10	고급	noun	true	3bfe277754c4e6b883cde414ea0e8061130771f4ecbc9e97518d109ee801ff8f	confirmed	implementation-target	고급은 요리의 등급을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s944:6	운동	noun	true	67046441b322cc994445aa02a3035a570fd04b1ed760caba699ea120ff3b950f	confirmed	implementation-target	운동은 기구의 용도다.
+explicit-pos	raw-gsd	gsd:test-s971:5	지역	noun	true	14004a515127cd5a190ab88900c2e817cc25a26a9f5893e68f2a294df029d307	confirmed	implementation-target	지역은 주민의 생활권을 나타낸다.
