@@ -3187,6 +3187,14 @@ regression.independent-initial-noun.island-plural-verb	서다	verb	no-match	0	3	
 regression.independent-initial-noun.island-another-host-verb	서다	verb	no-match	10	13	그녀는 섬나라에서 왔다.
 regression.independent-initial-noun.island-full-noun	섬나라	noun	smart-only-exact	10	25	그녀는 섬나라에서 왔다.
 regression.independent-initial-noun.stand-alone-verb	서다	verb	smart-only-exact	10	16	곧바로 섬을 확인했다.
+regression.derived-initial-noun.sauce-adjective	싸다	adjective	no-match	0	3	쌈장과 배추가 맛있었다.
+regression.derived-initial-noun.restaurant-adjective	싸다	adjective	no-match	13	16	일반적인 쌈밥집에서 먹었다.
+regression.derived-initial-noun.bare-compound	싸다	adjective	no-match	0	3	쌈밥집 찾아봐.
+regression.derived-initial-noun.stand-alone-adjective	싸다	adjective	smart-only-exact	20	26	쌈밥집의 밥이 싸다.
+regression.derived-initial-noun.compound-verb	싸다	verb	smart-only-exact	0	3	쌈밥을 먹었다.
+regression.derived-initial-noun.compound-noun	쌈	noun	smart-only-exact	0	3	쌈밥을 먹었다.
+regression.derived-initial-noun.stand-alone-nominalized	싸다	adjective	smart-only-exact	10	16	가격이 쌈을 확인했다.
+regression.derived-initial-noun.other-source-compound	싸다	adjective	no-match	14	17	아이 둘이 쌈닭처럼 굴었다.
 regression.temporal-before.derived-noun	전	noun	smart-only-exact	54	57	러시아 제국은 1차 세계대전이 발발하기 전 국가가 심각하게 분열되고 있는 모습을 보였던 여러 민족들의 집합체였다.
 regression.temporal-before.derived-determiner	전	determiner	no-match	54	57	러시아 제국은 1차 세계대전이 발발하기 전 국가가 심각하게 분열되고 있는 모습을 보였던 여러 민족들의 집합체였다.
 regression.temporal-before.verb-noun	전	noun	smart-only-exact	14	17	밥을 먹기 전 손을 씻었다.

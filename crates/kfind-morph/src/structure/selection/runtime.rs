@@ -7,8 +7,8 @@ use std::ops::Range;
 
 const COMPOUNDS_WITH_INITIAL_HANJA: &[&str] =
     include!("../../../../../data/rules/stdict-initial-hanja-compounds.rs");
-const INDEPENDENT_INITIAL_NOUNS: &[&str] =
-    include!("../../../../../data/rules/nikl-independent-initial-nouns.rs");
+const INITIAL_NOUN_ORIGINS: &[(&str, Option<DataFinePos>)] =
+    include!("../../../../../data/rules/nikl-initial-noun-origins.rs");
 
 pub(in crate::structure) fn runtime_position_is_supported(
     pattern: &QueryMorphPattern,
@@ -333,6 +333,7 @@ pub(in crate::structure) fn nominalization_conflicts_with_nominal_host(
     text: &str,
     evidence: &TokenEvidence,
     support: StructuralEvidence,
+    predicate_pos: DataFinePos,
 ) -> bool {
     let whole_host = evidence
         .units
@@ -346,17 +347,25 @@ pub(in crate::structure) fn nominalization_conflicts_with_nominal_host(
             .iter()
             .filter(|host| spans.consumed.end < host.end),
     );
-    let Some(first) = hosts.next() else {
-        return false;
-    };
     let initial_syllable =
         spans.anchor.start == spans.token.start && spans.anchor.len() == '가'.len_utf8();
-    let independent_noun =
-        initial_syllable && INDEPENDENT_INITIAL_NOUNS.contains(&&text[spans.anchor.clone()]);
+    let conflicting_noun_origin = initial_syllable
+        && INITIAL_NOUN_ORIGINS.iter().any(|&(noun, origin)| {
+            noun == &text[spans.anchor.clone()] && origin != Some(predicate_pos)
+        });
+    let Some(first) = hosts.next() else {
+        return conflicting_noun_origin
+            && evidence.has_nominal_source_component(&spans.anchor)
+            && (evidence.has_whole_nominal_path
+                || evidence
+                    .complete_nominal_particle_host
+                    .as_ref()
+                    .is_some_and(|host| host.end > spans.consumed.end));
+    };
     (support == StructuralEvidence::RuntimeComponent
-        && (independent_noun || !evidence.has_nominal_source_component(&spans.anchor)))
+        && (conflicting_noun_origin || !evidence.has_nominal_source_component(&spans.anchor)))
         || (initial_syllable
-            && ((independent_noun && evidence.has_nominal_source_component(&spans.anchor))
+            && ((conflicting_noun_origin && evidence.has_nominal_source_component(&spans.anchor))
                 || std::iter::once(first).chain(hosts).any(|host| {
                     COMPOUNDS_WITH_INITIAL_HANJA
                         .binary_search(&&text[host.clone()])

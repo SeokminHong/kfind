@@ -8,7 +8,7 @@
 [한국어기초사전 몸](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=74138)
 · [국립국어원 몸집의 형태](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=326104)
 · [국립국어원 표준 국어 문법 개발](https://www.korean.go.kr/common/download.do?c_file_name=5cf42b79-1c29-4e7c-aaf2-ce86b5486691_0.pdf&file_path=reportData&o_file_name=2014.pdf)
-· [첫 성분 자료](../../data/rules/nikl-independent-initial-nouns.rs)
+· [첫 성분 자료](../../data/rules/nikl-initial-noun-origins.rs)
 
 고정 음성·원문 GSD·교정 GSD에서 용언 오탐이 어절 첫 음절에
 멈추고 그 음절의 종성이 `ㅁ` 또는 `ㄻ`인 5범위를 확인했다.
