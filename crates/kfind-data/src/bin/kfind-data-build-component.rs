@@ -81,6 +81,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             &path.display().to_string(),
             BufReader::new(File::open(path)?),
         )?;
+        let is_place_source = path.file_name().is_some_and(|name| name == "Place.csv");
         for mut entry in extraction.entries().iter().cloned() {
             if has_superseded_mecab_predicate_pos(&entry.surface, &entry.pos) {
                 continue;
@@ -103,6 +104,20 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             if let Some(&suffix) = suffixes.get(entry.surface.as_str()) {
                 apply_nominal_suffix(&mut entry, suffix);
+            }
+            if is_place_source
+                && entry.pos == "NNP"
+                && entry.analysis_type == "Preanalysis"
+                && entry.end_pos == "XSN"
+                && let Some(host) = entry.expression.strip_suffix("+해/XSN/*")
+                && let Some(name) = entry.surface.strip_suffix('해')
+            {
+                // 외래 지명 뒤의 해는 띄어 쓴다(외래어 표기법 제4장 제3절).
+                entries.push(MecabSourceMorphologyEntry {
+                    surface: format!("{name} 해"),
+                    expression: format!("{host}+ /SP/*+해/XSN/*"),
+                    ..entry.clone()
+                });
             }
             entries.push(entry);
         }

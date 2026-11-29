@@ -840,7 +840,14 @@ pub(super) fn has_bound_nominal_suffix(
     if !matches!(
         branch.consumption,
         CandidateConsumption::NominalParticleChain { .. }
-    ) || is_boundary_before(haystack, core.start)
+    ) {
+        return false;
+    }
+    let separated = is_boundary_before(haystack, core.start);
+    if separated
+        && !haystack
+            .get(core.clone())
+            .is_some_and(|bytes| bytes == "해".as_bytes() || bytes == "해".as_bytes())
     {
         return false;
     }
@@ -854,6 +861,15 @@ pub(super) fn has_bound_nominal_suffix(
     else {
         return false;
     };
+    if separated {
+        return context::previous_word_on_line(haystack, core.start)
+            .zip(context::normalized_token(haystack, whole))
+            .is_some_and(|((_, prefix), token)| {
+                let start = prefix.len() + 1;
+                let text = format!("{prefix} {token}");
+                resolver.has_aligned_nominal_suffix(start..start + suffix.len(), &text)
+            });
+    }
     context::normalized_token(haystack, whole.start..core.start)
         .zip(context::normalized_token(haystack, whole))
         .is_some_and(|(prefix, token)| {
