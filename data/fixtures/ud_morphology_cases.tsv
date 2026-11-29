@@ -3939,3 +3939,15 @@ regression.nominal-head.circle	원	noun	smart-only-exact	0	6	원의 반지름을
 regression.nominal-head.attested-senate-component	원	noun	smart-only-exact	6	21	원로원으로부터 답을 받았다.
 regression.nominal-head.whole-legislator	의원	noun	smart-only-exact	10	16	서갑원 의원(민주당)이 2천100억 원을 언급했다.
 regression.nominal-head.surname	원	noun	smart-only-exact	0	3	원 의원은 회의에 참석했다.
+regression.country-nominal.soup	국	noun	smart-exact	26	32	중국과 영국에서는 국을 먹고 국물을 남겼다.
+regression.country-nominal.soup-component	국	noun	smart-exact	40	43	중국과 영국에서는 국을 먹고 국물을 남겼다.
+regression.country-nominal.whole-country	중국	noun	smart-only-exact	0	9	중국과 영국에서는 국을 먹고 국물을 남겼다.
+regression.country-nominal.bare-countries	국	noun	no-match	3	6	중국 및 영국 대표가 회담에 참석했다.
+regression.country-nominal.paired-countries	국	noun	no-match	3	9	양국은 구호 물자를 보냈다.
+regression.country-nominal.attached-countries	국	noun	no-match	6	12	선진국이 강대국 및 후진국과 회담했다.
+regression.country-nominal.more-attached-countries	국	noun	no-match	6	12	독립국은 우방국에 도움을 요청했다.
+regression.country-nominal.whole-common	선진국	noun	smart-only-exact	0	12	선진국이 강대국 및 후진국과 회담했다.
+regression.country-nominal.spaced-first	국	noun	smart-exact	10	16	지쿠고 국과 부젠 국을 지도에 표시했다.
+regression.country-nominal.spaced-second	국	noun	smart-exact	24	30	지쿠고 국과 부젠 국을 지도에 표시했다.
+regression.country-nominal.botanical-homograph	중국	noun	smart-only-exact	0	6	중국(中菊)의 꽃을 살폈다.
+regression.country-nominal.surname	국	noun	smart-only-exact	0	3	국 씨가 회의에 참석했다.

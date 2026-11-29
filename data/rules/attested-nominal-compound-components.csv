@@ -44,6 +44,57 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # 국사편찬위원회 신편 한국사의 분야 면(面)과 국가기록원의 신천군 행정구역 면(面).
 문화면,0,0,0,NNG,https://contents.history.go.kr/front/nh/view.do?levelId=nh_035,T,문화면,Compound,NNG,NNG,문화/NNG/*+면/NNG/*
 문화면,0,0,0,NNP,https://www.archives.go.kr/next/newsearch/thesaurusSearchDetail.do?thesaurusId=303378,T,문화면,Compound,NNP,NNG,문화/NNP/지명+면/NNG/*
+# 한국어기초사전 72371의 -국(國), 14319의 양국(兩國), 국립국어원의 역사적 국가명 연구.
+국,0,0,0,XSN,krdict:72371,T,국,*,*,*,*
+강대국,0,0,0,NNG,krdict:72371,T,강대국,RefinedCompound,NNG,XSN,강대/NNG/*+국/XSN/*
+독립국,0,0,0,NNG,krdict:72371,T,독립국,RefinedCompound,NNG,XSN,독립/NNG/*+국/XSN/*
+선진국,0,0,0,NNG,krdict:72371,T,선진국,RefinedCompound,NNG,XSN,선진/NNG/*+국/XSN/*
+양국,0,0,0,NNG,krdict:14319,T,양국,RefinedCompound,XR,XSN,양/XR/*+국/XSN/*
+영국,0,0,0,NNG,https://www.korean.go.kr/common/download.do?c_file_name=b3ce5b8c-fd33-428d-836c-4dd3cde54a13_0.pdf&file_path=reportData,T,영국,RefinedCompound,XR,XSN,영/XR/*+국/XSN/*
+영국,0,0,0,NNP,https://www.korean.go.kr/common/download.do?c_file_name=b3ce5b8c-fd33-428d-836c-4dd3cde54a13_0.pdf&file_path=reportData,T,영국,RefinedCompound,XR,XSN,영/XR/*+국/XSN/*
+우방국,0,0,0,NNG,krdict:72371,T,우방국,RefinedCompound,NNG,XSN,우방/NNG/*+국/XSN/*
+중국,0,0,0,NNG,https://www.korean.go.kr/common/download.do?c_file_name=6cb5bfe5-a6e8-4bd1-8b4d-27bfb58ca3bb.pdf&file_path=reportData,T,중국,RefinedCompound,XR,XSN,중/XR/*+국/XSN/*
+중국,0,0,0,NNP,https://www.korean.go.kr/common/download.do?c_file_name=6cb5bfe5-a6e8-4bd1-8b4d-27bfb58ca3bb.pdf&file_path=reportData,T,중국,RefinedCompound,XR,XSN,중/XR/*+국/XSN/*
+후진국,0,0,0,NNG,krdict:72371,T,후진국,RefinedCompound,NNG,XSN,후진/NNG/*+국/XSN/*
+# 국(國)의 결합은 표준국어대사전 붙임표와 한국어기초사전 72371의 용례를 따른다.
+가맹국,0,0,0,NNG,stdict:387199,T,가맹국,RefinedCompound,NNG,XSN,가맹/NNG/행위+국/XSN/*
+개도국,0,0,0,NNG,stdict:9428,T,개도국,RefinedCompound,NNG,XSN,개도/NNG/*+국/XSN/*
+경쟁국,0,0,0,NNG,stdict:19379,T,경쟁국,RefinedCompound,NNG,XSN,경쟁/NNG/행위+국/XSN/*
+거인국,0,0,0,NNG,stdict:518385,T,거인국,RefinedCompound,NNG,XSN,거인/NNG/*+국/XSN/*
+공업국,0,0,0,NNG,stdict:28929,T,공업국,RefinedCompound,NNG,XSN,공업/NNG/*+국/XSN/*
+공화국,0,0,0,NNG,stdict:29404,T,공화국,RefinedCompound,NNG,XSN,공화/NNG/*+국/XSN/*
+관계국,0,0,0,NNG,stdict:398037,T,관계국,RefinedCompound,NNG,XSN,관계/NNG/*+국/XSN/*
+관련국,0,0,0,NNG,krdict:72371,T,관련국,RefinedCompound,NNG,XSN,관련/NNG/*+국/XSN/*
+교역국,0,0,0,NNG,krdict:72371,T,교역국,RefinedCompound,NNG,XSN,교역/NNG/*+국/XSN/*
+농업국,0,0,0,NNG,stdict:69588,T,농업국,RefinedCompound,NNG,XSN,농업/NNG/*+국/XSN/*
+대상국,0,0,0,NNG,krdict:72371,T,대상국,RefinedCompound,NNG,XSN,대상/NNG/*+국/XSN/*
+동맹국,0,0,0,NNG,stdict:88783,T,동맹국,RefinedCompound,NNG,XSN,동맹/NNG/정적사태+국/XSN/*
+동방국,0,0,0,NNG,krdict:72371,T,동방국,RefinedCompound,NNG,XSN,동방/NNG/*+국/XSN/*
+문명국,0,0,0,NNG,stdict:125076,T,문명국,RefinedCompound,NNG,XSN,문명/NNG/*+국/XSN/*
+보호국,0,0,0,NNG,stdict:431055,T,보호국,RefinedCompound,NNG,XSN,보호/NNG/행위+국/XSN/*
+분단국,0,0,0,NNG,krdict:72371,T,분단국,RefinedCompound,NNG,XSN,분단/NNG/*+국/XSN/*
+산유국,0,0,0,NNG,stdict:444923,T,산유국,RefinedCompound,NNG,XSN,산유/NNG/*+국/XSN/*
+생산국,0,0,0,NNG,krdict:72371,T,생산국,RefinedCompound,NNG,XSN,생산/NNG/*+국/XSN/*
+소인국,0,0,0,NNG,stdict:189369,T,소인국,RefinedCompound,NNG,XSN,소인/NNG/*+국/XSN/*
+수입국,0,0,0,NNG,stdict:197688,T,수입국,RefinedCompound,NNG,XSN,수입/NNG/*+국/XSN/*
+수출국,0,0,0,NNG,stdict:197418,T,수출국,RefinedCompound,NNG,XSN,수출/NNG/행위+국/XSN/*
+승전국,0,0,0,NNG,stdict:204568,T,승전국,RefinedCompound,NNG,XSN,승전/NNG/행위+국/XSN/*
+신생국,0,0,0,NNG,stdict:199346,T,신생국,RefinedCompound,NNG,XSN,신생/NNG/*+국/XSN/*
+약소국,0,0,0,NNG,stdict:221488,T,약소국,RefinedCompound,NNG,XSN,약소/NNG/*+국/XSN/*
+연합국,0,0,0,NNG,stdict:232724,T,연합국,RefinedCompound,NNG,XSN,연합/NNG/*+국/XSN/*
+의장국,0,0,0,NNG,stdict:263974,T,의장국,RefinedCompound,NNG,XSN,의장/NNG/*+국/XSN/*
+이상국,0,0,0,NNG,stdict:260251,T,이상국,RefinedCompound,NNG,XSN,이상/NNG/*+국/XSN/*
+적대국,0,0,0,NNG,stdict:282726,T,적대국,RefinedCompound,NNG,XSN,적대/NNG/*+국/XSN/*
+종주국,0,0,0,NNG,stdict:480459,T,종주국,RefinedCompound,NNG,XSN,종주/NNG/*+국/XSN/*
+주재국,0,0,0,NNG,stdict:304238,T,주재국,RefinedCompound,NNG,XSN,주재/NNG/행위+국/XSN/*
+중립국,0,0,0,NNG,stdict:483058,T,중립국,RefinedCompound,NNG,XSN,중립/NNG/정적사태+국/XSN/*
+중진국,0,0,0,NNG,stdict:302261,T,중진국,RefinedCompound,NNG,XSN,중진/NNG/*+국/XSN/*
+참가국,0,0,0,NNG,stdict:325629,T,참가국,RefinedCompound,NNG,XSN,참가/NNG/행위+국/XSN/*
+참전국,0,0,0,NNG,stdict:486976,T,참전국,RefinedCompound,NNG,XSN,참전/NNG/행위+국/XSN/*
+최혜국,0,0,0,NNG,stdict:494121,T,최혜국,RefinedCompound,NNG,XSN,최혜/NNG/*+국/XSN/*
+패전국,0,0,0,NNG,stdict:344110,T,패전국,RefinedCompound,NNG,XSN,패전/NNG/행위+국/XSN/*
+합중국,0,0,0,NNG,stdict:367108,T,합중국,RefinedCompound,NNG,XSN,합중/NNG/*+국/XSN/*
+회원국,0,0,0,NNG,stdict:382220,T,회원국,RefinedCompound,NNG,XSN,회원/NNG/*+국/XSN/*
 # 한국어기초사전 88482의 바다 접미사 -해(海). 북해의 방위 명사와 흑해의 한자 어근.
 해,0,0,0,XSN,krdict:88482,F,해,*,*,*,*
 북해,0,0,0,NNG,https://www.kma.go.kr/marine/marine_08/pdf/data_12.pdf,F,북해,Compound,NNG,XSN,북/NNG/*+해/XSN/*
