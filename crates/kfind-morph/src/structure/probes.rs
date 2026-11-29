@@ -1,3 +1,4 @@
+use crate::predicate::ha_aspirates_after;
 use crate::structure::ConstraintResolver;
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::graph::EdgeGraph;
@@ -29,6 +30,8 @@ const BOUND_NOMINAL_PREFIX_USAGES: &[(&str, &[&str])] =
     include!("../../../../data/rules/nikl-bound-nominal-prefix-usages.rs");
 const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
+const NIKL_HA_CONNECTIVE_HEADS: &[(&str, PredicatePos)] =
+    include!("../../../../data/rules/nikl-ha-connective-heads.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
@@ -1249,16 +1252,27 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn negative_connective_host_positions(&self, text: &str) -> PredicatePosSet {
-        let surface = if let Some((stem, particles)) = text.rsplit_once('지')
-            && !stem.is_empty()
+        let (stem, ending, surface) = if let Some((offset, ending)) =
+            text.rmatch_indices(['지', '치']).next()
+            && offset != 0
+            && let particles = &text[offset + ending.len()..]
             && (particles.is_empty() || self.has_nominal_focus_particle_tail(particles))
         {
-            Cow::Borrowed(&text[..stem.len() + '지'.len_utf8()])
+            (
+                &text[..offset],
+                ending,
+                Cow::Borrowed(&text[..offset + ending.len()]),
+            )
         } else if let Some(stem) = text
-            .strip_suffix(['진', '질'])
+            .strip_suffix(['진', '질', '친', '칠'])
             .filter(|stem| !stem.is_empty())
         {
-            Cow::Owned(format!("{stem}지"))
+            let ending = if text.ends_with(['친', '칠']) {
+                "치"
+            } else {
+                "지"
+            };
+            (stem, ending, Cow::Owned(format!("{stem}{ending}")))
         } else {
             return PredicatePosSet::EMPTY;
         };
@@ -1267,19 +1281,50 @@ impl ConstraintResolver {
         {
             return PredicatePosSet::one(PredicatePos::Verb);
         }
+        // A source-backed whole predicate outranks a productive root + suffix split.
+        let contracted = if ha_aspirates_after(stem) == (ending == "치") {
+            if let Some((_, pos)) = NIKL_HA_CONNECTIVE_HEADS
+                .iter()
+                .find(|&&(base, _)| base == stem)
+            {
+                PredicatePosSet::one(*pos)
+            } else {
+                let expanded = format!("{stem}하");
+                let mut positions = PredicatePosSet::EMPTY;
+                self.resource
+                    .common_prefix_positions(expanded.as_bytes(), |length, analysis| {
+                        if length == expanded.len() {
+                            match analysis.first().copied() {
+                                Some(StructuralPos::VV) => {
+                                    positions |= PredicatePosSet::one(PredicatePos::Verb);
+                                }
+                                Some(StructuralPos::VA) => {
+                                    positions |= PredicatePosSet::one(PredicatePos::Adjective);
+                                }
+                                _ => {}
+                            }
+                        }
+                    });
+                positions
+            }
+        } else {
+            PredicatePosSet::EMPTY
+        };
         let connective = |pos| pos == StructuralPos::EC;
-        let mut found = PredicatePosSet::EMPTY;
+        let mut found = contracted;
         if predicate_inflected_path(
             &self.resource,
             &surface,
             |pos| pos == StructuralPos::VV,
             connective,
-        ) || derived_inflected_path(
-            &self.resource,
-            &surface,
-            |pos| pos == StructuralPos::XSV,
-            connective,
-        ) {
+        ) || (contracted == PredicatePosSet::EMPTY
+            && derived_inflected_path(
+                &self.resource,
+                &surface,
+                |pos| pos == StructuralPos::XSV,
+                connective,
+            ))
+        {
             found |= PredicatePosSet::one(PredicatePos::Verb);
         }
         if predicate_inflected_path(
@@ -1292,12 +1337,14 @@ impl ConstraintResolver {
                 )
             },
             connective,
-        ) || derived_inflected_path(
-            &self.resource,
-            &surface,
-            |pos| pos == StructuralPos::XSA,
-            connective,
-        ) {
+        ) || (contracted == PredicatePosSet::EMPTY
+            && derived_inflected_path(
+                &self.resource,
+                &surface,
+                |pos| pos == StructuralPos::XSA,
+                connective,
+            ))
+        {
             found |= PredicatePosSet::one(PredicatePos::Adjective);
         }
         found

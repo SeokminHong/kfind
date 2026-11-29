@@ -3664,6 +3664,15 @@ regression.negative-auxiliary-pos.standalone-action-verb	않다	verb	smart-only-
 regression.negative-auxiliary-pos.cannot-action-verb	못하다	verb	smart-only-exact	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.cannot-action-adjective	못하다	adjective	no-match	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.mixed-clause-adjective	않다	adjective	smart-only-exact	60	66	당부가 이행되지 않고 있다는 상황과 무관치 않을 수 있다.
+regression.negative-auxiliary-pos.mixed-clause-verb	않다	verb	smart-only-exact	23	29	당부가 이행되지 않고 있다는 상황과 무관치 않을 수 있다.
+regression.negative-auxiliary-pos.aspirated-state-adjective	않다	adjective	smart-only-exact	27	33	이런 이름은 흔치도 않다.
+regression.negative-auxiliary-pos.aspirated-state-verb	않다	verb	no-match	27	33	이런 이름은 흔치도 않다.
+regression.negative-auxiliary-pos.aspirated-topic-adjective	않다	adjective	smart-only-exact	24	30	이런 이름은 흔친 않다.
+regression.negative-auxiliary-pos.aspirated-topic-verb	않다	verb	no-match	24	30	이런 이름은 흔친 않다.
+regression.negative-auxiliary-pos.deleted-ha-adjective	않다	adjective	smart-only-exact	20	26	그릇이 깨끗지 않아 다시 씻었다.
+regression.negative-auxiliary-pos.deleted-ha-verb	않다	verb	no-match	20	26	그릇이 깨끗지 않아 다시 씻었다.
+regression.negative-auxiliary-pos.aspirated-action-verb	않다	verb	smart-only-exact	14	20	그는 원치 않는 일을 맡았다.
+regression.negative-auxiliary-pos.aspirated-action-adjective	않다	adjective	no-match	14	20	그는 원치 않는 일을 맡았다.
 regression.negative-auxiliary-pos.long-form-adjective	않다	adjective	smart-only-exact	26	41	결과가 만족스럽지 않을지라도 다음 시험을 준비하자.
 regression.negative-auxiliary-pos.long-form-not-action	않다	verb	no-match	26	41	결과가 만족스럽지 않을지라도 다음 시험을 준비하자.
 regression.negative-auxiliary-pos.cannot-state-adjective	못하다	adjective	smart-only-exact	24	30	그는 생각이 깊지 못한 사람이다.
