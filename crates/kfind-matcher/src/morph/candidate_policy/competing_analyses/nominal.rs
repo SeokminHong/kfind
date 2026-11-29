@@ -154,6 +154,90 @@ pub(super) fn has_former_office_determiner(
         .is_some_and(|((_, name), (_, title))| resolver.has_former_office_title(&name, &title))
 }
 
+pub(super) fn has_predicate_instead_of_inner_nominal(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || !haystack
+        .get(core.end..)
+        .is_some_and(|tail| tail.starts_with("네".as_bytes()) || tail.starts_with("네".as_bytes()))
+        || !is_boundary_before(haystack, core.start)
+        || branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
+        })
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    if !is_sentence_end_after(haystack, whole.end) {
+        return false;
+    }
+    let Some((host, word)) = context::normalized_token(haystack, core.clone())
+        .zip(context::normalized_token(haystack, whole))
+    else {
+        return false;
+    };
+    if !matches!(word.strip_prefix(host.as_ref()), Some("네" | "네요"))
+        || !resolver.has_exact_adjective_surface(&host)
+        || resolver.has_exact_nominal_surface(&host)
+        || !resolver.has_independent_final_adjective(&word)
+    {
+        return false;
+    }
+    context::previous_word_on_line(haystack, core.start).is_some_and(|(start, previous)| {
+        let marks_subject = |word: &str| {
+            resolver.has_subject_marked_nominal(word) || resolver.has_topic_marked_nominal(word)
+        };
+        marks_subject(&previous)
+            || (resolver.has_exact_adverb_surface(&previous)
+                && context::previous_word_on_line(haystack, start).is_some_and(|(_, modifier)| {
+                    marks_subject(&modifier) || resolver.has_exact_adverb_surface(&modifier)
+                }))
+    })
+}
+
+pub(super) fn has_predicate_instead_of_inner_adverb(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Adverb
+        })
+        || is_boundary_after(haystack, core.end)
+        || !is_boundary_before(haystack, core.start)
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    context::normalized_token(haystack, core.clone())
+        .zip(context::normalized_token(haystack, whole))
+        .is_some_and(|(prefix, word)| {
+            word.strip_prefix(prefix.as_ref()).is_some_and(|suffix| {
+                resolver.has_explicit_copular_nominal_head(&prefix, suffix)
+                    || ConstraintResolver::has_independent_predicate_across_adverb(&prefix, &word)
+            })
+        })
+}
+
 pub(super) fn is_mental_occurrence_subject(noun: &str) -> bool {
     MENTAL_OCCURRENCE_SUBJECTS.contains(&noun)
 }

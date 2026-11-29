@@ -36,6 +36,10 @@ const PUBLIC_OFFICE_TITLES: &[&str] =
     include!("../../../../data/rules/attested-public-office-titles.rs");
 const BEFORE_REFERENCE_HEADS: &[&str] =
     include!("../../../../data/rules/krdict-before-reference-heads.rs");
+const LEXICAL_PREDICATE_ADVERB_RIVALS: &[(&str, &str)] =
+    include!("../../../../data/rules/krdict-lexical-predicate-adverb-rivals.rs");
+const COLLOQUIAL_NOMINAL_HEADS: &[&str] =
+    include!("../../../../data/rules/nikl-colloquial-nominal-heads.rs");
 const DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
@@ -987,6 +991,51 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_exact_adverb_surface(&self, text: &str) -> bool {
         has_exact_fine_pos(&self.resource, text, |pos| pos == DataFinePos::Mag)
+    }
+
+    #[must_use]
+    pub fn has_independent_predicate_across_adverb(prefix: &str, text: &str) -> bool {
+        static FORMS: std::sync::LazyLock<Vec<(&str, Vec<crate::SurfaceBranchSpec>)>> =
+            std::sync::LazyLock::new(|| {
+                LEXICAL_PREDICATE_ADVERB_RIVALS
+                    .iter()
+                    .map(|&(prefix, lemma)| {
+                        let entry = crate::PredicateEntry::new(
+                            lemma,
+                            PredicatePos::Verb,
+                            LexicalAlternation::Regular,
+                        );
+                        let branches =
+                            crate::generate_predicate_branches(&entry).expect("attested predicate");
+                        (prefix, branches)
+                    })
+                    .collect()
+            });
+        LEXICAL_PREDICATE_ADVERB_RIVALS
+            .iter()
+            .any(|&(adverb, _)| adverb == prefix)
+            && FORMS.iter().any(|(adverb, forms)| {
+                *adverb == prefix
+                    && forms.iter().any(|form| {
+                        matches_predicate_branch_with_ending(text, form, |ending| ending.is_some())
+                    })
+            })
+    }
+
+    #[must_use]
+    pub fn has_explicit_copular_nominal_head(&self, host: &str, suffix: &str) -> bool {
+        suffix
+            .chars()
+            .next()
+            .is_some_and(|initial| crate::drop_final(initial).unwrap_or(initial) == '이')
+            && (self.has_exact_nominal_surface(host) || COLLOQUIAL_NOMINAL_HEADS.contains(&host))
+            && host.chars().next_back().is_some_and(|last| {
+                verify_copula_surface_after_nominal(last, suffix)
+                    || suffix.strip_suffix('요').is_some_and(|base| {
+                        self.has_nominal_focus_particle_tail("요")
+                            && verify_copula_surface_after_nominal(last, base)
+                    })
+            })
     }
 
     #[must_use]
