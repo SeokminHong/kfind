@@ -2590,6 +2590,13 @@ regression.attested-property-compound.verb-contrast	있다	verb	no-match	10	19	�
 regression.attested-property-compound.whole	맛있다	adjective	smart-only-exact	7	19	국이 맛있어서 또 먹었다.
 regression.attested-property-compound.whole-not-verb	맛있다	verb	no-match	7	19	국이 맛있어서 또 먹었다.
 regression.attested-property-compound.location	있다	adjective	smart-only-exact	21	30	방에 책이 아직 있었다.
+regression.attested-advisory-monthly.advisory-topic	지도	noun	smart-only-exact	0	6	지도교수는 연구를 권했다.
+regression.attested-advisory-monthly.advisory-subject	지도	noun	smart-exact	7	13	대학 지도교수가 새 지도를 펼쳤다.
+regression.attested-advisory-monthly.map-object	지도	noun	smart-exact	27	36	대학 지도교수가 새 지도를 펼쳤다.
+regression.attested-advisory-monthly.advisory-spaced	지도	noun	smart-only-exact	7	13	논문 지도 교수에게 여쭤봤다.
+regression.attested-advisory-monthly.income-subject	월	noun	smart-only-exact	0	3	월소득이 일정하지 않다.
+regression.attested-advisory-monthly.income-spaced	월	noun	smart-only-exact	0	3	월 소득을 신고했다.
+regression.attested-advisory-monthly.adverb-contrast	월	noun	no-match	0	3	월등히 높은 소득으로 생활한다.
 regression.comparative.level-nominal	기대	noun	smart-exact	10	16	결과는 기대 수준이었다.
 regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 수준 높은 시를 읽었다.
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.
