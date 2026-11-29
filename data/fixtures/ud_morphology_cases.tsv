@@ -3987,3 +3987,14 @@ regression.state-nominal.week	주	noun	smart-only-exact	4	10	두 주가 지나�
 regression.state-nominal.government-determiner	주	determiner	smart-only-exact	0	3	주 정부가 사업의 방향을 정했다.
 regression.state-nominal.primary-determiner	주	determiner	smart-only-exact	13	16	밀가루가 주 원료다.
 regression.state-nominal.primary-noun	주	noun	no-match	13	16	밀가루가 주 원료다.
+regression.pae-person.surname	배	noun	smart-only-exact	7	10	이날 배수정의 컨디션은 최악이었다.
+regression.pae-person.whole	배수정	noun	smart-only-exact	7	19	이날 배수정의 컨디션은 최악이었다.
+regression.pae-person.given	수정	noun	smart-only-exact	10	19	가수 배수정이 직접 작사했다.
+regression.pae-person.installation-object	배	noun	no-match	0	3	배수정을 설치했다.
+regression.pae-person.installation-given	수정	noun	no-match	3	12	배수정을 설치했다.
+regression.pae-person.installation-subject	배	noun	smart-only-exact	0	3	배수정은 흡음판을 설치했다.
+regression.pae-person.human-object	배	noun	smart-only-exact	13	16	방송국은 배수정을 초대했다.
+regression.pae-person.annotation	배	noun	no-match	0	3	배수정(排水井)의 구조를 비교했다.
+regression.pae-person.annotated-whole	배수정	noun	smart-only-exact	0	9	배수정(排水井)의 구조를 비교했다.
+regression.pae-person.annotated-head	배수	noun	smart-only-exact	0	6	배수정(排水井)의 구조를 비교했다.
+regression.pae-person.pear	배	noun	smart-only-exact	0	6	배를 깎아서 먹었다.

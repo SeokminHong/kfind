@@ -657,7 +657,7 @@ impl MorphMatcher {
                 .any(|pattern| pattern.fine_pos == DataFinePos::Nnp)
             && let Some(host) = context::normalized_token(haystack, core.clone())
             && resolver.has_exact_proper_name_surface(&host)
-            && let Some(tail) = after_parenthesized_hanja(haystack, core.end)
+            && let Some((_, tail)) = parenthesized_hanja(haystack, core.end)
             && let Some(particles) = tail.split(|ch| !crate::is_token_character(ch)).next()
             && !particles.is_empty()
             && self
@@ -2546,7 +2546,7 @@ fn same_span(left: &VerifiedSpan, right: &VerifiedSpan) -> bool {
     left.core == right.core && left.token == right.token
 }
 
-fn after_parenthesized_hanja(haystack: &[u8], end: usize) -> Option<&str> {
+fn parenthesized_hanja(haystack: &[u8], end: usize) -> Option<(&str, &str)> {
     let bytes = haystack.get(end..)?.strip_prefix(b"(")?;
     let bounded = &bytes[..bytes
         .len()
@@ -2556,7 +2556,7 @@ fn after_parenthesized_hanja(haystack: &[u8], end: usize) -> Option<&str> {
         && name.chars().all(|ch| {
             matches!(ch, '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' | '\u{f900}'..='\u{faff}')
         }))
-    .then_some(tail)
+    .then_some((name, tail))
 }
 
 fn has_parenthesized_latin_name(haystack: &[u8], end: usize) -> bool {

@@ -505,6 +505,75 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_incompatible_person_component(
+        &self,
+        component: Range<usize>,
+        object: &str,
+        predicate: &str,
+    ) -> bool {
+        // 설치하다 takes a device or facility as its object (KRDict 45010).
+        let Some(ending) = predicate.strip_prefix("설치") else {
+            return false;
+        };
+        let Some(host) = object.strip_suffix(['을', '를']) else {
+            return false;
+        };
+        if component.end > host.len()
+            || !self.is_person_nominal(host)
+            || !self.has_object_marked_nominal(object)
+            || !complete_ha_predicate_path(&self.resource, ending)
+        {
+            return false;
+        }
+        let mut name_component = false;
+        let mut common_noun = false;
+        let mut common_component = false;
+        self.resource
+            .common_prefix_analysis_refs(host.as_bytes(), |end, analysis| {
+                if end != host.len() {
+                    return;
+                }
+                let aligned = |pos: &str| {
+                    analysis
+                        .components()
+                        .any(|part| part.span == component && part.pos == pos)
+                };
+                match analysis.positions() {
+                    [StructuralPos::NNP] => name_component |= aligned("NNP"),
+                    [StructuralPos::NNG] => {
+                        common_noun = true;
+                        common_component |= aligned("NNG");
+                    }
+                    _ => {}
+                }
+            });
+        name_component && common_noun && !common_component
+    }
+
+    #[must_use]
+    pub fn has_annotated_nominal_without_component(
+        &self,
+        component: Range<usize>,
+        host: &str,
+        annotation: &str,
+    ) -> bool {
+        let text = format!("{host}({annotation})");
+        let mut nominal = false;
+        let mut aligned = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+                if end == text.len() && matches!(analysis.positions(), [pos] if pos.is_nominal()) {
+                    nominal = true;
+                    aligned |= analysis.components().any(|part| {
+                        part.span == component
+                            && DataFinePos::parse(part.pos).is_some_and(DataFinePos::is_nominal)
+                    });
+                }
+            });
+        nominal && !aligned
+    }
+
+    #[must_use]
     pub fn has_aligned_nominal_prefix(&self, prefix: &str, text: &str) -> bool {
         if prefix.is_empty() || !text.starts_with(prefix) {
             return false;

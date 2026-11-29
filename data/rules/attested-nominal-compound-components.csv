@@ -41,6 +41,10 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 윤은혜,0,0,0,NNP,https://www.favor.im/actors/144,F,윤은혜,RefinedCompound,NNP,NNP,윤/NNP/인명+은혜/NNP/인명
 김진민,0,0,0,NNP,https://about.netflix.com/en/news/netflix-confirms-production-of-undercover-working-title-directed-by-kim-jin-min-of-extracurricular,T,김진민,RefinedCompound,NNP,NNP,김/NNP/인명+진민/NNP/인명
 김여진,0,0,0,NNP,https://www.koreanfilm.or.kr/eng/films/index/peopleView2.jsp?peopleCd=10004911,T,김여진,RefinedCompound,NNP,NNP,김/NNP/인명+여진/NNP/인명
+# MBC 위대한 탄생 출연자와 상수도시설기준의 배수정(排水井).
+배수정,0,0,0,NNP,https://m.imbc.com/vod/vodview?broadcastID=1002629100101100000&progCode=1002629100000100000&type=Prevod,T,배수정,RefinedCompound,NNP,NNP,배/NNP/인명+수정/NNP/인명
+배수정,0,0,0,NNG,https://www.codil.or.kr/filebank/original/RK/OTKCRK200661/OTKCRK200661.pdf,T,배수정,*,*,*,*
+배수정(排水井),0,0,0,NNG,https://www.codil.or.kr/filebank/original/RK/OTKCRK200661/OTKCRK200661.pdf,T,배수정(排水井),Preanalysis,NNG,SSC,배수/NNG/행위+정/XR/*+(/SSO/*+排水井/SH/*+)/SSC/*
 # 국사편찬위원회 신편 한국사의 분야 면(面)과 국가기록원의 신천군 행정구역 면(面).
 문화면,0,0,0,NNG,https://contents.history.go.kr/front/nh/view.do?levelId=nh_035,T,문화면,Compound,NNG,NNG,문화/NNG/*+면/NNG/*
 문화면,0,0,0,NNP,https://www.archives.go.kr/next/newsearch/thesaurusSearchDetail.do?thesaurusId=303378,T,문화면,Compound,NNP,NNG,문화/NNP/지명+면/NNG/*
