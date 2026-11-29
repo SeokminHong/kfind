@@ -31,6 +31,10 @@ Smart, Any, Token에서 다섯 정답 범위를 모두 반환했다. Any는 PUD
 [국립국어원 ‘한 번쯤’](https://www.korean.go.kr/front/mcfaq/mcfaqView.do?mcfaq_seq=9181&mn_id=62) ·
 [국립국어원 ‘한자리에 모이다’](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=97&pageIndex=1&qna_seq=333871)
 
+PUD n01079065의 원문은 병렬 영어의 수량 표현을 확인해
+계약 양성으로 다시 판정했다.
+[원문의 한 자리 범위 검토](2026-11-29-ud-excluded-source-ranges.md)
+
 나머지 11행은 동사 관형형이다. 동사 대조문 `아이가 숙제를 한 뒤에 나갔다`에서는
 `하다`와 관형사 `한`이 같은 범위를 반환한다.
 [대조 예문](../../tools/morph-compare/contract-contrast-evidence.jsonl)
