@@ -933,7 +933,18 @@ pub(super) fn has_bound_nominal_suffix(
     context::normalized_token(haystack, whole.start..core.start)
         .zip(context::normalized_token(haystack, whole))
         .is_some_and(|(prefix, token)| {
-            resolver.has_aligned_nominal_suffix(prefix.len()..prefix.len() + suffix.len(), &token)
+            let suffix_span = prefix.len()..prefix.len() + suffix.len();
+            if resolver.has_aligned_nominal_suffix(suffix_span.clone(), &token) {
+                return true;
+            }
+            let number_end = prefix.bytes().take_while(u8::is_ascii_digit).count();
+            number_end != 0
+                && resolver
+                    .has_standalone_counted_unit(&prefix[..number_end], &prefix[number_end..])
+                && resolver.has_aligned_nominal_suffix(
+                    suffix_span.start - number_end..suffix_span.end - number_end,
+                    &token[number_end..],
+                )
         })
 }
 

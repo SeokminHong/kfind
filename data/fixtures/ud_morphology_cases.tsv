@@ -3546,7 +3546,7 @@ regression.aligned-nominal-prefix.half-century-host	반세기	noun	smart-only-ex
 corpus.ud-pud.test.w01009027.corrected-duration-prefix	수	noun	no-match	26	29	몬순은 계절풍으로 수개월간 지속되며 해당 지역의 우기를 관장한다.
 regression.adjacent-determiner.coordinated-noun-not-predicate	보다	verb	no-match	0	6	보건, 노동 및 환경 기준을 높인다.
 regression.adjacent-determiner.paused-adverb-not-predicate	사다	verb	no-match	17	23	그 이야기는 사실, 믿기 어렵다.
-regression.adjacent-determiner.elliptic-prefix-not-noun	전	noun	smart-only-exact	39	45	전, 후기의 두 우승 팀이 결승전을 치렀다.
+regression.adjacent-determiner.elliptic-prefix-not-noun	전	noun	no-match	0	3	전, 후기의 두 우승 팀이 결승전을 치렀다.
 regression.adjacent-determiner.elliptic-prefix-middle-dot	전	noun	no-match	0	3	전·후기 1위 팀끼리 겨룬다.
 regression.aligned-nominal-tail.fruit-extra	일	noun	no-match	16	19	신선한 생과일 주스를 샀다.
 regression.aligned-nominal-tail.fruit-component	과일	noun	smart-only-exact	13	19	신선한 생과일 주스를 샀다.
@@ -4055,3 +4055,17 @@ regression.spaced-proper-name.matchbox-last	트웬티	noun	smart-only-exact	13	2
 regression.spaced-proper-name.matchbox-topic	매치	noun	no-match	0	6	매치박스 트웬티는 새 음반을 발표했다.
 regression.spaced-proper-name.matchbox-bare	매치	noun	no-match	0	6	매치박스 트웬티 공연을 보러 갔다.
 regression.spaced-proper-name.sports	매치	noun	smart-only-exact	0	6	매치 결과가 어제 발표되었다.
+regression.competition-suffix.first	전	noun	no-match	4	7	1차전 홈 경기에서 이겼다.
+regression.competition-suffix.second	전	noun	no-match	4	13	2차전에서 상대를 꺾었다.
+regression.competition-suffix.multidigit	전	noun	no-match	5	11	12차전의 일정이 확정되었다.
+regression.competition-suffix.numbered-counter	차	noun	smart-exact	1	4	2차전에서 상대를 꺾었다.
+regression.competition-suffix.playoff	전	noun	no-match	15	21	플레이오프전을 펼쳤다.
+regression.competition-suffix.playoff-component	플레이오프	noun	smart-exact	0	15	플레이오프전을 펼쳤다.
+regression.competition-suffix.playoff-whole	플레이오프전	noun	smart-exact	0	21	플레이오프전을 펼쳤다.
+regression.competition-suffix.final	전	noun	no-match	6	21	결승전에서부터 결과를 확인했다.
+regression.competition-suffix.overtime	전	noun	no-match	6	9	연장전 결과를 확인했다.
+regression.competition-suffix.exhibition	전	noun	no-match	16	25	화가의 개인전에서 작품을 보았다.
+regression.competition-suffix.preceding-round	전	noun	smart-exact	5	14	2차 전부터 응원 준비를 했다.
+regression.competition-suffix.preceding-match	전	noun	smart-exact	16	25	플레이오프 전부터 비가 내렸다.
+regression.competition-suffix.currency	전	noun	smart-exact	11	17	잔액에 1전을 더했다.
+regression.competition-suffix.food	전	noun	smart-exact	0	6	전과 떡을 먹었다.
