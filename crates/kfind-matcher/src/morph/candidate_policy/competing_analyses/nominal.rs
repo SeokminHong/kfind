@@ -956,12 +956,23 @@ pub(super) fn has_competing_named_component(
         return false;
     };
     let annotated = crate::morph::parenthesized_hanja(haystack, whole.end);
-    let predicate = context::next_word_on_line(haystack, whole.end)
-        .filter(|(_, predicate)| predicate.starts_with("설치"));
-    if annotated.is_none() && predicate.is_none() {
+    let next = context::next_word_on_line(haystack, whole.end);
+    let predicate = next.as_ref().filter(|(_, word)| word.starts_with("설치"));
+    let leading_prefix = core.start == whole.start && core.end < whole.end;
+    if annotated.is_none() && predicate.is_none() && !(leading_prefix && next.is_some()) {
         return false;
     }
     context::normalized_token(haystack, whole.clone()).is_some_and(|word| {
+        if leading_prefix
+            && next
+                .as_ref()
+                .is_some_and(|(_, name)| resolver.has_aligned_spaced_proper_name(&word, name))
+        {
+            return true;
+        }
+        if annotated.is_none() && predicate.is_none() {
+            return false;
+        }
         context::normalized_token(haystack, whole.start..core.start)
             .zip(context::normalized_token(haystack, core.clone()))
             .is_some_and(|(before, surface)| {
@@ -970,7 +981,7 @@ pub(super) fn has_competing_named_component(
                 annotated.is_some_and(|(annotation, _)| {
                     resolver.has_annotated_nominal_without_component(start..end, &word, annotation)
                 }) || predicate.is_some_and(|(_, predicate)| {
-                    resolver.has_incompatible_person_component(start..end, &word, &predicate)
+                    resolver.has_incompatible_person_component(start..end, &word, predicate)
                 })
             })
     })
