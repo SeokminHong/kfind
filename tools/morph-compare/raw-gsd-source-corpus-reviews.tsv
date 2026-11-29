@@ -1022,3 +1022,44 @@ explicit-pos	raw-gsd	gsd:test-s716:7	정치	noun	true	eae3bf19f1d3b6160c050f49e7
 explicit-pos	raw-gsd	gsd:test-s746:1	사법	noun	true	183a018594850c9a5bfea146f484a708e0b0c342fea08231286586f8c49d9cd7	confirmed	implementation-target	검찰개혁과 병렬인 사법개혁에서 사법이 개혁의 분야를 가리킨다.
 explicit-pos	raw-gsd	gsd:test-s756:8	지방	noun	true	78019d02d8b92e111c221f098b1c3dba1c43c164f66e450e7d4489b49fd1e466	confirmed	implementation-target	재정 상태가 좋지 않은 지방의 자치 단체를 가리킨다. 지방은 자치의 범위를 나타내는 명사다.
 explicit-pos	raw-gsd	gsd:test-s920:3	교육	noun	true	75fdfd0699951982747c310aabb184786b738f0adb82ea8e5cc6d37cfa08ce52	confirmed	implementation-target	강사가 배운 철학이 교육을 대상으로 한다. 과는 뒤의 태도와 명사구를 잇는다.
+explicit-pos	raw-gsd	gsd:test-s9:2	커피	noun	true	ecf3bd120cae899af9bb3570b5a112c111edf259e6266b915c4361552ab94113	confirmed	implementation-target	전문점이 판매하는 품목이 커피이고 전문점이 점포의 유형이다.
+explicit-pos	raw-gsd	gsd:test-s46:8	컨벤션	noun	true	732b96088494f21159346c247d1e15b428486e1f53345a83457aa65b4737338c	confirmed	implementation-target	하이원 리조트의 시설 명칭에서 컨벤션은 회의 기능을, 호텔은 시설 종류를 나타낸다. 강원랜드 보고서가 띄어 쓴 명칭과 붙여 쓴 이름을 모두 제공한다.
+explicit-pos	raw-gsd	gsd:test-s59:4	행정	noun	true	94a69d83f979474c9c59142da659b722d95d255f97444f40bf508f1e47841a65	confirmed	implementation-target	조직국장과 경제위원장이라는 두 직책의 명칭에서 행정이 각각 기관 직무의 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s59:9	행정	noun	true	94a69d83f979474c9c59142da659b722d95d255f97444f40bf508f1e47841a65	confirmed	implementation-target	조직국장과 경제위원장이라는 두 직책의 명칭에서 행정이 각각 기관 직무의 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s70:7	스타	noun	true	3b53df89ebe32c25e5713b54a68a254c7b8cf95e75f3befe6eb1cb486eff040c	confirmed	implementation-target	연예인을 찍은 화보에서 스타가 인물의 유형을 가리킨다. 이어지는 영어 이름은 개별 화보의 제목이다.
+explicit-pos	raw-gsd	gsd:test-s77:12	리듬	noun	true	7d5a24244a6cce90e255e3ffe51457b493a80649381f09aa619428a0ede1ade2	confirmed	implementation-target	올림픽 체조 종목에서 리듬은 종목을 가르는 명사 성분이다. 로서와 는은 종목 이름 전체에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s98:14	간접	noun	true	ba24596fc7ba0178d6ca1d8c0c3f33b31f83114e18d5236472db9c6c4080d151	confirmed	implementation-target	인권위 결정에서 논의하는 체벌의 방식을 간접이 가리킨다. 지정사 이라는은 체벌까지의 명사에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s113:1	주민	noun	true	f5407243e9ba7ac5ade8a2a40e3ba0001b5ea7d03c37a9754ad9c5be9efcb5d4	confirmed	implementation-target	어떤 주민이 속하는 집단을 가리키는 성분의 분류 표현이다. 주민은 분류 대상이며 이라고는 성분 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s152:20	국가	noun	true	8548fcb9b614f23e00248e44366bb4ff81724509344f8819fcfa14c7eda3def2	confirmed	implementation-target	협정상 분쟁 제도에서 국가는 분쟁의 한 주체를 가리킨다. 분쟁은 별도의 명사 성분이다.
+explicit-pos	raw-gsd	gsd:test-s189:2	수입	noun	true	245afa1a908ab283219d7a8e608c52eb31b9b84492db55370ee6b9bf37cb5cc6	confirmed	implementation-target	가격 또는 판매 조건을 이야기하는 차량은 수입한 자동차다. 수입은 종류를 정하는 성분이며 자동차의 차가 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s198:19	민족	noun	true	7a627ba29586767f851e1560fc14520f213dcfeb92d26ded8a6d553c8fe40861	confirmed	implementation-target	정치 단체 이름에서 자주의 주체인 민족이 첫 명사 성분이다. 조사는 연맹까지의 이름 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s222:3	핵심	noun	true	029ab775f933021a21e4770bb845d485c7a4db1393f817f886c23d7cfede1438	confirmed	implementation-target	종법과 예의 불변성이 주자학 내용 중 핵심이라고 설명한다. 인은 내용 뒤의 지정사 활용이다.
+explicit-pos	raw-gsd	gsd:test-s263:15	대북	noun	true	8d461e1bfcd925f4e7f1ce6cb84d3620174759d56e9353c8ca9923a99dbafeed	confirmed	implementation-target	두 나라가 조율하는 문제의 대상을 대북이 나타낸다. 조사 나는 문제와 결합한다.
+explicit-pos	raw-gsd	gsd:test-s263:25	문제	noun	true	8d461e1bfcd925f4e7f1ce6cb84d3620174759d56e9353c8ca9923a99dbafeed	confirmed	implementation-target	대북 문제와 교역 문제는 조율 대상이다. 앞쪽 문제에는 선택 조사 나가 붙고 끝의 문제는 주제 조사 는과 결합한다.
+explicit-pos	raw-gsd	gsd:test-s338:6	수입	noun	true	07fa88e590d93feb4011425e6c9b1ff1c9b41853e170c3557cf58eb8398dfd78	confirmed	implementation-target	가격 또는 판매 조건을 이야기하는 차량은 수입한 자동차다. 수입은 종류를 정하는 성분이며 자동차의 차가 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s391:3	프로	noun	true	3ea772e2d406888b9bfdc16af99d97f8ca92b0cf31c9537b37c2f4f171dbfc99	confirmed	implementation-target	프로는 직업 선수의 경기 부문을 가리킨다. 에는 경기 종목 표현 끝에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s407:11	자숙	noun	true	c3ba1488deb8e51e457be3a09705db1fe66fe53316b96403cb5768228f2cfba3	confirmed	implementation-target	활동을 중단하고 행동을 삼간 기간이다. 자숙은 기간의 성격을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s413:4	오리	noun	true	ff43e1c49b99a6929f0c19770b096a88ec4b724d33f8e6b5874ba15df59e274b	confirmed	implementation-target	구이의 재료가 오리이며 와는 음식 이름 전체 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s422:1	국가	noun	true	eaf17b44a0349f28395240dca55137021701876cb7c5bee07070c278190e40f2	confirmed	implementation-target	국가의 과도기를 관리하는 위원회라는 기관 이름이다. 괄호 약칭 NTC가 같은 대상을 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s439:1	국제	noun	true	b7d392d1ff2dc7d77dcc3f556387de5bb19c72a8e964f1d211fd256089a9a2f6	confirmed	implementation-target	유가가 형성되는 시장 범위를 국제가 나타낸다. 와는 가격 표현 전체의 조사다.
+explicit-pos	raw-gsd	gsd:test-s452:14	디지털	noun	true	f5303bea8f403082b50658d57c91b2c35d3e1035068725d00001a6a8b62297c3	confirmed	implementation-target	서적에 영향을 주는 디지털 기술과 매체의 공세다. 인용부호 안의 첫 명사 성분은 디지털이다.
+explicit-pos	raw-gsd	gsd:test-s459:18	관광	noun	true	a8f4550523e973793121240dc256b67f437773521388727c16df0ba167491b50	confirmed	implementation-target	도시의 발전 방향이 관광이다. 자격을 나타내는 조사는 도시까지 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s467:3	채권	noun	true	85bd20c0115fe08aec22917ba6fd4861745e189a34c0455f14f1159f51a7985b	confirmed	implementation-target	팀이 추심하는 대상이 채권이다. 팀장의 직무 이름에 채권과 추심이 차례로 결합한다.
+explicit-pos	raw-gsd	gsd:test-s519:1	가족	noun	true	a70792f496909d65bbdd478986a7dc96b73dc0a4e42e7c46832b4611e1dc46ad	confirmed	implementation-target	협의회를 구성한 사람들과 뒤에서 참관하는 사람들은 가족이다. 뒤 범위는 복수 접미사와 주격 조사를 포함한다.
+explicit-pos	raw-gsd	gsd:test-s519:29	가족	noun	true	a70792f496909d65bbdd478986a7dc96b73dc0a4e42e7c46832b4611e1dc46ad	confirmed	implementation-target	협의회를 구성한 사람들과 뒤에서 참관하는 사람들은 가족이다. 뒤 범위는 복수 접미사와 주격 조사를 포함한다.
+explicit-pos	raw-gsd	gsd:test-s524:17	유학	noun	true	d8dac317d7d5d32d1e35aa6ff406b761b4259142adf3ee6723eaab1385cfe1af	confirmed	implementation-target	괄호 안의 유학은 국제반을 편성한 목적이다. 반은 교육 단위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s558:1	사생	noun	true	eeb58825364f4b3386ce3df1ec513dbc6b47deedb526ab2d3864790b6d6b5944	confirmed	implementation-target	작품을 그려 겨루는 대회의 활동을 사생이 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s607:8	세계	noun	true	d14cdc848cfab18fa6ed93a9ce7dd662c96f2d49914886afe3fff977dfbf64d9	confirmed	implementation-target	국제 품종 등록 기관의 명칭에서 세계는 연맹의 국제적 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s616:3	가족	noun	true	9adf11e726741f36c9a9d7d33d939eea848d82ee5a04623267f3a91da49c21ac	confirmed	implementation-target	가족이 쓰는 유형의 방이며, 과는 방 이름 전체와 다른 층을 잇는다.
+explicit-pos	raw-gsd	gsd:test-s627:20	최고	noun	true	622f6522c34e1f8cda74844433bea944201e24bd79e658015ace03875d543544	confirmed	implementation-target	취임 이후 지지율 중 가장 높은 수준을 뜻한다. 지정사 이다는 수준 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s698:12	정부	noun	true	0e0921e0bb280b81f5e8026fec28989fb1119b7b4623fb55789fdbd01f1aefe6	confirmed	implementation-target	정부 업무를 위한 종합 청사의 이름에서 정부가 사용 기관을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s718:1	예탁	noun	true	f8a6cd4561e1fba040dde88971ce8d6666d799513bb07b749bdb273fc23446c0	confirmed	implementation-target	한국예탁결제원의 명칭에서 증권을 맡기는 예탁과 거래를 마치는 결제가 두 업무다.
+explicit-pos	raw-gsd	gsd:test-s730:2	교육	noun	true	149f2cd45b4c5769dfc148e33d44d594cacd6fc770ae8b6cf912bd79175c6557	confirmed	implementation-target	부처의 담당 분야인 교육, 과학, 기술이 병렬로 결합한다. 장관은 기관의 직책이다.
+explicit-pos	raw-gsd	gsd:test-s730:7	정부	noun	true	149f2cd45b4c5769dfc148e33d44d594cacd6fc770ae8b6cf912bd79175c6557	confirmed	implementation-target	정부의 중앙 청사에서 브리핑한 상황이다. 에서는 청사까지의 시설 명칭에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s734:6	수입	noun	true	07fa88e590d93feb4011425e6c9b1ff1c9b41853e170c3557cf58eb8398dfd78	confirmed	implementation-target	가격 또는 판매 조건을 이야기하는 차량은 수입한 자동차다. 수입은 종류를 정하는 성분이며 자동차의 차가 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s747:6	해상	noun	true	540f4492b09446afd1f8c5e35f68f0f89ab6af5e183248790f39396673ef6e25	confirmed	implementation-target	연평도 인근 바다에서 이루어진 포격을 가리킨다. 해상은 포격 장소 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s752:11	광산	noun	true	09f675ccacd09aa9084d12f6f462f3075cdaebdd6628429607e306520c6310d7	confirmed	implementation-target	상품의 생산에 참여하는 업체 중 광산을 운영하는 기업이다. 광산이 업체의 분야를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s989:12	요리	noun	true	10a9c5673cab01ae383738ea311db7c82e23eef35d35972a7ebdd17666a081d6	confirmed	implementation-target	음식을 만들어 제공하는 주점의 종류다. 입니다는 주점까지의 명사 뒤에 붙는다.
+explicit-pos	raw-gsd	gsd:test-s40:1	고기	noun	true	38753e342cc85eade529bf01fcfcf6112205fee1c57bf95891f417946824ec82	excluded	nonstandard-input	음식을 파는 가게를 뜻하는 합성 명사에 사이시옷이 빠졌다. 등록 교정과 국립국어원 온라인가나다 319091에 따라 해당 명사 범위만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s250:11	시설	noun	true	6662a1697a9a1f3ba1634fea8b77b0bc33055bf254710f0a9a41d24dec3149a4	excluded	nonstandard-input	시설 안쪽을 나타내는 내와 그곳에서 측정하는 광 투과율이 다른 성분이다. 등록 교정에서 공백을 복원한 해당 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s256:10	매장	noun	true	6add83a3cd4c0b45d4bcbb94f7aaa1009095e67fa30d86e2ccb1c508377ef92a	excluded	nonstandard-input	점포의 개수를 나타내는 수는 별도 명사다. 등록 교정에서 공백을 복원한 해당 어절만 제외한다.
