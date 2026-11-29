@@ -12,9 +12,10 @@ use crate::structure::lexical::{
 use crate::structure::selection::components::{
     attached_nominal_suffix_is_supported, component_is_shadowed_by_predicate,
     compound_predicate_component_is_supported, has_grammatical_particle_component,
-    modifier_led_nominal_component_is_on_preferred_path, nominal_component_is_supported,
-    nominal_prefix_is_shadowed_by_predicate, proper_noun_dependent_noun_frame,
-    runtime_nominal_component_is_supported, unaligned_nominal_prefix_is_inside_proper_name,
+    is_inside_unsegmented_loanword, modifier_led_nominal_component_is_on_preferred_path,
+    nominal_component_is_supported, nominal_prefix_is_shadowed_by_predicate,
+    proper_noun_dependent_noun_frame, runtime_nominal_component_is_supported,
+    unaligned_nominal_prefix_is_inside_proper_name,
 };
 use crate::structure::selection::runtime::{
     composed_nominal_subpath, has_complete_nominal_tail, is_predicate_nominalization,
@@ -183,6 +184,11 @@ impl StructureSelection {
             return !(pattern.fine_pos.is_predicate()
                 && support.evidence == StructuralEvidence::RuntimeComponent)
                 && fallback.accepts(support, spans, patterns, text, evidence);
+        }
+        if support.evidence == StructuralEvidence::RuntimeComponent
+            && is_inside_unsegmented_loanword(pattern, spans, text, evidence)
+        {
+            return false;
         }
         if query_nominal_particle_path(pattern, spans) {
             return true;

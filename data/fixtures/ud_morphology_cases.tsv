@@ -3783,3 +3783,10 @@ regression.property-adjective.verb-stay	있다	verb	smart-exact	30	36	아이는 
 regression.property-adjective.person-stay	있다	verb	smart-exact	17	23	교실에 재미 있는 동안 나는 밖에서 기다렸다.
 regression.property-adjective.verb-state-auxiliary	있다	verb	smart-exact	17	23	서버가 켜져 있고 작업이 계속된다.
 regression.property-adjective.verb-stay-imperative	있다	verb	smart-exact	13	22	도서관에 있어라.
+regression.loanword-headword.check-in-prefix	체크	noun	no-match	0	6	체크인할 때 설명을 들었다.
+regression.loanword-headword.check-out-prefix	체크	noun	no-match	7	13	늦은 체크아웃을 요청했다.
+regression.loanword-headword.check-out-tail	아웃	noun	no-match	13	22	늦은 체크아웃을 요청했다.
+regression.loanword-headword.check-out-whole	체크아웃	noun	smart-exact	7	22	늦은 체크아웃을 요청했다.
+regression.loanword-headword.check-in-whole	체크인	noun	smart-exact	0	12	체크인이 끝났다.
+regression.loanword-headword.standalone-check	체크	noun	smart-exact	10	19	목록의 체크를 확인했다.
+regression.loanword-headword.standalone-out	아웃	noun	smart-exact	13	22	야구에서 아웃을 선언했다.
