@@ -28,3 +28,6 @@
 # 표준 발음법의 더 알아보기에서 확인한 맛/멋과 있다의 합성 구조.
 맛있,0,0,0,VA,https://korean.go.kr/kornorms/m/m_regltn.do?regltn_code=0002,T,맛있,Compound,NNG,VA,맛/NNG/*+있/VA/*
 멋있,0,0,0,VA,https://korean.go.kr/kornorms/m/m_regltn.do?regltn_code=0002,T,멋있,Compound,NNG,VA,멋/NNG/*+있/VA/*
+# 온용어의 교육 전문 용어 지도^교수와 공식 소득 기준의 월소득.
+지도교수,0,0,0,NNG,https://kli.korean.go.kr/term/trgtWord/indexTrgtWord.do?trgtWordNo=2469112,F,지도교수,Compound,NNG,NNG,지도/NNG/*+교수/NNG/*
+월소득,0,0,0,NNG,https://www.law.go.kr/DRF/lawService.do?ID=333613&OC=unicpla&mobileYn=Y&target=expc&type=HTML,T,월소득,Compound,NNG,NNG,월/NNG/*+소득/NNG/*
