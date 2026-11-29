@@ -6,7 +6,7 @@ use crate::structure::lexical::{
     complete_connective_path, complete_dependent_noun_particle_suffix, complete_ha_predicate_path,
     complete_inflected_ending, complete_nominal_host, complete_nominal_particle_host,
     complete_predicate_ending_path, complete_suffix, derived_inflected_path,
-    ends_in_vowel_connective_surface, exact_analysis_starts_with_pos,
+    derived_predicate_path, ends_in_vowel_connective_surface, exact_analysis_starts_with_pos,
     has_adnominal_result_complement, has_complete_object_phrase, has_exact_fine_pos,
     has_exact_sequence, numeric_unit_path, numeric_unit_path_at, predicate_inflected_path,
     predicate_pos_matches, structural_predicate_pos_matches,
@@ -1419,14 +1419,7 @@ impl ConstraintResolver {
             &surface,
             |pos| pos == StructuralPos::VV,
             connective,
-        ) || (contracted == PredicatePosSet::EMPTY
-            && derived_inflected_path(
-                &self.resource,
-                &surface,
-                |pos| pos == StructuralPos::XSV,
-                connective,
-            ))
-        {
+        ) {
             found |= PredicatePosSet::one(PredicatePos::Verb);
         }
         if predicate_inflected_path(
@@ -1439,15 +1432,28 @@ impl ConstraintResolver {
                 )
             },
             connective,
-        ) || (contracted == PredicatePosSet::EMPTY
-            && derived_inflected_path(
-                &self.resource,
-                &surface,
-                |pos| pos == StructuralPos::XSA,
-                connective,
-            ))
-        {
+        ) {
             found |= PredicatePosSet::one(PredicatePos::Adjective);
+        }
+        // The source also records zero-surface 하 + 지 with either derivational POS.
+        // Only an attested contracted head above licenses that reading.
+        if found == PredicatePosSet::EMPTY && ending == "지" {
+            let has_overt_derivation = |suffix| {
+                derived_predicate_path(&self.resource, stem, |derivation, prefinals, tail| {
+                    derivation == suffix
+                        && prefinals.iter().all(|&pos| pos == StructuralPos::EP)
+                        && (tail.is_empty()
+                            || complete_suffix(&self.resource, tail, |pos| {
+                                pos == StructuralPos::EP
+                            }))
+                })
+            };
+            if has_overt_derivation(StructuralPos::XSV) {
+                found |= PredicatePosSet::one(PredicatePos::Verb);
+            }
+            if has_overt_derivation(StructuralPos::XSA) {
+                found |= PredicatePosSet::one(PredicatePos::Adjective);
+            }
         }
         found
     }

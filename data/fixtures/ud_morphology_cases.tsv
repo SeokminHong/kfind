@@ -432,7 +432,8 @@ corpus.ud-gsd.test.test-s280.adjective.약하다	약하다	adjective	match	59	71
 corpus.ud-gsd.test.test-s336.adjective.많다	많다	adjective	smart-exact	17	23	종류가 그리 많진 않지만 부담 없이 먹을 수 있겠네요.
 corpus.ud-gsd.test.test-s162.verb.대다	대다	verb	no-match	109	112	연초부터 중동•북아프리카 사태가 터지면서 유가가 폭등했고, 3월에는 일본에서 대지진이 발생, 세계 경제가 큰 타격을 받으면서부터다.
 corpus.ud-gsd.test.test-s353.adjective.같다	같다	adjective	exact	59	65	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요
-corpus.ud-gsd.test.test-s353.verb.않다	않다	verb	match	66	75	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요
+corpus.ud-gsd.test.test-s353.verb.않다	않다	verb	no-match	66	75	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요
+corpus.ud-gsd.test.test-s353.adjective.않다	않다	adjective	smart-only-exact	66	75	체인 빵집이 싫어 갔는데 특별히 더 좋은 것 같진 않네요
 corpus.ud-gsd.test.test-s365.verb.받다	받다	verb	match	7	19	전화 받으시는 목소리가 매우 친절합니다.
 corpus.ud-gsd.test.test-s366.verb.전하다	전하다	verb	exact	120	132	같은 날 후쿠시마현 재해대책본부를 방문하여 보도진에게 「방사능의 리스크가 정확하게 전해지지 않고 있으나, 지금의 수준이라면 요드제의 투여는 불필요하다」라고 강조했다.
 corpus.ud-gsd.test.test-s468.adjective.무관하다	무관하다	adjective	match	355	364	삼성 관계자는 "이 회장의 신년사를 보면 '누구와도 손잡을 수 있어야 하고 모자라는 부분은 기꺼이 협력하는 용기와 결단이 필요하다'고 지적하면서 창의성과 스피드를 강하게 주문했다"며 "이 같은 당부가 제대로 이행되지 않고 있다는 생각을 하는 것도 정기 출근과 무관치 않을 수 있다"고 전했다.
@@ -3900,6 +3901,18 @@ regression.negative-auxiliary-pos.long-form-adjective	않다	adjective	smart-onl
 regression.negative-auxiliary-pos.long-form-not-action	않다	verb	no-match	26	41	결과가 만족스럽지 않을지라도 다음 시험을 준비하자.
 regression.negative-auxiliary-pos.cannot-state-adjective	못하다	adjective	smart-only-exact	24	30	그는 생각이 깊지 못한 사람이다.
 regression.negative-auxiliary-pos.cannot-state-not-verb	못하다	verb	no-match	24	30	그는 생각이 깊지 못한 사람이다.
+regression.negative-auxiliary-pos.corrected-ha-adjective	않다	adjective	smart-only-exact	26	32	기본기에 충실하지 않고 다시 연습했다.
+regression.negative-auxiliary-pos.corrected-ha-adjective-not-verb	않다	verb	no-match	26	32	기본기에 충실하지 않고 다시 연습했다.
+regression.negative-auxiliary-pos.corrected-ha-contraction	않다	adjective	smart-only-exact	36	42	보고서의 내용이 충실치도 않다.
+regression.negative-auxiliary-pos.corrected-ha-contraction-not-verb	않다	verb	no-match	36	42	보고서의 내용이 충실치도 않다.
+regression.negative-auxiliary-pos.corrected-stem-contraction	않다	adjective	smart-only-exact	32	41	특별히 더 좋은 것 같진 않네요.
+regression.negative-auxiliary-pos.corrected-stem-contraction-not-verb	않다	verb	no-match	32	41	특별히 더 좋은 것 같진 않네요.
+regression.negative-auxiliary-pos.adjective-homographic-noun	않다	adjective	smart-only-exact	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
+regression.negative-auxiliary-pos.adjective-homographic-noun-not-verb	않다	verb	no-match	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
+regression.negative-auxiliary-pos.verb-homographic-noun	않다	verb	smart-only-exact	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
+regression.negative-auxiliary-pos.verb-homographic-noun-not-adjective	않다	adjective	no-match	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
+regression.negative-auxiliary-pos.dual-pos-late-verb	않다	verb	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
+regression.negative-auxiliary-pos.dual-pos-late-adjective	않다	adjective	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
 regression.property-adjective.spaced-verb	있다	verb	no-match	4	10	뜻 있는 활동을 계속했다.
 regression.property-adjective.spaced-adjective	있다	adjective	smart-exact	4	10	뜻 있는 활동을 계속했다.
 regression.property-adjective.joined-verb	있다	verb	no-match	16	22	공부가 재미있고 배울 점도 많다.

@@ -1,4 +1,8 @@
-// 한국어기초사전 70811과 표준국어대사전의 맛있다는 형용사다.
-// https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=70811
-// https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=90&pageIndex=1&qna_seq=333006
-&[("맛있", "VV")]
+&[
+    // 같다의 형용사 항목이 이미 있다. 한국어기초사전 62076.
+    ("같", "VV", None),
+    // 맛있다의 형용사 항목이 이미 있다. 한국어기초사전 70811.
+    ("맛있", "VV", None),
+    // 충실하다(充實·忠實)는 둘 다 형용사다. 한국어기초사전 79530·79531.
+    ("충실하", "VV", Some("VA")),
+]
