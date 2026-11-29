@@ -1,10 +1,13 @@
 use std::io::BufRead;
+use std::path::Path;
 
 use unicode_normalization::UnicodeNormalization;
 
 use crate::binary::{ApprovedPosLexicon, PosLexiconEntry};
 use crate::lexicon::DataFinePos;
-use crate::{DataError, DataErrorKind};
+use crate::{
+    DataError, DataErrorKind, MorphologyExpressionAlignmentKind, align_morphology_expression,
+};
 
 const MAX_CONNECTION_COSTS: usize = 1 << 24;
 const INFLECTED_PREDICATE_ALIAS_ROWS: &[&str] =
@@ -304,6 +307,9 @@ pub fn extract_mecab_source_morphology(
     let mut entries = Vec::new();
     let mut rows_read = 0;
     let mut normalized_surfaces = 0;
+    let is_place_source = Path::new(source)
+        .file_name()
+        .is_some_and(|name| name == "Place.csv");
 
     for (line_index, line) in reader.lines().enumerate() {
         let line_number = line_index + 1;
@@ -351,6 +357,20 @@ pub fn extract_mecab_source_morphology(
                 fields[11].as_str(),
             )
         };
+        // 한국어기초사전 88482의 -해(海)는 지중해 등의 이름을 만든다.
+        // 외래 지명 뒤에서도 독립 명사로 쓰이지 않는다(국립국어원 새국어소식 2000년 3월).
+        let sea_host = if is_place_source
+            && fields[4] == "NNP"
+            && fields[5] == "지명"
+            && matches!(analysis_type, "Compound" | "Preanalysis")
+        {
+            expression.strip_suffix("+해/NNG/*").filter(|_| {
+                align_morphology_expression(&surface, expression).kind
+                    == MorphologyExpressionAlignmentKind::SpanAligned
+            })
+        } else {
+            None
+        };
         entries.push(MecabSourceMorphologyEntry {
             surface,
             pos: fields[4].clone(),
@@ -359,8 +379,14 @@ pub fn extract_mecab_source_morphology(
             word_cost: parse_integer(source, line_number, "word_cost", &fields[3])?,
             analysis_type: analysis_type.to_owned(),
             start_pos: start_pos.to_owned(),
-            end_pos: end_pos.to_owned(),
-            expression: expression.to_owned(),
+            end_pos: if sea_host.is_some() && end_pos == "NNG" {
+                "XSN"
+            } else {
+                end_pos
+            }
+            .to_owned(),
+            expression: sea_host
+                .map_or_else(|| expression.to_owned(), |host| format!("{host}+해/XSN/*")),
         });
     }
 

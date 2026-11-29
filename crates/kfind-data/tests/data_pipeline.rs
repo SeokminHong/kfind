@@ -969,6 +969,33 @@ fn mecab_source_morphology_keeps_transliterated_place_names_atomic() {
 }
 
 #[test]
+fn mecab_source_morphology_corrects_the_aligned_sea_name_suffix() {
+    let csv = concat!(
+        "지중해,1789,3552,2402,NNP,지명,F,지중해,Compound,*,*,지중/NNG/*+해/NNG/*\n",
+        "카리브해,1789,3541,5497,NNP,지명,F,카리브해,Preanalysis,NNP,NNG,카리브/NNP/지명+해/NNG/*\n",
+        "카리브해,1789,3541,5497,NNP,지명,F,카리브해,Preanalysis,NNP,NNG,카리보/NNP/지명+해/NNG/*\n",
+        "새해,1782,3537,5497,NNG,*,F,새해,Compound,*,*,새/MM/*+해/NNG/*\n",
+        "김해평야,1789,3552,5497,NNP,지명,F,김해평야,Compound,*,*,김해/NNG/*+평야/NNG/장소\n",
+    );
+    let extraction = extract_mecab_source_morphology("source/Place.csv", Cursor::new(csv)).unwrap();
+    let actual: Vec<_> = extraction
+        .entries()
+        .iter()
+        .map(|entry| (entry.expression.as_str(), entry.end_pos.as_str()))
+        .collect();
+    assert_eq!(
+        actual,
+        [
+            ("김해/NNG/*+평야/NNG/장소", "*"),
+            ("새/MM/*+해/NNG/*", "*"),
+            ("지중/NNG/*+해/XSN/*", "*"),
+            ("카리보/NNP/지명+해/NNG/*", "NNG"),
+            ("카리브/NNP/지명+해/XSN/*", "XSN"),
+        ]
+    );
+}
+
+#[test]
 fn mecab_connection_matrix_preserves_unordered_costs() {
     let matrix = "2 3\n1 2 -7\n0 0 1\n1 0 5\n0 2 3\n0 1 -2\n1 1 4\n";
     let parsed = parse_mecab_connection_matrix("matrix.def", Cursor::new(matrix)).unwrap();
