@@ -15,7 +15,7 @@ use crate::structure::selection::components::{
     is_inside_unsegmented_nominal, modifier_led_nominal_component_is_on_preferred_path,
     nominal_component_is_supported, nominal_prefix_is_shadowed_by_predicate,
     proper_noun_dependent_noun_frame, runtime_nominal_component_is_supported,
-    unaligned_nominal_prefix_is_inside_proper_name,
+    starts_aligned_spaced_nominal, unaligned_nominal_prefix_is_inside_proper_name,
 };
 use crate::structure::selection::runtime::{
     composed_nominal_subpath, has_complete_nominal_tail, is_predicate_nominalization,
@@ -41,8 +41,7 @@ pub(in crate::structure) enum StructureSelection {
         excludes_pronoun: bool,
         excludes_predicate: bool,
         preserves_proper_name: bool,
-        preserves_proper_name_tail: bool,
-        preserves_counted_noun: bool,
+        preserves_common_noun: bool,
         preserves_elapsed_noun: bool,
     },
     NominalWhole,
@@ -354,16 +353,14 @@ impl StructureSelection {
                 excludes_pronoun,
                 excludes_predicate,
                 preserves_proper_name,
-                preserves_proper_name_tail,
-                preserves_counted_noun,
+                preserves_common_noun,
                 preserves_elapsed_noun,
             } => {
                 (support.evidence == StructuralEvidence::Whole
                     && (pattern.fine_pos == DataFinePos::Mm
                         || (*preserves_elapsed_noun && pattern.fine_pos == DataFinePos::Nnb)
                         || (*preserves_proper_name && pattern.fine_pos == DataFinePos::Nnp)
-                        || ((*preserves_proper_name_tail || *preserves_counted_noun)
-                            && pattern.fine_pos == DataFinePos::Nng)))
+                        || (*preserves_common_noun && pattern.fine_pos == DataFinePos::Nng)))
                     || (!matches!(
                         pattern.fine_pos,
                         DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
@@ -928,23 +925,28 @@ pub(in crate::structure) fn select_structure(
                 && context.previous.is_some_and(|previous| {
                     super::lexical::complete_past_verbal_adnominal_path(resource, previous)
                 }),
-            preserves_counted_noun: !demonstrative
+            preserves_common_noun: !demonstrative
                 && evidence.has_whole(DataFinePos::Nng)
-                && next_is_numeral,
-            preserves_proper_name_tail: !demonstrative
-                && !next_is_counter
-                && evidence.has_whole(DataFinePos::Nng)
-                && context
-                    .next
-                    .is_some_and(|next| has_unambiguous_proper_name(resource, next))
-                && context.previous.is_some_and(|previous| {
-                    has_exact_fine_pos(resource, previous, |pos| pos == DataFinePos::Nnp)
-                        && has_exact_sequence(
-                            resource,
-                            &format!("{previous}{}", context.current),
-                            &[StructuralPos::NNP],
-                        )
-                }),
+                && (next_is_numeral
+                    || (!next_is_counter
+                        && context.next.is_some_and(|next| {
+                            (has_unambiguous_proper_name(resource, next)
+                                && context.previous.is_some_and(|previous| {
+                                    has_exact_fine_pos(resource, previous, |pos| {
+                                        pos == DataFinePos::Nnp
+                                    }) && has_exact_sequence(
+                                        resource,
+                                        &format!("{previous}{}", context.current),
+                                        &[StructuralPos::NNP],
+                                    )
+                                }))
+                                || (!context.next_separated_by_list_punctuation
+                                    && starts_aligned_spaced_nominal(
+                                        resource,
+                                        context.current,
+                                        next,
+                                    ))
+                        }))),
             preserves_proper_name: !demonstrative
                 && !next_is_counter
                 && !matches!(

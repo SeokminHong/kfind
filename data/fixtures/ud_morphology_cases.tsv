@@ -3975,3 +3975,15 @@ regression.role-nominal.source-homographs-origin	원	noun	smart-exact	19	22	보�
 regression.role-nominal.spaced-rank	원	noun	smart-only-exact	0	3	원 의원은 수석 연구원과 대화했다.
 regression.role-nominal.institute	원	noun	smart-only-exact	6	12	원로원은 문화원의 방문을 받았다.
 regression.role-nominal.whole-institute	연구원	noun	smart-only-exact	4	16	새 연구원은 지난달 문을 열었다.
+regression.state-nominal.coordinated	주	noun	smart-only-exact	11	14	연방 및 주 정부가 이 문제를 협의했다.
+regression.state-nominal.court	주	noun	smart-only-exact	7	10	해당 주 대법원이 판결을 내렸다.
+regression.state-nominal.officer-first	주	noun	smart-exact	0	3	주 교육감과 주 재무관이 회의에 참석했다.
+regression.state-nominal.officer-second	주	noun	smart-exact	17	20	주 교육감과 주 재무관이 회의에 참석했다.
+regression.state-nominal.attached	주	noun	smart-only-exact	16	19	연방정부와 주정부는 협의했다.
+regression.state-nominal.independent	주	noun	smart-only-exact	4	13	그 주에서 설립한 대학을 찾았다.
+regression.state-nominal.first-name	주	noun	smart-exact	9	15	워싱턴주와 오리건주는 태평양 연안에 있다.
+regression.state-nominal.second-name	주	noun	smart-exact	25	31	워싱턴주와 오리건주는 태평양 연안에 있다.
+regression.state-nominal.week	주	noun	smart-only-exact	4	10	두 주가 지나면 다시 방문한다.
+regression.state-nominal.government-determiner	주	determiner	smart-only-exact	0	3	주 정부가 사업의 방향을 정했다.
+regression.state-nominal.primary-determiner	주	determiner	smart-only-exact	13	16	밀가루가 주 원료다.
+regression.state-nominal.primary-noun	주	noun	no-match	13	16	밀가루가 주 원료다.

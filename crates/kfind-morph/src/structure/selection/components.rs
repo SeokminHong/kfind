@@ -4,7 +4,7 @@ use crate::structure::graph::Unit;
 use crate::structure::lexical::has_grammatical_particle_chain;
 use crate::structure::paths::predicate::PredicateComponent;
 use crate::{CandidateSpans, MorphContinuation, QueryMorphPattern};
-use kfind_data::DataFinePos;
+use kfind_data::{ComponentPos as StructuralPos, ComponentResource, DataFinePos};
 use std::ops::Range;
 use std::sync::OnceLock;
 
@@ -12,6 +12,32 @@ const NIKL_ATTACHED_NOMINAL_SUFFIXES: &str =
     include_str!("../../../../../data/rules/nikl-attached-nominal-suffixes.tsv");
 const UNSEGMENTED_NOMINAL_HEADS: &[&str] =
     include!("../../../../../data/rules/attested-unsegmented-nominal-heads.rs");
+
+pub(super) fn starts_aligned_spaced_nominal(
+    resource: &ComponentResource,
+    first: &str,
+    next: &str,
+) -> bool {
+    let text = format!("{first} {next}");
+    let mut matched = false;
+    resource.common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+        if !matched
+            && end > first.len() + 1
+            && matches!(
+                analysis.positions(),
+                [StructuralPos::NNG | StructuralPos::NNP]
+            )
+            && analysis
+                .components()
+                .next()
+                .is_some_and(|part| part.span == (0..first.len()) && part.pos == "NNG")
+        {
+            let (word, tail) = text.split_at(end);
+            matched = tail.is_empty() || has_grammatical_particle_chain(word, tail);
+        }
+    });
+    matched
+}
 
 pub(super) fn is_inside_unsegmented_nominal(
     pattern: &QueryMorphPattern,
