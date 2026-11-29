@@ -2572,6 +2572,15 @@ regression.contracted-question.explicit-copula	말	noun	smart-only-exact	14	17	�
 regression.contracted-question.independent-verb	말다	verb	smart-only-exact	17	23	참가를 할까 말까 고민했다.
 regression.contracted-question.limit-particle	주말	noun	smart-only-exact	10	22	서류는 주말까지 낸다.
 regression.contracted-question.independent-amount	얼마	noun	smart-only-exact	10	16	지름은 얼마일까?
+regression.attested-inner-nominal.snow	눈	noun	smart-only-exact	10	13	태백산 눈축제를 취소했다.
+regression.attested-inner-nominal.north	북	noun	smart-only-exact	0	3	북측은 서면으로 답했다.
+regression.attested-inner-nominal.fortune-first	복	noun	smart-exact	10	13	우동은 복불복인데 맛있다.
+regression.attested-inner-nominal.fortune-second	복	noun	smart-exact	16	19	우동은 복불복인데 맛있다.
+regression.attested-inner-nominal.fortune-topic-first	복	noun	smart-exact	0	3	복불복은 운에 따라 결과가 달라진다는 뜻이다.
+regression.attested-inner-nominal.fortune-topic-second	복	noun	smart-exact	6	12	복불복은 운에 따라 결과가 달라진다는 뜻이다.
+regression.attested-inner-nominal.noncompound-snow	눈	noun	smart-only-exact	7	13	그는 눈을 치웠다.
+regression.attested-inner-nominal.drum	북	noun	smart-only-exact	14	20	행사 전에 북을 쳤다.
+regression.attested-inner-nominal.whole-festival	눈축제	noun	smart-only-exact	10	22	태백산 눈축제를 취소했다.
 regression.comparative.level-nominal	기대	noun	smart-exact	10	16	결과는 기대 수준이었다.
 regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 수준 높은 시를 읽었다.
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.
