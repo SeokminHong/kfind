@@ -134,6 +134,9 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # Atlantic Records의 Matchbox Twenty와 Television Academy의 Kyra Sedgwick.
 매치박스 트웬티,0,0,0,NNP,https://www.atlanticrecords.com/artists/matchbox-twenty,F,매치박스 트웬티,Preanalysis,NNP,NNP,매치박스/NNP/*+ /SP/*+트웬티/NNP/*
 카이라 세드윅,0,0,0,NNP,https://www.televisionacademy.com/bios/kyra-sedgwick,T,카이라 세드윅,Preanalysis,NNP,NNP,카이라/NNP/인명+ /SP/*+세드윅/NNP/인명
+# 공식 매장 표기와 가게 접미사 -점(店), 한국어기초사전 88971.
+대전점,0,0,0,NNP,https://www.shinsegae.com/store/main.do?storeCd=FC00005,T,대전점,Compound,NNP,XSN,대전/NNP/지명+점/XSN/*
+스타벅스,0,0,0,NNP,https://www.starbucks.co.kr/app/store/store_map.do,T,스타벅스,*,*,*,*
 # 경기 접미사 -전(戰): 한국어기초사전 88970과 KBO 경기 일정의 순번·경기명.
 차전,0,0,0,NNG,https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=7183,T,차전,Compound,NNBC,XSN,차/NNBC/*+전/XSN/*
 플레이오프전,0,0,0,NNG,https://www.koreabaseball.com/Schedule/International/Wbc/NewsView.aspx?bdSe=33312,T,플레이오프전,Compound,NNG,XSN,플레이오프/NNG/*+전/XSN/*

@@ -61,7 +61,7 @@ pub(super) fn rejects(
         || has_topic_instead_of_propositive_adnominal(haystack, candidate, resolver)
         || has_adverb_instead_of_hao_final_u(haystack, candidate, resolver)
         || has_competing_hao_connective(haystack, candidate, branch, resolver)
-        || has_purpose_motion_frame(haystack, candidate, branch, atom, resolver)
+        || has_motion_go_frame(haystack, candidate, branch, atom, resolver)
         || argument::has_independent_entry_frame(haystack, candidate, branch, atom, resolver)
         || argument::has_clause_final_go_frame(haystack, candidate, branch, resolver)
         || argument::has_counted_circuit_frame(haystack, candidate, branch, atom, resolver)
@@ -321,7 +321,7 @@ fn has_competing_property_adjective(
         .is_some_and(|noun| resolver.has_property_adjective_from_noun(&noun, &property))
 }
 
-fn has_purpose_motion_frame(
+fn has_motion_go_frame(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -340,18 +340,49 @@ fn has_purpose_motion_frame(
         return false;
     }
     let span = &candidate.consumed;
-    if !is_boundary_before(haystack, span.start)
-        || !context::previous_non_adverb_on_line(haystack, span.start, resolver)
-            .is_some_and(|word| resolver.has_purpose_connective_host(&word))
-    {
+    if !is_boundary_before(haystack, span.start) {
         return false;
     }
-    bounded_surrounding_token_span(haystack, span.clone(), MAX_CONSUMPTION_BYTES).is_ok_and(
-        |word| {
-            context::normalized_token(haystack, word)
-                .is_some_and(|text| ConstraintResolver::has_motion_go_inflection(&text))
-        },
-    )
+    let Some((previous_start, previous)) =
+        context::previous_non_adverb_with_start_on_line(haystack, span.start, resolver)
+    else {
+        return false;
+    };
+    let Ok(whole) = bounded_surrounding_token_span(haystack, span.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    let has_motion_inflection = || {
+        context::normalized_token(haystack, whole.clone())
+            .is_some_and(|text| ConstraintResolver::has_motion_go_inflection(&text))
+    };
+    if resolver.has_purpose_connective_host(&previous) {
+        return has_motion_inflection();
+    }
+    let destination = previous
+        .strip_suffix("으로")
+        .or_else(|| previous.strip_suffix("까지는"))
+        .or_else(|| previous.strip_suffix("까지"))
+        .or_else(|| previous.strip_suffix(['로', '에']));
+    let spatial = if let Some(place) = destination {
+        resolver.is_travel_destination(place)
+            && resolver.has_nominal_with_optional_particles(&previous)
+    } else {
+        resolver.is_travel_destination(&previous)
+    };
+    spatial
+        && context::next_word_on_line(haystack, whole.end)
+            .is_some_and(|(_, head)| resolver.has_travel_route_head(&head))
+        && has_motion_inflection()
+        && !context::previous_non_adverb_on_line(haystack, previous_start, resolver).is_some_and(
+            |prior| {
+                resolver.has_object_marked_nominal(&prior)
+                    || resolver.has_whole_determiner(&prior)
+                    || resolver.has_predicate_adnominal_surface(&prior)
+                    || resolver.has_nominal_genitive_surface(&prior)
+                    || (previous.ends_with('로') && resolver.has_exact_nominal_surface(&prior))
+            },
+        )
 }
 
 fn has_prohibitive_negation(
