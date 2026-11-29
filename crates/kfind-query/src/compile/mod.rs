@@ -1063,12 +1063,10 @@ fn compile_predicate_with_generated(
                         return false;
                     }
                     branch.continuation != kfind_morph::ContinuationState::Terminal
-                        || branch.rule_path.last().is_some_and(|rule| {
-                            matches!(
-                                rule.as_str(),
-                                "ending.future-adnominal" | "ending.connective-go"
-                            )
-                        })
+                        || branch
+                            .rule_path
+                            .last()
+                            .is_some_and(|rule| rule.as_str() == "ending.connective-go")
                 })
                 .filter_map(|branch| {
                     structural_stem_class(&branch.anchor)

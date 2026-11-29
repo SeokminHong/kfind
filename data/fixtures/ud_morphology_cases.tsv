@@ -2597,6 +2597,13 @@ regression.attested-advisory-monthly.advisory-spaced	지도	noun	smart-only-exac
 regression.attested-advisory-monthly.income-subject	월	noun	smart-only-exact	0	3	월소득이 일정하지 않다.
 regression.attested-advisory-monthly.income-spaced	월	noun	smart-only-exact	0	3	월 소득을 신고했다.
 regression.attested-advisory-monthly.adverb-contrast	월	noun	no-match	0	3	월등히 높은 소득으로 생활한다.
+regression.terminal-future-adnominal.turn-off	끄다	verb	smart-exact	7	10	불을 끌 사람이 상자를 끌고 왔다.
+regression.terminal-future-adnominal.pull	끌다	verb	smart-only-exact	10	16	수레를 끌고 왔다.
+regression.terminal-future-adnominal.dig	파다	verb	smart-exact	0	3	팔 구덩이 옆에서 감자를 팔고 있다.
+regression.terminal-future-adnominal.buy	사다	verb	smart-exact	0	3	살 물건을 정하고 시골에서 한 달 살다가 왔다.
+regression.terminal-future-adnominal.name	하다	verb	smart-exact	34	37	할리 데이비슨이 그 일을 할 리는 없다.
+regression.terminal-future-adnominal.stop	마다	verb	no-match	21	27	그는 밥을 먹다 말고 일어났다.
+regression.terminal-future-adnominal.indirect-question	가다	verb	smart-only-exact	0	6	갈지 말지 결정하자.
 regression.comparative.level-nominal	기대	noun	smart-exact	10	16	결과는 기대 수준이었다.
 regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 수준 높은 시를 읽었다.
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.
