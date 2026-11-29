@@ -25,3 +25,6 @@
 복불복,0,0,0,NNG,https://www.korean.go.kr/nkview/nklife/2006_1/2006_0108.pdf,T,복불복,RefinedCompound,NNG,NNG,복/NNG/*+불/XPN/*+복/NNG/*
 # 북쪽을 뜻하는 명사 북(59996)과 편을 뜻하는 의존 명사 측(79012).
 북측,0,0,0,NNG,krdict:79012,T,북측,RefinedCompound,NNG,NNB,북/NNG/*+측/NNB/*
+# 표준 발음법의 더 알아보기에서 확인한 맛/멋과 있다의 합성 구조.
+맛있,0,0,0,VA,https://korean.go.kr/kornorms/m/m_regltn.do?regltn_code=0002,T,맛있,Compound,NNG,VA,맛/NNG/*+있/VA/*
+멋있,0,0,0,VA,https://korean.go.kr/kornorms/m/m_regltn.do?regltn_code=0002,T,멋있,Compound,NNG,VA,멋/NNG/*+있/VA/*

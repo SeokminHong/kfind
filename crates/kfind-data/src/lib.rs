@@ -39,8 +39,8 @@ pub use lexicon::{
 pub use mecab::{
     MecabConnectionMatrix, MecabExtraction, MecabMorphologyEntry, MecabMorphologyExtraction,
     MecabSourceMorphologyEntry, MecabSourceMorphologyExtraction, extract_mecab_ko_dic,
-    extract_mecab_morphology, extract_mecab_source_morphology, is_mecab_inflected_predicate_alias,
-    parse_mecab_connection_matrix,
+    extract_mecab_morphology, extract_mecab_source_morphology, has_superseded_mecab_predicate_pos,
+    is_mecab_inflected_predicate_alias, parse_mecab_connection_matrix,
 };
 pub use morphology::{
     DecodedMorphologyResource, MorphologyAnalysis, MorphologyExpressionAlignment,

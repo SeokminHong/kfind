@@ -1133,7 +1133,8 @@ pub enum LexicalAlternation {
 `자신`은 재귀 용법과 확신을 뜻하는 용법 모두 명사다. 확정된 품사와 다른
 형태 질의의 atom에는 검색 후보가 없다. literal 검색과 사용자 사전에 명시한
 품사는 해당 입력의 설정을 따른다.
-core 용언의 `CURATED_POS`도 같은 품사 우선순위를 적용한다.
+core 용언의 `CURATED_POS`도 같은 품사 우선순위를 적용한다. `맛있다`는
+형용사로 확정된 합성어이므로 명시적 동사 질의에서도 동사 어간을 추정하지 않는다.
 `VX`의 `AUXILIARY_ADJECTIVE` 표지는 두 사전에서 확인한 보조 형용사
 분석을 보존한다. `싶다`의 희망·추측 용법은 이 분석을 사용한다.
 
@@ -2232,6 +2233,8 @@ right consumption:
 ### 10.3 동사와 형용사
 
 공통 predicate generator를 사용하되 종결형과 관형형 가능 범위를 품사별로 구분한다.
+공식 사전에서 `맛있다`처럼 형용사로만 확인된 합성 어간은
+full POS와 성분 리소스에서 같은 품사로 정규화한다.
 
 ```rust
 pub enum PredicatePos {

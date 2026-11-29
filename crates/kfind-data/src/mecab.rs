@@ -11,6 +11,14 @@ const INFLECTED_PREDICATE_ALIAS_ROWS: &[&str] =
     include!("../../../data/rules/mecab-inflected-predicate-aliases.rs");
 const TRANSLITERATED_PLACE_ANALYSES: &[(&str, &str)] =
     include!("../../../data/rules/mecab-transliterated-place-boundaries.rs");
+const SUPERSEDED_PREDICATE_POS: &[(&str, &str)] =
+    include!("../../../data/rules/mecab-predicate-pos-corrections.rs");
+
+/// Identifies a source predicate tag superseded by attested standard dictionary evidence.
+#[must_use]
+pub fn has_superseded_mecab_predicate_pos(surface: &str, source_pos: &str) -> bool {
+    SUPERSEDED_PREDICATE_POS.contains(&(surface, source_pos))
+}
 
 /// Whether the source identifies this apparent stem as a form of another predicate.
 #[must_use]
@@ -187,6 +195,7 @@ pub fn extract_mecab_ko_dic(
         };
         if matches!(fields[8].as_str(), "Inflect" | "Preanalysis")
             || (pos.is_predicate() && INFLECTED_PREDICATE_ALIAS_ROWS.binary_search(&line).is_ok())
+            || has_superseded_mecab_predicate_pos(&fields[0], &fields[4])
         {
             skipped_analysis_rows += 1;
             continue;

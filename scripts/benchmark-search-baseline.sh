@@ -20,7 +20,7 @@ OUTPUT_DIR=${1:-"$ROOT/target/benchmark/search-baseline/$REVISION"}
 FULL_POS_DIR=${KFIND_SEARCH_BASELINE_FULL_POS_DIR:-"$ROOT/target/full-pos"}
 COMPONENT_DIR=${KFIND_SEARCH_BASELINE_COMPONENT_DIR:-"$ROOT/target/component-resource"}
 DATA_DIR="$OUTPUT_DIR/resources"
-FULL_POS_SHA256=47bb7a3a31d6985f0b31dab5632b0d0a07feefa7cd2d94f220ec5d5483ac735f
+FULL_POS_SHA256=f05ee2eb5c3483b57ef33dd4308bf8e08a11b1e5cccd347cdf4a37c3d7280b99
 COMPONENT_SHA256=$(<"$ROOT/data/generated/morphology-component-compact.sha256")
 
 fail() {
