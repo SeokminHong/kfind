@@ -574,6 +574,35 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_aligned_spaced_proper_name(&self, first: &str, next: &str) -> bool {
+        if !has_exact_sequence(&self.resource, first, &[StructuralPos::NNP]) {
+            return false;
+        }
+        let text = format!("{first} {next}");
+        let mut matched = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+                if matched || end <= first.len() + 1 || analysis.positions() != [StructuralPos::NNP]
+                {
+                    return;
+                }
+                let mut parts = analysis.components();
+                if parts
+                    .next()
+                    .is_some_and(|part| part.span == (0..first.len()) && part.pos == "NNP")
+                    && parts.last().is_some_and(|part| {
+                        part.span == (first.len() + 1..end) && part.pos == "NNP"
+                    })
+                {
+                    let (name, tail) = text.split_at(end);
+                    matched = tail.is_empty()
+                        || super::lexical::has_grammatical_particle_chain(name, tail);
+                }
+            });
+        matched
+    }
+
+    #[must_use]
     pub fn has_aligned_nominal_prefix(&self, prefix: &str, text: &str) -> bool {
         if prefix.is_empty() || !text.starts_with(prefix) {
             return false;

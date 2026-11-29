@@ -4041,3 +4041,17 @@ regression.loanword-brand.real-estate	부동산	noun	smart-exact	15	27	조인스
 regression.loanword-brand.morgan-keegan-internal	모간키	noun	no-match	0	9	모간키간의 채권분야 책임자가 말했다.
 regression.loanword-brand.morgan	모간	noun	smart-exact	0	6	모간키간의 채권분야 책임자가 말했다.
 regression.loanword-brand.keegan	키간	noun	smart-exact	6	15	모간키간의 채권분야 책임자가 말했다.
+regression.spaced-proper-name.kyra-prefix	카이	noun	no-match	0	6	카이라 세드윅에게 상이 돌아갔다.
+regression.spaced-proper-name.kyra-first	카이라	noun	smart-only-exact	0	9	카이라 세드윅에게 상이 돌아갔다.
+regression.spaced-proper-name.kyra-last	세드윅	noun	smart-only-exact	10	25	카이라 세드윅에게 상이 돌아갔다.
+regression.spaced-proper-name.kyra-bare	카이	noun	no-match	0	6	카이라 세드윅 출연 소식이 전해졌다.
+regression.spaced-proper-name.kai-copula	카이	noun	smart-exact	10	16	본인은 카이라 밝혔다.
+regression.spaced-proper-name.kai-particle	카이	noun	smart-only-exact	0	9	카이도 세드윅에게 인사했다.
+regression.spaced-proper-name.kai-pause	카이	noun	smart-exact	10	16	본인은 카이라, 세드윅에게 소개했다.
+regression.spaced-proper-name.matchbox-prefix	매치	noun	no-match	0	6	매치박스 트웬티를 좋아한다.
+regression.spaced-proper-name.matchbox-first	매치박스	noun	smart-only-exact	0	12	매치박스 트웬티를 좋아한다.
+regression.spaced-proper-name.matchbox-box	박스	noun	smart-exact	6	12	매치박스 트웬티를 좋아한다.
+regression.spaced-proper-name.matchbox-last	트웬티	noun	smart-only-exact	13	25	매치박스 트웬티를 좋아한다.
+regression.spaced-proper-name.matchbox-topic	매치	noun	no-match	0	6	매치박스 트웬티는 새 음반을 발표했다.
+regression.spaced-proper-name.matchbox-bare	매치	noun	no-match	0	6	매치박스 트웬티 공연을 보러 갔다.
+regression.spaced-proper-name.sports	매치	noun	smart-only-exact	0	6	매치 결과가 어제 발표되었다.

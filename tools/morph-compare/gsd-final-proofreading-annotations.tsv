@@ -1,5 +1,6 @@
 case_id	query	pos	form	lemma	xpos	gold_form
 gsd:test-s349:3	아이웨어	noun	아이웨어	아이웨어	NNG	아이웨어
+gsd:test-s525:21	매치박스	noun	매치박스	매치박스	NNP	매치박스
 gsd:test-s575:3	와이어스	noun	와이어스의	와이어스+의	NNP+JKG	와이어스의
 gsd:test-s639:1	탐앤탐스	noun	탐앤탐스	탐앤탐스	NNP	탐앤탐스
 gsd:test-s717:1	조인스랜드	noun	조인스랜드부동산에	조인스랜드+부동산+에	NNP+NNG+JKB	조인스랜드
