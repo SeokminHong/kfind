@@ -3794,3 +3794,15 @@ regression.repeated-organization-title.alumni	회장	noun	no-match	38	47	동문�
 regression.repeated-organization-title.committee	회장	noun	no-match	31	40	운영위원회는 운영위원회장을 다시 선출했다.
 regression.repeated-organization-title.standalone	회장	noun	smart-exact	17	26	협회는 오늘 회장을 선출했다.
 regression.repeated-organization-title.deputy	회장	noun	smart-exact	20	29	협회는 오늘 부회장을 선출했다.
+regression.lexical-temporal-noun.numeral-before-frequency-particle	일	numeral	no-match	0	3	일주일마다 점검한다.
+regression.lexical-temporal-noun.numeral-before-locative-particle	일	numeral	no-match	0	3	일주일에 두 번 점검한다.
+regression.lexical-temporal-noun.whole	일주일	noun	smart-exact	0	12	일주일에 두 번 점검한다.
+regression.lexical-temporal-noun.spaced-duration	일	numeral	smart-exact	0	3	일 년 동안 기다렸다.
+regression.lexical-temporal-noun.standalone	일	numeral	smart-exact	0	3	일 더하기 이는 삼이다.
+regression.lexical-temporal-noun.digits	주일	noun	smart-exact	1	10	1주일에 두 번 점검한다.
+regression.lexical-temporal-noun.calendar	삼	numeral	smart-exact	7	10	그해 삼일에 문을 열었다.
+regression.college-abbreviation.same-sentence	신구대	noun	smart-exact	23	32	신구대학의 날에 신구대 학생이 모였다.
+regression.college-abbreviation.full-overseas	조지워싱턴대	noun	no-match	0	18	조지워싱턴대학교에서 공부했다.
+regression.college-abbreviation.full-domestic	서울대	noun	no-match	0	9	서울대학교에 들어갔다.
+regression.college-abbreviation.standalone	서울대	noun	smart-exact	0	12	서울대에 들어갔다.
+regression.college-abbreviation.general-noun	현대	noun	smart-exact	7	13	그는 현대학을 흥미롭게 배웠다.
