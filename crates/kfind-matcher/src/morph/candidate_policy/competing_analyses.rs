@@ -111,7 +111,7 @@ pub(super) fn rejects(
         || has_competing_wa_analysis(haystack, candidate, branch, resolver)
         || has_competing_state_auxiliary(haystack, candidate, branch, atom, resolver)
         || has_incompatible_negative_auxiliary_host(haystack, candidate, branch, atom, resolver)
-        || has_derived_passive_instead_of_independent_verb(
+        || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
         )
         || has_competing_derived_predicate(haystack, candidate, branch, resolver)
@@ -165,7 +165,7 @@ fn has_incompatible_negative_auxiliary_host(
         && analyses.all(|other| other.lemma == analysis.lemma && other.coarse_pos != pos)
 }
 
-fn has_derived_passive_instead_of_independent_verb(
+fn has_derived_doeda_instead_of_independent_verb(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -198,10 +198,10 @@ fn has_derived_passive_instead_of_independent_verb(
     };
     let anchor = prefix.len()..prefix.len() + stem.len();
     context::normalized_token(haystack, whole.clone())
-        .is_some_and(|word| resolver.has_conflicting_passive_suffix(&word, anchor.clone()))
+        .is_some_and(|word| resolver.has_conflicting_doeda_suffix(&word, anchor.clone()))
         || (end < whole.end
             && context::normalized_token(haystack, whole.start..end).is_some_and(|word| {
-                resolver.has_conflicting_passive_suffix(&word, anchor)
+                resolver.has_conflicting_doeda_suffix(&word, anchor)
                     && resolver.has_complete_connective_path(&word)
             })
             && context::normalized_token(haystack, end..whole.end)
