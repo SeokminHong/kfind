@@ -31,3 +31,6 @@
 # 온용어의 교육 전문 용어 지도^교수와 공식 소득 기준의 월소득.
 지도교수,0,0,0,NNG,https://kli.korean.go.kr/term/trgtWord/indexTrgtWord.do?trgtWordNo=2469112,F,지도교수,Compound,NNG,NNG,지도/NNG/*+교수/NNG/*
 월소득,0,0,0,NNG,https://www.law.go.kr/DRF/lawService.do?ID=333613&OC=unicpla&mobileYn=Y&target=expc&type=HTML,T,월소득,Compound,NNG,NNG,월/NNG/*+소득/NNG/*
+# 정부 발표의 서울G20정상회의 명칭과 개최지를 뺀 약칭.
+서울G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148701835,F,서울G20정상회의,Compound,NNP,NNG,서울/NNP/지명+G20/NNP/*+정상/NNG/*+회의/NNG/*
+G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148679039,F,G20정상회의,Compound,NNP,NNG,G20/NNP/*+정상/NNG/*+회의/NNG/*

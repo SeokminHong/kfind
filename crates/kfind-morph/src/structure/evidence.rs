@@ -274,7 +274,6 @@ impl TokenEvidence {
                 let from_whole_nominal = whole_nominal_analysis && pos.is_nominal();
                 has_whole_nominal_source_components |= from_whole_nominal;
                 if pos.is_nominal()
-                    && (span.start == edge.span.start || span.end == edge.span.end)
                     && let Some(host_pos) = nominal_analysis_pos
                 {
                     nominal_source_component_candidates.push((
