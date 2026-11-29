@@ -75,6 +75,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let suffixes = read_nominal_suffixes(&suffix_source)?;
     let mut entries = Vec::new();
     let mut refined_compounds: HashMap<String, HashSet<String>> = HashMap::new();
+    let mut refined_noun_suffixes = HashMap::new();
     for csv in &arguments[3..] {
         let path = Path::new(csv);
         let extraction = extract_mecab_source_morphology(
@@ -100,6 +101,19 @@ fn main() -> Result<(), Box<dyn Error>> {
                     .entry(entry.surface.clone())
                     .or_default()
                     .insert(entry.pos.clone());
+                if entry.pos == "NNG"
+                    && let Some(suffix) = alignment.components.last()
+                    && suffix.pos == "XSN"
+                    && refined_noun_suffixes
+                        .insert(entry.surface.clone(), suffix.surface.to_owned())
+                        .is_some_and(|previous| previous != suffix.surface)
+                {
+                    return Err(format!(
+                        "conflicting nominal suffix refinement: {}",
+                        entry.surface
+                    )
+                    .into());
+                }
                 entry.analysis_type = "Compound".to_owned();
             }
             if let Some(&suffix) = suffixes.get(entry.surface.as_str()) {
@@ -122,12 +136,20 @@ fn main() -> Result<(), Box<dyn Error>> {
             entries.push(entry);
         }
     }
-    entries.retain(|entry| {
-        entry.analysis_type != "*"
-            || entry.expression != "*"
-            || !refined_compounds
+    entries.retain_mut(|entry| {
+        if entry.analysis_type == "*"
+            && entry.expression == "*"
+            && refined_compounds
                 .get(entry.surface.as_str())
                 .is_some_and(|positions| positions.contains(entry.pos.as_str()))
+        {
+            return false;
+        }
+        // 정렬된 접미사 분절은 같은 범위의 기존 일반 명사 태그를 교정한다.
+        if let Some(suffix) = refined_noun_suffixes.get(&entry.surface) {
+            apply_nominal_suffix(entry, suffix);
+        }
+        true
     });
     entries.sort_unstable();
     entries.dedup();
