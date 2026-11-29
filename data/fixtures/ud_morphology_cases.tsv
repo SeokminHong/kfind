@@ -3044,6 +3044,13 @@ regression.derived-ha.suffix-adnominal	하다	verb	no-match	13	16	최근 실시�
 regression.derived-ha.joined-adnominal-internal	하다	verb	no-match	6	12	대표하는협회는 처벌을 요구한다.
 regression.derived-ha.joined-adnominal-past	하다	verb	no-match	6	12	전진하던독일군이 지역을 점령했다.
 regression.derived-ha.joined-adnominal-plural	하다	verb	no-match	6	12	애도하는포스트들에는 추모를 위한 글이 있었다.
+regression.derived-ha.joined-connective-genitive	하다	verb	no-match	22	28	브리즈번이 발전하면서강의 상태는 악화돼하수와 쓰레기 더미만 남을 정도였다.
+regression.derived-ha.joined-connective-compound	하다	verb	no-match	73	79	티나 안셀미는 가톨릭 연합과 항상 가까운 관계를 유지하면서직물 노동자 및 교사의 권리를 옹호하였다.
+regression.derived-ha.joined-connective-object	하다	verb	no-match	16	22	공장을 확장하면서고용을 늘렸다.
+regression.derived-ha.joined-connective-pronoun	하다	verb	no-match	6	15	비난하면서그를 집중 공격했다.
+regression.derived-ha.spaced-independent-connective	하다	verb	smart-exact	14	23	공장 일도 하면서 고용을 늘렸다.
+regression.derived-ha.spaced-independent-conditional	하다	verb	smart-exact	10	16	운동을 하면 서쪽에서 만난다.
+regression.derived-ha.spaced-lexical-connective	확장하다	verb	smart-exact	10	25	공장을 확장하면서 고용을 늘렸다.
 regression.derived-ha.spaced-adnominal-derived	대표하다	verb	smart-only-exact	0	12	대표하는 협회는 처벌을 요구한다.
 regression.derived-ha.spaced-adnominal-independent	하다	verb	smart-only-exact	17	23	대표 업무를 하는 협회가 공문을 보냈다.
 regression.derived-ha.suffix-final	하다	verb	no-match	16	22	사건이 발생했다.
