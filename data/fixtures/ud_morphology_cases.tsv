@@ -2570,6 +2570,13 @@ regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.
 regression.comparative.degree-with-subject	더	noun	no-match	29	32	유사점보다 차이점이 더 많지만 걱정하지 마라.
 regression.comparative.degree-adverb	더	adverb	smart-only-exact	29	32	유사점보다 차이점이 더 많지만 걱정하지 마라.
+regression.comparative-stack.noun	더	noun	no-match	4	7	좀 더 많은 관심을 보였다.
+regression.comparative-stack.change	더	noun	no-match	7	10	점점 더 매워지는 것 같아요.
+regression.comparative-stack.adverbial	더	noun	no-match	7	10	조금 더 적극적으로 뛰었다.
+regression.comparative-stack.less	덜	noun	no-match	7	10	훨씬 덜 좁은 곳으로 갔다.
+regression.comparative-stack.degree	덜	adverb	smart-only-exact	7	10	훨씬 덜 좁은 곳으로 갔다.
+regression.comparative-stack.marked-name	더	noun	smart-only-exact	0	6	더가 조금 더 적극적으로 뛰었다.
+regression.comparative-stack.unmarked-name	더	noun	smart-only-exact	18	21	조금 쉬었다. 더 가까워졌다.
 regression.comparative.change-of-state	더	noun	no-match	20	23	이전보다 물이 더 맑아졌다.
 regression.comparative.change-of-state-adverb	더	adverb	smart-only-exact	20	23	이전보다 물이 더 맑아졌다.
 regression.comparative.change-of-state-adnominal	덜	noun	no-match	10	13	불빛이 덜 밝아질 때까지 기다렸다.

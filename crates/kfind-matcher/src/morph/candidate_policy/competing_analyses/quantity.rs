@@ -13,6 +13,8 @@ use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, has_counted_unit_
 
 const COMPARATIVE_ADVERBS: &[(&str, &str)] =
     include!("../../../../../../data/rules/krdict-comparative-adverbs.rs");
+const COMPARATIVE_DEGREE_MODIFIERS: &[&str] =
+    include!("../../../../../../data/rules/krdict-comparative-degree-modifiers.rs");
 
 pub(super) fn has_quantity_nominal_conflict(
     haystack: &[u8],
@@ -304,6 +306,19 @@ pub(super) fn has_comparative_adverb_frame(
     let Some((next_end, next)) = context::next_word_on_line(haystack, core.end) else {
         return false;
     };
+    let adnominal = resolver.has_adjective_adnominal_surface(&next);
+    let nominal_rival = resolver.has_exact_nominal_surface(&next);
+    if !nominal_rival
+        && context::previous_word_on_line(haystack, core.start)
+            .is_some_and(|(_, word)| COMPARATIVE_DEGREE_MODIFIERS.contains(&word.as_ref()))
+        && (resolver.has_exact_adverb_surface(&next)
+            || resolver.has_adjective_change_of_state(&next)
+            || ((adnominal
+                || resolver.has_exact_predicate_ending_path(&next, PredicatePos::Adjective))
+                && !resolver.has_exact_predicate_ending_path(&next, PredicatePos::Verb)))
+    {
+        return true;
+    }
     let mut measured_adverb_homograph = false;
     let previous = context::previous_matching_word_on_line(haystack, core.start, |start, word| {
         if !resolver.has_exact_adverb_surface(word) {
@@ -313,9 +328,7 @@ pub(super) fn has_comparative_adverb_frame(
             measured_subject_start(haystack, start, word, resolver).is_some();
         measured_adverb_homograph
     });
-    let adnominal = resolver.has_adjective_adnominal_surface(&next);
     let preceding_subject = previous.as_ref().is_some_and(|(start, word)| {
-        let nominal_rival = resolver.has_exact_nominal_surface(&next);
         (resolver.has_subject_marked_nominal(word) && !nominal_rival)
             || ((measured_adverb_homograph
                 || measured_subject_start(haystack, *start, word, resolver).is_some())
