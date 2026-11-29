@@ -44,3 +44,7 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # 국사편찬위원회 신편 한국사의 분야 면(面)과 국가기록원의 신천군 행정구역 면(面).
 문화면,0,0,0,NNG,https://contents.history.go.kr/front/nh/view.do?levelId=nh_035,T,문화면,Compound,NNG,NNG,문화/NNG/*+면/NNG/*
 문화면,0,0,0,NNP,https://www.archives.go.kr/next/newsearch/thesaurusSearchDetail.do?thesaurusId=303378,T,문화면,Compound,NNP,NNG,문화/NNP/지명+면/NNG/*
+# 한국어기초사전 88482의 바다 접미사 -해(海). 북해의 방위 명사와 흑해의 한자 어근.
+해,0,0,0,XSN,krdict:88482,F,해,*,*,*,*
+북해,0,0,0,NNG,https://www.kma.go.kr/marine/marine_08/pdf/data_12.pdf,F,북해,Compound,NNG,XSN,북/NNG/*+해/XSN/*
+흑해,0,0,0,NNP,https://www.korean.go.kr/nkview/nklife/2008_4/2008_0406.pdf,F,흑해,Compound,XR,XSN,흑/XR/*+해/XSN/*

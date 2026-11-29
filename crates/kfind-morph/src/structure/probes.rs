@@ -481,7 +481,10 @@ impl ConstraintResolver {
                 };
                 let derives_noun = component.pos == "XSN"
                     && suffix.end == end
-                    && analysis.positions() == [StructuralPos::NNG];
+                    && matches!(
+                        analysis.positions(),
+                        [StructuralPos::NNG | StructuralPos::NNP]
+                    );
                 let is_nominal = component.pos == "NNBC"
                     || DataFinePos::parse(component.pos).is_some_and(DataFinePos::is_nominal);
                 if !derives_noun && !is_nominal {
