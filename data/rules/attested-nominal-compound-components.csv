@@ -10,3 +10,7 @@
 군복무,0,0,0,NNG,opendict:840051,F,군복무,Compound,NNG,NNG,군/NNG/*+복무/NNG/*
 # 표준국어대사전 군-(40278), 군-일(400185).
 군일,0,0,0,XPN+XR,"stdict:400185,40278",T,군일,Compound,XPN,XR,군/XPN/*+일/XR/*
+# 대외경제정책연구원 CSF 43028의 농민공(農民工)과 국립국어원 온라인가나다 6767의 -공(工).
+농민공,0,0,0,NNG,https://csf.kiep.go.kr/issueInfoView.es?article_id=43028,T,농민공,Compound,NNG,XSN,농민/NNG/*+공/XSN/*
+# 미국 국립공원관리청 정착지 명명 기록의 James I과 town.
+제임스타운,0,0,0,NNP,https://home.nps.gov/jame/learn/historyculture/the-first-residents-of-jamestown.htm,T,제임스타운,Compound,NNP,NNG,제임스/NNP/*+타운/NNG/*
