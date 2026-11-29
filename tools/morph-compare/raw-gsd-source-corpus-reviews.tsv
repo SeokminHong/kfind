@@ -988,3 +988,37 @@ explicit-pos	raw-gsd	gsd:test-s209:1	문경	noun	true	603ad8cf1da1b7c9c92ee6ac7a
 explicit-pos	raw-gsd	gsd:test-s325:8	조치	noun	true	f8376946788ab1d82545e15f75a94ac90c701dd3a871b2c03ab99cc3cc377488	excluded	nonstandard-input	별도의 조치와 뒤의 부사 없이는 독립 단어다. 등록 교정에서 붙여 쓴 해당 어절만 제외한다.
 explicit-pos	raw-gsd	gsd:test-s465:9	순두부	noun	true	22e67671bf4c7dc6f88f3cde24f5ec70c153c523a5faacc634143fc7f19228bc	excluded	nonstandard-input	음식 이름의 뒷성분 찌개를 찌게로 적었다. 국립국어원 상담 8215와 등록 교정에 따라 해당 어절만 제외한다.
 explicit-pos	raw-gsd	gsd:test-s818:9	순두부	noun	true	22e67671bf4c7dc6f88f3cde24f5ec70c153c523a5faacc634143fc7f19228bc	excluded	nonstandard-input	음식 이름의 뒷성분 찌개를 찌게로 적었다. 국립국어원 상담 8215와 등록 교정에 따라 해당 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s35:7	대학	noun	true	9d343264491b44e3cd8c1d18898c9e8861717317695555164009a97b7f2f0989	confirmed	implementation-target	대학에서 공부할 수 있는 능력을 평가하는 시험의 이름이다. 수학은 이 자리에서 修學이고 대학은 공부할 기관을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s59:3	국가	noun	true	94a69d83f979474c9c59142da659b722d95d255f97444f40bf508f1e47841a65	confirmed	implementation-target	국가 차원의 계획을 맡는 위원회에서 국가는 계획의 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s69:1	방송	noun	true	aa6d05af74e1c9e3be414a5fcd2ba61762380ad93b72ec884d8a6d7c19f5870c	confirmed	implementation-target	채널 승인 기관의 이름은 방송과 통신을 관할한다는 병렬 성분을 포함한다.
+explicit-pos	raw-gsd	gsd:test-s88:2	유지	noun	true	e93549c3e63d448374b7b79466172a8762dbe6ffae2aa35b1b5414485442e547	confirmed	implementation-target	토지와 건물을 유지하고 관리하는 데 든 비용이다. 유지는 두 행위 중 첫째 명사다.
+explicit-pos	raw-gsd	gsd:test-s103:1	전권	noun	true	096735673f16d145b0113622d589fafff3e3bfc4afa6770efa4875382793b7e7	confirmed	implementation-target	두 법률 이름에 모든 권한을 뜻하는 명사 전권이 나온다. 이 법은 입법권을 내각에 위임한다고 설명한다.
+explicit-pos	raw-gsd	gsd:test-s103:7	전권	noun	true	096735673f16d145b0113622d589fafff3e3bfc4afa6770efa4875382793b7e7	confirmed	implementation-target	두 법률 이름에 모든 권한을 뜻하는 명사 전권이 나온다. 이 법은 입법권을 내각에 위임한다고 설명한다.
+explicit-pos	raw-gsd	gsd:test-s117:1	허위	noun	true	71a288f4c72dde89d6e4d146a4495e04d20868539575b79f078080812040b9bf	confirmed	implementation-target	사실과 다른 내용의 유포를 뜻하고 허위는 그 내용이 진실에 어긋남을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s149:1	피부	noun	true	b59574eadceebd9a23bf7418f05717db6f4810ba47bbe4bd0d0d8675eff25e5f	confirmed	implementation-target	재생술의 대상인 신체 부위를 피부가 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s152:29	서비스	noun	true	8548fcb9b614f23e00248e44366bb4ff81724509344f8819fcfa14c7eda3def2	confirmed	implementation-target	협정의 시장 조항에서 거래되는 분야가 서비스다. 시장과는 별도의 명사 성분이다.
+explicit-pos	raw-gsd	gsd:test-s183:22	법학	noun	true	f0da3ddc543ae6f39eb922b163c73a2a60b2ae39ce06fc4ca0771740ad375309	confirmed	implementation-target	변호사 양성 기관의 교육 분야는 법학이다. 괄호의 로스쿨이 기관 종류를 확인해 준다.
+explicit-pos	raw-gsd	gsd:test-s191:3	문화	noun	true	8ca616391b72530e9a91a62bab61b05e3b6731514aaff85debb170b2c7f64432	confirmed	implementation-target	부처 이름의 세 병렬 분야는 문화, 체육, 관광이다.
+explicit-pos	raw-gsd	gsd:test-s204:17	인명	noun	true	5b96496fe15f069d087712750e86c47e37df10ab9f906a2065c14b0bb07d0b99	confirmed	implementation-target	사고 대응용 장비는 사람의 목숨을 구조하는 데 쓴다. 인명은 구조의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s255:4	처리	noun	true	aff56a286b128a58709db471c7182d4dcdce7db9d8ea52d48481f9769efd8150	confirmed	implementation-target	비준안을 처리할 시기를 논의한다. 처리는 시기의 기준이 되는 행위 명사다.
+explicit-pos	raw-gsd	gsd:test-s278:4	특수	noun	true	1ab4765363af4924e6b1d24dcd158121c0890f81fc1c59b56e3faf8d9f5e206f	confirmed	implementation-target	장애 학생을 위한 교육의 유형을 특수가 표시하고 기관이 시설 종류를 표시한다.
+explicit-pos	raw-gsd	gsd:test-s316:2	계량	noun	true	9293b5694920b604b5b90a94ff2328141534669e07f9f270b16405a377a21cc9	confirmed	implementation-target	경제 현상을 수량으로 분석하는 계량 경제학의 전문가라는 직함이다.
+explicit-pos	raw-gsd	gsd:test-s366:4	재해	noun	true	ac3d3160e4c34173ef668ba2f8d06260dbcf0dcf1cbd254cbe8f6a415cad291a	confirmed	implementation-target	방사능 관련 재해에 대응하는 본부에서 재해가 대책의 대상을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s369:9	이동	noun	true	3821819ffcc2c5f031e81901d459042f2a82ce302185560bf35bcf1d7c213f65	confirmed	implementation-target	이동 중 이용하는 통신 서비스의 요금이다. 이동이 통신을 분류하는 성분이다.
+explicit-pos	raw-gsd	gsd:test-s384:20	구성	noun	true	b609f699550f7eda9bf536298373bfd70cb2412199f01885c17d3168d1c0f646	confirmed	implementation-target	교섭단체의 구성을 위한 요건이라는 뜻이다. 이와 ㄴ은 요건 뒤의 지정사 활용이다.
+explicit-pos	raw-gsd	gsd:test-s409:6	국제	noun	true	ec999573f866b69af02ee4e69adba0de7cfae8e8cf0daa0c8a0f794f1c485b16	confirmed	implementation-target	여러 언어의 발음을 표기하는 국제 음성 기호의 명칭이다. 국제는 기호가 쓰이는 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s432:4	국가	noun	true	9bc9c4f29b1d1f1bd48e4243079b098210d7f7f1c6a02583dc3b52f7dd550ebd	confirmed	implementation-target	월드컵에 출전하는 나라별 대표 팀이다. 국가는 대표하는 대상을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s462:8	지방	noun	true	78019d02d8b92e111c221f098b1c3dba1c43c164f66e450e7d4489b49fd1e466	confirmed	implementation-target	재정 상태가 좋지 않은 지방의 자치 단체를 가리킨다. 지방은 자치의 범위를 나타내는 명사다.
+explicit-pos	raw-gsd	gsd:test-s523:11	표본	noun	true	372c5fcc2ece9fb2295ca78c3b3aa6f6f0c2f4e47e6e0065440be4867fa54220	confirmed	implementation-target	일부 대상을 뽑아 조사한 결과다. 표본은 조사에서 뽑은 집단을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s523:12	사립학교	noun	true	372c5fcc2ece9fb2295ca78c3b3aa6f6f0c2f4e47e6e0065440be4867fa54220	confirmed	implementation-target	특정 학교 차별을 조사한 기관은 사립학교를 관할하는 위원회다.
+explicit-pos	raw-gsd	gsd:test-s584:4	선거	noun	true	1b6a726ffe7d2f94c68dbb738f7470b271a8b8eecedc7170cf9f5eff0b62ee05	confirmed	implementation-target	가처분에서 효력을 정지하도록 청구한 대상은 선거다.
+explicit-pos	raw-gsd	gsd:test-s584:6	직무	noun	true	1b6a726ffe7d2f94c68dbb738f7470b271a8b8eecedc7170cf9f5eff0b62ee05	confirmed	implementation-target	가처분에서 정지를 청구한 집행의 대상은 직무다.
+explicit-pos	raw-gsd	gsd:test-s643:8	지구	noun	true	653c7212267b750fa8b368275a42c09aa8c0c2b4029b599277de9456e6cdfe84	confirmed	implementation-target	지구의 평균 기온이 오르는 현상으로 기후변화를 설명한다. 지구가 그 현상의 대상을 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s643:17	지속	noun	true	653c7212267b750fa8b368275a42c09aa8c0c2b4029b599277de9456e6cdfe84	confirmed	implementation-target	녹색 성장을 통해 계속할 수 있는 경영을 가리킨다. 지속은 가능성의 대상인 계속됨을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s644:13	산업	noun	true	07dbb31dbf3313ed4bb65b87efff9dd161dc5b0f7bd06971290e30f62d24e29b	confirmed	implementation-target	직업 교육을 산업의 수요에 맞추는 고등학교다. 산업은 수요가 생기는 분야를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s672:17	폐수	noun	true	3a5c313c5d315d683333525ec7562e4d261443f49fe95363b530a63916787fe2	confirmed	implementation-target	처리하는 물이 폐수다. 폐수가 처리를 수식하며 조사는 처리 전체에 결합한다.
+explicit-pos	raw-gsd	gsd:test-s683:4	농업	noun	true	8f2aed1b1bfbe8093d7331898574e09525a729921e0cf81f9195482a41236765	confirmed	implementation-target	재배 방법을 제공하는 기관은 농업 분야 인재를 개발한다.
+explicit-pos	raw-gsd	gsd:test-s716:7	정치	noun	true	eae3bf19f1d3b6160c050f49e7b9a5106d2de0e948cb3bc4887b17ebd176e0ce	confirmed	implementation-target	후원금 수수에 적용되는 법률의 이름이다. 정치는 자금의 용도를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s746:1	사법	noun	true	183a018594850c9a5bfea146f484a708e0b0c342fea08231286586f8c49d9cd7	confirmed	implementation-target	검찰개혁과 병렬인 사법개혁에서 사법이 개혁의 분야를 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s756:8	지방	noun	true	78019d02d8b92e111c221f098b1c3dba1c43c164f66e450e7d4489b49fd1e466	confirmed	implementation-target	재정 상태가 좋지 않은 지방의 자치 단체를 가리킨다. 지방은 자치의 범위를 나타내는 명사다.
+explicit-pos	raw-gsd	gsd:test-s920:3	교육	noun	true	75fdfd0699951982747c310aabb184786b738f0adb82ea8e5cc6d37cfa08ce52	confirmed	implementation-target	강사가 배운 철학이 교육을 대상으로 한다. 과는 뒤의 태도와 명사구를 잇는다.
