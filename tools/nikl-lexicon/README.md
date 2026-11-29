@@ -135,3 +135,10 @@ relation을 JSON으로 기록합니다. 사전 기반 표제어·파생·준말 
 `audit_hanja_nominalizer_hosts.py`는 MeCab의 합성 명사 분절을 표준국어대사전의
 첫 성분 원어와 대조합니다. `--mecab`에 원본 CSV 디렉터리, `--stdict`에 고정
 ZIP, `--cache-dir`에 사전 캐시를 지정하면 확인한 표제어와 식별자를 TSV로 출력합니다.
+
+`audit_doeda_hosts.py`는 표준국어대사전과 우리말샘의 일반어 용언 중
+`-되다`의 분절을 표시한 표제어에서 앞 성분과 출처를 추출합니다.
+`--stdict`와 `--opendict`에 고정 ZIP, `--cache-dir`에 사전 캐시를 지정하면
+[`nikl-doeda-hosts.rs`](../../data/rules/nikl-doeda-hosts.rs)에 대응하는 목록을 출력합니다.
+개보수의 결합 용례는 인천연구원 자료에서 확인합니다.
+[인천연구원 인천의 근대 체육사](https://www.ii.re.kr/base/board/read?boardManagementNo=18&boardNo=1329)

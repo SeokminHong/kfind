@@ -32,6 +32,7 @@ const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
 const NIKL_HA_CONNECTIVE_HEADS: &[(&str, PredicatePos)] =
     include!("../../../../data/rules/nikl-ha-connective-heads.rs");
+const DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
@@ -2280,10 +2281,8 @@ impl ConstraintResolver {
             || host
                 .strip_suffix(['도', '야'])
                 .is_some_and(ends_in_vowel_connective_surface);
-        if !self.has_inflected_derivational_suffix(suffix, ['되', '돼'], false)
-            || !(self.is_attested_do_object(host)
-                || self.has_complete_nominal_surface(host)
-                || has_exact_sequence(&self.resource, host, &[StructuralPos::XR]))
+        if DOEDA_HOSTS.binary_search(&host).is_err()
+            || !self.has_inflected_derivational_suffix(suffix, ['되', '돼'], false)
             || (licenses_independent_verb
                 && host
                     .char_indices()
