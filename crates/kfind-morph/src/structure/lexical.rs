@@ -252,6 +252,17 @@ pub(super) fn derived_inflected_path(
     accepts_derivation: impl Fn(StructuralPos) -> bool,
     accepts_ending: impl Fn(StructuralPos) -> bool,
 ) -> bool {
+    derived_predicate_path(resource, text, |derivation, endings, tail| {
+        accepts_derivation(derivation)
+            && complete_inflected_ending(resource, endings, tail, &accepts_ending)
+    })
+}
+
+pub(super) fn derived_predicate_path(
+    resource: &ComponentResource,
+    text: &str,
+    accepts: impl Fn(StructuralPos, &[StructuralPos], &str) -> bool,
+) -> bool {
     let mut matched = false;
     resource.common_prefix_positions(text.as_bytes(), |root_end, root| {
         if matched || !matches!(root, [StructuralPos::NNG | StructuralPos::XR]) {
@@ -266,8 +277,7 @@ pub(super) fn derived_inflected_path(
             else {
                 return;
             };
-            matched |= accepts_derivation(*derivation)
-                && complete_inflected_ending(resource, endings, &suffix[end..], &accepts_ending);
+            matched |= accepts(*derivation, endings, &suffix[end..]);
         });
     });
     matched

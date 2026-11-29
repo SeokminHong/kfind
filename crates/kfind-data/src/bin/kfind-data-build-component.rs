@@ -6,9 +6,8 @@ use std::path::{Path, PathBuf};
 
 use kfind_data::{
     MecabSourceMorphologyEntry, MorphologyExpressionAlignmentKind, NominalRole,
-    align_morphology_expression, decode_component_resource,
-    encode_component_resource_with_nominal_roles, extract_mecab_source_morphology,
-    has_superseded_mecab_predicate_pos, parse_sha256,
+    align_morphology_expression, corrected_mecab_predicate_pos, decode_component_resource,
+    encode_component_resource_with_nominal_roles, extract_mecab_source_morphology, parse_sha256,
 };
 
 const ROLE_SOURCES: &[(NominalRole, &str)] = &[
@@ -85,8 +84,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         )?;
         let is_place_source = path.file_name().is_some_and(|name| name == "Place.csv");
         for mut entry in extraction.entries().iter().cloned() {
-            if has_superseded_mecab_predicate_pos(&entry.surface, &entry.pos) {
+            let Some(pos) = corrected_mecab_predicate_pos(&entry.surface, &entry.pos) else {
                 continue;
+            };
+            if pos != entry.pos {
+                entry.pos = pos.to_owned();
             }
             if entry.analysis_type == "RefinedCompound" {
                 let alignment = align_morphology_expression(&entry.surface, &entry.expression);
