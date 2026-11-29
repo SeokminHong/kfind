@@ -34,8 +34,37 @@ pub(super) fn rejects_han(
     let Some((next_end, next)) = context::next_word_on_line(haystack, span.end) else {
         return false;
     };
-    let Some((previous_start, previous)) = context::previous_word_with_start(haystack, span.start)
-    else {
+    let previous = context::previous_word_with_start(haystack, span.start);
+    if analysis == (CoarsePos::Verb, "하다") {
+        // The approximate determiner precedes another number and its unit (KRDict 73278).
+        let has_unit = |count: &str, unit: &str| {
+            resolver.has_inflected_counted_unit(count, unit)
+                || unit.char_indices().skip(1).any(|(split, _)| {
+                    resolver.has_counted_unit_approximation(&unit[..split], &unit[split..], count)
+                })
+        };
+        let digit_end = next.bytes().take_while(u8::is_ascii_digit).count();
+        let has_quantity = (digit_end != 0
+            && digit_end < next.len()
+            && has_unit(&next[..digit_end], &next[digit_end..]))
+            || context::next_word_on_line(haystack, next_end)
+                .is_some_and(|(_, unit)| has_unit(&next, &unit));
+        if has_quantity
+            && !previous.as_ref().is_some_and(|(start, word)| {
+                !haystack[*start..span.start]
+                    .iter()
+                    .any(|byte| matches!(byte, b'\r' | b'\n'))
+                    && (resolver.has_exact_adverb_surface(word)
+                        || resolver.has_object_marked_nominal(word)
+                        || resolver.has_subject_marked_nominal(word)
+                        || resolver.has_topic_marked_nominal(word)
+                        || resolver.has_nominal_oblique(word))
+            })
+        {
+            return true;
+        }
+    }
+    let Some((previous_start, previous)) = previous else {
         return false;
     };
     match analysis {
