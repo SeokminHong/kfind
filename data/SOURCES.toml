@@ -141,3 +141,10 @@ artifact_sha256 = "0b6d89f7e876e1cba99df7dd0b8ed30f40fd5032a9bce39c651cf7e52e5aa
 sources = ["stdict", "mecab-ko-dic"]
 license = "CC-BY-SA-2.0-KR"
 generator_command = "python3 tools/nikl-lexicon/audit_bound_nominal_suffixes.py --stdict <stdict> --mecab-nouns <mecab>/NNG.csv --cache-dir <cache> --suffix-id 281809 --suffix-id 299654"
+
+[[artifact]]
+path = "rules/nikl-doeda-hosts.rs"
+artifact_sha256 = "13ea13ece690a9e6be4068d28566da197efbc331bb02bfe6ce0273892ae28d6b"
+sources = ["stdict", "opendict"]
+license = "CC-BY-SA-2.0-KR"
+generator_command = "python3 tools/nikl-lexicon/audit_doeda_hosts.py --stdict <stdict> --opendict <opendict> --cache-dir <cache>"

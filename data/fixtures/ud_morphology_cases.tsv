@@ -3203,6 +3203,9 @@ regression.derived-initial-noun.compound-verb	싸다	verb	smart-only-exact	0	3	�
 regression.derived-initial-noun.compound-noun	쌈	noun	smart-only-exact	0	3	쌈밥을 먹었다.
 regression.derived-initial-noun.stand-alone-nominalized	싸다	adjective	smart-only-exact	10	16	가격이 쌈을 확인했다.
 regression.derived-initial-noun.other-source-compound	싸다	adjective	no-match	14	17	아이 둘이 쌈닭처럼 굴었다.
+regression.derived-initial-noun.fight-compound-verb	싸다	verb	no-match	14	17	아이 둘이 쌈닭처럼 굴었다.
+regression.derived-initial-noun.fight-compound-particle	싸다	verb	no-match	0	3	쌈질을 벌였다.
+regression.derived-initial-noun.fight-compound-noun	쌈	noun	smart-only-exact	0	3	쌈질을 벌였다.
 regression.temporal-before.derived-noun	전	noun	smart-only-exact	54	57	러시아 제국은 1차 세계대전이 발발하기 전 국가가 심각하게 분열되고 있는 모습을 보였던 여러 민족들의 집합체였다.
 regression.temporal-before.derived-determiner	전	determiner	no-match	54	57	러시아 제국은 1차 세계대전이 발발하기 전 국가가 심각하게 분열되고 있는 모습을 보였던 여러 민족들의 집합체였다.
 regression.temporal-before.verb-noun	전	noun	smart-only-exact	14	17	밥을 먹기 전 손을 씻었다.
@@ -3527,6 +3530,8 @@ regression.derived-doeda.root	되다	verb	smart-only-exact	83	89	이 변화는 �
 regression.derived-doeda.compound-noun	되다	verb	smart-only-exact	43	49	장비가 상용화되면 누구나 쓰게 된다.
 regression.derived-doeda.prefixed-noun	되다	verb	smart-only-exact	46	52	시설이 개보수되면 다시 영업하게 된다.
 regression.derived-doeda.permissive-contrast	되다	verb	smart-only-exact	66	75	그 사건은 보도되었지만 자세한 내용은 공개해도 된다고 했다.
+regression.derived-doeda.attached-nominal-complement	되다	verb	smart-only-exact	13	19	이제 학생됐다.
+regression.derived-doeda.attached-marked-complement	되다	verb	smart-only-exact	9	18	의사가되었다.
 regression.auxiliary-adjective-pos.desire	싶다	adjective	only-exact	17	26	기차를 타고 싶은데 시간이 맞을까요?
 regression.auxiliary-adjective-pos.desire-verb	싶다	verb	no-match-both	0	50	기차를 타고 싶은데 시간이 맞을까요?
 regression.auxiliary-adjective-pos.conjecture	싶다	adjective	only-exact	17	26	비가 그쳤나 싶었다.

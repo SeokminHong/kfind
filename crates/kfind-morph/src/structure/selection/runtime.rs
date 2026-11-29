@@ -9,6 +9,8 @@ const COMPOUNDS_WITH_INITIAL_HANJA: &[&str] =
     include!("../../../../../data/rules/stdict-initial-hanja-compounds.rs");
 const INITIAL_NOUN_ORIGINS: &[(&str, Option<DataFinePos>)] =
     include!("../../../../../data/rules/nikl-initial-noun-origins.rs");
+const INITIAL_NOUN_COMPOUND_ORIGINS: &[(&str, &str, Option<DataFinePos>, u32)] =
+    include!("../../../../../data/rules/stdict-initial-noun-compound-origins.rs");
 
 pub(in crate::structure) fn runtime_position_is_supported(
     pattern: &QueryMorphPattern,
@@ -349,10 +351,28 @@ pub(in crate::structure) fn nominalization_conflicts_with_nominal_host(
     );
     let initial_syllable =
         spans.anchor.start == spans.token.start && spans.anchor.len() == '가'.len_utf8();
-    let conflicting_noun_origin = initial_syllable
-        && INITIAL_NOUN_ORIGINS.iter().any(|&(noun, origin)| {
-            noun == &text[spans.anchor.clone()] && origin != Some(predicate_pos)
-        });
+    let conflicting_noun_origin = initial_syllable && {
+        let noun = &text[spans.anchor.clone()];
+        let token = &text[spans.token.clone()];
+        let mut origins = INITIAL_NOUN_ORIGINS
+            .iter()
+            .filter_map(|&(initial, origin)| (initial == noun).then_some(origin))
+            .chain(INITIAL_NOUN_COMPOUND_ORIGINS.iter().filter_map(
+                |&(word, initial, origin, _)| {
+                    (initial == noun
+                        && token.starts_with(word)
+                        && evidence.has_unambiguous_nominal_source_component(
+                            &(spans.token.start..spans.token.start + word.len()),
+                            &spans.anchor,
+                            DataFinePos::Nng,
+                        ))
+                    .then_some(origin)
+                },
+            ));
+        origins.next().is_some_and(|origin| {
+            origin != Some(predicate_pos) && origins.all(|other| other != Some(predicate_pos))
+        })
+    };
     let Some(first) = hosts.next() else {
         return conflicting_noun_origin
             && evidence.has_nominal_source_component(&spans.anchor)
