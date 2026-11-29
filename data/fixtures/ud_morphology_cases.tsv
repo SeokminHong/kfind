@@ -3790,3 +3790,7 @@ regression.loanword-headword.check-out-whole	체크아웃	noun	smart-exact	7	22	
 regression.loanword-headword.check-in-whole	체크인	noun	smart-exact	0	12	체크인이 끝났다.
 regression.loanword-headword.standalone-check	체크	noun	smart-exact	10	19	목록의 체크를 확인했다.
 regression.loanword-headword.standalone-out	아웃	noun	smart-exact	13	22	야구에서 아웃을 선언했다.
+regression.repeated-organization-title.alumni	회장	noun	no-match	38	47	동문총동창회는 오늘 총동창회장에 김 선생을 선출했다.
+regression.repeated-organization-title.committee	회장	noun	no-match	31	40	운영위원회는 운영위원회장을 다시 선출했다.
+regression.repeated-organization-title.standalone	회장	noun	smart-exact	17	26	협회는 오늘 회장을 선출했다.
+regression.repeated-organization-title.deputy	회장	noun	smart-exact	20	29	협회는 오늘 부회장을 선출했다.
