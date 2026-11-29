@@ -480,7 +480,6 @@ impl ConstraintResolver {
                     return;
                 };
                 let derives_noun = component.pos == "XSN"
-                    && suffix.end == end
                     && matches!(
                         analysis.positions(),
                         [StructuralPos::NNG | StructuralPos::NNP]
