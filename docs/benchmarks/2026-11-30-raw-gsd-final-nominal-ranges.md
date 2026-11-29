@@ -27,9 +27,10 @@
 [Matchbox Twenty 공식 사이트](https://matchboxtwenty.com/news/how-it-started-how-its-going-matchbox-twenty-ep/)
 
 같은 출력으로 고정 71,941행을 재채점했다. 원문 GSD에서
-범위 검토 대기 33행 33범위를 해소했다. 세 입력의 양성 및
-제외 범위 검토 대기는 0이다. 남은 계약 오류는 제품 반환
-오류로 집계한다. 행렬은 TP, FP, TN, FN 순서이며 지표는
+추가 반환의 검토 대기 33행 33범위를 해소했다. 세 입력의
+양성 및 제외 범위 검토 대기는 0이다. 원문 누락 86행은
+현재 등록된 기대 범위로 집계했다. 행렬은 TP, FP, TN, FN
+순서이며 지표는
 precision, recall, F1의 백분율이다.
 
 | 입력 | 원본 행렬 및 지표 | 계약 행렬 및 지표 | FPc / FNc |
