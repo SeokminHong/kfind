@@ -629,3 +629,33 @@ explicit-pos	raw-gsd	gsd:test-s366:17	요드	noun	true	ac3d3160e4c34173ef668ba2f
 explicit-pos	raw-gsd	gsd:test-s26:5	못	adverb	true	03005f940ebba02719735959c170c559738b7cd5dc3673c72f1f007ca91c1174	contract-negative	gold-alignment-error	국립국어원 상담 312943은 성과나 능력을 나타내는 우승 못한의 동사 못하다를 확인한다. 원문의 못하고 전체가 동사 활용이다.
 explicit-pos	raw-gsd	gsd:test-s694:5	못	adverb	true	03005f940ebba02719735959c170c559738b7cd5dc3673c72f1f007ca91c1174	contract-negative	gold-alignment-error	국립국어원 상담 312943은 성과나 능력을 나타내는 우승 못한의 동사 못하다를 확인한다. 원문의 못하고 전체가 동사 활용이다.
 explicit-pos	raw-gsd	gsd:test-s988:10	못	adverb	true	ff856d9c68c971b96e46d58e41a0d449b2db5ffde389d58dad86add4c017e596	excluded	nonstandard-input	면이 퍼지면 제공할 수 없다는 제약 때문에 먼 곳으로의 배달 자체가 불가능하다. 국립국어원 상담 320248에 따라 못 한다고로 띄어 쓴다. 원문의 못한다고 72..84만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s16:16	생활	noun	true	9341b680a8766fbbf59816f94e5a5657e96a2d33db3f482016b222384a35853b	confirmed	implementation-target	생활에서 형성된 습관을 뜻한다.
+explicit-pos	raw-gsd	gsd:test-s45:7	이월	noun	true	bf4d79cbae57af9587ad80db6fd5bbea1856fffa8ca96b15872f884599f81cc4	confirmed	implementation-target	이월 상품의 특가를 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s130:2	불꽃	noun	true	f2e73476b6287973cfc74625de942e852120a90b8d09a2e5131e43d51673793f	confirmed	implementation-target	불꽃을 행사의 대상으로 삼는 축제다.
+explicit-pos	raw-gsd	gsd:test-s146:11	연결	noun	true	33a81d0af03debc718d8817cd3537fee2f6dbeeb4fb56d9a473eb8a8ca338392	confirmed	implementation-target	연결은 IFRS 실적을 집계하는 기준의 종류다.
+explicit-pos	raw-gsd	gsd:test-s152:22	제외	noun	true	8548fcb9b614f23e00248e44366bb4ff81724509344f8819fcfa14c7eda3def2	confirmed	implementation-target	제외는 품목을 분류하는 조건이다.
+explicit-pos	raw-gsd	gsd:test-s152:23	열거	noun	true	8548fcb9b614f23e00248e44366bb4ff81724509344f8819fcfa14c7eda3def2	confirmed	implementation-target	열거는 제외 품목을 정하는 방식이다.
+explicit-pos	raw-gsd	gsd:test-s206:13	초기	noun	true	c78b56e175919a3cf90a54bbb0843d494fbb97b89fd809e7b0cf336fd8549554	confirmed	implementation-target	초기는 발매 물량이 공급된 때를 한정한다.
+explicit-pos	raw-gsd	gsd:test-s206:14	매진	noun	true	c78b56e175919a3cf90a54bbb0843d494fbb97b89fd809e7b0cf336fd8549554	confirmed	implementation-target	매진은 판매 물량이 모두 소진된 사태의 내용을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s227:4	전기	noun	true	b04f6bf4ac88c13f7de3b0f7b9d045f3d34ad121c043597950449a0a9e8ce247	confirmed	implementation-target	전기는 리그 시기를 나타내며 후기와 병렬이다.
+explicit-pos	raw-gsd	gsd:test-s227:7	후기	noun	true	b04f6bf4ac88c13f7de3b0f7b9d045f3d34ad121c043597950449a0a9e8ce247	confirmed	implementation-target	후기는 리그 시기를 나타내며 전기와 병렬이다.
+explicit-pos	raw-gsd	gsd:test-s242:13	불법	noun	true	65533aad86db75507c77e4b23c2dd84f12774bcc91d13023ac5a7f699210f45d	confirmed	implementation-target	불법은 기업 자금 유출의 성격을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s252:11	소년	noun	true	5a749841e943efa243b7c4c4c5f7d916e8a16733bc453f37e9eb20cd5d07da7a	confirmed	implementation-target	소년은 여역을 맡은 배우 두 위치의 연령을 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s252:16	소년	noun	true	5a749841e943efa243b7c4c4c5f7d916e8a16733bc453f37e9eb20cd5d07da7a	confirmed	implementation-target	소년은 여역을 맡은 배우 두 위치의 연령을 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s278:1	지적	noun	true	1ab4765363af4924e6b1d24dcd158121c0890f81fc1c59b56e3faf8d9f5e206f	confirmed	implementation-target	지적은 학생의 장애 유형을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s325:4	소요	noun	true	f8376946788ab1d82545e15f75a94ac90c701dd3a871b2c03ab99cc3cc377488	confirmed	implementation-target	소요는 추가로 필요한 예산의 성격을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s403:7	복무	noun	true	f781d29fc6db779941f7492aac6587ec50e5c1201eeef2c15a5f834f381e1b0d	confirmed	implementation-target	두 복무는 각각 단축과 조정의 대상인 기간을 한정한다.
+explicit-pos	raw-gsd	gsd:test-s407:4	음주	noun	true	c3ba1488deb8e51e457be3a09705db1fe66fe53316b96403cb5768228f2cfba3	confirmed	implementation-target	음주는 운전이 이루어진 조건을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s452:4	잡지	noun	true	f5303bea8f403082b50658d57c91b2c35d3e1035068725d00001a6a8b62297c3	confirmed	implementation-target	잡지는 광고와 병렬이며 뒤의 관련 대상을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s452:5	상업	noun	true	f5303bea8f403082b50658d57c91b2c35d3e1035068725d00001a6a8b62297c3	confirmed	implementation-target	상업은 서적의 주제를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s452:7	아동	noun	true	f5303bea8f403082b50658d57c91b2c35d3e1035068725d00001a6a8b62297c3	confirmed	implementation-target	아동은 서적을 읽는 대상을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s459:7	고래	noun	true	a8f4550523e973793121240dc256b67f437773521388727c16df0ba167491b50	confirmed	implementation-target	두 고래는 역사와 관광 테마의 대상을 각각 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s512:12	국방	noun	true	0953145ddc2381e89b5a73e8b42192f634734c0a5c1206a669a6d3087fc99437	confirmed	implementation-target	국방은 장관의 소관이며 내무와 병렬이다.
+explicit-pos	raw-gsd	gsd:test-s523:15	특정	noun	true	372c5fcc2ece9fb2295ca78c3b3aa6f6f0c2f4e47e6e0065440be4867fa54220	confirmed	implementation-target	특정은 출신 학교를 한정한다.
+explicit-pos	raw-gsd	gsd:test-s635:7	대표	noun	true	d6850fffa118aa5bc79ef32b3441baa246da354e241c8050c0270ff4c638489f	confirmed	implementation-target	대표는 해당 회장의 역할을 한정한다.
+explicit-pos	raw-gsd	gsd:test-s643:14	녹색	noun	true	653c7212267b750fa8b368275a42c09aa8c0c2b4029b599277de9456e6cdfe84	confirmed	implementation-target	녹색은 기후 대응과 연관된 성장의 성격을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s645:1	외국인	noun	true	fe13535c4e0cf80add450b41212e298ba1b69522c015e97e4aaa21996e4b912e	confirmed	implementation-target	외국인은 선수의 국적 구분을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s670:10	통합	noun	true	aee854e7cf8b7483820613c31b82d41d9d3ec4c39f75fbdfe43bb9381fd16ea9	confirmed	implementation-target	통합은 전기와 후기의 승점을 합쳐 순위를 매기는 것을 뜻한다.
+explicit-pos	raw-gsd	gsd:test-s730:10	안전	noun	true	149f2cd45b4c5769dfc148e33d44d594cacd6fc770ae8b6cf912bd79175c6557	confirmed	implementation-target	안전은 점검의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s778:3	채권	noun	true	1c317225b5ae1b8fd81fa2ec421355e0b28323ff2f4b93e470ecc1837e116bd2	confirmed	implementation-target	채권은 책임자의 담당 분야를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s802:2	관리	noun	true	23ca987866e02acae72040443a24f10d165243a6059ae75078fa27e52f4aba59	confirmed	implementation-target	관리는 회사의 담당 업무를 나타낸다.
