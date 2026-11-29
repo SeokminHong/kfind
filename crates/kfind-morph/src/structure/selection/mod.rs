@@ -12,7 +12,7 @@ use crate::structure::lexical::{
 use crate::structure::selection::components::{
     attached_nominal_suffix_is_supported, component_is_shadowed_by_predicate,
     compound_predicate_component_is_supported, has_grammatical_particle_component,
-    is_inside_unsegmented_loanword, modifier_led_nominal_component_is_on_preferred_path,
+    is_inside_unsegmented_nominal, modifier_led_nominal_component_is_on_preferred_path,
     nominal_component_is_supported, nominal_prefix_is_shadowed_by_predicate,
     proper_noun_dependent_noun_frame, runtime_nominal_component_is_supported,
     unaligned_nominal_prefix_is_inside_proper_name,
@@ -186,7 +186,7 @@ impl StructureSelection {
                 && fallback.accepts(support, spans, patterns, text, evidence);
         }
         if support.evidence == StructuralEvidence::RuntimeComponent
-            && is_inside_unsegmented_loanword(pattern, spans, text, evidence)
+            && is_inside_unsegmented_nominal(pattern, spans, text, evidence)
         {
             return false;
         }

@@ -10,10 +10,10 @@ use std::sync::OnceLock;
 
 const NIKL_ATTACHED_NOMINAL_SUFFIXES: &str =
     include_str!("../../../../../data/rules/nikl-attached-nominal-suffixes.tsv");
-const UNSEGMENTED_LOANWORD_HEADS: &[&str] =
-    include!("../../../../../data/rules/attested-unsegmented-loanword-heads.rs");
+const UNSEGMENTED_NOMINAL_HEADS: &[&str] =
+    include!("../../../../../data/rules/attested-unsegmented-nominal-heads.rs");
 
-pub(super) fn is_inside_unsegmented_loanword(
+pub(super) fn is_inside_unsegmented_nominal(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
     text: &str,
@@ -22,7 +22,7 @@ pub(super) fn is_inside_unsegmented_loanword(
     if !pattern.fine_pos.is_nominal() {
         return false;
     }
-    UNSEGMENTED_LOANWORD_HEADS.iter().any(|&noun| {
+    UNSEGMENTED_NOMINAL_HEADS.iter().any(|&noun| {
         let host = spans.token.start..spans.token.start + noun.len();
         spans.core != host
             && spans.core.start >= host.start

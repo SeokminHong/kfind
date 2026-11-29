@@ -3931,3 +3931,11 @@ regression.college-abbreviation.full-overseas	조지워싱턴대	noun	no-match	0
 regression.college-abbreviation.full-domestic	서울대	noun	no-match	0	9	서울대학교에 들어갔다.
 regression.college-abbreviation.standalone	서울대	noun	smart-exact	0	12	서울대에 들어갔다.
 regression.college-abbreviation.general-noun	현대	noun	smart-exact	7	13	그는 현대학을 흥미롭게 배웠다.
+regression.nominal-head.won-after-legislator	원	noun	smart-only-exact	42	48	서갑원 의원(민주당)이 2천100억 원을 언급했다.
+regression.nominal-head.clinic	원	noun	no-match	10	13	동네 의원(醫院) 두 곳이 오늘 문을 연다.
+regression.nominal-head.inflected-legislator	원	noun	no-match	10	13	국회 의원이 이 사안을 언급했다.
+regression.nominal-head.attached-currency	원	noun	smart-only-exact	13	22	예산은 300원으로 정했다.
+regression.nominal-head.circle	원	noun	smart-only-exact	0	6	원의 반지름을 구했다.
+regression.nominal-head.attested-senate-component	원	noun	smart-only-exact	6	21	원로원으로부터 답을 받았다.
+regression.nominal-head.whole-legislator	의원	noun	smart-only-exact	10	16	서갑원 의원(민주당)이 2천100억 원을 언급했다.
+regression.nominal-head.surname	원	noun	smart-only-exact	0	3	원 의원은 회의에 참석했다.
