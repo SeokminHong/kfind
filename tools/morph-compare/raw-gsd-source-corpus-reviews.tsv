@@ -1166,3 +1166,45 @@ explicit-pos	raw-gsd	gsd:test-s222:31	탈주자	noun	true	029ab775f933021a21e477
 explicit-pos	raw-gsd	gsd:test-s453:5	사무	noun	true	1889beef50fbc9d80ef74ca34ce67386a60fa29de03b2cbe73839b25e1c021bf	contract-negative	gold-alignment-error	출판사의 소개에 따르면 사무전은 사신 무기장인 전문학교의 준 이름이다. 앞 두 글자는 독립 명사가 아니라 서로 다른 말의 첫 음절이다.
 explicit-pos	raw-gsd	gsd:test-s525:21	매치	noun	true	7682013ec18002b528bb6c352bdae08ed8dfea7a356ef95c19596fa22e8bd404	contract-negative	gold-alignment-error	밴드가 표기한 원어 이름에서 Matchbox가 Twenty 앞의 명칭 성분이다. 경기나 서로 어울림을 뜻하는 한국어 명사 매치의 경계는 원문에 없다.
 explicit-pos	raw-gsd	gsd:test-s717:1	조인	noun	true	3ef42cfa80cc4d037dfcd12725545f92e8102538a508936808adb67e8c77f400	contract-negative	gold-alignment-error	회사가 쓰는 원어 이름 Joinsland는 Joins와 Land의 결합이다. 조인은 Joins에 대응하는 조인스 내부에서 끝난다.
+explicit-pos	raw-gsd	gsd:test-s119:3	이제	noun	true	ad2f6298b992fc4f98c37bf3d2c59254b731a57af880866545f98b0c24411dfe	contract-negative	gold-alignment-error	이젠은 이제는의 준말이며 삼겹살도 판다의 시점을 나타내는 부사에 보조사 는이 붙은 형태다.
+explicit-pos	raw-gsd	gsd:test-s121:4	이제	noun	true	3e80092669d69cc788066cb279a08fc245bc19132b2fb1d17ffbf650c2fc598b	contract-negative	gold-alignment-error	이젠은 이제는의 준말이다. 직접 집에서 만들어 먹는 행동의 새 시점을 나타내는 부사에 보조사가 붙었다.
+explicit-pos	raw-gsd	gsd:test-s129:8	이어	adverb	true	38759f4862382d869e048467b84c95e38f3fe19e98f2abce2b9feaf155ac89e0	contract-negative	gold-alignment-error	목적어 4연승을 유지하는 동작을 이어가다가 서술한다. 시간 순서를 연결하는 독립 부사 이어는 없다.
+explicit-pos	raw-gsd	gsd:test-s272:1	진짜	noun	true	fc1af4e1d684d5e2d2fb8acefc86e76a1250effff5e30d7172f9667b2ae8f2e5	contract-negative	gold-alignment-error	되풀이한 진짜 두 번 모두 형용사 맛있어요 앞에서 정도를 강조하는 부사다.
+explicit-pos	raw-gsd	gsd:test-s386:14	너	pronoun	true	1963bbd7062cc19bff692fa7cadfe761f2e685fd40a430c69c938f895a0c2e0a	contract-negative	gold-alignment-error	해를 세는 수 관형사 네가 해째를 수식한다. 청자를 가리키는 대명사 너의 관형격 형태가 아니다.
+explicit-pos	raw-gsd	gsd:test-s414:9	무언	noun	true	9eec9c5da5e5a687576588e20e6f421218b783d594a1599e341914938acccff6	contract-negative	gold-alignment-error	여기서 무엇인가를 가리키는 대명사 무언가에 와도가 붙었다. 아무 말도 하지 않음을 뜻하는 명사 무언은 없다.
+explicit-pos	raw-gsd	gsd:test-s469:7	이하다	verb	true	c6033b45f7de6003909d6ee4e626a032229d27817de232fe45cfe4d69f6fd9c0	contract-negative	gold-alignment-error	기대보다 낮은 수준을 말하는 명사 이하 뒤에 지정사의 종결형 군요가 붙었다. 별도의 동사 이하다가 아니다.
+explicit-pos	raw-gsd	gsd:test-s871:1	것	noun	true	36fb5e4342616dc8d1076e74175e3bd8e2ce325cfdf8ac8a18b04046b63566ee	contract-negative	gold-alignment-error	거기는 가서 먹는 곳을 나타내는 지시 대명사다. 의존 명사 것의 준말 거에 처소 조사 기가 결합한 형태가 아니다.
+explicit-pos	raw-gsd	gsd:test-s14:6	아쉽다	adjective	true	f0a1da9e64f4fd11fa93c28af7cec69cffe1daa2f21b4f90806643c2b7d404d2	excluded	nonstandard-input	관형형 아쉬운 뒤의 의존 명사 대로 앞에 필요한 공백을 등록 교정에서 확인했다.
+explicit-pos	raw-gsd	gsd:test-s30:5	꼬맹	noun	true	5084ec33cbf5c52cff404d4cd73b938b2540658aab0f4c303c2c7e8ad7dbe6da	excluded	nonstandard-input	아이를 뜻하는 꼬맹이와 보조사 도를 그대로 쓴 등록 교정과 대조했다. 으로 적힌 활용 어절을 제외한다.
+explicit-pos	raw-gsd	gsd:test-s53:4	고생하다	verb	true	e409ab4acb2af541e30f4043029afd397ca713354ca316fa2b8cee285e9654f6	excluded	nonstandard-input	과거에 고생했던 일을 배경으로 제시하는 연결형은 고생했었는데다. 등록 교정의 는을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s66:4	원하다	verb	true	e41dacd72cff3f441b811451d1ca1b8cbe3eea90cd224bff1a96cd56c501d83b	excluded	nonstandard-input	관형형 원하는과 의존 명사 대로 사이의 공백을 등록 교정에서 확인했다.
+explicit-pos	raw-gsd	gsd:test-s81:9	꺼	noun	true	574899a3cb0bfbf3b814b46d99059c37e6091544206392597340002fd998ae9b	excluded	nonstandard-input	없어질이 수식하는 의존 명사 거 뒤에 인용형이 이어진다. 등록 교정에서 된소리 표기를 바로잡았다.
+explicit-pos	raw-gsd	gsd:test-s100:15	그룹핑하다	adjective	true	8425172f9d6cea1d6cfcd983aee2beb5e0a00f64a5f90a53945c0db315253605	excluded	nonstandard-input	전화번호를 묶는 동작을 뜻하는 그루핑하다의 관형형이다. 등록 교정에서 외래어 표기와 품사를 확인했다.
+explicit-pos	raw-gsd	gsd:test-s167:4	구하다	verb	true	8d14bb5cf7a87358cc651e081e06b50c1cdf749bd77e76d3a429af7d8b59bfba	excluded	nonstandard-input	보조 용언 주시다 뒤 의도 어미 려고의 앞에 붙은 불필요한 ㄹ과 공백을 등록 교정으로 확인했다.
+explicit-pos	raw-gsd	gsd:test-s237:5	되다	verb	true	bf6cc6d69375913aafc656c1e97b210a6bb418836e56c127bc40f21e5151be07	excluded	nonstandard-input	되다의 의문 활용형 되나 뒤 추측을 나타내는 별도 용언 봐요 앞 공백을 등록 교정에서 확인했다.
+explicit-pos	raw-gsd	gsd:test-s256:2	견조하다	verb	true	6add83a3cd4c0b45d4bcbb94f7aaa1009095e67fa30d86e2ccb1c508377ef92a	excluded	nonstandard-input	경기 상태를 나타내는 형용사 견조하다의 관형형 뒤에 의존 명사 데가 이어진다. 등록 교정의 공백을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s262:8	고르다	verb	true	7c1b269dca6b2a916c614abd94c47fb53461a62942076226f85d27dc629fff56	excluded	nonstandard-input	닭을 고른 다음 먹는 두 동작이다. 등록 교정에 따라 두 독립 용언을 붙여 쓴 어절을 제외한다.
+explicit-pos	raw-gsd	gsd:test-s264:18	부르다	verb	true	507fa240782786bb76d8504c59fec2dba0a1f9dfed86c744f640f38e37427111	excluded	nonstandard-input	선수들을 부르고 모은다는 두 동작을 등록 교정에서 띄어 쓴 형태와 대조했다.
+explicit-pos	raw-gsd	gsd:test-s270:23	인조	noun	true	8d2089a75f1fb773c0a83f9afcbd5fe5b6b02a96358c152555ddcab3a70535ff	confirmed	implementation-target	재위 기간을 가리키는 인조 2년의 왕 이름은 보존한다. 등록 교정에서 모음 뒤의 보조사를 는으로 바로잡은 인조은 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s271:3	갈다	verb	true	e09caaf9b88567018a51ae8061023c47d02fd0d0176c71104397d6d0983393f0	excluded	nonstandard-input	갈다의 어간 ㄹ은 관형형 어미 ㄴ 앞에서 탈락한다. 원문의 갈은을 등록 교정의 간과 대조했다.
+explicit-pos	raw-gsd	gsd:test-s294:7	주다	verb	true	29969a991205684a69d04f34e3b6d9804d34e45fdf86d54a219a70857fd42617	excluded	nonstandard-input	격식체의 명령 종결형 주십시오가 등록 교정에 나타난다. 원문의 종결 음절이 바뀐 어절을 제외한다.
+explicit-pos	raw-gsd	gsd:test-s446:5	떨다	verb	true	09dc2d34df34ec774db464a03120c982bbb1e9ec133acf6b057ef18109d2f661	excluded	nonstandard-input	맛이 낮아진다는 떨어지다에 종결형 네요를 쓴다. 등록 교정의 어미를 확인했다.
+explicit-pos	raw-gsd	gsd:test-s469:5	알다	verb	true	c6033b45f7de6003909d6ee4e626a032229d27817de232fe45cfe4d69f6fd9c0	excluded	nonstandard-input	과거형 았의 받침이 ㅅ으로 잘못 적힌 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s470:4	알다	verb	true	18503ae42b1f0d446efd10020ec49cdab01063d09e7c5ac03d0106978a796dc0	excluded	nonstandard-input	알아보다의 과거 활용 봤에서 받침이 잘못 적힌 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s476:8	방	noun	true	e678e826eb2c895b5eeccadb97fed1aa29965d6bd768cb038daa7a42d9cf2180	excluded	nonstandard-input	가두는 장소는 방의 내부다. 방과 안을 띄어 쓴 등록 교정을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s479:22	안되다	adjective	true	65b42d427ccd9bafa752a8a1c82d20b45d3ea126deb668185293f412bc0f34ff	excluded	nonstandard-input	교환을 거절하는 부정 표현이다. 안과 동사 된다는 별도 단어이며 등록 교정에서 띄어 썼다.
+explicit-pos	raw-gsd	gsd:test-s522:4	홀대하다	verb	true	0a213a5184a322ae0927485b68f42d1067d55ef34e9337e64b14444782fa9412	excluded	nonstandard-input	회상 종결형 더이다를 유지하고 등록 교정에서 파생 어간의 허를 하로 바꿨다.
+explicit-pos	raw-gsd	gsd:test-s589:3	안되다	adjective	true	cd756d1f5e49af3ddc9600a988b059965e32442d0f3beaf57c50aff77d863f34	excluded	nonstandard-input	허락하지 않는다는 인용 표현에서 부사 안과 동사, 인용 표지와 하다를 등록 교정대로 구분했다.
+explicit-pos	raw-gsd	gsd:test-s657:19	되다	verb	true	f3e1c6061d4eebc3da4b6a8f7bf33fb3bd4a0712b05c35e37e4432b1b79f86a9	excluded	nonstandard-input	되었음의 준말 됐음을 등록 교정에서 확인했다.
+explicit-pos	raw-gsd	gsd:test-s665:3	맛	noun	true	c2e75674d7685874fb37cfb545314e1d56302387dae4bb4851ddc8f2cec50336	confirmed	implementation-target	겉도는이 수식하는 맛은 뒤에 지정사가 이어지는 독립 명사다. 있게 적어야 할 둘째 음절의 받침이 잘못된 맛잇는데만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s747:18	날리다	verb	true	540f4492b09446afd1f8c5e35f68f0f89ab6af5e183248790f39396673ef6e25	excluded	nonstandard-input	전단을 날려 보내는 두 용언의 공백을 등록 교정과 대조했다.
+explicit-pos	raw-gsd	gsd:test-s751:7	성숙하다	verb	true	22b63d852df74df47c7cd12500cf27af43a45465e09b26049c06ec9b3c4e04a0	excluded	nonstandard-input	한층 더 성숙하게 된 모습을 설명한다. 등록 교정에서 변화를 나타내는 성숙해진을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s825:5	방	noun	true	abe43ad0a965f37ffb0fcd976b146af6b2d6ccd21da171d3bf2cba60879be52a	excluded	nonstandard-input	악취가 나는 장소는 방의 내부다. 등록 교정에서 방과 안 사이의 공백을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s909:7	안	noun	true	787f1e783143f06d819499e60218f6c6c1b2d5b578a91e0df62cdb9d0d647f39	excluded	nonstandard-input	텔레비전 화질을 평가하는 부정 부사 안을 형용사 좋다에서 띄어 쓴 등록 교정과 대조했다.
+explicit-pos	raw-gsd	gsd:test-s910:7	열	numeral	true	b8567b417a8da6c4c0446c268e574964b768c4b2a781587d612090af4bb65735	excluded	nonstandard-input	한글로 쓴 시각 표현에서 수 열, 단위 시, 반을 구분한 등록 교정을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s923:6	비비다	verb	true	240f1feaf9e95a4a6eeaa5e2c7e8d2aec3907d568a715578d14e39190a1f0e5e	excluded	nonstandard-input	소스에 비비는 일과 먹는 일의 독립 용언을 띄어 쓴 등록 교정과 대조했다.
+explicit-pos	raw-gsd	gsd:test-s924:6	사	noun	true	766ffbb50b29bc7d85bb767d2941c3578ddf42bb1b74262a6ff95600a9e1087b	excluded	nonstandard-input	음식을 사서 먹는 두 동작이다. 사다의 활용형과 먹습니다를 띄어 쓴 등록 교정과 대조했다.
+explicit-pos	raw-gsd	gsd:test-s945:2	못	adverb	true	f5e4f094d71cc826f8b94e0ca1300b877a0cb75e3fbe4b2c01dafaecd6dbedac	excluded	nonstandard-input	예약을 할 수 없다는 부정 부사 못의 용법이다. 별도 동사 하다 앞 공백을 등록 교정과 대조했다.
+explicit-pos	raw-gsd	gsd:test-s952:5	악화되다	verb	true	efced4313295581b35275385856d8ad98ac07908860f54aac116e960a741dde8	excluded	nonstandard-input	되다와 어미 어서의 준말은 돼서다. 등록 교정에서 바로잡은 활용 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s958:7	가다	verb	true	cd0b9b68af916ec57029b3154ff65dc8db91e310fabd803f3b34aa3537d071b9	excluded	nonstandard-input	연결 어미 야 뒤 보조 용언 하다를 띄어 쓴 등록 교정과 대조했다.
+explicit-pos	raw-gsd	gsd:test-s960:7	시키다	verb	true	a02a66a0a8e858a23a4d565402a90b083fa53a1b8073e99859afe03ab1ee6a9c	excluded	nonstandard-input	음식을 시킨 뒤 먹는 동작을 나타내는 두 독립 용언이다. 등록 교정에서 공백을 확인했다.
