@@ -74,7 +74,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::read_to_string(role_source_dir.join("stdict-nominal-suffix-components.tsv"))?;
     let suffixes = read_nominal_suffixes(&suffix_source)?;
     let mut entries = Vec::new();
-    let mut refined_compounds = HashSet::new();
+    let mut refined_compounds: HashMap<String, HashSet<String>> = HashMap::new();
     for csv in &arguments[3..] {
         let path = Path::new(csv);
         let extraction = extract_mecab_source_morphology(
@@ -87,7 +87,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             if entry.analysis_type == "RefinedCompound" {
                 let alignment = align_morphology_expression(&entry.surface, &entry.expression);
-                if entry.pos != "NNG"
+                if !matches!(entry.pos.as_str(), "NNG" | "NNP")
                     || alignment.kind != MorphologyExpressionAlignmentKind::SpanAligned
                     || alignment.components.len() < 2
                 {
@@ -95,7 +95,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                         format!("invalid nominal compound refinement: {}", entry.surface).into(),
                     );
                 }
-                refined_compounds.insert(entry.surface.clone());
+                refined_compounds
+                    .entry(entry.surface.clone())
+                    .or_default()
+                    .insert(entry.pos.clone());
                 entry.analysis_type = "Compound".to_owned();
             }
             if let Some(&suffix) = suffixes.get(entry.surface.as_str()) {
@@ -105,10 +108,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     entries.retain(|entry| {
-        entry.pos != "NNG"
-            || entry.analysis_type != "*"
+        entry.analysis_type != "*"
             || entry.expression != "*"
-            || !refined_compounds.contains(entry.surface.as_str())
+            || !refined_compounds
+                .get(entry.surface.as_str())
+                .is_some_and(|positions| positions.contains(entry.pos.as_str()))
     });
     entries.sort_unstable();
     entries.dedup();

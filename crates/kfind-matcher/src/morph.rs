@@ -1401,6 +1401,11 @@ impl MorphMatcher {
         let partial_nominal = nominal_particle_chain
             && core.start == whole.start
             && candidate.consumed.end < whole.end;
+        let possible_aligned_prefix = partial_nominal
+            && (contracted_copula || rejected_suffix || candidate.verified.token != *core)
+            && patterns
+                .iter()
+                .any(|pattern| matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp));
         let possible_compound_prefix = partial_nominal
             && patterns.iter().any(|pattern| {
                 pattern.fine_pos == DataFinePos::Nng
@@ -1417,11 +1422,10 @@ impl MorphMatcher {
                         .any(|form| suffix == form.surface.as_ref())
                 },
             );
-        if (contracted_copula && !possible_compound_prefix)
-            || (rejected_suffix
-                && (!nominal_particle_chain
-                    || (terminal_particle_conflict && !possible_compound_prefix)))
-        {
+        let rejected_before_alignment = !possible_compound_prefix
+            && (contracted_copula
+                || (rejected_suffix && (!nominal_particle_chain || terminal_particle_conflict)));
+        if rejected_before_alignment && !possible_aligned_prefix {
             return false;
         }
         if possible_compound_prefix
@@ -1461,12 +1465,12 @@ impl MorphMatcher {
                 candidate.verified.core.clone(),
                 candidate.consumed != candidate.verified.core,
             );
-        let aligned_prefix = partial_nominal
-            && (rejected_suffix || candidate.verified.token != *core)
-            && patterns
-                .iter()
-                .any(|pattern| pattern.fine_pos == DataFinePos::Nng)
-            && context.has_aligned_nominal_prefix_before(core.clone(), candidate.consumed.clone());
+        let aligned_prefix = possible_aligned_prefix
+            && context.has_aligned_nominal_prefix_before(
+                core.clone(),
+                candidate.consumed.clone(),
+                !rejected_before_alignment,
+            );
         if !compound_prefix
             && !aligned_prefix
             && (contracted_copula

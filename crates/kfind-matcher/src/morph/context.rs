@@ -323,13 +323,19 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
         &self,
         core: Range<usize>,
         consumed: Range<usize>,
+        allow_common_noun: bool,
     ) -> bool {
         self.current
             .normalized_span(core)
             .zip(self.current.normalized_span(consumed))
             .is_some_and(|(core, consumed)| {
-                self.prepared
-                    .has_aligned_nominal_prefix_before(&core, consumed.end)
+                (allow_common_noun
+                    && self
+                        .prepared
+                        .has_aligned_nominal_prefix_before(&core, consumed.end))
+                    || self
+                        .prepared
+                        .has_aligned_proper_name_prefix_before(&core, consumed.end)
             })
     }
 }
