@@ -453,12 +453,11 @@ impl MorphMatcher {
                         resolver.has_exact_predicate_ending_path(
                             &token,
                             kfind_morph::PredicatePos::Verb,
-                        ) || (!aligned_pronoun
-                            && (resolver.has_whole_modifier(&token)
-                                || resolver.has_exact_nominal_surface(&token)
-                                || token
-                                    .strip_suffix('의')
-                                    .is_some_and(|host| resolver.has_exact_nominal_surface(host))))
+                        ) || resolver.has_exact_nominal_surface(&token)
+                            || token
+                                .strip_suffix('의')
+                                .is_some_and(|host| resolver.has_exact_nominal_surface(host))
+                            || (!aligned_pronoun && resolver.has_whole_modifier(&token))
                     })
                 };
                 let verifies_short_source_host = || {

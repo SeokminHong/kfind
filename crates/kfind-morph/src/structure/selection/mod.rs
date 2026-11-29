@@ -626,6 +626,8 @@ fn has_unverified_particle_suffix(
 ) -> bool {
     let stem = &text[host.clone()];
     let suffix = &text[host.end..];
+    let shortened_source_inside_noun = suffix == "선"
+        && (evidence.has_whole(DataFinePos::Nng) || evidence.has_whole(DataFinePos::Nnp));
     let closed_host_before_ji = suffix == "지"
         && stem
             .chars()
@@ -633,7 +635,9 @@ fn has_unverified_particle_suffix(
             .is_some_and(crate::hangul::has_final);
     evidence.units.starting_at(host.end).iter().any(|unit| {
         unit.span.end == text.len()
-            && (unit.pos == DataFinePos::Jko || (closed_host_before_ji && unit.pos.is_particle()))
+            && (unit.pos == DataFinePos::Jko
+                || ((closed_host_before_ji || shortened_source_inside_noun)
+                    && unit.pos.is_particle()))
     }) && evidence
         .units
         .starting_at(host.start)

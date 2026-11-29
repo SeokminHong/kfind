@@ -290,6 +290,13 @@ regression.source-contraction.topic-competing-noun	시	noun	no-match	0	6	시선�
 regression.source-contraction.topic-competing-whole	시선	noun	smart-only-exact	0	9	시선이 전광판에 쏠렸다.
 regression.source-contraction.topic-aligned-component	해안	noun	smart-only-exact	0	6	해안선 가까이에 등대를 세웠다.
 regression.source-contraction.topic-whole	해안선	noun	smart-only-exact	0	9	해안선 가까이에 등대를 세웠다.
+regression.source-contraction.topic-battle-front	전	noun	smart-only-exact	6	12	지상전은 정적인 전선 형성보다 기동성을 중시했다.
+regression.source-contraction.topic-battle-front-whole	전선	noun	smart-only-exact	23	29	지상전은 정적인 전선 형성보다 기동성을 중시했다.
+regression.source-contraction.topic-dynasty-prefix	조	noun	no-match	0	3	조선 후기의 기록을 읽었다.
+regression.source-contraction.topic-dynasty-pronoun	조	pronoun	no-match	0	6	조선 후기의 기록을 읽었다.
+regression.source-contraction.topic-improvement-pronoun	개	pronoun	no-match	7	13	교통 개선 계획을 발표했다.
+regression.source-contraction.topic-adnominal-pronoun	나	pronoun	no-match	17	20	현장 조사에 나선 연구원이 도착했다.
+regression.source-contraction.topic-school	학교	noun	smart-only-exact	4	13	이 학교선 학생들이 직접 전시를 준비한다.
 corpus.ud-gsd.test.test-s666.interrogative-nayo	막히다	verb	smart-exact	11	23	이 근처 막히나요?
 corpus.ud-gsd.test.test-s110.interrogative-nayo	걸리다	verb	smart-exact	32	44	맥도날드까지 얼마만큼 걸리나요?
 regression.interrogative-nayo.consonant	먹다	verb	smart-exact	17	26	아이도 밥을 먹나요?
