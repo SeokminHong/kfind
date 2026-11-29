@@ -9,7 +9,7 @@ use crate::{
     DEFAULT_ANALYSIS_WINDOW_LIMITS,
     boundary::{
         bounded_surrounding_token_span, is_boundary_after, is_boundary_before,
-        is_sentence_end_after, surrounding_token_span,
+        is_sentence_end_after, next_character_with_end, surrounding_token_span,
     },
 };
 
@@ -19,6 +19,49 @@ include!("../../../../../../data/rules/krdict-nada-subjects.rs");
 
 pub(super) fn is_mental_occurrence_subject(noun: &str) -> bool {
     MENTAL_OCCURRENCE_SUBJECTS.contains(&noun)
+}
+
+fn is_occurrence_subject(noun: &str, resolver: &ConstraintResolver) -> bool {
+    is_mental_occurrence_subject(noun)
+        || OTHER_OCCURRENCE_SUBJECTS.contains(&noun)
+        || resolver.has_nominal_role(noun, kfind_data::NominalRole::AudiblePhenomenon)
+        || resolver.has_nominal_role(noun, kfind_data::NominalRole::BodySecretion)
+}
+
+pub(super) fn has_final_occurrence_nominalization(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let span = &candidate.consumed;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || candidate.verified.core != *span
+        || candidate.verified.token != *span
+        || !matches!(haystack.get(span.clone()), Some(word)
+            if word == "남".as_bytes() || word == "남".as_bytes())
+    {
+        return false;
+    }
+    let mut end = span.end;
+    while let Some((next, blank)) = next_character_with_end(haystack, end)
+        && next - span.end <= DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
+        && blank.is_whitespace()
+        && !matches!(blank, '\r' | '\n')
+    {
+        end = next;
+    }
+    is_sentence_end_after(haystack, end)
+        && resolver.has_exact_predicate_nominalization("남")
+        && context::previous_word_on_line(haystack, span.start).is_some_and(|(_, subject)| {
+            is_occurrence_subject(&subject, resolver)
+                || (resolver.has_subject_marked_nominal(&subject)
+                    && subject
+                        .strip_suffix(['이', '가'])
+                        .is_some_and(|noun| is_occurrence_subject(noun, resolver)))
+        })
 }
 
 pub(super) fn has_adnominal_instead_of_pronoun_topic(
@@ -81,12 +124,10 @@ pub(super) fn has_adnominal_instead_of_pronoun_topic(
             return false;
         }
     }
-    let occurrence_adnominal = subject.strip_suffix(['이', '가']).is_some_and(|noun| {
-        is_mental_occurrence_subject(noun)
-            || OTHER_OCCURRENCE_SUBJECTS.contains(&noun)
-            || resolver.has_nominal_role(noun, kfind_data::NominalRole::AudiblePhenomenon)
-            || resolver.has_nominal_role(noun, kfind_data::NominalRole::BodySecretion)
-    }) && ConstraintResolver::has_occurrence_inflection(&adnominal);
+    let occurrence_adnominal = subject
+        .strip_suffix(['이', '가'])
+        .is_some_and(|noun| is_occurrence_subject(noun, resolver))
+        && ConstraintResolver::has_occurrence_inflection(&adnominal);
     let Some((end, predicate, nominalized)) = words.find_map(|(end, word)| {
         let nominalized = occurrence_adnominal && resolver.has_verb_nominalized_subject(&word);
         (nominalized

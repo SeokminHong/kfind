@@ -3532,6 +3532,14 @@ regression.derived-doeda.prefixed-noun	되다	verb	smart-only-exact	46	52	시설
 regression.derived-doeda.permissive-contrast	되다	verb	smart-only-exact	66	75	그 사건은 보도되었지만 자세한 내용은 공개해도 된다고 했다.
 regression.derived-doeda.attached-nominal-complement	되다	verb	smart-only-exact	13	19	이제 학생됐다.
 regression.derived-doeda.attached-marked-complement	되다	verb	smart-only-exact	9	18	의사가되었다.
+regression.occurrence-final.source	남	noun	no-match	33	36	고음에서 찢어지는 소리 남
+regression.occurrence-final.smell	남	noun	no-match	24	27	옷에서 탄 냄새가 남!
+regression.occurrence-final.mental	남	noun	no-match	23	26	아침부터 신경질 남.
+regression.occurrence-final.body	남	noun	no-match	28	31	작업 내내 식은 땀이 남.
+regression.occurrence-final.verb	나다	verb	smart-only-exact	34	37	장치를 켜면 이상한 소리 남.
+regression.occurrence-final.mixed	남	noun	smart-only-exact	10	16	이웃은 남을 도왔음. 복도에서 소리가 남.
+regression.occurrence-final.punctuation	남	noun	smart-only-exact	28	31	대조할 단어는 소리, 남.
+regression.occurrence-final.noun-object	남	noun	smart-only-exact	23	29	시끄러운 소리가 남을 괴롭혔다.
 regression.auxiliary-adjective-pos.desire	싶다	adjective	only-exact	17	26	기차를 타고 싶은데 시간이 맞을까요?
 regression.auxiliary-adjective-pos.desire-verb	싶다	verb	no-match-both	0	50	기차를 타고 싶은데 시간이 맞을까요?
 regression.auxiliary-adjective-pos.conjecture	싶다	adjective	only-exact	17	26	비가 그쳤나 싶었다.
