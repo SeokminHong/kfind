@@ -7,6 +7,8 @@ use std::ops::Range;
 
 const COMPOUNDS_WITH_INITIAL_HANJA: &[&str] =
     include!("../../../../../data/rules/stdict-initial-hanja-compounds.rs");
+const INDEPENDENT_INITIAL_NOUNS: &[&str] =
+    include!("../../../../../data/rules/nikl-independent-initial-nouns.rs");
 
 pub(in crate::structure) fn runtime_position_is_supported(
     pattern: &QueryMorphPattern,
@@ -347,15 +349,19 @@ pub(in crate::structure) fn nominalization_conflicts_with_nominal_host(
     let Some(first) = hosts.next() else {
         return false;
     };
+    let initial_syllable =
+        spans.anchor.start == spans.token.start && spans.anchor.len() == '가'.len_utf8();
+    let independent_noun =
+        initial_syllable && INDEPENDENT_INITIAL_NOUNS.contains(&&text[spans.anchor.clone()]);
     (support == StructuralEvidence::RuntimeComponent
-        && !evidence.has_nominal_source_component(&spans.anchor))
-        || (spans.anchor.start == spans.token.start
-            && spans.anchor.len() == '가'.len_utf8()
-            && std::iter::once(first).chain(hosts).any(|host| {
-                COMPOUNDS_WITH_INITIAL_HANJA
-                    .binary_search(&&text[host.clone()])
-                    .is_ok()
-            }))
+        && (independent_noun || !evidence.has_nominal_source_component(&spans.anchor)))
+        || (initial_syllable
+            && ((independent_noun && evidence.has_nominal_source_component(&spans.anchor))
+                || std::iter::once(first).chain(hosts).any(|host| {
+                    COMPOUNDS_WITH_INITIAL_HANJA
+                        .binary_search(&&text[host.clone()])
+                        .is_ok()
+                })))
 }
 
 pub(in crate::structure) fn query_nominal_particle_path(
