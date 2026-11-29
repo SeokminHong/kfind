@@ -14,3 +14,8 @@
 농민공,0,0,0,NNG,https://csf.kiep.go.kr/issueInfoView.es?article_id=43028,T,농민공,Compound,NNG,XSN,농민/NNG/*+공/XSN/*
 # 미국 국립공원관리청 정착지 명명 기록의 James I과 town.
 제임스타운,0,0,0,NNP,https://home.nps.gov/jame/learn/historyculture/the-first-residents-of-jamestown.htm,T,제임스타운,Compound,NNP,NNG,제임스/NNP/*+타운/NNG/*
+# 한국어기초사전 창당(78795)의 정당 결성, 국가기록원 기관연혁 OG0036761의 한민당.
+창당,0,0,0,NNG,krdict:78795,T,창당,Compound,XR,NNG,창/XR/*+당/NNG/*
+한민당,0,0,0,NNP,https://theme.archives.go.kr/next/organ/organBasicInfo.do?code=OG0036761,T,한민당,Compound,XR,NNG,한민/XR/*+당/NNG/*
+# 헌법재판소 2020헌마1729 결정의 당적(黨籍)과 정당 구성원 자격.
+당적,0,0,0,NNG,https://law.go.kr/LSW/detcInfoP.do?detcSeq=172625,T,당적,Compound,NNG,XR,당/NNG/*+적/XR/*

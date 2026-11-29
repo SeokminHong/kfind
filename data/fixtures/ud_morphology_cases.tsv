@@ -3057,6 +3057,10 @@ regression.compound-quotative-copula.connective	책임	noun	smart-exact	6	12	민
 regression.compound-quotative-copula.subject	체벌	noun	smart-exact	6	15	간접체벌이 늘었다.
 regression.compound-quotative-copula.joined-subject	책임	noun	smart-exact	6	15	민사책임이늘었다.
 regression.compound-quotative-copula.topic	책임	noun	smart-exact	6	18	민사책임이란 무엇인가?
+regression.party-nominal-component.creation	당	noun	smart-exact	3	9	창당에 참여했다.
+regression.party-nominal-component.abbreviation	당	noun	smart-exact	6	12	한민당의 대표가 참석했다.
+regression.party-nominal-component.membership	당	noun	smart-exact	0	3	당적을 옮겼다.
+regression.party-nominal-component.unrelated	당	noun	no-match	0	3	당근을 볶았다.
 regression.derived-ha.spaced-adnominal-derived	대표하다	verb	smart-only-exact	0	12	대표하는 협회는 처벌을 요구한다.
 regression.derived-ha.spaced-adnominal-independent	하다	verb	smart-only-exact	17	23	대표 업무를 하는 협회가 공문을 보냈다.
 regression.derived-ha.suffix-final	하다	verb	no-match	16	22	사건이 발생했다.

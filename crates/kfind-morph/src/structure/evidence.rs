@@ -239,6 +239,8 @@ impl TokenEvidence {
                 .filter(|pos| pos.is_nominal());
             let whole_nominal_analysis = whole_edge && nominal_analysis_pos.is_some();
             let components = graph.components(edge);
+            let has_bound_root = nominal_analysis_pos.is_some()
+                && components.clone().any(|component| component.pos == "XR");
             if let Some(pos) = nominal_analysis_pos
                 && components.clone().next().is_none()
             {
@@ -281,6 +283,7 @@ impl TokenEvidence {
                             pos,
                         },
                         host_pos,
+                        has_bound_root,
                     ));
                 }
                 units.push(Unit {
@@ -374,7 +377,10 @@ impl TokenEvidence {
         atomic_nominal_analyses.dedup();
         let mut unambiguous_nominal_source_components = nominal_source_component_candidates
             .into_iter()
-            .filter_map(|(component, host_pos)| {
+            .filter_map(|(component, host_pos, has_bound_root)| {
+                if has_bound_root {
+                    return Some(component);
+                }
                 let host_span = (component.host_start, component.host_end);
                 let competing_atomic = if component.component_start == component.host_start {
                     atomic_nominal_analyses.binary_search(&(host_span.0, host_span.1, host_pos))
