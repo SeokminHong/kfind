@@ -3801,3 +3801,8 @@ regression.lexical-temporal-noun.spaced-duration	일	numeral	smart-exact	0	3	일
 regression.lexical-temporal-noun.standalone	일	numeral	smart-exact	0	3	일 더하기 이는 삼이다.
 regression.lexical-temporal-noun.digits	주일	noun	smart-exact	1	10	1주일에 두 번 점검한다.
 regression.lexical-temporal-noun.calendar	삼	numeral	smart-exact	7	10	그해 삼일에 문을 열었다.
+regression.college-abbreviation.same-sentence	신구대	noun	smart-exact	23	32	신구대학의 날에 신구대 학생이 모였다.
+regression.college-abbreviation.full-overseas	조지워싱턴대	noun	no-match	0	18	조지워싱턴대학교에서 공부했다.
+regression.college-abbreviation.full-domestic	서울대	noun	no-match	0	9	서울대학교에 들어갔다.
+regression.college-abbreviation.standalone	서울대	noun	smart-exact	0	12	서울대에 들어갔다.
+regression.college-abbreviation.general-noun	현대	noun	smart-exact	7	13	그는 현대학을 흥미롭게 배웠다.

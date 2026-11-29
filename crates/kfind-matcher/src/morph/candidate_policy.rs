@@ -366,6 +366,9 @@ impl MorphMatcher {
                 self.has_invalid_terminal_na_boundary(haystack, candidate, branch, resolver)
                     || self.has_adnominal_instead_of_topic(haystack, candidate, branch, resolver)
                     || self.has_determiner_frame_for_alternative(haystack, candidate, resolver)
+                    || self.has_college_name_instead_of_abbreviation(
+                        haystack, candidate, branch, resolver,
+                    )
                     || has_alternative_frame_for_determiner(
                         haystack, candidate, branch, atom, resolver,
                     )
@@ -529,6 +532,58 @@ impl MorphMatcher {
             })
             && context::normalized_token(haystack, span.clone())
                 .is_some_and(|token| resolver.has_predicate_adnominal_surface(&token))
+    }
+
+    fn has_college_name_instead_of_abbreviation(
+        &self,
+        haystack: &[u8],
+        candidate: &ExecutedCandidate,
+        branch: &CandidateProgram,
+        resolver: &ConstraintResolver,
+    ) -> bool {
+        if !matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        ) || (!branch.anchor.ends_with("대".as_bytes())
+            && !branch.anchor.ends_with("\u{1103}\u{1162}".as_bytes()))
+            || !is_boundary_before(haystack, candidate.anchor.start)
+        {
+            return false;
+        }
+        let Ok(whole) = bounded_surrounding_token_span(
+            haystack,
+            candidate.anchor.clone(),
+            super::MAX_CONSUMPTION_BYTES,
+        ) else {
+            return false;
+        };
+        if whole.end <= candidate.anchor.end || whole.start != candidate.anchor.start {
+            return false;
+        }
+        let Some(abbreviation) = context::normalized_token(haystack, candidate.anchor.clone())
+        else {
+            return false;
+        };
+        let Some(name) = abbreviation
+            .strip_suffix('대')
+            .filter(|name| !name.is_empty())
+        else {
+            return false;
+        };
+        context::normalized_token(haystack, candidate.anchor.end..whole.end).is_some_and(
+            |trailing| {
+                [("학교", "대학교"), ("학", "대학")]
+                    .into_iter()
+                    .any(|(end, head)| {
+                        trailing.strip_prefix(end).is_some_and(|particles| {
+                            self.particle_verifier
+                                .verify_exact(head, particles)
+                                .is_some()
+                                && resolver.has_college_name_structure(name, &abbreviation, head)
+                        })
+                    })
+            },
+        )
     }
 
     fn has_entry_motion_component(
