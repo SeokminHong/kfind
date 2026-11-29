@@ -605,6 +605,11 @@ impl MorphMatcher {
                             if whole.start != core.start && !branch.decision.is_structural() {
                                 return false;
                             }
+                            let Some(ending) =
+                                context::normalized_token(haystack, core.end..whole.end)
+                            else {
+                                return false;
+                            };
                             (whole.start == core.start
                                 || ((haystack[whole.start].is_ascii_digit()
                                     || is_numeric_unit_prefix(&haystack[whole.start..core.start]))
@@ -619,14 +624,12 @@ impl MorphMatcher {
                                         haystack,
                                         &whole,
                                         &core,
+                                        &ending,
                                         branch.structural_patterns(),
                                         resolver,
                                     )
                                 }))
-                                && context::normalized_token(haystack, core.end..whole.end)
-                                    .is_some_and(|ending| {
-                                        verify_copula_surface_after_nominal(preceding, &ending)
-                                    })
+                                && verify_copula_surface_after_nominal(preceding, &ending)
                         });
                 if subject_starts_copula {
                     (0, Vec::new())

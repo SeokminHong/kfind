@@ -1015,7 +1015,7 @@ impl MorphMatcher {
                         '이' | '여' | '예'
                     )
                 }) && has_nominal_component_before_copula(
-                    haystack, &whole, core, patterns, resolver,
+                    haystack, &whole, core, &tail, patterns, resolver,
                 ) && context::normalized_token(haystack, core.clone())
                     .and_then(|surface| surface.chars().next_back())
                     .is_some_and(|preceding| verify_copula_surface_after_nominal(preceding, &tail))
@@ -2006,6 +2006,7 @@ fn has_nominal_component_before_copula(
     haystack: &[u8],
     whole: &Range<usize>,
     core: &Range<usize>,
+    copula: &str,
     patterns: &[kfind_morph::QueryMorphPattern],
     resolver: &ConstraintResolver,
 ) -> bool {
@@ -2020,6 +2021,13 @@ fn has_nominal_component_before_copula(
                     let suffix = &pattern.lexical_form;
                     ConstraintResolver::has_attested_nominal_suffix_usage(&host, suffix)
                         || resolver.has_unambiguous_final_nominal_component(&host, suffix)
+                        || (copula.starts_with("이라")
+                            && !resolver.has_exact_nominal_surface(&host)
+                            && context::normalized_token(haystack, whole.start..core.start)
+                                .is_some_and(|prefix| {
+                                    resolver.has_productive_nominal_head_prefix(&prefix)
+                                })
+                            && resolver.has_exact_nominal_surface(suffix))
                 })
         })
 }

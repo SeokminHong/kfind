@@ -3051,6 +3051,12 @@ regression.derived-ha.joined-connective-pronoun	하다	verb	no-match	6	15	비난
 regression.derived-ha.spaced-independent-connective	하다	verb	smart-exact	14	23	공장 일도 하면서 고용을 늘렸다.
 regression.derived-ha.spaced-independent-conditional	하다	verb	smart-exact	10	16	운동을 하면 서쪽에서 만난다.
 regression.derived-ha.spaced-lexical-connective	확장하다	verb	smart-exact	10	25	공장을 확장하면서 고용을 늘렸다.
+regression.compound-quotative-copula.adnominal	체벌	noun	smart-exact	6	12	간접체벌이라는 용어가 쓰였다.
+regression.compound-quotative-copula.quote	책임	noun	smart-exact	6	12	민사책임이라고 보았다.
+regression.compound-quotative-copula.connective	책임	noun	smart-exact	6	12	민사책임이라서 소송을 제기했다.
+regression.compound-quotative-copula.subject	체벌	noun	smart-exact	6	15	간접체벌이 늘었다.
+regression.compound-quotative-copula.joined-subject	책임	noun	smart-exact	6	15	민사책임이늘었다.
+regression.compound-quotative-copula.topic	책임	noun	smart-exact	6	18	민사책임이란 무엇인가?
 regression.derived-ha.spaced-adnominal-derived	대표하다	verb	smart-only-exact	0	12	대표하는 협회는 처벌을 요구한다.
 regression.derived-ha.spaced-adnominal-independent	하다	verb	smart-only-exact	17	23	대표 업무를 하는 협회가 공문을 보냈다.
 regression.derived-ha.suffix-final	하다	verb	no-match	16	22	사건이 발생했다.
