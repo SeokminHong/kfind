@@ -1,4 +1,8 @@
 case_id	query	pos	form	lemma	xpos	gold_form
+gsd:test-s349:3	아이웨어	noun	아이웨어	아이웨어	NNG	아이웨어
+gsd:test-s575:3	와이어스	noun	와이어스의	와이어스+의	NNP+JKG	와이어스의
+gsd:test-s639:1	탐앤탐스	noun	탐앤탐스	탐앤탐스	NNP	탐앤탐스
+gsd:test-s717:1	조인스랜드	noun	조인스랜드부동산에	조인스랜드+부동산+에	NNP+NNG+JKB	조인스랜드
 gsd:test-s66:1	들깨	noun	들깻가루	들깨+가루	NNG+NNG	들깻
 gsd:test-s366:17	요오드	noun	요오드제의	요오드+제+의	NNG+XSN+JKG	요오드
 gsd:test-s369:9	이동	noun	이동	이동	NNG	이동

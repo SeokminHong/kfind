@@ -45,7 +45,7 @@ node tools/morph-compare/replay-gsd-audit-positives.mjs target/ud-audit/positive
 | --- | --- |
 | `positives.jsonl` | `eaafbae7757dbb62c9a0ca6b370dadf0f41b53c3e3d044f21b191c2aab8e3682` |
 | `negatives.jsonl` | `482e55d417516e8db503dbd421725fcc7affc6c6afcf5b5d42cec3bbd4d35d54` |
-| `corrected-positives.jsonl` | `e85d0d3a0934f32bd2eecb3d92682857f20f93361712c2f48d47075c61670596` |
+| `corrected-positives.jsonl` | `9cac2b73c80fda5a7100e0b57572c0ae98d33549217a04712d42440b49c683f1` |
 
 같은 파일을 `morph-benchmark-runner boundary full-pos smart`의 입력으로 실행한 뒤
 원본·계약 행렬을 집계합니다. `--residual`은 계약 오탐·누락의 질의 ID와 반환 범위를

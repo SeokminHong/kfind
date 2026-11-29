@@ -2819,7 +2819,7 @@ regression.nominal-prefix.predicate.compound-verb	나오다	verb	smart-only-exac
 regression.nominal-prefix.predicate.whole-particle	배	noun	smart-only-exact	14	20	원래의 두 배를 받았다.
 regression.nominal-prefix.predicate.contracted-copula	거	noun	smart-only-exact	14	17	이것은 내 거예요.
 regression.nominal-prefix.predicate.quoted-copula-topic	거	noun	smart-only-exact	4	7	내 거라고는 생각하지 못했다.
-regression.nominal-prefix.predicate.long-compound-part	아이	noun	smart-only-exact	0	6	아이웨어(선글라스)를 골랐다.
+regression.nominal-prefix.predicate.long-compound-part	어린이	noun	smart-exact	0	9	어린이날 행사를 준비했다.
 regression.nominal-prefix.predicate.omitted-copula	주	noun	smart-only-exact	26	29	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
 regression.nominal-prefix.realized-derivation.give-noun	주	noun	no-match	41	44	그 결정은 다른 팀에도 영향을 주고 있다.
 regression.nominal-prefix.realized-derivation.give-verb	주다	verb	smart-only-exact	41	47	그 결정은 다른 팀에도 영향을 주고 있다.
@@ -4023,3 +4023,21 @@ regression.deictic-do.current-action	이러다	verb	smart-only-exact	11	20	너 �
 regression.deictic-do.whale-adnominal	고러다	verb	no-match	4	13	큰 고래도 물 위로 떠올랐다.
 regression.deictic-do.whale-genitive	고러다	verb	no-match	14	23	두 마리의 고래도 물을 뿜었다.
 regression.deictic-do.whale-noun	고래	noun	smart-only-exact	4	13	큰 고래도 물 위로 떠올랐다.
+regression.loanword-brand.profiler	프로	noun	no-match	0	6	프로파일러들은 용의자의 심리를 분석했다.
+regression.loanword-brand.profiler-whole	프로파일러	noun	smart-only-exact	0	21	프로파일러들은 용의자의 심리를 분석했다.
+regression.loanword-brand.profile	프로	noun	no-match	0	6	프로필을 읽었다.
+regression.loanword-brand.program	프로	noun	no-match	0	6	프로그램 설명을 들었다.
+regression.loanword-brand.promotion	프로	noun	no-match	0	6	프로모션을 시작했다.
+regression.loanword-brand.professional-sport	프로	noun	smart-exact	0	6	프로야구를 즐겨 본다.
+regression.loanword-brand.eyewear	아이	noun	no-match	0	6	아이웨어(선글라스)를 진열했다.
+regression.loanword-brand.eye-shadow	아이	noun	no-match	0	6	아이섀도를 발랐다.
+regression.loanword-brand.child	아이	noun	smart-only-exact	0	12	아이들은 먼저 집에 왔다.
+regression.loanword-brand.wyeth	와이어	noun	no-match	0	9	와이어스의 사이트를 방문했다.
+regression.loanword-brand.wire	와이어	noun	smart-only-exact	0	12	와이어를 당겨 고정했다.
+regression.loanword-brand.tomntoms	탐앤	noun	no-match	0	6	탐앤탐스 자체가 커피 맛도 좋다.
+regression.loanword-brand.joinsland-internal	조인	noun	no-match	0	6	조인스랜드부동산에 따르면 집값이 올랐다.
+regression.loanword-brand.joinsland	조인스랜드	noun	smart-only-exact	0	15	조인스랜드부동산에 따르면 집값이 올랐다.
+regression.loanword-brand.real-estate	부동산	noun	smart-exact	15	27	조인스랜드부동산에 따르면 집값이 올랐다.
+regression.loanword-brand.morgan-keegan-internal	모간키	noun	no-match	0	9	모간키간의 채권분야 책임자가 말했다.
+regression.loanword-brand.morgan	모간	noun	smart-exact	0	6	모간키간의 채권분야 책임자가 말했다.
+regression.loanword-brand.keegan	키간	noun	smart-exact	6	15	모간키간의 채권분야 책임자가 말했다.

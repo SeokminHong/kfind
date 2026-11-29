@@ -120,6 +120,17 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 주 재무관,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,T,주 재무관,Preanalysis,NNG,NNG,주/NNG/장소+ /SP/*+재무관/NNG/*
 주 교육감,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,T,주 교육감,Preanalysis,NNG,NNG,주/NNG/장소+ /SP/*+교육감/NNG/*
 주정부,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,F,주정부,Compound,NNG,NNG,주/NNG/장소+정부/NNG/*
+# 새국어생활과 국가기술표준원이 확인한 외래 명사.
+프로파일링,0,0,0,NNG,https://www.korean.go.kr/nkview/nklife/2015_1/25_0110.pdf,T,프로파일링,*,*,*,*
+아이웨어,0,0,0,NNG,https://www.kats.go.kr/content.do?cid=21874&cmsid=240&mode=view,F,아이웨어,*,*,*,*
+# 미국 캘리포니아 보건부가 국문·영문을 병기한 Wyeth.
+와이어스,0,0,0,NNP,https://www.dhcs.ca.gov/ko/forms-laws-publications/settlements/,F,와이어스,*,*,*,*
+탐앤탐스,0,0,0,NNP,https://www.tomntoms.com/brand,F,탐앤탐스,*,*,*,*
+# 중앙일보의 조인스랜드와 조인스랜드부동산.
+조인스랜드,0,0,0,NNP,https://www.joongang.co.kr/article/11710838,F,조인스랜드,*,*,*,*
+조인스랜드부동산,0,0,0,NNP,https://www.joongang.co.kr/article/11710838,T,조인스랜드부동산,Compound,NNP,NNG,조인스랜드/NNP/*+부동산/NNG/*
+# 미국 증권거래위원회에 제출된 Morgan Keegan 인수 자료.
+모간키간,0,0,0,NNP,https://www.sec.gov/Archives/edgar/data/720005/000119312512145080/d328451dex991.htm,T,모간키간,Compound,NNP,NNP,모간/NNP/*+키간/NNP/*
 # 한국어기초사전 88482의 바다 접미사 -해(海). 북해의 방위 명사와 흑해의 한자 어근.
 해,0,0,0,XSN,krdict:88482,F,해,*,*,*,*
 북해,0,0,0,NNG,https://www.kma.go.kr/marine/marine_08/pdf/data_12.pdf,F,북해,Compound,NNG,XSN,북/NNG/*+해/XSN/*
