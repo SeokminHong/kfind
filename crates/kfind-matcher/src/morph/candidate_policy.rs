@@ -455,6 +455,12 @@ impl MorphMatcher {
         }
         accepted
             || (boundary == BoundaryPolicy::Smart
+                && self.constraint_resolver.as_ref().is_some_and(|resolver| {
+                    competing_analyses::has_count_total_component(
+                        haystack, candidate, branch, resolver,
+                    )
+                }))
+            || (boundary == BoundaryPolicy::Smart
                 && matches!(
                     branch.consumption,
                     CandidateConsumption::PredicateContinuation {
