@@ -779,3 +779,5 @@ explicit-pos	raw-gsd	gsd:test-s940:10	고급	noun	true	3bfe277754c4e6b883cde414e
 explicit-pos	raw-gsd	gsd:test-s944:6	운동	noun	true	67046441b322cc994445aa02a3035a570fd04b1ed760caba699ea120ff3b950f	confirmed	implementation-target	운동은 기구의 용도다.
 explicit-pos	raw-gsd	gsd:test-s971:5	지역	noun	true	14004a515127cd5a190ab88900c2e817cc25a26a9f5893e68f2a294df029d307	confirmed	implementation-target	지역은 주민의 생활권을 나타낸다.
 explicit-pos	raw-gsd	gsd:test-s560:28	되다	verb	true	8987b1a0387b4a36d083e1b3cac32a2ac6d7ff64eb7b1f13ac0cc3c0d90045cd	confirmed	implementation-target	28번 VV+EF 된다의 앞에 승인하게가 이어진다. 양성 범위는 221..227이다. 21번 창설되었고의 162..171은 명사 창설에 파생 접미사 -되-와 어미가 붙은 부분이다.
+explicit-pos	raw-gsd	gsd:test-s143:1	전	noun	true	9c96540f14931ddde544c2f0d4f02bc74d987b70f809db0f31d2b18f1d722c7d	contract-negative	gold-alignment-error	자기 소개에서 문장 첫머리의 전은 저는을 줄인 대명사와 보조사 결합이다. 등록 교정의 품사와 한국어기초사전 74034의 설명이 일치한다.
+explicit-pos	raw-gsd	gsd:test-s808:2	전	noun	true	5bf08cb9653281de57a4b6d05568b604ed9d7aa6ef8275155192f4bf322c3341	contract-negative	gold-alignment-error	전은 대표 앞에서 박근혜의 이전 직책을 나타낸다. 등록 교정은 관형사로 정렬하며 한국어기초사전 17306이 전 대표를 같은 문형으로 싣는다.
