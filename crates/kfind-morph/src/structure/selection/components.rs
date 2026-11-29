@@ -327,15 +327,12 @@ pub(super) fn unaligned_nominal_prefix_is_inside_proper_name(
             .map(|unit| unit.pos);
         positions.next() == Some(DataFinePos::Nnp) && positions.all(|pos| pos == DataFinePos::Nnp)
     };
-    (is_proper_host(&spans.token)
+    is_proper_host(&spans.token)
         || evidence
             .nominal_particle_hosts
             .last()
             .or(evidence.complete_nominal_particle_host.as_ref())
-            .is_some_and(is_proper_host))
-        && !leading
-            .iter()
-            .any(|unit| unit.span == spans.core && unit.aligned_pos && unit.pos.is_nominal())
+            .is_some_and(is_proper_host)
 }
 
 pub(in crate::structure) fn proper_noun_dependent_noun_frame(

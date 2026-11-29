@@ -95,6 +95,13 @@ regression.proper-name-nominal-boundary.atomic-whole	트위터	noun	smart-only-e
 regression.proper-name-nominal-boundary.independent-unknown	트위	noun	smart-only-exact	0	9	트위는 내 별명이고 트위터는 서비스 이름이다.
 regression.proper-name-nominal-boundary.compound-leading	동대문	noun	smart-only-exact	0	9	동대문시장은 관광객으로 붐볐다.
 regression.proper-name-nominal-boundary.productive-leading	텃밭	noun	smart-only-exact	0	6	텃밭학교에서 채소를 기른다.
+regression.proper-name-nominal-boundary.partial-surname	하그	noun	no-match	0	6	하그리브스를 데려왔다.
+regression.proper-name-nominal-boundary.whole-surname	하그리브스	noun	smart-only-exact	0	18	하그리브스를 데려왔다.
+regression.proper-name-nominal-boundary.independent-surname	하그	noun	smart-only-exact	0	9	하그가 회의에 참석했다.
+regression.proper-name-nominal-boundary.partial-full-name	조인	noun	no-match	0	6	조인성이 무대에 섰다.
+regression.proper-name-nominal-boundary.partial-copular-name	안수	noun	no-match	10	16	범인은 안수현이다.
+regression.proper-name-nominal-boundary.attested-namesake	제임스	noun	smart-only-exact	0	9	제임스타운을 세웠다.
+regression.proper-name-nominal-boundary.attested-common	농민	noun	smart-only-exact	0	6	농민공이 작업을 마쳤다.
 regression.compound-leading-outer-particle.department-object	전공	noun	smart-only-exact	0	6	전공과를 신설했다.
 regression.compound-leading-outer-particle.personnel-object	인사	noun	smart-only-exact	0	6	인사과를 찾아갔다.
 regression.compound-leading-outer-particle.general-affairs-object	총무	noun	smart-only-exact	0	6	총무과를 먼저 찾았다.
