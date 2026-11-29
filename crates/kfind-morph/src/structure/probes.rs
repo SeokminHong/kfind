@@ -32,6 +32,10 @@ const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
 const NIKL_HA_CONNECTIVE_HEADS: &[(&str, PredicatePos)] =
     include!("../../../../data/rules/nikl-ha-connective-heads.rs");
+const PUBLIC_OFFICE_TITLES: &[&str] =
+    include!("../../../../data/rules/attested-public-office-titles.rs");
+const BEFORE_REFERENCE_HEADS: &[&str] =
+    include!("../../../../data/rules/krdict-before-reference-heads.rs");
 const DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
@@ -1096,12 +1100,26 @@ impl ConstraintResolver {
         )
     }
 
-    // 한국어기초사전 전(前), 17301의 '-기 전' 결합.
+    // 한국어기초사전 전(前), 17301의 '~ 전', '-기 전' 결합.
     #[must_use]
     pub fn has_temporal_before_frame(&self, previous: &str) -> bool {
         has_exact_sequence(&self.resource, "전", &[StructuralPos::NNG])
-            && !self.has_exact_nominal_surface(previous)
-            && self.has_ki_nominalization(previous)
+            && (BEFORE_REFERENCE_HEADS.contains(&previous)
+                || (!self.has_exact_proper_name_surface(previous)
+                    && self.has_duration_suffix_host(previous, None, false))
+                || self.has_attached_duration_measure(previous)
+                || (!self.has_exact_nominal_surface(previous)
+                    && self.has_ki_nominalization(previous)))
+    }
+
+    #[must_use]
+    pub fn has_temporal_before_reference(&self, modifier: &str, reference: &str) -> bool {
+        self.has_duration_suffix_host(reference, Some(modifier), false)
+            // The event noun 발발 is homographic with mimetic adverbs (KRDict 56825).
+            || (reference == "발발"
+                && has_exact_sequence(&self.resource, modifier, &[StructuralPos::NNG])
+                && !self.has_exact_proper_name_surface(modifier)
+                && !self.has_exact_adverb_surface(modifier))
     }
 
     #[must_use]
@@ -3742,6 +3760,17 @@ impl ConstraintResolver {
         title == "씨"
             && has_exact_sequence(&self.resource, title, &[StructuralPos::NNB])
             && self.has_exact_proper_name_surface(surname)
+    }
+
+    #[must_use]
+    pub fn has_former_office_title(&self, name: &str, title: &str) -> bool {
+        PUBLIC_OFFICE_TITLES.iter().any(|office| {
+            title.strip_prefix(office).is_some_and(|tail| {
+                tail.is_empty() || super::lexical::has_grammatical_particle_chain(office, tail)
+            })
+        }) && name.chars().nth(1).is_some()
+            && self.has_exact_proper_name_surface(name)
+            && !has_exact_sequence(&self.resource, name, &[StructuralPos::NNG])
     }
 
     #[must_use]

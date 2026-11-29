@@ -639,8 +639,16 @@ impl MorphMatcher {
                 if text == "전".as_bytes() || text == "전".as_bytes())
             && is_boundary_before(haystack, core.start)
             && is_boundary_after(haystack, core.end)
-            && context::previous_word(haystack, core.start)
-                .is_some_and(|previous| resolver.has_temporal_before_frame(&previous))
+            && context::previous_word_on_line(haystack, core.start).is_some_and(
+                |(start, previous)| {
+                    resolver.has_temporal_before_frame(&previous)
+                        || context::previous_word_on_line(haystack, start).is_some_and(
+                            |(_, modifier)| {
+                                resolver.has_temporal_before_reference(&modifier, &previous)
+                            },
+                        )
+                },
+            )
         {
             return patterns
                 .iter()
