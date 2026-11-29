@@ -1208,3 +1208,19 @@ explicit-pos	raw-gsd	gsd:test-s945:2	못	adverb	true	f5e4f094d71cc826f8b94e0ca13
 explicit-pos	raw-gsd	gsd:test-s952:5	악화되다	verb	true	efced4313295581b35275385856d8ad98ac07908860f54aac116e960a741dde8	excluded	nonstandard-input	되다와 어미 어서의 준말은 돼서다. 등록 교정에서 바로잡은 활용 어절만 제외한다.
 explicit-pos	raw-gsd	gsd:test-s958:7	가다	verb	true	cd0b9b68af916ec57029b3154ff65dc8db91e310fabd803f3b34aa3537d071b9	excluded	nonstandard-input	연결 어미 야 뒤 보조 용언 하다를 띄어 쓴 등록 교정과 대조했다.
 explicit-pos	raw-gsd	gsd:test-s960:7	시키다	verb	true	a02a66a0a8e858a23a4d565402a90b083fa53a1b8073e99859afe03ab1ee6a9c	excluded	nonstandard-input	음식을 시킨 뒤 먹는 동작을 나타내는 두 독립 용언이다. 등록 교정에서 공백을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s191:17	눈	noun	true	8ca616391b72530e9a91a62bab61b05e3b6731514aaff85debb170b2c7f64432	confirmed	implementation-target	눈을 활용한 지역 축제다. 눈이 자연 현상을 가리키고 축제가 행사 종류를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s243:11	신입	noun	true	4fae06f75bfc06c85d1439fad72ad86c581167f2c475d64b85ee4dc1c3058408	confirmed	implementation-target	새로 들어온 사원을 뜻하는 합성 명사다. 한 문장에 두 번 나오며 두 위치 모두 신입이 사원의 신분을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s314:1	북	noun	true	522af73b13ea998bda6f10cc80819e931d96a1bf778983b0df5fd012bf4115a9	confirmed	implementation-target	남북 간 연락에서 북쪽을 가리키는 명사 북이 편을 뜻하는 측과 결합한다.
+explicit-pos	raw-gsd	gsd:test-s459:17	고래	noun	true	a8f4550523e973793121240dc256b67f437773521388727c16df0ba167491b50	confirmed	implementation-target	포경의 역사를 가진 장생포의 두 표현에서 같은 동물 명사 고래가 역사와 관광 주제를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s533:1	지도	noun	true	21e96b19cdd84846da6cd38e7b23a314db66a88d0ed521da03dd10933800d84f	confirmed	implementation-target	박사 과정의 학업을 지도하는 교수를 뜻한다. 지도는 교수가 담당하는 역할을 가리키는 명사 성분이다.
+explicit-pos	raw-gsd	gsd:test-s538:15	문화	noun	true	364b21ed682cbaf8389d9bcf0826165f0d72129b658dba129bda1bb46f408d8c	confirmed	implementation-target	정치, 경제, 사회와 나란히 놓인 생활의 영역이다. 문화가 측면을 나타내는 면 앞에 쓰였다.
+explicit-pos	raw-gsd	gsd:test-s577:3	복	noun	true	db43f9c00d90f5cafa62f3274be2041cd50946fd768577e97ac81f7b58051ab7	confirmed	implementation-target	국립국어원의 표현 풀이에서 복과 복이 아님을 대조하는 말임을 확인했다. 앞과 뒤에 같은 복 명사가 들어 있다.
+explicit-pos	raw-gsd	gsd:test-s647:1	맛	noun	true	ffc9137535fba3267397303a038a0d7b1a88872327e42037a861e1d2716c4706	confirmed	implementation-target	두 활용형 모두 맛있다의 합성 형용사다. 맛은 있다의 주어에 준하는 명사 성분이다.
+explicit-pos	raw-gsd	gsd:test-s698:5	서울	noun	true	0e0921e0bb280b81f5e8026fec28989fb1119b7b4623fb55789fdbd01f1aefe6	confirmed	implementation-target	검찰청 이름의 관할 지역과 사건이 일어난 곳의 지명 모두 서울이다.
+explicit-pos	raw-gsd	gsd:test-s833:7	부산	noun	true	7592dee484a9488aeb1454a18a6e73d71e95b7dc64f8277e595a074ad4710390	confirmed	implementation-target	두 위치 모두 분양 대상이 있는 도시다. 아파트 이름 안에서도 부산과 다대동을 차례로 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s953:6	여	noun	true	211a39140a669da3279119994d5fda6e230207e2872f6a9ffd55b322f9c38d11	confirmed	implementation-target	한국어기초사전 88854의 여성이라는 명사 여가 종업원 앞에 별도 어절로 쓰였다. 동일 표기의 접두사는 뒤 명사와 붙여 쓴다.
+explicit-pos	raw-gsd	gsd:test-s44:16	이	determiner	true	641b2249a287f49fb8e923b9b1b798957d438a9663a3bd2075e7914a7b8dba38	contract-negative	gold-alignment-error	앞 절의 일을 받는 지시 대명사 이다. 의존 명사 때문의 문법 정보와 국립국어원 상담 313417에서 명사나 대명사가 앞에 놓임을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s753:9	극	noun	true	48f3e569305cde3019a17f6e250238f04be30f3b4c2c40107bef61012c0c050d	contract-negative	gold-alignment-error	정도가 심하다는 접두사 극이 빈곤층에 붙는다. 양극의 끝이나 극적인 작품을 나타내는 독립 명사의 분절이 성립하지 않는다.
+explicit-pos	raw-gsd	gsd:test-s34:36	기대하다	verb	true	c178719b7c89d5f2bf26513fd71e456941c1a0e9dd4e45e417c826f5c2781062	excluded	nonstandard-input	세 음절 파생 용언 기대해 뒤의 보조 용언을 띄어 쓴 등록 교정과 국립국어원 자료의 같은 문구를 확인했다.
+explicit-pos	raw-gsd	gsd:test-s313:2	나름	noun	true	c583f5ff14d9bea3b478558c1ad8fda44724cd1b0d31618891090f2297e49c2d	excluded	nonstandard-input	방송사가 쓰는 특집 제목은 나름 가수다이며 등록 교정에서도 첫 성분 뒤의 공백을 확인했다.
+explicit-pos	raw-gsd	gsd:test-s332:2	나름	noun	true	b8928451da35ac573a8b8336abc566284e4f3fb6a7bf007865b3187e8ee9168d	excluded	nonstandard-input	방송사가 쓰는 특집 제목은 나름 가수다이며 등록 교정에서도 첫 성분 뒤의 공백을 확인했다.
