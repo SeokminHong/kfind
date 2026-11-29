@@ -2581,6 +2581,15 @@ regression.attested-inner-nominal.fortune-topic-second	복	noun	smart-exact	6	12
 regression.attested-inner-nominal.noncompound-snow	눈	noun	smart-only-exact	7	13	그는 눈을 치웠다.
 regression.attested-inner-nominal.drum	북	noun	smart-only-exact	14	20	행사 전에 북을 쳤다.
 regression.attested-inner-nominal.whole-festival	눈축제	noun	smart-only-exact	10	22	태백산 눈축제를 취소했다.
+regression.attested-property-compound.taste-past	맛	noun	smart-only-exact	7	10	국이 맛있었지만 짰다.
+regression.attested-property-compound.taste-independent	맛	noun	smart-exact	0	6	맛은 좋았고 국물도 맛있었다.
+regression.attested-property-compound.taste-component	맛	noun	smart-exact	27	30	맛은 좋았고 국물도 맛있었다.
+regression.attested-property-compound.style	멋	noun	smart-only-exact	10	13	공연이 멋있었다.
+regression.attested-property-compound.adjective-component	있다	adjective	smart-only-exact	10	19	국이 맛있어서 또 먹었다.
+regression.attested-property-compound.verb-contrast	있다	verb	no-match	10	19	국이 맛있어서 또 먹었다.
+regression.attested-property-compound.whole	맛있다	adjective	smart-only-exact	7	19	국이 맛있어서 또 먹었다.
+regression.attested-property-compound.whole-not-verb	맛있다	verb	no-match	7	19	국이 맛있어서 또 먹었다.
+regression.attested-property-compound.location	있다	adjective	smart-only-exact	21	30	방에 책이 아직 있었다.
 regression.comparative.level-nominal	기대	noun	smart-exact	10	16	결과는 기대 수준이었다.
 regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 수준 높은 시를 읽었다.
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.
