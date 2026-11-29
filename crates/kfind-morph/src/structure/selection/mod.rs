@@ -131,7 +131,13 @@ impl StructureSelection {
         }
         if is_predicate_nominalization(pattern)
             && spans.consumed.end < spans.token.end
-            && nominalization_conflicts_with_nominal_host(spans, text, evidence, support.evidence)
+            && nominalization_conflicts_with_nominal_host(
+                spans,
+                text,
+                evidence,
+                support.evidence,
+                pattern.fine_pos,
+            )
         {
             return false;
         }
