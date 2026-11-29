@@ -134,6 +134,23 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # Atlantic Records의 Matchbox Twenty와 Television Academy의 Kyra Sedgwick.
 매치박스 트웬티,0,0,0,NNP,https://www.atlanticrecords.com/artists/matchbox-twenty,F,매치박스 트웬티,Preanalysis,NNP,NNP,매치박스/NNP/*+ /SP/*+트웬티/NNP/*
 카이라 세드윅,0,0,0,NNP,https://www.televisionacademy.com/bios/kyra-sedgwick,T,카이라 세드윅,Preanalysis,NNP,NNP,카이라/NNP/인명+ /SP/*+세드윅/NNP/인명
+# 경기 접미사 -전(戰): 한국어기초사전 88970과 KBO 경기 일정의 순번·경기명.
+차전,0,0,0,NNG,https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=7183,T,차전,Compound,NNBC,XSN,차/NNBC/*+전/XSN/*
+플레이오프전,0,0,0,NNG,https://www.koreabaseball.com/Schedule/International/Wbc/NewsView.aspx?bdSe=33312,T,플레이오프전,Compound,NNG,XSN,플레이오프/NNG/*+전/XSN/*
+결승전,0,0,0,NNG,https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=333067,T,결승전,RefinedCompound,NNG,XSN,결승/NNG/*+전/XSN/*
+개인전,0,0,0,NNG,krdict:88970,T,개인전,RefinedCompound,NNG,XSN,개인/NNG/*+전/XSN/*
+단기전,0,0,0,NNG,krdict:88970,T,단기전,RefinedCompound,NNG,XSN,단기/NNG/*+전/XSN/*
+단체전,0,0,0,NNG,krdict:88970,T,단체전,RefinedCompound,NNG,XSN,단체/NNG/*+전/XSN/*
+대항전,0,0,0,NNG,krdict:88970,T,대항전,RefinedCompound,NNG,XSN,대항/NNG/*+전/XSN/*
+리그전,0,0,0,NNG,krdict:88970,T,리그전,RefinedCompound,NNG,XSN,리그/NNG/*+전/XSN/*
+선발전,0,0,0,NNG,krdict:88970,T,선발전,RefinedCompound,NNG,XSN,선발/NNG/*+전/XSN/*
+설욕전,0,0,0,NNG,krdict:88970,T,설욕전,RefinedCompound,NNG,XSN,설욕/NNG/행위+전/XSN/*
+연장전,0,0,0,NNG,krdict:88970,T,연장전,RefinedCompound,NNG,XSN,연장/NNG/*+전/XSN/*
+예선전,0,0,0,NNG,krdict:88970,T,예선전,RefinedCompound,NNG,XSN,예선/NNG/*+전/XSN/*
+전반전,0,0,0,NNG,krdict:88970,T,전반전,RefinedCompound,NNG,XSN,전반/NNG/*+전/XSN/*
+패자전,0,0,0,NNG,krdict:88970,T,패자전,RefinedCompound,NNG,XSN,패자/NNG/*+전/XSN/*
+평가전,0,0,0,NNG,krdict:88970,T,평가전,RefinedCompound,NNG,XSN,평가/NNG/*+전/XSN/*
+후반전,0,0,0,NNG,krdict:88970,T,후반전,RefinedCompound,NNG,XSN,후반/NNG/*+전/XSN/*
 # 한국어기초사전 88482의 바다 접미사 -해(海). 북해의 방위 명사와 흑해의 한자 어근.
 해,0,0,0,XSN,krdict:88482,F,해,*,*,*,*
 북해,0,0,0,NNG,https://www.kma.go.kr/marine/marine_08/pdf/data_12.pdf,F,북해,Compound,NNG,XSN,북/NNG/*+해/XSN/*
