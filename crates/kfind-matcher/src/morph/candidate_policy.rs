@@ -383,6 +383,18 @@ impl MorphMatcher {
             return false;
         }
         if boundary == BoundaryPolicy::Smart
+            && let Some(resolver) = self.constraint_resolver.as_ref()
+            && self.has_entry_motion_component(haystack, candidate, branch, atom, resolver)
+        {
+            candidate.consumed.end = candidate.anchor.end;
+            candidate.verified.token.end = candidate.anchor.end;
+            if !candidate.verified.origins.is_empty() {
+                candidate.verified.origins.clone_from(&branch.origins);
+            }
+            candidate.suffix_rules.clear();
+            return true;
+        }
+        if boundary == BoundaryPolicy::Smart
             && matches!(
                 branch.consumption,
                 CandidateConsumption::NominalParticleChain { .. }
@@ -517,6 +529,68 @@ impl MorphMatcher {
             })
             && context::normalized_token(haystack, span.clone())
                 .is_some_and(|token| resolver.has_predicate_adnominal_surface(&token))
+    }
+
+    fn has_entry_motion_component(
+        &self,
+        haystack: &[u8],
+        candidate: &ExecutedCandidate,
+        branch: &CandidateProgram,
+        atom: &AtomPlan,
+        resolver: &ConstraintResolver,
+    ) -> bool {
+        if branch.origins.is_empty()
+            || !branch.origins.iter().all(|origin| {
+                atom.analyses[usize::from(origin.analysis_index)]
+                    .lemma
+                    .as_ref()
+                    == "들다"
+                    && origin
+                        .rule_path
+                        .iter()
+                        .any(|rule| rule.as_str() == "ending.aoeo")
+            })
+            || !context::normalized_token(haystack, candidate.anchor.clone())
+                .is_some_and(|host| host == "들어")
+        {
+            return false;
+        }
+        let Ok(whole) = bounded_surrounding_token_span(
+            haystack,
+            candidate.anchor.clone(),
+            super::MAX_CONSUMPTION_BYTES,
+        ) else {
+            return false;
+        };
+        whole.start == candidate.anchor.start
+            && whole.end > candidate.anchor.end
+            && context::normalized_token(haystack, whole.clone()).is_some_and(|token| {
+                ConstraintResolver::has_enter_inflection(&token)
+                    && resolver.has_predicate_adnominal_surface(&token)
+            })
+            && context::next_word_on_line(haystack, whole.end).is_some_and(|(_, head)| {
+                head.char_indices()
+                    .skip(1)
+                    .map(|(end, _)| end)
+                    .chain(std::iter::once(head.len()))
+                    .any(|end| {
+                        let (noun, particles) = head.split_at(end);
+                        resolver.is_spatial_nominal(noun)
+                            && self
+                                .particle_verifier
+                                .verify_exact(noun, particles)
+                                .is_some()
+                    })
+            })
+            && context::previous_matching_word_on_line(haystack, whole.start, |_, _| true)
+                .is_none_or(|(start, word)| {
+                    resolver.has_spatial_destination(&word)
+                        && context::previous_non_adverb_on_line(haystack, start, resolver)
+                            .is_none_or(|word| {
+                                resolver.has_subject_marked_nominal(&word)
+                                    || resolver.has_topic_marked_nominal(&word)
+                            })
+                })
     }
 
     fn has_adnominal_bound_head(&self, head: &str) -> bool {
