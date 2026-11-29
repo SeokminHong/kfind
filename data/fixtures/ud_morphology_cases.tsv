@@ -3951,3 +3951,11 @@ regression.country-nominal.spaced-first	국	noun	smart-exact	10	16	지쿠고 국
 regression.country-nominal.spaced-second	국	noun	smart-exact	24	30	지쿠고 국과 부젠 국을 지도에 표시했다.
 regression.country-nominal.botanical-homograph	중국	noun	smart-only-exact	0	6	중국(中菊)의 꽃을 살폈다.
 regression.country-nominal.surname	국	noun	smart-only-exact	0	3	국 씨가 회의에 참석했다.
+regression.original-prefix.currency	원	noun	smart-only-exact	27	30	원유 수입이 늘었고 원화 강세가 이어졌다.
+regression.original-prefix.whole-oil	원유	noun	smart-only-exact	0	9	원유의 저장 시설을 늘렸다.
+regression.original-prefix.materials	원	noun	no-match	0	3	원자재와 원재료를 다시 살폈다.
+regression.original-prefix.people	원	noun	no-match	11	14	이 책의 원저자와 원주인을 찾았다.
+regression.original-prefix.words	원	noun	no-match	0	3	원뜻과 원이름은 교육 자료에 남겼다.
+regression.original-prefix.position	원	noun	no-match	10	13	기구를 원위치로 옮겼다.
+regression.original-prefix.surname	원	noun	smart-exact	0	3	원 씨가 설계한 원의 반지름을 구했다.
+regression.original-prefix.circle	원	noun	smart-exact	21	27	원 씨가 설계한 원의 반지름을 구했다.
