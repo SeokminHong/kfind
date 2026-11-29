@@ -971,3 +971,20 @@ explicit-pos	raw-gsd	gsd:test-s692:1	청림	noun	true	54286010fc69646a4831df771d
 explicit-pos	raw-gsd	gsd:test-s705:4	일본	noun	true	c72a91faf21d0b417cb21c78eca8455639adba32541b62d65ae26eca3ba53c98	confirmed	implementation-target	에콰도르와 일본은 연속 경기의 상대국이다. 전은 경기를 표시하며 조사는 경기 표현 전체 뒤에 붙는다.
 explicit-pos	raw-gsd	gsd:test-s887:1	유곡	noun	true	26489b6899fd5b741d78713cb01b1e18d4e07e5dc3cb39b343ce7466a81967ee	confirmed	implementation-target	이사할 곳의 동네 이름은 유곡이며 동은 행정구역 단위다. 해당 동의 관할 도시를 특정하지 않아도 성분 경계는 정해진다.
 explicit-pos	raw-gsd	gsd:test-s925:2	인후	noun	true	fc4a8b7b7a310c3f740906a21da7a619b92b457db37005fa8fab35c69aa2dba0	confirmed	implementation-target	인후동에 속한 인후공원에서 인후가 지명을 나타내고 공원이 시설의 종류를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s28:8	지적	noun	true	df82f859890fee6f4102dd01c20616cc17880585eb9bffc6613befbf245d66f5	confirmed	implementation-target	가격 상승 원인으로 지적한 행위가 명사 지적이고, -받-은 앞 성분에 피동의 뜻을 더한다.
+explicit-pos	raw-gsd	gsd:test-s188:33	평가	noun	true	b693ca59b43198f0373a3230baa74e352230e07ef02aa33bf17fbc055e5d275c	confirmed	implementation-target	드라마의 특성을 판단하는 명사 평가 뒤에 피동 접미사와 연결 어미가 이어진다.
+explicit-pos	raw-gsd	gsd:test-s334:2	구박	noun	true	ed2415a13f07c351de3aea27ba1fa7226f6e83105c43d354b7cbf75c2c66c9bc	confirmed	implementation-target	어머니가 구박한 대상을 꾸미는 피동 관형형이다. 행위 명사 구박까지가 명사 범위다.
+explicit-pos	raw-gsd	gsd:test-s587:26	도움	noun	true	c33a61bc49b4028e93aa8420c6c34b5975f57b8075efeffb5b52d93d63152380	confirmed	implementation-target	다른 사람이 도왔다는 의미에서 명사 도움에 피동 접미사가 붙는다. 국립국어원 온라인가나다 321233은 명사형 도움에 -받다의 결합을 인정한다.
+explicit-pos	raw-gsd	gsd:test-s676:10	숭배	noun	true	8a40f1cb3df58710b6d52da885fdd05f66ebb119c6bdbbf5c7d27a3c52bd6867	confirmed	implementation-target	신적인 대상으로 숭배했다는 관계를 피동으로 서술한다. 명사 숭배 뒤에 접미사와 과거 종결형이 이어진다.
+explicit-pos	raw-gsd	gsd:test-s712:2	구박	noun	true	ed2415a13f07c351de3aea27ba1fa7226f6e83105c43d354b7cbf75c2c66c9bc	confirmed	implementation-target	어머니가 구박한 대상을 꾸미는 피동 관형형이다. 행위 명사 구박까지가 명사 범위다.
+explicit-pos	raw-gsd	gsd:test-s868:3	대접	noun	true	5e625903e4eed8ceb6435c1f0e6a80922c6b462ba097924d1d412b7deafee02b	confirmed	implementation-target	손님을 왕으로 여겨 대접하는 행위를 피동으로 나타낸다. 명사 대접 뒤의 접미사 활용은 명사 밖이다.
+explicit-pos	raw-gsd	gsd:test-s989:11	사랑	noun	true	10a9c5673cab01ae383738ea311db7c82e23eef35d35972a7ebdd17666a081d6	confirmed	implementation-target	단골들이 사랑하는 대상이라는 피동 관형형이다. 앞의 인정은 별도의 성분이며 사랑 뒤의 접미사 활용은 명사 밖이다.
+explicit-pos	raw-gsd	gsd:test-s126:16	때문	noun	true	241be2c2add2016cbe74dad8b5ff8791b1d280a63e9f3dafe3bcf856911705b3	confirmed	implementation-target	이유를 나타내는 의존 명사 때문 뒤에 지정사 이-와 종결 어미가 붙는다.
+explicit-pos	raw-gsd	gsd:test-s310:4	중	noun	true	7cf33af7e746d450ef58a02fbc443c8b4f36001d778ac35529ee9b99a4d0cd77	confirmed	implementation-target	입원이라는 일이 진행 중임을 표시하는 의존 명사 중 뒤에 지정사 연결형이 붙는다.
+explicit-pos	raw-gsd	gsd:test-s463:22	중	noun	true	e4e76ee7ce13595b1be7cb45a659551d6c35e90ff9b0b826c1b6e5606cb3f6c2	confirmed	implementation-target	가수 활동이 이어지고 있음을 나타내는 의존 명사 중 뒤에 지정사 종결형이 붙는다.
+explicit-pos	raw-gsd	gsd:test-s542:18	바람	noun	true	8d6f064e20db63b478662f812b379b861fc134c3b1ab32334231238367bfa653	confirmed	implementation-target	희망을 가졌으면 한다는 뜻의 명사 바람 뒤에 지정사 이다와 닫는 인용부호가 이어진다.
+explicit-pos	raw-gsd	gsd:test-s695:4	주관	noun	true	626f34d1ca36e5454ace67a533ff9fef8878f22144530a5337a948fe7244188d	confirmed	implementation-target	상장 업무를 맡은 회사가 주어인 문맥이다. 주관이 맡아 관리하는 일을 뜻하며 회사의 사가 그 성분과 결합한다.
+explicit-pos	raw-gsd	gsd:test-s209:1	문경	noun	true	603ad8cf1da1b7c9c92ee6ac7a23771926748e6926633356ea0f036116bf4dc5	excluded	nonstandard-input	지명 문경과 동사 가다의 조건 활용이 별도 단어다. 등록 교정에서 붙여 쓴 해당 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s325:8	조치	noun	true	f8376946788ab1d82545e15f75a94ac90c701dd3a871b2c03ab99cc3cc377488	excluded	nonstandard-input	별도의 조치와 뒤의 부사 없이는 독립 단어다. 등록 교정에서 붙여 쓴 해당 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s465:9	순두부	noun	true	22e67671bf4c7dc6f88f3cde24f5ec70c153c523a5faacc634143fc7f19228bc	excluded	nonstandard-input	음식 이름의 뒷성분 찌개를 찌게로 적었다. 국립국어원 상담 8215와 등록 교정에 따라 해당 어절만 제외한다.
+explicit-pos	raw-gsd	gsd:test-s818:9	순두부	noun	true	22e67671bf4c7dc6f88f3cde24f5ec70c153c523a5faacc634143fc7f19228bc	excluded	nonstandard-input	음식 이름의 뒷성분 찌개를 찌게로 적었다. 국립국어원 상담 8215와 등록 교정에 따라 해당 어절만 제외한다.
