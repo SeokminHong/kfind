@@ -1277,7 +1277,8 @@ impl ConstraintResolver {
             return PredicatePosSet::EMPTY;
         };
         if let Some(root) = surface.strip_suffix("되지")
-            && self.has_productive_passive_suffix(root, &surface[root.len()..])
+            && self.is_attested_do_object(root)
+            && self.has_inflected_derivational_suffix(&surface[root.len()..], ['되', '돼'], false)
         {
             return PredicatePosSet::one(PredicatePos::Verb);
         }
@@ -2269,13 +2270,25 @@ impl ConstraintResolver {
             && !(host.ends_with("하여") && complete_connective_path(&self.resource, host))
     }
 
-    /// Validates the productive passive suffix -되- after an action noun (KRDict 74902).
+    /// Validates the derivational suffix -되- after a nominal or a root (KRDict 74902).
     #[must_use]
-    pub fn has_conflicting_passive_suffix(&self, text: &str, anchor: Range<usize>) -> bool {
+    pub fn has_conflicting_doeda_suffix(&self, text: &str, anchor: Range<usize>) -> bool {
         let Some((host, suffix)) = text.split_at_checked(anchor.start) else {
             return false;
         };
-        if !self.has_productive_passive_suffix(host, suffix) {
+        let licenses_independent_verb = host.ends_with(['게', '면'])
+            || host
+                .strip_suffix(['도', '야'])
+                .is_some_and(ends_in_vowel_connective_surface);
+        if !self.has_inflected_derivational_suffix(suffix, ['되', '돼'], false)
+            || !(self.is_attested_do_object(host)
+                || self.has_complete_nominal_surface(host)
+                || has_exact_sequence(&self.resource, host, &[StructuralPos::XR]))
+            || (licenses_independent_verb
+                && host
+                    .char_indices()
+                    .any(|(start, _)| complete_connective_path(&self.resource, &host[start..])))
+        {
             return false;
         }
         let mut aligned_verb = false;
@@ -2288,11 +2301,6 @@ impl ConstraintResolver {
                         .any(|component| component.span == anchor && component.pos == "VV");
             });
         !aligned_verb
-    }
-
-    fn has_productive_passive_suffix(&self, host: &str, suffix: &str) -> bool {
-        self.is_attested_do_object(host)
-            && self.has_inflected_derivational_suffix(suffix, ['되', '돼'], false)
     }
 
     #[must_use]

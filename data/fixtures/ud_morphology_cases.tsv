@@ -3517,6 +3517,16 @@ regression.derived-passive.auxiliary	되다	verb	smart-only-exact	33	42	오랜�
 regression.derived-passive.contracted-inflection	되다	verb	no-match	26	32	건물은 지난해 철거됐다.
 regression.derived-passive.no-shorter-connective	되다	verb	smart-only-exact	53	62	피고는 경찰에 구속되면서 수사 대상이 되었다.
 regression.derived-passive.full-lemma	구성되다	verb	smart-only-exact	33	48	대표들이 모여 위원회가 구성되었다.
+regression.derived-doeda.specification	되다	verb	smart-only-exact	46	55	규정에 명시되어 있다면 신청해도 된다고 안내한다.
+regression.derived-doeda.mixed-state	되다	verb	smart-only-exact	47	53	두 문화가 혼재된 지역에서 일하게 된다.
+regression.derived-doeda.organization	되다	verb	smart-only-exact	46	55	위원회가 창설되었고 나는 위원이 되었다.
+regression.derived-doeda.truncated-vowel	되다	verb	smart-only-exact	33	39	조건이 명시돼야 신청이 된다.
+regression.derived-doeda.full-predicate	혼재되다	verb	smart-only-exact	14	23	두 문화가 혼재된 지역을 조사했다.
+regression.derived-doeda.spaced-independent	되다	verb	smart-only-exact	10	19	준비가 되었다.
+regression.derived-doeda.root	되다	verb	smart-only-exact	83	89	이 변화는 작은 실험에서 비롯되었고 이제는 중요한 전환점이 된다.
+regression.derived-doeda.compound-noun	되다	verb	smart-only-exact	43	49	장비가 상용화되면 누구나 쓰게 된다.
+regression.derived-doeda.prefixed-noun	되다	verb	smart-only-exact	46	52	시설이 개보수되면 다시 영업하게 된다.
+regression.derived-doeda.permissive-contrast	되다	verb	smart-only-exact	66	75	그 사건은 보도되었지만 자세한 내용은 공개해도 된다고 했다.
 regression.auxiliary-adjective-pos.desire	싶다	adjective	only-exact	17	26	기차를 타고 싶은데 시간이 맞을까요?
 regression.auxiliary-adjective-pos.desire-verb	싶다	verb	no-match-both	0	50	기차를 타고 싶은데 시간이 맞을까요?
 regression.auxiliary-adjective-pos.conjecture	싶다	adjective	only-exact	17	26	비가 그쳤나 싶었다.
