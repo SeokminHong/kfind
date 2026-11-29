@@ -52,3 +52,6 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 켈트 해,0,0,0,NNP,https://www.fsis.go.kr/front/contents/cmsView.do?cate_id=0105&cnts_id=37207&select_list_no=832,F,켈트 해,Preanalysis,NNP,XSN,켈트/NNP/*+ /SP/*+해/XSN/*
 # 한국어기초사전 72505의 여-(女)와 대법원 주요 판결에 쓰인 여종업원.
 여종업원,0,0,0,XPN+XR,https://www.scourt.go.kr/supreme/news/NewsViewAction2.work?gubun=4&seqnum=4204,T,여종업원,Compound,XPN,XR,여/XPN/*+종업원/XR/*
+# 국립국어원 표준 전문용어(홈스테이)와 농협중앙회 자료(팜스테이)의 체험 명칭.
+팜스테이,0,0,0,NNG,https://nonghyup.com/cmm/file/resourceDownLoad.do?filepath=%ED%95%9C%EA%B5%AD%EC%9D%98%EB%86%8D%ED%98%91_%EA%B5%AD%EB%AC%B8.pdf,F,팜스테이,*,*,*,*
+홈스테이,0,0,0,NNG,https://www.korean.go.kr/front/imprv/stndrdList.do?mn_id=159&pageIndex=53,F,홈스테이,*,*,*,*
