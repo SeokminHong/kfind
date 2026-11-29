@@ -17,6 +17,55 @@ use super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, contex
 
 include!("../../../../../../data/rules/krdict-nada-subjects.rs");
 
+pub(super) fn has_repeated_organization_title(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || (branch.anchor.as_ref() != "회장".as_bytes()
+        && branch.anchor.as_ref() != "\u{1112}\u{116c}\u{110c}\u{1161}\u{11bc}".as_bytes())
+        || is_boundary_before(haystack, candidate.verified.core.start)
+        || !is_boundary_after(haystack, candidate.consumed.end)
+    {
+        return false;
+    }
+    let core = &candidate.verified.core;
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    let Some(title) = context::normalized_token(haystack, whole.start..core.end) else {
+        return false;
+    };
+    let Some(organization) = title.strip_suffix('장') else {
+        return false;
+    };
+    if resolver.has_exact_nominal_surface(&title)
+        || !resolver.has_complete_nominal_surface(organization)
+    {
+        return false;
+    }
+    // A repeated group name supplies the host for the title suffix -장 (KRDict 88954).
+    context::previous_matching_word_on_line(haystack, whole.start, |_, word| {
+        !(resolver.is_temporal_nominal(word)
+            || (word.ends_with(['일', '월', '년'])
+                && resolver.has_complete_attached_counted_unit(word)))
+    })
+    .is_some_and(|(_, subject)| {
+        subject
+            .strip_suffix(['은', '는', '이', '가'])
+            .is_some_and(|name| {
+                name.ends_with(organization)
+                    && (resolver.has_subject_marked_nominal(&subject)
+                        || resolver.has_topic_marked_nominal(&subject))
+            })
+    })
+}
+
 pub(super) fn is_mental_occurrence_subject(noun: &str) -> bool {
     MENTAL_OCCURRENCE_SUBJECTS.contains(&noun)
 }
