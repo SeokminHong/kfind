@@ -110,6 +110,12 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 선임행정원,0,0,0,NNG,https://www.alio.go.kr/download/download.json?fileNo=2957555,T,선임행정원,Compound,NNG,XSN,선임/NNG/*+행정/NNG/*+원/XSN/*
 # 조합의 공식 명칭과 표준국어대사전의 교직원(34053)·노동조합(408499).
 전국교직원노동조합,0,0,0,NNP,https://www.eduhope.net/,T,전국교직원노동조합,Compound,NNG,NNG,전국/NNG/*+교직/NNG/*+원/XSN/*+노동/NNG/*+조합/NNG/*
+# 주로스앤젤레스 총영사관이 자립 명사 주(州)를 앞에 놓은 행정 기관·직명.
+주 정부,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,F,주 정부,Preanalysis,NNG,NNG,주/NNG/장소+ /SP/*+정부/NNG/*
+주 대법원,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,T,주 대법원,Preanalysis,NNG,NNG,주/NNG/장소+ /SP/*+대법원/NNG/*
+주 재무관,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,T,주 재무관,Preanalysis,NNG,NNG,주/NNG/장소+ /SP/*+재무관/NNG/*
+주 교육감,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,T,주 교육감,Preanalysis,NNG,NNG,주/NNG/장소+ /SP/*+교육감/NNG/*
+주정부,0,0,0,NNG,https://overseas.mofa.go.kr/us-losangeles-ko/brd/m_4367/view.do?seq=1285978,F,주정부,Compound,NNG,NNG,주/NNG/장소+정부/NNG/*
 # 한국어기초사전 88482의 바다 접미사 -해(海). 북해의 방위 명사와 흑해의 한자 어근.
 해,0,0,0,XSN,krdict:88482,F,해,*,*,*,*
 북해,0,0,0,NNG,https://www.kma.go.kr/marine/marine_08/pdf/data_12.pdf,F,북해,Compound,NNG,XSN,북/NNG/*+해/XSN/*
