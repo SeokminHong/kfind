@@ -84,7 +84,7 @@ try {
         index = nextIndex;
     }
     const corrected = readFileSync(paths[index]);
-    assert.equal(sha256(corrected), '66466637b6439a7ca8553e0b493d92aeb28e55394316042850f04e3d20384cf1',
+    assert.equal(sha256(corrected), 'e85d0d3a0934f32bd2eecb3d92682857f20f93361712c2f48d47075c61670596',
         'unexpected corrected GSD positives SHA-256');
     process.stdout.write(corrected);
 } finally {
