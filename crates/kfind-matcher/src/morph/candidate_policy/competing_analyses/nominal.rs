@@ -126,6 +126,34 @@ pub(super) fn has_repeated_organization_title(
     })
 }
 
+pub(super) fn has_former_office_determiner(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || (branch.anchor.as_ref() != "전".as_bytes() && branch.anchor.as_ref() != "전".as_bytes())
+        || *core != candidate.consumed
+        || !is_boundary_before(haystack, core.start)
+        || !is_boundary_after(haystack, core.end)
+        || branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+            analysis.coarse_pos == CoarsePos::Noun && analysis.lemma.as_ref() == "전"
+        })
+    {
+        return false;
+    }
+    context::previous_word_on_line(haystack, core.start)
+        .zip(context::next_word_on_line(haystack, core.end))
+        .is_some_and(|((_, name), (_, title))| resolver.has_former_office_title(&name, &title))
+}
+
 pub(super) fn is_mental_occurrence_subject(noun: &str) -> bool {
     MENTAL_OCCURRENCE_SUBJECTS.contains(&noun)
 }
