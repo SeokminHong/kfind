@@ -1,8 +1,8 @@
 use kfind_morph::{
-    ConstraintResolver, ContinuationState, PredicatePos, RuleId, decompose_syllable,
+    CoarsePos, ConstraintResolver, ContinuationState, PredicatePos, RuleId, decompose_syllable,
     hangul::{JONG_NIEUN, JONG_RIEUL},
 };
-use kfind_query::{CandidateConsumption, CandidateProgram};
+use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::{
@@ -170,6 +170,43 @@ pub(super) fn has_final_occurrence_nominalization(
                     && subject
                         .strip_suffix(['이', '가'])
                         .is_some_and(|noun| is_occurrence_subject(noun, resolver)))
+        })
+}
+
+pub(super) fn has_completion_auxiliary_instead_of_pronoun(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || !matches!(haystack.get(core.clone()), Some(surface)
+            if surface == "나".as_bytes() || surface == "나".as_bytes())
+        || !is_boundary_before(haystack, core.start)
+        || is_boundary_after(haystack, core.end)
+        || branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+            analysis.coarse_pos == CoarsePos::Pronoun && analysis.lemma.as_ref() == "나"
+        })
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    if context::next_word_on_line(haystack, whole.end).is_none() {
+        return false;
+    }
+    context::previous_word_on_line(haystack, whole.start)
+        .zip(context::normalized_token(haystack, whole))
+        .is_some_and(|((_, host), auxiliary)| {
+            resolver.has_completion_auxiliary_connective(&host, &auxiliary)
         })
 }
 

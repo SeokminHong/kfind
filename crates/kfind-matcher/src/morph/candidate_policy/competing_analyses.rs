@@ -121,6 +121,9 @@ pub(super) fn rejects(
         || has_nominal_quotative_rera(haystack, candidate, resolver)
         || has_competing_wa_analysis(haystack, candidate, branch, resolver)
         || has_competing_state_auxiliary(haystack, candidate, branch, atom, resolver)
+        || nominal::has_completion_auxiliary_instead_of_pronoun(
+            haystack, candidate, branch, atom, resolver,
+        )
         || has_competing_property_adjective(haystack, candidate, branch, atom, resolver)
         || has_incompatible_negative_auxiliary_host(haystack, candidate, branch, atom, resolver)
         || has_derived_doeda_instead_of_independent_verb(

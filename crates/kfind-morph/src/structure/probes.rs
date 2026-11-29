@@ -1981,6 +1981,22 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_progressive_auxiliary_frame(&self, host: &str, auxiliary: &str) -> bool {
+        self.has_verbal_go_connective(host) && self.has_progressive_auxiliary_inflection(auxiliary)
+    }
+
+    /// The completive auxiliary 나다 follows a verb in -고 (KRDict 62134).
+    #[must_use]
+    pub fn has_completion_auxiliary_connective(&self, host: &str, auxiliary: &str) -> bool {
+        auxiliary.strip_prefix('나').is_some_and(|ending| {
+            // The following clause can give a result or set a condition.
+            matches!(ending, "니" | "니까" | "서" | "면")
+                && has_exact_sequence(&self.resource, ending, &[StructuralPos::EC])
+                && self.has_verbal_go_connective(host)
+                && !self.has_exact_nominal_surface(host)
+        })
+    }
+
+    fn has_verbal_go_connective(&self, host: &str) -> bool {
         let connective = |pos| pos == StructuralPos::EC;
         host.ends_with('고')
             && (predicate_inflected_path(
@@ -1994,7 +2010,6 @@ impl ConstraintResolver {
                 |pos| pos == StructuralPos::XSV,
                 connective,
             ))
-            && self.has_progressive_auxiliary_inflection(auxiliary)
     }
 
     #[must_use]

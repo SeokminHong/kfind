@@ -4102,3 +4102,11 @@ regression.attested-abbreviation.pronoun-topic	우리	pronoun	smart-exact	0	9	�
 regression.attested-abbreviation.amurru-prefix	아무	pronoun	no-match	0	6	아무루 지역을 조사했다.
 regression.attested-abbreviation.amurru-whole	아무루	noun	smart-exact	0	9	아무루 지역을 조사했다.
 regression.attested-abbreviation.anyone	아무	pronoun	smart-exact	0	9	아무도 그 지역을 떠나지 않았다.
+regression.completion-auxiliary.causal	나	pronoun	no-match	14	17	책을 읽고 나니 새롭게 이해됐다.
+regression.completion-auxiliary.verb	나다	verb	smart-exact	14	20	책을 읽고 나니 새롭게 이해됐다.
+regression.completion-auxiliary.derived-host	나	pronoun	no-match	13	16	준비하고 나니까 오히려 마음이 편했다.
+regression.completion-auxiliary.sequential	나	pronoun	no-match	17	20	수술을 받고 나서 회복을 시작했다.
+regression.completion-auxiliary.conditional	나	pronoun	no-match	17	23	일을 마치고 나면 운동하러 간다.
+regression.completion-auxiliary.homographic-topic	나	pronoun	smart-exact	24	30	철수는 밥을 먹고 나는 책을 읽었다.
+regression.completion-auxiliary.subject-question	나	pronoun	smart-exact	24	27	이번에 갈 사람은 나니?
+regression.completion-auxiliary.recipient	나	pronoun	smart-exact	27	36	철수는 계속 일하고 나에게 서류를 줬다.
