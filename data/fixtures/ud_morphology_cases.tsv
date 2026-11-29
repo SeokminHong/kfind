@@ -3794,3 +3794,10 @@ regression.repeated-organization-title.alumni	회장	noun	no-match	38	47	동문�
 regression.repeated-organization-title.committee	회장	noun	no-match	31	40	운영위원회는 운영위원회장을 다시 선출했다.
 regression.repeated-organization-title.standalone	회장	noun	smart-exact	17	26	협회는 오늘 회장을 선출했다.
 regression.repeated-organization-title.deputy	회장	noun	smart-exact	20	29	협회는 오늘 부회장을 선출했다.
+regression.lexical-temporal-noun.numeral-before-frequency-particle	일	numeral	no-match	0	3	일주일마다 점검한다.
+regression.lexical-temporal-noun.numeral-before-locative-particle	일	numeral	no-match	0	3	일주일에 두 번 점검한다.
+regression.lexical-temporal-noun.whole	일주일	noun	smart-exact	0	12	일주일에 두 번 점검한다.
+regression.lexical-temporal-noun.spaced-duration	일	numeral	smart-exact	0	3	일 년 동안 기다렸다.
+regression.lexical-temporal-noun.standalone	일	numeral	smart-exact	0	3	일 더하기 이는 삼이다.
+regression.lexical-temporal-noun.digits	주일	noun	smart-exact	1	10	1주일에 두 번 점검한다.
+regression.lexical-temporal-noun.calendar	삼	numeral	smart-exact	7	10	그해 삼일에 문을 열었다.

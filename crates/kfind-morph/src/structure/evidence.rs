@@ -16,6 +16,9 @@ use crate::structure::{ConstraintUnavailable, StructuralEvidence};
 use kfind_data::{ComponentPos as StructuralPos, ComponentResource, DataFinePos};
 use std::ops::Range;
 
+const LEXICAL_TEMPORAL_NOUNS: &[&str] =
+    include!("../../../../data/rules/nikl-lexical-temporal-nouns.rs");
+
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct NominalSourceComponent {
     host_start: usize,
@@ -343,6 +346,11 @@ impl TokenEvidence {
                 .starting_at(0)
                 .iter()
                 .any(|edge| graph.positions(edge) == [StructuralPos::NR])
+            && !LEXICAL_TEMPORAL_NOUNS.iter().any(|&noun| {
+                text.starts_with(noun)
+                    && path_facts.exact_nominal_end[noun.len()]
+                    && path_facts.particle_suffix[noun.len()]
+            })
         {
             let spans = hangul_numeral_spans(text.len(), &graph);
             let has_numeral_sequence = !spans.is_empty();
