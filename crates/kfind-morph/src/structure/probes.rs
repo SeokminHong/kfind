@@ -1418,6 +1418,21 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_exact_lost_span_copula_ending_path(&self, text: &str) -> bool {
+        self.has_exact_lost_span_copula_path(text, |pos| {
+            matches!(pos, StructuralPos::EC | StructuralPos::EF)
+        })
+    }
+
+    #[must_use]
+    pub fn has_exact_lost_span_copula_adnominal_path(&self, text: &str) -> bool {
+        self.has_exact_lost_span_copula_path(text, |pos| pos == StructuralPos::ETM)
+    }
+
+    fn has_exact_lost_span_copula_path(
+        &self,
+        text: &str,
+        accepts_terminal: impl Fn(StructuralPos) -> bool,
+    ) -> bool {
         let mut matched = false;
         let mut whole_adverb = false;
         self.resource
@@ -1437,9 +1452,7 @@ impl ConstraintResolver {
                     && positions[copula_index + 1..]
                         .iter()
                         .all(|pos| pos.is_ending())
-                    && positions
-                        .last()
-                        .is_some_and(|pos| matches!(*pos, StructuralPos::EC | StructuralPos::EF))
+                    && positions.last().copied().is_some_and(&accepts_terminal)
                     && !analysis
                         .components()
                         .any(|component| component.pos == "VCP");
