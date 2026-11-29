@@ -10,6 +10,35 @@ use std::sync::OnceLock;
 
 const NIKL_ATTACHED_NOMINAL_SUFFIXES: &str =
     include_str!("../../../../../data/rules/nikl-attached-nominal-suffixes.tsv");
+const UNSEGMENTED_LOANWORD_HEADS: &[&str] =
+    include!("../../../../../data/rules/krdict-unsegmented-loanword-heads.rs");
+
+pub(super) fn is_inside_unsegmented_loanword(
+    pattern: &QueryMorphPattern,
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    if !pattern.fine_pos.is_nominal() {
+        return false;
+    }
+    UNSEGMENTED_LOANWORD_HEADS.iter().any(|&noun| {
+        let host = spans.token.start..spans.token.start + noun.len();
+        spans.core != host
+            && spans.core.start >= host.start
+            && spans.core.end <= host.end
+            && text.get(host.clone()) == Some(noun)
+            && evidence
+                .units
+                .starting_at(host.start)
+                .iter()
+                .any(|unit| unit.span == host && unit.aligned_pos && unit.pos == DataFinePos::Nng)
+            && (host == spans.token
+                || evidence.nominal_particle_hosts.contains(&host)
+                || evidence.complete_nominal_particle_host.as_ref() == Some(&host)
+                || evidence.runtime_nominal_derivation_spans.contains(&host))
+    })
+}
 
 pub(in crate::structure) fn compound_predicate_component_is_supported(
     pattern: &QueryMorphPattern,

@@ -111,6 +111,7 @@ pub(super) fn rejects(
         || has_nominal_quotative_rera(haystack, candidate, resolver)
         || has_competing_wa_analysis(haystack, candidate, branch, resolver)
         || has_competing_state_auxiliary(haystack, candidate, branch, atom, resolver)
+        || has_competing_property_adjective(haystack, candidate, branch, atom, resolver)
         || has_incompatible_negative_auxiliary_host(haystack, candidate, branch, atom, resolver)
         || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
@@ -268,6 +269,45 @@ fn has_competing_state_auxiliary(
     }
     context::normalized_token(haystack, whole.start..span.start)
         .is_some_and(|host| resolver.has_result_state_auxiliary_frame(&host, &auxiliary))
+}
+
+fn has_competing_property_adjective(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    if (!branch.anchor.starts_with("있".as_bytes())
+        && !branch
+            .anchor
+            .starts_with("\u{110b}\u{1175}\u{11bb}".as_bytes()))
+        || branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+            analysis.coarse_pos == CoarsePos::Verb && analysis.lemma.as_ref() == "있다"
+        })
+    {
+        return false;
+    }
+    let start = candidate.anchor.start;
+    let Ok(whole) =
+        bounded_surrounding_token_span(haystack, candidate.anchor.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    let Some(property) = context::normalized_token(haystack, start..whole.end) else {
+        return false;
+    };
+    if start == whole.start {
+        return resolver.has_adjective_adnominal_surface(&property)
+            && context::previous_word_on_line(haystack, start).is_some_and(|(_, noun)| {
+                !resolver.has_exact_proper_name_surface(&noun)
+                    && resolver.has_property_adjective_from_noun(&noun, &property)
+            });
+    }
+    context::normalized_token(haystack, whole.start..start)
+        .is_some_and(|noun| resolver.has_property_adjective_from_noun(&noun, &property))
 }
 
 fn has_purpose_motion_frame(

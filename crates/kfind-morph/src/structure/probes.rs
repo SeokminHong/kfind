@@ -3635,6 +3635,23 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_property_adjective_from_noun(&self, noun: &str, property: &str) -> bool {
+        let Some(ending) = property
+            .strip_prefix('있')
+            .filter(|ending| !ending.is_empty())
+        else {
+            return false;
+        };
+        if !has_exact_sequence(&self.resource, noun, &[StructuralPos::NNG]) {
+            return false;
+        }
+        let stem = format!("{noun}있");
+        has_exact_sequence(&self.resource, &stem, &[StructuralPos::VA])
+            && !self.has_exact_action_predicate_surface(&stem)
+            && complete_suffix(&self.resource, ending, StructuralPos::is_ending)
+    }
+
+    #[must_use]
     pub fn has_adjective_ge_adverbial(&self, text: &str) -> bool {
         let Some(stem) = text.strip_suffix('게') else {
             return false;
