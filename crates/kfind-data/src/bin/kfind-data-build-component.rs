@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::fs::{self, File};
 use std::io::BufReader;
@@ -73,19 +73,39 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::read_to_string(role_source_dir.join("stdict-nominal-suffix-components.tsv"))?;
     let suffixes = read_nominal_suffixes(&suffix_source)?;
     let mut entries = Vec::new();
+    let mut refined_compounds = HashSet::new();
     for csv in &arguments[3..] {
         let path = Path::new(csv);
         let extraction = extract_mecab_source_morphology(
             &path.display().to_string(),
             BufReader::new(File::open(path)?),
         )?;
-        entries.extend(extraction.entries().iter().cloned().map(|mut entry| {
+        for mut entry in extraction.entries().iter().cloned() {
+            if entry.analysis_type == "RefinedCompound" {
+                let alignment = align_morphology_expression(&entry.surface, &entry.expression);
+                if entry.pos != "NNG"
+                    || alignment.kind != MorphologyExpressionAlignmentKind::SpanAligned
+                    || alignment.components.len() < 2
+                {
+                    return Err(
+                        format!("invalid nominal compound refinement: {}", entry.surface).into(),
+                    );
+                }
+                refined_compounds.insert(entry.surface.clone());
+                entry.analysis_type = "Compound".to_owned();
+            }
             if let Some(&suffix) = suffixes.get(entry.surface.as_str()) {
                 apply_nominal_suffix(&mut entry, suffix);
             }
-            entry
-        }));
+            entries.push(entry);
+        }
     }
+    entries.retain(|entry| {
+        entry.pos != "NNG"
+            || entry.analysis_type != "*"
+            || entry.expression != "*"
+            || !refined_compounds.contains(entry.surface.as_str())
+    });
     entries.sort_unstable();
     entries.dedup();
     let resource = encode_component_resource_with_nominal_roles(source_digest, &entries, &roles)?;

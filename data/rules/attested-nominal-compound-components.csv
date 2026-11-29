@@ -19,3 +19,9 @@
 한민당,0,0,0,NNP,https://theme.archives.go.kr/next/organ/organBasicInfo.do?code=OG0036761,T,한민당,Compound,XR,NNG,한민/XR/*+당/NNG/*
 # 헌법재판소 2020헌마1729 결정의 당적(黨籍)과 정당 구성원 자격.
 당적,0,0,0,NNG,https://law.go.kr/LSW/detcInfoP.do?detcSeq=172625,T,당적,Compound,NNG,XR,당/NNG/*+적/XR/*
+# 태백시 관광 안내의 눈축제와 축제의 소재인 눈.
+눈축제,0,0,0,NNG,https://tour.taebaek.go.kr/tour/happy,F,눈축제,Compound,NNG,NNG,눈/NNG/*+축제/NNG/*
+# 국립국어원 새국어생활의 복불복 풀이와 두 복의 범위.
+복불복,0,0,0,NNG,https://www.korean.go.kr/nkview/nklife/2006_1/2006_0108.pdf,T,복불복,RefinedCompound,NNG,NNG,복/NNG/*+불/XPN/*+복/NNG/*
+# 북쪽을 뜻하는 명사 북(59996)과 편을 뜻하는 의존 명사 측(79012).
+북측,0,0,0,NNG,krdict:79012,T,북측,RefinedCompound,NNG,NNB,북/NNG/*+측/NNB/*
