@@ -48,3 +48,5 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 해,0,0,0,XSN,krdict:88482,F,해,*,*,*,*
 북해,0,0,0,NNG,https://www.kma.go.kr/marine/marine_08/pdf/data_12.pdf,F,북해,Compound,NNG,XSN,북/NNG/*+해/XSN/*
 흑해,0,0,0,NNP,https://www.korean.go.kr/nkview/nklife/2008_4/2008_0406.pdf,F,흑해,Compound,XR,XSN,흑/XR/*+해/XSN/*
+# 식품안전정보원에서 확인한 켈트 해(Celtic Sea)의 외래 지명 표기.
+켈트 해,0,0,0,NNP,https://www.fsis.go.kr/front/contents/cmsView.do?cate_id=0105&cnts_id=37207&select_list_no=832,F,켈트 해,Preanalysis,NNP,XSN,켈트/NNP/*+ /SP/*+해/XSN/*
