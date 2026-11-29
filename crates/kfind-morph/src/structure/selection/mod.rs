@@ -869,6 +869,30 @@ pub(in crate::structure) fn select_structure(
         return StructureSelection::Adverb;
     }
     let excludes_predicate = next_is_counter && evidence.adnominal_ends.is_empty();
+    if context.current == "수"
+        && next_starts_determiner_nominal
+        && !next_is_counter
+        && evidence.has_whole(DataFinePos::Nng)
+        && evidence.has_whole(DataFinePos::Mm)
+        && context.previous.is_some_and(|previous| {
+            has_exact_fine_pos(resource, previous, |pos| {
+                matches!(pos, DataFinePos::Nng | DataFinePos::Nnp)
+            }) || previous.strip_suffix('의').is_some_and(|host| {
+                complete_nominal_host(resource, host)
+                    && has_exact_sequence(resource, "의", &[StructuralPos::JKG])
+            })
+        })
+        && context.next.is_some_and(|next| {
+            RELATIVE_LOCATION_NOUNS.iter().any(|&location| {
+                next.strip_prefix(location).is_some_and(|suffix| {
+                    (suffix.is_empty() || has_grammatical_particle_chain(location, suffix))
+                        && !has_exact_sequence(resource, location, &[StructuralPos::NNBC])
+                })
+            })
+        })
+    {
+        return StructureSelection::NominalWhole;
+    }
     // Parallel one-syllable nominals leave no shared noun ending to restore.
     if !has_parallel_single_syllable_nominal
         && (next_starts_determiner_nominal || excludes_predicate)

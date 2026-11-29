@@ -2616,6 +2616,14 @@ regression.relative-location.place-name	일대	determiner	no-match	7	13	서울 �
 regression.relative-location.marked-reference	일대	determiner	smart-exact	10	16	유치에 일대 전기를 마련했다.
 regression.relative-location.genitive-before-determiner	일대	determiner	smart-exact	16	22	정신문화의 일대 전환이 빠른 시일 내에 가능했다.
 regression.relative-location.genitive-before-object	일대	determiner	smart-exact	10	16	정부의 일대 개혁을 추진했다.
+regression.count-before-location.left-count	수	noun	smart-only-exact	17	20	학교별 학생 수 사이에 차이가 있다.
+regression.count-before-location.noun-not-modifier	수	determiner	no-match	17	20	학교별 학생 수 사이에 차이가 있다.
+regression.count-before-location.other-location	수	noun	smart-only-exact	10	13	새들의 수 뒤에 조사일을 적었다.
+regression.count-before-location.bare-location	수	noun	smart-only-exact	10	13	참가자 수 사이 차이를 비교했다.
+regression.count-before-location.measurement	수	determiner	smart-only-exact	7	10	강변 수 미터 앞에서 멈췄다.
+regression.count-before-location.counted-head-homograph	수	determiner	smart-only-exact	10	13	출력물 수 쪽을 검토했다.
+regression.count-before-location.dependent-noun	수	noun	smart-only-exact	10	13	이해할 수 없는 데이터다.
+regression.count-before-location.particle-chain	수	noun	smart-only-exact	13	19	연구자가 수와 비율을 비교했다.
 regression.relative-location.surroundings	주위	adverb	no-match	4	10	코 주위 상처가 아물었다.
 regression.relative-location.middle	중간	adverb	no-match	10	16	운동장 중간 자리가 비었다.
 regression.relative-location.negation	안	adverb	smart-exact	10	13	친구는 안 먹었다.
