@@ -365,10 +365,11 @@ pub(super) fn unaligned_nominal_prefix_is_inside_proper_name(
 ) -> bool {
     if !matches!(
         pattern.fine_pos,
-        DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
+        DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb | DataFinePos::Np
     ) || spans.core.start != spans.token.start
         || spans.core != spans.consumed
         || spans.core.end == spans.token.end
+        || (pattern.fine_pos == DataFinePos::Np && !evidence.leading_predicate_spans.is_empty())
     {
         return false;
     }
