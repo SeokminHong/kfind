@@ -3034,6 +3034,11 @@ regression.derived-ha.connective-go.final	보다	verb	no-match	20	26	경찰은 �
 regression.derived-ha.connective-go.joined-head	보다	verb	no-match	20	26	경찰은 상황을 보고한것을 확인했다.
 regression.derived-ha.connective-go.independent	보다	verb	smart-exact	20	26	경찰은 사진을 보고 판단했다.
 regression.derived-ha.suffix-adnominal	하다	verb	no-match	13	16	최근 실시한 설문조사다.
+regression.derived-ha.joined-adnominal-internal	하다	verb	no-match	6	12	대표하는협회는 처벌을 요구한다.
+regression.derived-ha.joined-adnominal-past	하다	verb	no-match	6	12	전진하던독일군이 지역을 점령했다.
+regression.derived-ha.joined-adnominal-plural	하다	verb	no-match	6	12	애도하는포스트들에는 추모를 위한 글이 있었다.
+regression.derived-ha.spaced-adnominal-derived	대표하다	verb	smart-only-exact	0	12	대표하는 협회는 처벌을 요구한다.
+regression.derived-ha.spaced-adnominal-independent	하다	verb	smart-only-exact	17	23	대표 업무를 하는 협회가 공문을 보냈다.
 regression.derived-ha.suffix-final	하다	verb	no-match	16	22	사건이 발생했다.
 regression.derived-ha.suffix-connective	하다	verb	no-match	16	22	변수를 감안해서 판단을 내렸다.
 regression.derived-ha.suffix-quotative	하다	verb	no-match	26	35	사장님이 직접 주유한다고 합니다.

@@ -2152,14 +2152,38 @@ fn has_conflicting_whole_predicate(
     }
     let normalized_core_start = normalized_prefix.len();
     let normalized_core_end = normalized_core_start + core.nfc().map(char::len_utf8).sum::<usize>();
-    if internal_core
-        && resolver.has_conflicting_derived_ha_suffix(
+    if internal_core {
+        let anchor = normalized_core_start..normalized_core_end;
+        if resolver.has_conflicting_derived_ha_suffix(
             &normalized_token,
-            normalized_core_start..normalized_core_end,
+            anchor.clone(),
             source_positions,
-        )
-    {
-        return true;
+        ) {
+            return true;
+        }
+        let adnominal = |rule: &RuleId| {
+            ADNOMINAL_RULE_IDS.contains(&rule.as_str())
+                || rule.as_str() == "ending.intentive-adnominal"
+        };
+        if candidate.consumed.end < whole.end
+            && candidate.suffix_rules.last().map_or_else(
+                || {
+                    !branch.origins.is_empty()
+                        && branch
+                            .origins
+                            .iter()
+                            .all(|origin| origin.rule_path.last().is_some_and(adnominal))
+                },
+                adnominal,
+            )
+            && let Some(head) =
+                context::normalized_token(haystack, candidate.consumed.end..whole.end)
+            && resolver.has_nominal_with_optional_particles(&head)
+            && let Some(modifier) = normalized_token.strip_suffix(head.as_ref())
+            && resolver.has_conflicting_derived_ha_suffix(modifier, anchor, source_positions)
+        {
+            return true;
+        }
     }
     if internal_core && normalized_prefix.ends_with('여') {
         return false;
