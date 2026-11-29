@@ -2817,6 +2817,55 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_travel_route_head(&self, text: &str) -> bool {
+        let mut aligned_route = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+                if aligned_route || analysis.positions() != [StructuralPos::NNG] {
+                    return;
+                }
+                let (host, tail) = text.split_at(end);
+                if !matches!(host, "길" | "통로")
+                    && !analysis
+                        .components()
+                        .last()
+                        .is_some_and(|part| part.pos == "NNG" && &host[part.span] == "길")
+                {
+                    return;
+                }
+                aligned_route =
+                    tail.is_empty() || super::lexical::has_grammatical_particle_chain(host, tail);
+            });
+        aligned_route
+    }
+
+    #[must_use]
+    pub fn is_travel_destination(&self, text: &str) -> bool {
+        if self.is_spatial_nominal(text) {
+            return true;
+        }
+        let mut matched = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+                if matched
+                    || end != text.len()
+                    || !matches!(
+                        analysis.positions(),
+                        [StructuralPos::NNP | StructuralPos::NNG]
+                    )
+                {
+                    return;
+                }
+                let mut parts = analysis.components();
+                matched = parts.next().is_some_and(|part| part.pos == "NNP")
+                    && parts.last().is_some_and(|part| {
+                        part.pos == "NNG" && self.is_spatial_nominal(&text[part.span])
+                    });
+            });
+        matched
+    }
+
+    #[must_use]
     pub fn is_spatial_nominal(&self, noun: &str) -> bool {
         self.resource.has_nominal_role(noun, NominalRole::Spatial)
     }
