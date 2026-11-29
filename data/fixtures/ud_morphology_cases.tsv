@@ -3998,3 +3998,13 @@ regression.pae-person.annotation	배	noun	no-match	0	3	배수정(排水井)의 �
 regression.pae-person.annotated-whole	배수정	noun	smart-only-exact	0	9	배수정(排水井)의 구조를 비교했다.
 regression.pae-person.annotated-head	배수	noun	smart-only-exact	0	6	배수정(排水井)의 구조를 비교했다.
 regression.pae-person.pear	배	noun	smart-only-exact	0	6	배를 깎아서 먹었다.
+regression.deictic-do.vowel-concessive	그러다	verb	smart-exact	14	23	네가 자꾸 그래도 나는 화를 내지 않는다.
+regression.deictic-do.vowel-proximal	이러다	verb	smart-exact	24	33	환자 앞에서 네가 이래도 되는 거야?
+regression.deictic-do.vowel-distal	저러다	verb	smart-exact	20	29	너는 바쁘다고 저래서 일이 더 늘었다.
+regression.deictic-do.vowel-diminutive	고러다	verb	smart-exact	14	23	아이가 또 고래도 우리는 타이르기로 했다.
+regression.deictic-do.vowel-diminutive-past	요러다	verb	smart-exact	17	29	아이가 몰래 요랬다면 다음엔 알려 줘.
+regression.deictic-do.vowel-diminutive-distal	조러다	verb	smart-exact	14	23	네가 자꾸 조래도 선생님은 타일렀다.
+regression.deictic-do.consonant-conditional	그러다	verb	smart-exact	14	23	네가 자꾸 그러면 나는 자리를 뜬다.
+regression.deictic-do.invalid-vowel-form	그러다	verb	no-match	14	23	네가 자꾸 그러도 나는 자리를 뜬다.
+regression.deictic-do.speech-polite	그러다	verb	smart-exact	39	48	아이는 퇴근하면 돌아오라고 그래요.
+regression.deictic-do.speech-past	그러다	verb	smart-exact	27	36	아이가 일찍 오자고 그랬다.

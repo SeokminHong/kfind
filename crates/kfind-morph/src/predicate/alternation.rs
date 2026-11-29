@@ -15,6 +15,17 @@ pub(super) fn aeo_surfaces(
     entry: &PredicateEntry,
     stem: &str,
 ) -> Result<Vec<DerivedSurface>, GenerateError> {
+    if let Some(form) = entry
+        .overrides
+        .iter()
+        .find(|form| form.rule_id.as_str() == "ending.aoeo")
+    {
+        return Ok(vec![derived(
+            form.surface.to_string(),
+            form.core_len,
+            Vec::new(),
+        )]);
+    }
     let lexical_rule = alternation_rule(entry.alternation)
         .into_iter()
         .collect::<Vec<_>>();
