@@ -4,7 +4,8 @@ use kfind_data::DataFinePos;
 use kfind_morph::{
     CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, LexicalAlternation, PredicateEntry,
     PredicateFlags, PredicatePos, PredicatePosSet, RuleId, SurfaceBranchSpec,
-    generate_predicate_branches, verify_copula_ending_after_nominal, verify_predicate_continuation,
+    generate_predicate_branches, has_rieul_final, matches_negative_auxiliary_inflection,
+    verify_copula_ending_after_nominal, verify_predicate_continuation,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram, Lexicons, Morphology};
 use unicode_normalization::UnicodeNormalization;
@@ -68,6 +69,7 @@ pub(super) fn rejects(
         || argument::has_volitional_clause(haystack, candidate, branch, atom, resolver)
         || nominal::has_competing_nominal_with_gu(haystack, candidate, resolver)
         || has_prohibitive_negation(haystack, candidate, branch, atom, resolver)
+        || has_negative_connective_instead_of_future_question(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
         || nominal::has_fused_nominal_in_question(haystack, candidate, branch, resolver)
@@ -386,6 +388,51 @@ fn has_prohibitive_negation(
                     resolver.has_prohibitive_negation_frame(&previous, &next)
                 })
         })
+}
+
+fn has_negative_connective_instead_of_future_question(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let is_future_question = |rule: &RuleId| rule.as_str() == "ending.doubt-rieulji";
+    let span = &candidate.consumed;
+    if !is_boundary_before(haystack, span.start)
+        || !(candidate.suffix_rules.iter().any(is_future_question)
+            || (!branch.origins.is_empty()
+                && branch
+                    .origins
+                    .iter()
+                    .all(|origin| origin.rule_path.iter().any(is_future_question))))
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, span.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    let Some((_, next)) = context::next_word_on_line(haystack, whole.end) else {
+        return false;
+    };
+    let has_negative_auxiliary = next.starts_with('않')
+        && matches_negative_auxiliary_inflection(&next, PredicatePos::AuxiliaryVerb);
+    let has_limiting_prohibition = next == "말고";
+    if !has_negative_auxiliary && !has_limiting_prohibition {
+        return false;
+    }
+    context::normalized_token(haystack, whole).is_some_and(|word| {
+        word.rsplit_once('지').is_some_and(|(stem, particles)| {
+            stem.chars().next_back().is_some_and(has_rieul_final)
+                && ((has_negative_auxiliary
+                    && (particles.is_empty()
+                        || resolver.has_nominal_focus_particle_tail(particles))
+                    && resolver.has_exact_non_copula_predicate_surface(stem))
+                    || (has_limiting_prohibition
+                        && particles == "만"
+                        && resolver.has_exact_action_predicate_surface(stem)))
+        })
+    })
 }
 
 fn has_pronoun_object_instead_of_adnominal(
