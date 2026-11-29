@@ -24,7 +24,7 @@ from python.validation import load_cases, sha256
 
 FIXTURES = {
     "eaafbae7757dbb62c9a0ca6b370dadf0f41b53c3e3d044f21b191c2aab8e3682": "raw-gsd",
-    "e85d0d3a0934f32bd2eecb3d92682857f20f93361712c2f48d47075c61670596": "corpus-positives-gsd",
+    "9cac2b73c80fda5a7100e0b57572c0ae98d33549217a04712d42440b49c683f1": "corpus-positives-gsd",
     "482e55d417516e8db503dbd421725fcc7affc6c6afcf5b5d42cec3bbd4d35d54": "corpus-negatives",
 }
 GSD_SPLITS = {"raw-gsd", "corpus-positives-gsd"}
