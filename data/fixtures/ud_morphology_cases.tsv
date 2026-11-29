@@ -2604,6 +2604,12 @@ regression.terminal-future-adnominal.buy	사다	verb	smart-exact	0	3	살 물건�
 regression.terminal-future-adnominal.name	하다	verb	smart-exact	34	37	할리 데이비슨이 그 일을 할 리는 없다.
 regression.terminal-future-adnominal.stop	마다	verb	no-match	21	27	그는 밥을 먹다 말고 일어났다.
 regression.terminal-future-adnominal.indirect-question	가다	verb	smart-only-exact	0	6	갈지 말지 결정하자.
+regression.attested-g20-conference.joined	정상	noun	smart-exact	9	15	서울G20정상회의 정상들의 발언을 확인했다.
+regression.attested-g20-conference.independent	정상	noun	smart-exact	22	34	서울G20정상회의 정상들의 발언을 확인했다.
+regression.attested-g20-conference.short	정상	noun	smart-only-exact	3	9	G20정상회의가 열렸다.
+regression.attested-g20-conference.spaced	정상	noun	smart-only-exact	4	10	G20 정상회의가 열렸다.
+regression.attested-g20-conference.imf	통화	noun	smart-only-exact	6	12	국제통화기금에서 보고서를 발표했다.
+regression.attested-g20-conference.broadcaster	방송	noun	smart-only-exact	6	12	한국방송공사에 원고를 보냈다.
 regression.comparative.level-nominal	기대	noun	smart-exact	10	16	결과는 기대 수준이었다.
 regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 수준 높은 시를 읽었다.
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.
