@@ -5,7 +5,8 @@ use kfind_morph::{
     CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, LexicalAlternation, PredicateEntry,
     PredicateFlags, PredicatePos, PredicatePosSet, RuleId, SurfaceBranchSpec,
     generate_predicate_branches, has_rieul_final, matches_negative_auxiliary_inflection,
-    verify_copula_ending_after_nominal, verify_predicate_continuation,
+    verify_copula_ending_after_nominal, verify_copula_surface_after_nominal,
+    verify_predicate_continuation,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram, Lexicons, Morphology};
 use unicode_normalization::UnicodeNormalization;
@@ -31,6 +32,7 @@ pub(super) use quantity::has_count_total_component;
 
 const DROP_RIEUL_OBJECT_CONTRASTS: &[(&str, &str)] =
     include!("../../../../../data/rules/krdict-drop-rieul-object-contrasts.rs");
+const PLANNING_HEADS: &[&str] = include!("../../../../../data/rules/krdict-planning-heads.rs");
 
 pub(super) fn rejects(
     haystack: &[u8],
@@ -324,14 +326,143 @@ fn has_competing_property_adjective(
         return false;
     };
     if start == whole.start {
+        if property == "있어서" && has_named_temporal_scope(haystack, &whole, resolver) {
+            return true;
+        }
         return resolver.has_adjective_adnominal_surface(&property)
-            && context::previous_word_on_line(haystack, start).is_some_and(|(_, noun)| {
-                !resolver.has_exact_proper_name_surface(&noun)
-                    && resolver.has_property_adjective_from_noun(&noun, &property)
-            });
+            && context::previous_word_on_line(haystack, start).is_some_and(
+                |(noun_start, noun)| {
+                    resolver.has_property_adjective_from_noun(&noun, &property)
+                        && (!resolver.has_exact_proper_name_surface(&noun)
+                            || (!context::previous_word_on_line(haystack, noun_start).is_some_and(
+                                |(_, word)| {
+                                    (word.ends_with('에') || word.ends_with("에는"))
+                                        && resolver.has_nominal_oblique(
+                                            word.strip_suffix('는').unwrap_or(&word),
+                                        )
+                                },
+                            ) && has_parallel_property_adjective(
+                                haystack, whole.end, &noun, resolver,
+                            )))
+                },
+            );
     }
     context::normalized_token(haystack, whole.start..start)
         .is_some_and(|noun| resolver.has_property_adjective_from_noun(&noun, &property))
+}
+
+fn has_named_temporal_scope(
+    haystack: &[u8],
+    connective: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let Some((start, marked_name)) = context::previous_word_on_line(haystack, connective.start)
+    else {
+        return false;
+    };
+    let Some(name) = marked_name.strip_suffix('에') else {
+        return false;
+    };
+    if !resolver.has_unambiguous_proper_name_surface(name)
+        || !resolver.has_nominal_oblique(&marked_name)
+        || context::previous_word_on_line(haystack, start).is_some()
+    {
+        return false;
+    }
+    let Some((mut at, _)) =
+        context::next_word_on_line(haystack, connective.end).filter(|(_, word)| {
+            word.strip_suffix(['은', '는'])
+                .is_some_and(|time| resolver.is_temporal_nominal(time))
+                && resolver.has_topic_marked_nominal(word)
+        })
+    else {
+        return false;
+    };
+    while matches!(haystack.get(at), Some(b' ' | b'\t')) {
+        at += 1;
+    }
+    let Some((quote_start, open)) = next_character_with_end(haystack, at) else {
+        return false;
+    };
+    let close = match open {
+        '\'' | '"' => open,
+        '‘' => '’',
+        '“' => '”',
+        _ => return false,
+    };
+    let limit = at.saturating_add(MAX_CONSUMPTION_BYTES);
+    at = quote_start;
+    while let Some((end, ch)) = next_character_with_end(haystack, at) {
+        if end > limit || matches!(ch, '\r' | '\n') {
+            break;
+        }
+        if ch == close {
+            let Ok(modifier) =
+                bounded_surrounding_token_span(haystack, end..end, MAX_CONSUMPTION_BYTES)
+            else {
+                return false;
+            };
+            if !context::normalized_token(haystack, quote_start..at)
+                .is_some_and(|label| label.split_whitespace().next_back() == Some(name))
+                || !context::normalized_token(haystack, modifier.clone()).is_some_and(|tail| {
+                    name.chars().next_back().is_some_and(|last| {
+                        matches!(tail.as_ref(), "이라는" | "라는")
+                            && verify_copula_surface_after_nominal(last, &tail)
+                    })
+                })
+            {
+                return false;
+            }
+            let Some((mut end, mut head)) = context::next_word_on_line(haystack, modifier.end)
+            else {
+                return false;
+            };
+            if resolver.has_nominal_genitive_surface(&head) {
+                let Some(next) = context::next_word_on_line(haystack, end) else {
+                    return false;
+                };
+                (end, head) = next;
+            }
+            return PLANNING_HEADS.contains(&head.as_ref())
+                && context::next_word_on_line(haystack, end)
+                    .is_some_and(|(_, word)| word == "아래");
+        }
+        at = end;
+    }
+    false
+}
+
+fn has_parallel_property_adjective(
+    haystack: &[u8],
+    after_adnominal: usize,
+    noun: &str,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let additive_nominal = |word: &str| {
+        word.strip_suffix('도')
+            .is_some_and(|host| resolver.has_complete_nominal_surface(host))
+            && resolver.has_nominal_focus_particle_tail("도")
+    };
+    let Some((end, _)) = context::next_word_on_line(haystack, after_adnominal)
+        .filter(|(_, word)| additive_nominal(word))
+    else {
+        return false;
+    };
+    let Some((end, _)) = context::next_word_on_line(haystack, end)
+        .filter(|(_, word)| word.ends_with('고') && resolver.has_complete_connective_path(word))
+    else {
+        return false;
+    };
+    let separator_end = next_character_with_end(haystack, end)
+        .filter(|(_, mark)| matches!(mark, ',' | '，'))
+        .map_or(end, |(end, _)| end);
+    context::next_word_on_line(haystack, separator_end)
+        .filter(|(_, word)| additive_nominal(word))
+        .and_then(|(end, _)| context::next_word_on_line(haystack, end))
+        .is_some_and(|(_, word)| {
+            word.strip_prefix(noun)
+                .is_some_and(|property| resolver.has_property_adjective_from_noun(noun, property))
+        })
 }
 
 fn has_motion_go_frame(
