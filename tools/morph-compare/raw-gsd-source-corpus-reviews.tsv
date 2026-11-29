@@ -659,3 +659,33 @@ explicit-pos	raw-gsd	gsd:test-s670:10	통합	noun	true	aee854e7cf8b7483820613c31
 explicit-pos	raw-gsd	gsd:test-s730:10	안전	noun	true	149f2cd45b4c5769dfc148e33d44d594cacd6fc770ae8b6cf912bd79175c6557	confirmed	implementation-target	안전은 점검의 대상이다.
 explicit-pos	raw-gsd	gsd:test-s778:3	채권	noun	true	1c317225b5ae1b8fd81fa2ec421355e0b28323ff2f4b93e470ecc1837e116bd2	confirmed	implementation-target	채권은 책임자의 담당 분야를 나타낸다.
 explicit-pos	raw-gsd	gsd:test-s802:2	관리	noun	true	23ca987866e02acae72040443a24f10d165243a6059ae75078fa27e52f4aba59	confirmed	implementation-target	관리는 회사의 담당 업무를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s30:1	가족	noun	true	5084ec33cbf5c52cff404d4cd73b938b2540658aab0f4c303c2c7e8ad7dbe6da	confirmed	implementation-target	가족은 여행을 같이 한 사람들을 가리킨다.
+explicit-pos	raw-gsd	gsd:test-s31:4	설문	noun	true	67e4192aa1256022e745880f68f89ce6de907d04ef37e4de77b599830eef9e49	confirmed	implementation-target	설문은 조사 방법을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s44:26	전기	noun	true	641b2249a287f49fb8e923b9b1b798957d438a9663a3bd2075e7914a7b8dba38	confirmed	implementation-target	전기는 시간대별 사용량을 비교하는 자원이다.
+explicit-pos	raw-gsd	gsd:test-s55:6	사골	noun	true	28d65a2bd8e245af332c2ad1d38ceb60586d44f144c2886e0231991024c6db4c	confirmed	implementation-target	사골은 떡국 육수의 재료다.
+explicit-pos	raw-gsd	gsd:test-s160:5	지방	noun	true	c991e511acea96afaad77948af9b5d2c7de0ea8dd37e34f95c61c58bbe0f6cac	confirmed	implementation-target	지방은 선거의 행정 단위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s198:14	좌우	noun	true	7a627ba29586767f851e1560fc14520f213dcfeb92d26ded8a6d553c8fe40861	confirmed	implementation-target	좌우는 합작에 참여한 두 정치 세력을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s243:14	감사	noun	true	4fae06f75bfc06c85d1439fad72ad86c581167f2c475d64b85ee4dc1c3058408	confirmed	implementation-target	감사는 부모를 초청한 행사의 목적을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s296:10	전산	noun	true	47eebff73968e7aebc26b922577edbb32194e8130a5696e16a70b4e55e14f797	confirmed	implementation-target	전산은 보안의 적용 분야다.
+explicit-pos	raw-gsd	gsd:test-s328:2	평생	noun	true	7e296ed73f0f2a67bccda2f9d032a6ae13405c2657a7dbf19e91f837c68053ee	confirmed	implementation-target	평생은 교육원의 교육 대상 기간을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s331:1	방문	noun	true	04040269c007661a60157b391097dc714ad5ce03f1c48e97f47f48361975e04f	confirmed	implementation-target	방문은 현장을 방문하는 컨설팅 방식을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s331:21	곱창	noun	true	04040269c007661a60157b391097dc714ad5ce03f1c48e97f47f48361975e04f	confirmed	implementation-target	곱창은 전환 후 전문점의 음식 종류다.
+explicit-pos	raw-gsd	gsd:test-s382:2	심사	noun	true	154836b6babe66d24ffd196d16d088530f881f63f829110b229b21fd99da6e07	confirmed	implementation-target	위원의 역할과 과정 앞에 나온 심사를 각각 확인했다.
+explicit-pos	raw-gsd	gsd:test-s400:5	성형	noun	true	d1f00164698c340da959d4cbc3d4c2ace96a8043b56b9039d162efb0bcc458a2	confirmed	implementation-target	성형은 수술의 목적을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s415:8	무대	noun	true	d1ae1b4ee27c3ba1ea19610eddd0f72002069c3c6e28247db821721a9073d59d	confirmed	implementation-target	무대는 활동이 이루어지는 공간이다.
+explicit-pos	raw-gsd	gsd:test-s603:5	지진	noun	true	f88846862db2ec1a90596af84db8fe5d63afd9fa8f90530e92879aec5f489cb4	confirmed	implementation-target	지진은 선박을 떠내려가게 한 해일의 발생 원인이다.
+explicit-pos	raw-gsd	gsd:test-s610:6	연재	noun	true	d7888db5c5bc4912ab4ff79f655ba92c9786b9a1c5ad198fb787dc085e49f97d	confirmed	implementation-target	연재는 신문에 기사가 실린 방식을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s627:7	원전	noun	true	622f6522c34e1f8cda74844433bea944201e24bd79e658015ace03875d543544	confirmed	implementation-target	원전은 수주의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s643:10	기후	noun	true	653c7212267b750fa8b368275a42c09aa8c0c2b4029b599277de9456e6cdfe84	confirmed	implementation-target	기후는 변화의 대상이다.
+explicit-pos	raw-gsd	gsd:test-s679:6	혼인	noun	true	1b773f2302aa0249c9a8cb8fb8e97aa4eac9cd69c65d8df36c5b0ed013539255	confirmed	implementation-target	혼인은 자료가 관련된 생활의 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s689:5	제작	noun	true	1b92af696ac8c9442009ee0a6652f74fdbd8782d8e36651b2b77155fb6053e87	confirmed	implementation-target	제작은 회사의 업무이며 앞의 성인 비디오가 그 대상을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s729:5	성형	noun	true	d1f00164698c340da959d4cbc3d4c2ace96a8043b56b9039d162efb0bcc458a2	confirmed	implementation-target	성형은 수술의 목적을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s735:2	민간	noun	true	6136d5784ca1f05be0eb51ace636cd217a8c382991231fe8dcaec9c27156cfbe	confirmed	implementation-target	민간은 조전을 보내는 주체를 한정한다.
+explicit-pos	raw-gsd	gsd:test-s736:4	장치	noun	true	da63066eaec410b44dfd29461bad5a332ec141cf6b7adac7ee03b4515c8cf8e4	confirmed	implementation-target	장치는 산업의 생산 기반을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s738:1	초대	noun	true	0280ddfdfe23260f18d3482eb345e5f1f1c3b6629b577945c56f436d78d295ff	confirmed	implementation-target	초대는 원장이 해당 직위를 맡은 대를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s747:9	대응	noun	true	540f4492b09446afd1f8c5e35f68f0f89ab6af5e183248790f39396673ef6e25	confirmed	implementation-target	대응은 앞서 언급된 포격에 대한 사격의 목적을 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s772:5	지방	noun	true	c991e511acea96afaad77948af9b5d2c7de0ea8dd37e34f95c61c58bbe0f6cac	confirmed	implementation-target	지방은 선거의 행정 단위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s800:6	경제	noun	true	6043a7a4dc98590893aedffd52d6deef026f69ec6d183859532f4febfc4863a9	confirmed	implementation-target	경제는 환율에 영향을 주는 상황의 범위를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s803:4	쇼트	noun	true	7ee56f166f9fb213cd1774e8034790a668f03eae5ca53fb406ea21d3c090a9ed	confirmed	implementation-target	쇼트는 피겨 스케이팅 프로그램의 종류를 나타낸다.
+explicit-pos	raw-gsd	gsd:test-s835:12	기본	noun	true	84b4bd959c7969096747dcbcbf5edfc08df81a670f31b758a3563b5b789a8b06	confirmed	implementation-target	기본은 선거의 원칙을 수식한다.
+explicit-pos	raw-gsd	gsd:test-s901:6	요양	noun	true	d9ce41ae170cfdd9cfbecd60d0f47097d57d5898c266eee4c3a4b95014b8a90b	confirmed	implementation-target	두 요양은 각각 병원의 용도를 나타낸다.
