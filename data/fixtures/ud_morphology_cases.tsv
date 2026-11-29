@@ -4084,3 +4084,21 @@ regression.motion-route.replace-alternative	갈다	verb	smart-exact	34	40	낡은
 regression.motion-route.grind-with-tool	갈다	verb	smart-exact	10	16	맷돌로 가는 길을 궁리했다.
 regression.motion-route.grind-with-focus	갈다	verb	smart-exact	10	16	쌀까지 가는 길을 찾아야 한다.
 regression.motion-route.next-clause-grind	갈다	verb	smart-only-exact	34	43	집으로 가는 길에 사과를 갈았다.
+regression.attested-abbreviation.school-prefix	사무	noun	no-match	0	6	사무전이 자료를 보관하고 있다.
+regression.attested-abbreviation.school-whole	사무전	noun	smart-exact	0	12	사무전이 자료를 보관하고 있다.
+regression.attested-abbreviation.office	사무	noun	smart-exact	0	6	사무 전에는 서류를 정리한다.
+regression.attested-abbreviation.office-particle	사무	noun	smart-exact	10	19	직원은 사무를 끝냈다.
+regression.attested-abbreviation.federation-suffix	총	noun	no-match	13	16	이희범 경총 회장이 발표했다.
+regression.attested-abbreviation.federation-whole	경총	noun	smart-exact	0	9	경총의 발표를 읽었다.
+regression.attested-abbreviation.gun	총	noun	smart-exact	0	6	총을 안전한 곳에 보관했다.
+regression.attested-abbreviation.gun-compound	총	noun	smart-exact	6	12	기관총은 진열장에 보관했다.
+regression.attested-abbreviation.brand-possessor	우리	pronoun	no-match	0	6	우리산업의 상반기 실적이 공개됐다.
+regression.attested-abbreviation.brand-topic	우리	pronoun	no-match	0	6	우리산업은 새 공장을 세웠다.
+regression.attested-abbreviation.brand-whole	우리산업	noun	smart-exact	0	15	우리산업의 상반기 실적이 공개됐다.
+regression.attested-abbreviation.brand-component	산업	noun	smart-exact	6	15	우리산업은 새 공장을 세웠다.
+regression.attested-abbreviation.pronoun-possession	우리	pronoun	smart-only-exact	0	6	우리 산업의 상반기 실적을 분석했다.
+regression.attested-abbreviation.country-name	우리	pronoun	no-match	0	6	우리나라의 여러 산업을 연구한다.
+regression.attested-abbreviation.pronoun-topic	우리	pronoun	smart-exact	0	9	우리는 관광 산업을 지원한다.
+regression.attested-abbreviation.amurru-prefix	아무	pronoun	no-match	0	6	아무루 지역을 조사했다.
+regression.attested-abbreviation.amurru-whole	아무루	noun	smart-exact	0	9	아무루 지역을 조사했다.
+regression.attested-abbreviation.anyone	아무	pronoun	smart-exact	0	9	아무도 그 지역을 떠나지 않았다.
