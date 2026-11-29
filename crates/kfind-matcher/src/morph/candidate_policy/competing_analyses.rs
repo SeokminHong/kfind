@@ -75,6 +75,9 @@ pub(super) fn rejects(
         || nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
         || nominal::has_competing_named_component(haystack, candidate, branch, resolver)
+        || nominal::has_nominal_instead_of_deictic_contraction(
+            haystack, candidate, branch, resolver,
+        )
         || nominal::has_fused_nominal_in_question(haystack, candidate, branch, resolver)
         || nominal::has_repeated_organization_title(haystack, candidate, branch, resolver)
         || nominal::has_adverb_instead_of_genitive(haystack, candidate, resolver)

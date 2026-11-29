@@ -166,14 +166,15 @@ pub fn generate_predicate_branches(
     }
 
     for override_form in &entry.overrides {
-        if override_form.rule_id.as_str() == "ending.aoeo"
-            && !matches!(
-                entry.alternation,
-                LexicalAlternation::Copula
-                    | LexicalAlternation::Suppletive
-                    | LexicalAlternation::SurfaceOnly
-            )
-        {
+        if matches!(
+            override_form.rule_id.as_str(),
+            "contraction.deictic-short-aoeo" | "contraction.deictic-aoeo"
+        ) && !matches!(
+            entry.alternation,
+            LexicalAlternation::Copula
+                | LexicalAlternation::Suppletive
+                | LexicalAlternation::SurfaceOnly
+        ) {
             continue;
         }
         push_branch(

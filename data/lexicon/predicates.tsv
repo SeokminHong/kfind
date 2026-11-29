@@ -5,8 +5,9 @@ lemma	pos	alternation	flags	overrides
 걷다	VV	DToL		
 걷다	VV	Regular		
 검증하다	VV	Ha		
-고러다	VV	Regular		ending.aoeo=고래
-그러다	VV	Regular		ending.aoeo=그래
+고러다	VV	Regular		contraction.deictic-short-aoeo=고래
+그러다	VV	Regular		contraction.deictic-short-aoeo=그래
+그리하다	VV	Ha		contraction.deictic-aoeo=그래
 그렇다	VA	DropH		
 낫다	VA	DropS		
 눕다	VV	BToWo		
@@ -59,11 +60,13 @@ lemma	pos	alternation	flags	overrides
 이렇다	VA	DropH		
 잇다	VV	DropS		
 오르다	VV	ReuDoubleL		
-요러다	VV	Regular		ending.aoeo=요래
-이러다	VV	Regular		ending.aoeo=이래
+요러다	VV	Regular		contraction.deictic-short-aoeo=요래
+이러다	VV	Regular		contraction.deictic-short-aoeo=이래
+이리하다	VV	Ha		contraction.deictic-aoeo=이래
 자르다	VV	ReuDoubleL		
-저러다	VV	Regular		ending.aoeo=저래
-조러다	VV	Regular		ending.aoeo=조래
+저러다	VV	Regular		contraction.deictic-short-aoeo=저래
+저리하다	VV	Ha		contraction.deictic-aoeo=저래
+조러다	VV	Regular		contraction.deictic-short-aoeo=조래
 좋다	VA	Regular		
 주무시다	VV	Regular		ending.polite-imperative=주무세요
 짓다	VV	DropS		

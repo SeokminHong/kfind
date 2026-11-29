@@ -4008,3 +4008,18 @@ regression.deictic-do.consonant-conditional	그러다	verb	smart-exact	14	23	네
 regression.deictic-do.invalid-vowel-form	그러다	verb	no-match	14	23	네가 자꾸 그러도 나는 자리를 뜬다.
 regression.deictic-do.speech-polite	그러다	verb	smart-exact	39	48	아이는 퇴근하면 돌아오라고 그래요.
 regression.deictic-do.speech-past	그러다	verb	smart-exact	27	36	아이가 일찍 오자고 그랬다.
+regression.deictic-do.full-contracted	그리하다	verb	smart-only-exact	14	23	네가 자꾸 그래도 나는 화를 내지 않는다.
+regression.deictic-do.full-retained	그리하다	verb	smart-only-exact	14	29	네가 자꾸 그리하여도 나는 화를 내지 않는다.
+regression.deictic-do.full-ha-contracted	그리하다	verb	smart-only-exact	14	26	네가 자꾸 그리해도 나는 화를 내지 않는다.
+regression.deictic-do.full-proximal	이리하다	verb	smart-only-exact	24	33	환자 앞에서 네가 이래도 되는 거야?
+regression.deictic-do.full-distal	저리하다	verb	smart-only-exact	20	29	너는 바쁘다고 저래서 일이 더 늘었다.
+regression.deictic-do.full-past	그리하다	verb	smart-only-exact	27	36	아이가 일찍 오자고 그랬다.
+regression.deictic-do.since-short	이러다	verb	no-match	10	16	발표된 이래 꾸준히 사랑받았다.
+regression.deictic-do.since-adjective	이렇다	adjective	no-match	10	16	발표된 이래 꾸준히 사랑받았다.
+regression.deictic-do.since-event	이러다	verb	no-match	7	13	광복 이래 많은 변화가 있었다.
+regression.deictic-do.since-full	이리하다	verb	no-match	20	26	협정이 발효된 이래 규칙이 달라졌다.
+regression.deictic-do.since-year	이리하다	verb	no-match	8	14	2020년 이래 수출이 꾸준히 늘었다.
+regression.deictic-do.current-action	이러다	verb	smart-only-exact	11	20	너 지금 이래도 된다고 생각하니?
+regression.deictic-do.whale-adnominal	고러다	verb	no-match	4	13	큰 고래도 물 위로 떠올랐다.
+regression.deictic-do.whale-genitive	고러다	verb	no-match	14	23	두 마리의 고래도 물을 뿜었다.
+regression.deictic-do.whale-noun	고래	noun	smart-only-exact	4	13	큰 고래도 물 위로 떠올랐다.
