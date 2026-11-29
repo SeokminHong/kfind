@@ -122,6 +122,7 @@ pub(super) fn rejects(
         || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
         )
+        || has_sentence_initial_concessive_adverb(haystack, candidate, branch, resolver)
         || has_competing_derived_predicate(haystack, candidate, branch, resolver)
 }
 
@@ -746,6 +747,48 @@ fn has_pronoun_topic_instead_of_adnominal(
                 && !resolver.has_exact_predicate_ending_path(&token, PredicatePos::Verb)
                 && !resolver.has_exact_predicate_ending_path(&token, PredicatePos::AuxiliaryVerb)
         })
+}
+
+fn has_sentence_initial_concessive_adverb(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    let span = &candidate.consumed;
+    if core.start != span.start
+        || core.end >= span.end
+        || !matches!(
+            branch.consumption,
+            CandidateConsumption::PredicateContinuation { .. }
+                | CandidateConsumption::StructuralPredicateEnding { .. }
+        )
+        || !is_boundary_after(haystack, span.end)
+        || !context::normalized_token(haystack, core.end..span.end)
+            .is_some_and(|ending| matches!(ending.as_ref(), "지만" | "지마는"))
+        || !context::normalized_token(haystack, span.clone())
+            .is_some_and(|word| resolver.has_exact_conjunctive_adverb(&word))
+    {
+        return false;
+    }
+    let mut start = span.start;
+    while let Some(' ' | '\t') = previous_character(haystack, start) {
+        start -= 1;
+    }
+    let starts_clause = match previous_character(haystack, start) {
+        None
+        | Some('.' | '!' | '?' | '。' | '！' | '？' | '\n' | '\r' | '“' | '‘' | '「' | '『') => {
+            true
+        }
+        Some('"' | '\'') => previous_character(haystack, start - 1)
+            .is_none_or(|character| character.is_whitespace() || matches!(character, ':' | '(')),
+        _ => false,
+    };
+    starts_clause
+        && (context::next_word_on_line(haystack, span.end).is_some()
+            || (haystack.get(span.end) == Some(&b',')
+                && context::next_word_on_line(haystack, span.end + 1).is_some()))
 }
 
 fn has_competing_derived_predicate(
