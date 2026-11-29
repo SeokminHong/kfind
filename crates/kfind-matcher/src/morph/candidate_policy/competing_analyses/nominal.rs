@@ -1,5 +1,5 @@
 use kfind_morph::{
-    ConstraintResolver, RuleId, decompose_syllable,
+    ConstraintResolver, ContinuationState, PredicatePos, RuleId, decompose_syllable,
     hangul::{JONG_NIEUN, JONG_RIEUL},
 };
 use kfind_query::{CandidateConsumption, CandidateProgram};
@@ -16,6 +16,66 @@ use crate::{
 use super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
 
 include!("../../../../../../data/rules/krdict-nada-subjects.rs");
+
+const SINCE_HEADS: &[&str] = include!("../../../../../../data/rules/krdict-since-heads.rs");
+
+pub(super) fn has_nominal_instead_of_deictic_contraction(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::PredicateContinuation {
+            pos: PredicatePos::Verb | PredicatePos::Adjective,
+            continuation: ContinuationState::AOrEo | ContinuationState::Terminal,
+            ..
+        } | CandidateConsumption::StructuralPredicateEnding {
+            pos: PredicatePos::Verb | PredicatePos::Adjective,
+            base_state: ContinuationState::AOrEo | ContinuationState::Terminal,
+            ..
+        }
+    ) {
+        return false;
+    }
+    let core = &candidate.verified.core;
+    let nominal = match haystack.get(core.clone()) {
+        Some(surface) if surface == "이래".as_bytes() || surface == "이래".as_bytes() => {
+            "이래"
+        }
+        Some(surface) if surface == "고래".as_bytes() || surface == "고래".as_bytes() => {
+            "고래"
+        }
+        _ => return false,
+    };
+    if !is_boundary_before(haystack, core.start)
+        || !is_boundary_after(haystack, candidate.consumed.end)
+        || !context::normalized_token(haystack, candidate.consumed.clone())
+            .is_some_and(|whole| resolver.has_exact_noun_with_optional_particles(&whole))
+    {
+        return false;
+    }
+    context::previous_word_on_line(haystack, core.start).is_some_and(
+        |(previous_start, previous)| {
+            if nominal == "고래" {
+                return resolver.has_adjective_adnominal_surface(&previous)
+                    || resolver.has_nominal_genitive_surface(&previous)
+                    || resolver.has_pronominal_genitive_surface(&previous);
+            }
+            // The bound noun 以來 requires an earlier time or event (KRDict 71135).
+            resolver.has_adnominal_dependent_noun(&previous, nominal)
+                || (previous.ends_with(['년', '월', '일', '기'])
+                    && resolver.has_elapsed_measure(
+                        &previous,
+                        context::previous_word_on_line(haystack, previous_start)
+                            .as_ref()
+                            .map(|(_, count)| count.as_ref()),
+                    ))
+                || SINCE_HEADS.contains(&previous.as_ref())
+        },
+    )
+}
 
 pub(super) fn has_repeated_organization_title(
     haystack: &[u8],

@@ -15,10 +15,21 @@ pub(super) fn aeo_surfaces(
     entry: &PredicateEntry,
     stem: &str,
 ) -> Result<Vec<DerivedSurface>, GenerateError> {
+    if let Some(form) = entry
+        .overrides
+        .iter()
+        .find(|form| form.rule_id.as_str() == "contraction.deictic-short-aoeo")
+    {
+        return Ok(vec![derived(
+            form.surface.to_string(),
+            form.core_len,
+            vec![form.rule_id.clone()],
+        )]);
+    }
     let lexical_rule = alternation_rule(entry.alternation)
         .into_iter()
         .collect::<Vec<_>>();
-    match entry.alternation {
+    let mut surfaces = match entry.alternation {
         LexicalAlternation::Regular => regular_aeo(entry, stem, lexical_rule),
         LexicalAlternation::DToL => {
             let altered = require_and_replace_final(entry, stem, JONG_DIGEUT, JONG_RIEUL)?;
@@ -132,7 +143,21 @@ pub(super) fn aeo_surfaces(
         LexicalAlternation::Copula
         | LexicalAlternation::Suppletive
         | LexicalAlternation::SurfaceOnly => Ok(Vec::new()),
-    }
+    }?;
+    surfaces.extend(
+        entry
+            .overrides
+            .iter()
+            .filter(|form| form.rule_id.as_str() == "contraction.deictic-aoeo")
+            .map(|form| {
+                derived(
+                    form.surface.to_string(),
+                    form.core_len,
+                    vec![form.rule_id.clone()],
+                )
+            }),
+    );
+    Ok(surfaces)
 }
 
 fn regular_aeo(

@@ -49,6 +49,22 @@ result = "해"
 ending_ids = ["ending.aoeo", "ending.aoeo-seo"]
 
 [[contraction]]
+id = "contraction.deictic-aoeo"
+kind = "stem-rewrite"
+left = "리하"
+right = "여"
+result = "래"
+ending_ids = ["ending.aoeo", "ending.aoeo-seo", "ending.past"]
+
+[[contraction]]
+id = "contraction.deictic-short-aoeo"
+kind = "stem-rewrite"
+left = "러"
+right = "어"
+result = "래"
+ending_ids = ["ending.aoeo", "ending.aoeo-seo", "ending.past"]
+
+[[contraction]]
 id = "contraction.ha-past"
 kind = "stem-rewrite"
 left = "하"

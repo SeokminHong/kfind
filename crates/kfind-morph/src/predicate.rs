@@ -119,6 +119,16 @@ pub fn generate_predicate_branches(
     if decompose_syllable(stem.chars().next_back().expect("non-empty stem")).is_none() {
         return Err(GenerateError::InvalidLemma(entry.lemma.clone()));
     }
+    if let Some(form) = entry
+        .overrides
+        .iter()
+        .find(|form| !form.surface.is_char_boundary(form.core_len))
+    {
+        return Err(GenerateError::InvalidOverride {
+            lemma: entry.lemma.clone(),
+            surface: form.surface.clone(),
+        });
+    }
 
     let mut branches = Vec::new();
     compile_stem(entry, stem, &mut branches)?;
@@ -156,15 +166,16 @@ pub fn generate_predicate_branches(
     }
 
     for override_form in &entry.overrides {
-        if override_form.core_len > override_form.surface.len()
-            || !override_form
-                .surface
-                .is_char_boundary(override_form.core_len)
-        {
-            return Err(GenerateError::InvalidOverride {
-                lemma: entry.lemma.clone(),
-                surface: override_form.surface.clone(),
-            });
+        if matches!(
+            override_form.rule_id.as_str(),
+            "contraction.deictic-short-aoeo" | "contraction.deictic-aoeo"
+        ) && !matches!(
+            entry.alternation,
+            LexicalAlternation::Copula
+                | LexicalAlternation::Suppletive
+                | LexicalAlternation::SurfaceOnly
+        ) {
+            continue;
         }
         push_branch(
             &mut branches,
