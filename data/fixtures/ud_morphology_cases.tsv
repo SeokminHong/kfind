@@ -2565,6 +2565,13 @@ regression.pronominal-genitive.locative	나	pronoun	no-match	7	10	한국 내 개
 regression.pronominal-genitive.locative-noun	내	noun	smart-exact	7	10	한국 내 개신교 선교사들이 방문했다.
 regression.scope-nominal.common	내	noun	smart-exact	7	10	학교 내 시설을 확인했다.
 regression.comparative.level	기대다	verb	no-match	10	16	결과는 기대 수준이었다.
+regression.contracted-question.amount	얼말	noun	no-match	17	23	달의 지름은 얼말까
+regression.contracted-question.polite-amount	얼말	noun	no-match	20	26	필요한 비용이 얼말까요?
+regression.contracted-question.person	누굴	noun	no-match	24	30	현장에 온 사람이 누굴까?
+regression.contracted-question.explicit-copula	말	noun	smart-only-exact	14	17	저 동물은 말일까?
+regression.contracted-question.independent-verb	말다	verb	smart-only-exact	17	23	참가를 할까 말까 고민했다.
+regression.contracted-question.limit-particle	주말	noun	smart-only-exact	10	22	서류는 주말까지 낸다.
+regression.contracted-question.independent-amount	얼마	noun	smart-only-exact	10	16	지름은 얼마일까?
 regression.comparative.level-nominal	기대	noun	smart-exact	10	16	결과는 기대 수준이었다.
 regression.comparative.level-verb	기대다	verb	smart-exact	7	13	벽에 기대 수준 높은 시를 읽었다.
 regression.comparative.approximation	기대다	verb	no-match	10	16	결과는 기대 정도였다.

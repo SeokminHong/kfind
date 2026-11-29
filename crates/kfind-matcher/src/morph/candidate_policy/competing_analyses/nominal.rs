@@ -860,3 +860,41 @@ pub(super) fn has_bound_nominal_suffix(
             resolver.has_aligned_nominal_suffix(prefix.len()..prefix.len() + suffix.len(), &token)
         })
 }
+
+pub(super) fn has_fused_nominal_in_question(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || *core != candidate.consumed
+        || !haystack.get(core.end..).is_some_and(|tail| {
+            tail.starts_with("까".as_bytes()) || tail.starts_with("까".as_bytes())
+        })
+        || !is_boundary_before(haystack, core.start)
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    if !matches!(
+        context::normalized_token(haystack, core.end..whole.end).as_deref(),
+        Some("까" | "까요")
+    ) {
+        return false;
+    }
+    context::normalized_token(haystack, core.clone()).is_some_and(|prefix| {
+        prefix
+            .chars()
+            .next_back()
+            .is_some_and(kfind_morph::hangul::has_rieul_final)
+            && !resolver.has_exact_nominal_surface(&prefix)
+            && resolver.has_exact_lost_span_copula_adnominal_path(&prefix)
+    })
+}
