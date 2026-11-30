@@ -4151,6 +4151,10 @@ regression.progressive-derivation.attached-suffix	하다	verb	no-match	3	9	일�
 regression.progressive-derivation.spaced-suffix	하다	verb	no-match	3	9	일하고 있는 중이다.
 regression.progressive-derivation.standalone-verb	하다	verb	smart-only-exact	7	13	일을 하고 있는 중이다.
 regression.progressive-derivation.derived-verb	일하다	verb	smart-only-exact	0	9	일하고 있는 중이다.
+regression.progressive-derivation.inner-connective	차다	verb	no-match	17	23	그들은 방을 차지하고있기 때문에 나가야 한다.
+regression.progressive-derivation.inner-connective-spaced	차다	verb	no-match	17	23	그들은 방을 차지하고 있기 때문에 나가야 한다.
+regression.progressive-derivation.independent-connective	차다	verb	smart-only-exact	7	13	공을 차지 말라고 했다.
+regression.progressive-derivation.outer-predicate	차지하다	verb	smart-only-exact	17	29	그들은 방을 차지하고 있다.
 regression.ge-noun-prefix.shop-object	가	noun	no-match	10	13	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-noun	가게	noun	smart-only-exact	10	19	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-verb	가다	verb	smart-only-exact	17	23	친구는 집에 가게 됐다.
