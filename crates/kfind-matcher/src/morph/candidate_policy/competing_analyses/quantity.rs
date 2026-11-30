@@ -1,4 +1,4 @@
-use std::borrow::Cow;
+use std::{borrow::Cow, ops::Range};
 
 use kfind_morph::{
     CoarsePos, ConstraintResolver, PredicatePos, PredicatePosSet,
@@ -21,6 +21,43 @@ const COMPARATIVE_DEGREE_MODIFIERS: &[&str] =
 
 const COUNT_TOTAL_COMPONENTS: &[(&str, &str)] =
     include!("../../../../../../data/rules/nikl-count-total-components.rs");
+
+pub(super) fn has_calendar_day_noun_frame(
+    haystack: &[u8],
+    span: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> bool {
+    if !matches!(haystack.get(span.clone()), Some(text)
+        if text == "날".as_bytes() || text == "날".as_bytes())
+        || !is_boundary_before(haystack, span.start)
+        || !is_boundary_after(haystack, span.end)
+    {
+        return false;
+    }
+    let Some((_, modifier)) = context::previous_word_on_line(haystack, span.start) else {
+        return false;
+    };
+    // 한국어기초사전 날 (62254)의 어느 날, 같은 날, 시민의 날.
+    if let Some((after, boundary)) = next_character_with_end(haystack, span.end) {
+        if matches!(boundary, ',' | '，') && matches!(modifier.as_ref(), "어느" | "같은") {
+            return true;
+        }
+        if matches!(boundary, '\'' | '"' | '’' | '”')
+            && resolver.has_nominal_genitive_surface(&modifier)
+            && context::has_quoted_host(haystack, after)
+        {
+            return true;
+        }
+    }
+    modifier == "같은"
+        && context::next_word_on_line(haystack, span.end).is_some_and(|(_, event)| {
+            event.strip_suffix(['도', '만']).is_some_and(|name| {
+                resolver.is_scheduled_nominal(name)
+                    && !resolver.has_exact_proper_name_surface(name)
+                    && resolver.has_nominal_focus_particle_tail(&event[name.len()..])
+            })
+        })
+}
 
 pub(in crate::morph::candidate_policy) fn has_count_total_component(
     haystack: &[u8],

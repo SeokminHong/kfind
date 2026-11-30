@@ -232,7 +232,7 @@ pub(super) fn has_incompatible_argument(
             }
             let marked_object = resolver.has_object_marked_nominal(&previous)
                 || (matches!(previous.as_ref(), "을" | "를")
-                    && context::has_quoted_object_host(haystack, start));
+                    && context::has_quoted_host(haystack, start));
             if marked_object
                 && previous.strip_suffix(['을', '를']).is_some_and(|noun| {
                     resolver.has_nominal_role(noun, NominalRole::OwnershipAsset)
