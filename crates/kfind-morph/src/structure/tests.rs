@@ -3232,6 +3232,49 @@ fn predicate_ending_path_consumes_an_open_ended_ending_sequence() {
 }
 
 #[test]
+fn structural_ending_paths_need_an_ending_after_prefinals() {
+    use crate::PredicatePos::Verb;
+
+    let resolver = resolver_from_entries([
+        atomic("먹", "VV"),
+        atomic("먹었", "VV+EP"),
+        atomic("먹었겠다", "VV+EP+EP+EF"),
+        atomic("었", "EP"),
+        atomic("겠", "EP"),
+        atomic("었겠", "EP+EP"),
+        atomic("지만", "EC"),
+        atomic("다", "EF"),
+        atomic("네", "EP"),
+        atomic("네", "EF"),
+    ]);
+    for (tail, complete) in [
+        ("었", false),
+        ("었겠", false),
+        ("었겠다", true),
+        ("었겠지만", true),
+        ("네", true),
+    ] {
+        let text = format!("먹{tail}");
+        assert_eq!(
+            resolver.supports_ending_suffix_path(&text, "먹".len(), 128),
+            complete,
+            "{text}",
+        );
+        assert_eq!(
+            resolver.supports_predicate_ending_path(&text, "먹".len(), Verb, 128),
+            complete,
+            "{text}",
+        );
+        assert!(!resolver.supports_predicate_ending_path(&text, "먹".len(), Verb, 0));
+    }
+
+    assert!(!resolver.supports_predicate_ending_path("먹었겠", "먹었".len(), Verb, 128));
+    assert!(resolver.supports_predicate_ending_path("먹었겠다", "먹었".len(), Verb, 128));
+    assert!(!resolver.has_exact_predicate_ending_path("먹었", Verb));
+    assert!(resolver.has_exact_predicate_ending_path("먹었겠다", Verb));
+}
+
+#[test]
 fn internal_doe_requires_attested_derivational_host_and_suffix() {
     let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
     let resolver =

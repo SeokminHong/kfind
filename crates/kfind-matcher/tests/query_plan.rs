@@ -740,6 +740,55 @@ fn complete_ending_particle_path_survives_a_whole_modifier_analysis() {
 }
 
 #[test]
+fn structural_suffix_checks_completion_without_removing_generated_forms() {
+    let resource = component_resource_from_entries([
+        component_entry("먹", "VV"),
+        component_entry("먹었", "VV+EP"),
+        component_entry("었", "EP"),
+        component_entry("겠", "EP"),
+        component_entry("다", "EF"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "먹다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for (text, expected) in [
+        ("‘먹었겠’이라고 적었다.", None),
+        ("‘먹었겠다’라고 적었다.", Some("먹었겠다")),
+        ("‘먹겠’이라고 적었다.", Some("먹겠")),
+    ] {
+        for decomposed in [false, true] {
+            let text = if decomposed {
+                text.nfd().collect()
+            } else {
+                text.to_owned()
+            };
+            let expected = expected.map(|word| {
+                if decomposed {
+                    word.nfd().collect::<String>()
+                } else {
+                    word.to_owned()
+                }
+            });
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                matches
+                    .iter()
+                    .map(|matched| &text[matched.span.clone()])
+                    .collect::<Vec<_>>(),
+                expected.as_deref().into_iter().collect::<Vec<_>>(),
+                "{text}",
+            );
+        }
+    }
+}
+
+#[test]
 fn adnominal_dependent_noun_particle_uses_a_complete_source_path() {
     let matcher = compile_with_full_pos(
         "오다",

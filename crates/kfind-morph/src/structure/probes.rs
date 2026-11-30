@@ -277,6 +277,15 @@ fn matches_predicate_branch(text: &str, form: &crate::SurfaceBranchSpec) -> bool
     matches_predicate_branch_with_ending(text, form, |_| true)
 }
 
+fn has_required_terminal_ending(
+    endings: &[StructuralPos],
+    required: Option<StructuralPos>,
+) -> bool {
+    endings.last().is_some_and(|ending| {
+        *ending != StructuralPos::EP && required.is_none_or(|tag| *ending == tag)
+    })
+}
+
 fn matches_predicate_branch_with_ending(
     text: &str,
     form: &crate::SurfaceBranchSpec,
@@ -1061,7 +1070,7 @@ impl ConstraintResolver {
         self.has_exact_predicate_ending_path_matching(
             text,
             |actual| structural_predicate_pos_matches(actual, pos),
-            |_| true,
+            |ending| ending != StructuralPos::EP,
         )
     }
 
@@ -1398,8 +1407,8 @@ impl ConstraintResolver {
         {
             return false;
         }
-        let mut visited = vec![[[false; 2]; 2]; text.len() + 1];
-        let mut pending = Vec::new();
+        let mut has_anchor = false;
+        let mut complete_anchor = false;
         let mut nodes = 0;
         self.resource
             .common_prefix_positions(text.as_bytes(), |length, positions| {
@@ -1413,46 +1422,21 @@ impl ConstraintResolver {
                 if structural_predicate_pos_matches(*first, pos)
                     && endings.iter().all(|ending| ending.is_ending())
                 {
-                    let has_ending = !endings.is_empty();
-                    let terminal_matches = endings
-                        .last()
-                        .is_some_and(|ending| required_terminal.is_none_or(|tag| *ending == tag));
-                    if !visited[length][usize::from(has_ending)][usize::from(terminal_matches)] {
-                        visited[length][usize::from(has_ending)][usize::from(terminal_matches)] =
-                            true;
-                        pending.push((length, has_ending, terminal_matches));
-                    }
+                    has_anchor = true;
+                    complete_anchor |= length == text.len()
+                        && has_required_terminal_ending(endings, required_terminal);
                 }
             });
-        while let Some((start, has_ending, terminal_matches)) = pending.pop() {
-            if nodes > node_limit {
-                return false;
-            }
-            if start == text.len()
-                && has_ending
-                && required_terminal.is_none_or(|_| terminal_matches)
-            {
-                return true;
-            }
-            self.resource
-                .common_prefix_positions(&text.as_bytes()[start..], |length, endings| {
-                    if length == 0 || start + length > text.len() {
-                        return;
-                    }
-                    nodes += 1;
-                    if !endings.is_empty() && endings.iter().all(|ending| ending.is_ending()) {
-                        let end = start + length;
-                        let terminal_matches = endings.last().is_some_and(|ending| {
-                            required_terminal.is_none_or(|tag| *ending == tag)
-                        });
-                        if !visited[end][1][usize::from(terminal_matches)] {
-                            visited[end][1][usize::from(terminal_matches)] = true;
-                            pending.push((end, true, terminal_matches));
-                        }
-                    }
-                });
+        if !has_anchor || nodes > node_limit {
+            return false;
         }
-        false
+        complete_anchor
+            || self.supports_ending_suffix_with_terminal(
+                text,
+                anchor_len,
+                node_limit - nodes,
+                required_terminal,
+            )
     }
 
     #[must_use]
@@ -1513,6 +1497,16 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn supports_ending_suffix_path(&self, text: &str, start: usize, node_limit: usize) -> bool {
+        self.supports_ending_suffix_with_terminal(text, start, node_limit, None)
+    }
+
+    fn supports_ending_suffix_with_terminal(
+        &self,
+        text: &str,
+        start: usize,
+        node_limit: usize,
+        required_terminal: Option<StructuralPos>,
+    ) -> bool {
         if start >= text.len() || !text.is_char_boundary(start) {
             return false;
         }
@@ -1528,14 +1522,17 @@ impl ConstraintResolver {
             }
             self.resource.common_prefix_positions(
                 &text.as_bytes()[position..],
-                |length, positions| {
+                |length, endings| {
                     if length == 0 || position + length > text.len() {
                         return;
                     }
                     nodes += 1;
-                    if positions.iter().all(|pos| pos.is_ending()) {
+                    if !endings.is_empty() && endings.iter().all(|pos| pos.is_ending()) {
                         let end = position + length;
-                        if !visited[end] {
+                        if !visited[end]
+                            && (end != text.len()
+                                || has_required_terminal_ending(endings, required_terminal))
+                        {
                             visited[end] = true;
                             pending.push(end);
                         }
@@ -1589,9 +1586,7 @@ impl ConstraintResolver {
                 if *first != StructuralPos::VX || !endings.iter().all(|pos| pos.is_ending()) {
                     return;
                 }
-                let complete = endings
-                    .last()
-                    .is_some_and(|last| *last != StructuralPos::EP);
+                let complete = has_required_terminal_ending(endings, None);
                 if (length == text.len() && complete) || (length < text.len() && endings.is_empty())
                 {
                     splits.push(length);
