@@ -10,3 +10,4 @@ explicit-pos	corpus-negatives	gsd:test-s620:pronoun:이	이	pronoun	false	d1144c
 explicit-pos	corpus-negatives	gsd:test-s635:pronoun:이	이	pronoun	false	d6850fffa118aa5bc79ef32b3441baa246da354e241c8050c0270ff4c638489f	contract-positive	aligned-source-component	복귀의 근거가 된 앞 사정을 가리키는 이와 수단 조사 로써가 결합한다. 범위는 0..9이다.
 explicit-pos	corpus-negatives	gsd:test-s681:pronoun:이	이	pronoun	false	8df3e9273278b3c41e3680132ccea5ecaaf017b5b6ae13baa04cbade517e9ec2	contract-positive	aligned-source-component	역시 앞에서 앞서 언급한 심사 결정을 가리키는 문장 성분이다. 범위는 98..101이다.
 explicit-pos	corpus-negatives	gsd:test-s779:pronoun:이	이	pronoun	false	5d6a9ffadcac9df129dadaa0310f8243a5ae40338686b1b96326ed303e9a19b3	contract-positive	aligned-source-component	원인 의존 명사 때문의 앞말이므로 지시 대명사다. 범위는 0..3이다.
+explicit-pos	corpus-negatives	gsd:test-s887:pronoun:이	이	pronoun	false	26489b6899fd5b741d78713cb01b1e18d4e07e5dc3cb39b343ce7466a81967ee	excluded	nonstandard-input	명사 이사와 이동 동사 오다를 띄어 쓴다. 원문 GSD의 같은 판정과 같이 붙여 쓴 16..25만 제외한다.
