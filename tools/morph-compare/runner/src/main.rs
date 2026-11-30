@@ -993,6 +993,7 @@ mod tests {
 
         assert_eq!(counters.diagnostic_lattice.len(), 1);
         assert_eq!(counters.diagnostic_lattice[0].status, "resource-missing");
+        assert_eq!(counters.diagnostic_lattice[0].path_presence, None);
     }
 
     #[test]
@@ -1010,6 +1011,10 @@ mod tests {
 
         assert_eq!(counters.diagnostic_lattice.len(), 1);
         assert_eq!(counters.diagnostic_lattice[0].status, "evaluated");
+        assert_eq!(
+            counters.diagnostic_lattice[0].path_presence,
+            Some(shadow::ShadowPathPresence::Both),
+        );
     }
 
     #[test]

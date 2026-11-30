@@ -244,6 +244,10 @@ pnpm --dir packages/kfind run benchmark:startup
 
 제품용 `ConstraintResolver`의 구조 판정을 고정 문장 배치에서 측정한다. full morphology
 cost-lattice 진단은 이 제품 benchmark에 포함하지 않는다.
+진단의 `path_presence`는 등록된 그래프에서 질의를 포함하는 경로와 제외하는
+경로 중 어느 쪽이 관측됐는지 기록한다. 양쪽 경로가 있으면 비용이 서로 달라도
+`both`를 기록한다. 분석 창·노드 한도, 리소스 오류 등으로 평가를 마치지 못한
+경우에는 경로 관측값을 비워 둔다.
 
 ```console
 scripts/benchmark-criterion.sh structural_constraint
