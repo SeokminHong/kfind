@@ -942,6 +942,63 @@ fn one_syllable_nominal_particle_path_survives_a_whole_predicate() {
 }
 
 #[test]
+fn adjacent_nominal_preserves_independent_analyses() {
+    let resolver = resolver_from_entries([
+        atomic("서울", "NNP"),
+        atomic("경기", "NNP"),
+        atomic("일대", "NNG"),
+        atomic("일대", "MM"),
+        atomic("개혁", "NNG"),
+        atomic("전환", "NNG"),
+        atomic("수", "NNG"),
+        atomic("수", "MM"),
+        atomic("학생", "NNG"),
+        atomic("사이", "NNG"),
+        atomic("미터", "NNBC"),
+        atomic("새", "NNG"),
+        atomic("새", "MM"),
+        atomic("오리", "NNG"),
+        atomic("맡는", "VV+ETM"),
+        atomic("한", "NNB"),
+        atomic("한", "NNG"),
+        atomic("한", "MM"),
+        atomic("가지", "NNBC"),
+        atomic("가지", "VV+EC"),
+    ]);
+    for (previous, current, next) in [
+        (Some("서울"), "일대", "개혁"),
+        (Some("경기"), "일대", "전환"),
+        (Some("학생"), "수", "사이"),
+        (None, "수", "미터"),
+        (None, "새", "오리"),
+        (Some("맡는"), "한", "가지"),
+    ] {
+        let context = BoundedTokenContext {
+            previous,
+            current,
+            next: Some(next),
+            next_separated_by_list_punctuation: false,
+        };
+        let range = 0..current.len();
+        let decision = resolver.resolve_candidate(
+            context,
+            spans(range.clone(), range),
+            &[
+                whole_pattern(DataFinePos::Nng, current),
+                whole_pattern(DataFinePos::Mm, current),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Ambiguous,
+            "{context:?}"
+        );
+        assert_eq!(decision.supported.len(), 2, "{context:?}");
+    }
+}
+
+#[test]
 fn complete_ha_predicate_path_selects_an_adjacent_adverb() {
     let resolver = resolver_from_entries([
         atomic("못", "MAG"),

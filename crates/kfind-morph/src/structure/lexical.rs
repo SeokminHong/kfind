@@ -5,16 +5,6 @@ use kfind_data::{ComponentPos as StructuralPos, ComponentResource, DataFinePos};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-const HA_DERIVATION_HOSTS: &[(&str, StructuralPos)] =
-    include!("../../../../data/rules/nikl-ha-derivation-hosts.rs");
-
-pub(super) fn attested_ha_derivation_pos(host: &str) -> Option<StructuralPos> {
-    HA_DERIVATION_HOSTS
-        .binary_search_by_key(&host, |(host, _)| *host)
-        .ok()
-        .map(|index| HA_DERIVATION_HOSTS[index].1)
-}
-
 pub(super) fn ends_in_vowel_connective_surface(text: &str) -> bool {
     use crate::hangul::{
         JONG_NONE, JUNG_A, JUNG_AE, JUNG_E, JUNG_EO, JUNG_WA, JUNG_WAE, JUNG_WEO, JUNG_YE,
@@ -536,18 +526,6 @@ pub(super) fn has_complete_object_phrase(resource: &ComponentResource, text: &st
         && (has_exact_fine_pos(resource, host, DataFinePos::is_nominal)
             || complete_nominal_host(resource, host))
         && has_exact_sequence(resource, &text[host.len()..], &[StructuralPos::JKO])
-}
-
-pub(super) fn has_complete_subject_phrase(resource: &ComponentResource, text: &str) -> bool {
-    let Some(host) = text.strip_suffix(['이', '가']) else {
-        return false;
-    };
-    host.chars().next_back().is_some_and(|last| {
-        crate::drop_final(last).is_some() == text.ends_with('이')
-            && (has_exact_fine_pos(resource, host, DataFinePos::is_nominal)
-                || complete_nominal_host(resource, host))
-            && has_exact_sequence(resource, &text[host.len()..], &[StructuralPos::JKS])
-    })
 }
 
 pub(super) fn has_unambiguous_proper_name(resource: &ComponentResource, text: &str) -> bool {

@@ -15,7 +15,6 @@
 - `data/rules/stdict-initial-noun-compound-origins.rs`의 합성어 첫 성분 기원
 - `data/rules/nikl-doeda-hosts.rs`의 파생 용언 앞 성분
 - `data/rules/nikl-prefix-ha-derivation-hosts.rs`의 접두 파생 명사와 `-하다` 결합
-- `data/rules/nikl-ha-derivation-hosts.rs`의 `-하다` 결합 근거
 - `data/rules/krdict-non-accusative-predicate-anchors.rs`
 - `data/rules/krdict-nominal-frames.rs`의 형용사 단독 어간 판정
 - `data/rules/krdict-ha-objects.tsv`, `krdict-person-nouns.tsv`, `krdict-scheduled-nouns.tsv`,
