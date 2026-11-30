@@ -380,7 +380,11 @@ impl MorphMatcher {
                         resolver,
                         &self.particle_verifier,
                     )
-                    || competing_analyses::rejection_reason(
+                    || matches!(
+                        competing_analyses::assess(haystack, candidate, branch, resolver),
+                        competing_analyses::CompetitionAssessment::Violated(_)
+                    )
+                    || competing_analyses::rejects_other_boundary(
                         haystack,
                         candidate,
                         branch,
@@ -388,7 +392,6 @@ impl MorphMatcher {
                         resolver,
                         &self.particle_verifier,
                     )
-                    .is_some()
             })
         {
             return false;

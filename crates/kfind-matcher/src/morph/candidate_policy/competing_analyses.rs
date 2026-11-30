@@ -6,7 +6,7 @@ use kfind_morph::{
     ParticleVerifier, PredicateEntry, PredicateFlags, PredicatePos, PredicatePosSet, RuleId,
     SurfaceBranchSpec, generate_predicate_branches, has_rieul_final,
     matches_negative_auxiliary_inflection, verify_copula_ending_after_nominal,
-    verify_copula_surface_after_nominal, verify_predicate_continuation,
+    verify_predicate_continuation,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram, Lexicons, Morphology};
 use unicode_normalization::UnicodeNormalization;
@@ -22,63 +22,82 @@ use super::super::{
     has_quotative_adnominal_head,
 };
 
-mod argument;
 mod demonstrative;
 mod modifier;
 mod nominal;
 mod partitive;
 mod quantity;
-mod selection;
 
 pub(super) use nominal::has_departure_doctrine_name;
 pub(super) use quantity::has_count_total_component;
 
 const DROP_RIEUL_OBJECT_CONTRASTS: &[(&str, &str)] =
     include!("../../../../../data/rules/krdict-drop-rieul-object-contrasts.rs");
-const PLANNING_HEADS: &[&str] = include!("../../../../../data/rules/krdict-planning-heads.rs");
 
-pub(super) enum CandidateRejection {
-    ConditionalAllomorph,
-    PredicateArguments,
-    NominalHead,
-    QuantityConstruction,
-    AdverbialModifier,
-    NegativeConstruction,
-    AuxiliaryConstruction,
-    WordBoundary,
+#[derive(Debug, PartialEq, Eq)]
+enum LocalConstraint {
+    TerminalEndingBoundary,
 }
 
-pub(super) fn rejection_reason(
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum CompetitionAssessment {
+    Supported {
+        head: Range<usize>,
+    },
+    Ambiguous {
+        head: Range<usize>,
+        rival: Range<usize>,
+    },
+    Unresolved,
+    Violated(CompetitionViolation),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct CompetitionViolation {
+    constraint: LocalConstraint,
+    analysis: Range<usize>,
+    evidence: Range<usize>,
+}
+
+pub(super) fn assess(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> CompetitionAssessment {
+    let end = candidate.consumed.end;
+    if candidate
+        .suffix_rules
+        .last()
+        .is_some_and(|rule| rule.as_str() == "ending.prospective-final")
+        && !is_boundary_after(haystack, end)
+        && let Some((next_end, _)) = next_character_with_end(haystack, end)
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::TerminalEndingBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence: end..next_end,
+        });
+    }
+    modifier::observe_nominal_head(haystack, candidate, branch, resolver)
+}
+
+pub(super) fn rejects_other_boundary(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
     atom: &AtomPlan,
     resolver: &ConstraintResolver,
     particles: &ParticleVerifier,
-) -> Option<CandidateRejection> {
-    if argument::has_invalid_conditional_copula(haystack, candidate, branch, atom, resolver) {
-        Some(CandidateRejection::ConditionalAllomorph)
-    } else if lacks_purpose_clause_host(haystack, candidate, branch, atom, resolver)
-        || argument::has_independent_entry_frame(haystack, candidate, branch, atom, resolver)
-        || argument::has_clause_final_go_frame(haystack, candidate, branch, resolver)
-        || argument::has_counted_circuit_frame(haystack, candidate, branch, atom, resolver)
-        || argument::has_late_schedule_frame(haystack, candidate, branch, atom, resolver)
-        || selection::has_incompatible_argument(haystack, candidate, branch, atom, resolver)
-        || argument::has_directive_with_origin_and_direction(haystack, candidate, branch, resolver)
-        || argument::has_volitional_clause(haystack, candidate, branch, atom, resolver)
-    {
-        Some(CandidateRejection::PredicateArguments)
-    } else if modifier::missing_nominal_head(haystack, candidate, branch, resolver).is_some()
+) -> bool {
+    lacks_purpose_clause_host(haystack, candidate, branch, atom, resolver)
         || nominal::has_nominal_head_after_alternating(haystack, candidate, branch, resolver)
         || has_nominal_head_instead_of_resultative_adnominal(haystack, candidate, resolver)
-    {
-        Some(CandidateRejection::NominalHead)
-    } else if quantity::has_counted_unit_copula(haystack, candidate, branch, resolver)
+        || quantity::has_counted_unit_copula(haystack, candidate, branch, resolver)
         || quantity::has_spaced_dictionary_numeric_unit(haystack, candidate, branch, resolver)
         || quantity::has_elapsed_measure_frame(haystack, candidate, branch, atom, resolver)
         || quantity::has_quantifying_adverb_frame(haystack, candidate, branch, atom, resolver)
         || quantity::has_quantity_nominal_conflict(haystack, candidate, branch, resolver)
-        || quantity::has_parenthesized_currency_modifier(haystack, candidate, branch, resolver)
         || quantity::has_comparative_adverb_frame(haystack, candidate, branch, atom, resolver)
         || quantity::has_quoted_name_instead_of_degree(haystack, candidate, branch, atom, resolver)
         || quantity::has_object_before_han_and_final_copula(
@@ -87,48 +106,32 @@ pub(super) fn rejection_reason(
         || partitive::rejects_counting_conflict(haystack, candidate, branch, atom, resolver)
         || quantity::has_postnominal_count_frame(haystack, candidate, branch, resolver)
         || quantity::has_concessive_particle_frame(haystack, candidate, branch, resolver)
-    {
-        Some(CandidateRejection::QuantityConstruction)
-    } else if nominal::has_adverb_between_argument_and_predicate(
-        haystack, candidate, branch, atom, resolver,
-    ) || nominal::has_degree_adverb_in_predicate_frame(
-        haystack, candidate, branch, resolver,
-    ) || has_adverb_instead_of_inferred_nominalization(
-        haystack, candidate, branch, resolver,
-    ) {
-        Some(CandidateRejection::AdverbialModifier)
-    } else if has_negative_connective_instead_of_future_question(
-        haystack, candidate, branch, resolver,
-    ) || nominal::has_short_negation_frame(haystack, candidate, branch, atom, resolver)
+        || nominal::has_adverb_between_argument_and_predicate(
+            haystack, candidate, branch, atom, resolver,
+        )
+        || nominal::has_degree_adverb_in_predicate_frame(haystack, candidate, branch, resolver)
+        || has_adverb_instead_of_inferred_nominalization(haystack, candidate, branch, resolver)
+        || has_negative_connective_instead_of_future_question(haystack, candidate, branch, resolver)
+        || nominal::has_short_negation_frame(haystack, candidate, branch, atom, resolver)
         || has_incompatible_negative_auxiliary_host(haystack, candidate, branch, atom, resolver)
-    {
-        Some(CandidateRejection::NegativeConstruction)
-    } else if nominal::has_ha_inflection_instead_of_noun(
-        haystack, candidate, branch, atom, resolver,
-    ) || has_competing_state_auxiliary(haystack, candidate, branch, atom, resolver)
+        || nominal::has_ha_inflection_instead_of_noun(haystack, candidate, branch, atom, resolver)
+        || has_competing_state_auxiliary(haystack, candidate, branch, atom, resolver)
         || nominal::has_completion_auxiliary_instead_of_pronoun(
             haystack, candidate, branch, atom, resolver,
         )
-    {
-        Some(CandidateRejection::AuxiliaryConstruction)
-    } else if (branch.origins.iter().any(|origin| {
-        origin
-            .rule_path
-            .iter()
-            .any(|rule| rule.as_str() == "contraction.ha-gi")
-    }) && context::normalized_token(haystack, candidate.anchor.clone())
-        .is_some_and(|anchor| resolver.has_exact_nominal_surface(&anchor)))
+        || (branch.origins.iter().any(|origin| {
+            origin
+                .rule_path
+                .iter()
+                .any(|rule| rule.as_str() == "contraction.ha-gi")
+        }) && context::normalized_token(haystack, candidate.anchor.clone())
+            .is_some_and(|anchor| resolver.has_exact_nominal_surface(&anchor)))
         || (candidate
             .suffix_rules
             .iter()
             .any(|rule| rule.as_str() == "particle.comitative.hago")
             && has_hago_predicate_frame(haystack, &candidate.verified.token, resolver))
         || has_competing_iran_particle_analysis(haystack, candidate, resolver)
-        || (candidate
-            .suffix_rules
-            .last()
-            .is_some_and(|rule| rule.as_str() == "ending.prospective-final")
-            && !is_boundary_after(haystack, candidate.consumed.end))
         || lacks_contracted_quotative_head(haystack, candidate, branch, resolver)
         || has_topic_instead_of_propositive_adnominal(haystack, candidate, resolver)
         || has_adverb_instead_of_hao_final_u(haystack, candidate, resolver)
@@ -142,8 +145,6 @@ pub(super) fn rejection_reason(
             haystack, candidate, branch, resolver,
         )
         || nominal::has_fused_nominal_in_question(haystack, candidate, branch, resolver)
-        || nominal::has_repeated_organization_title(haystack, candidate, branch, resolver)
-        || nominal::has_former_office_determiner(haystack, candidate, branch, atom, resolver)
         || nominal::has_predicate_instead_of_inner_nominal(
             haystack, candidate, branch, atom, resolver,
         )
@@ -160,8 +161,6 @@ pub(super) fn rejection_reason(
         || nominal::has_nominal_frame_for_volitional(haystack, candidate, branch, resolver)
         || overlaps_competing_ending(haystack, candidate, branch, resolver, particles)
         || has_pronoun_topic_instead_of_adnominal(haystack, candidate, branch, atom, resolver)
-        || nominal::has_adnominal_instead_of_pronoun_topic(haystack, candidate, branch, resolver)
-        || nominal::has_final_occurrence_nominalization(haystack, candidate, branch, resolver)
         || has_nominal_instead_of_future_adnominal(haystack, candidate, branch, resolver)
         || has_topic_before_independent_predicate(haystack, candidate, branch, resolver)
         || nominal::has_copular_topic_instead_of_adverbial(haystack, candidate, branch, resolver)
@@ -171,17 +170,11 @@ pub(super) fn rejection_reason(
         || nominal::has_comparative_nominal_frame(haystack, candidate, branch, resolver)
         || has_nominal_quotative_rera(haystack, candidate, resolver)
         || has_competing_wa_analysis(haystack, candidate, branch, resolver)
-        || has_competing_property_adjective(haystack, candidate, branch, atom, resolver)
         || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
         )
         || has_sentence_initial_concessive_adverb(haystack, candidate, branch, resolver)
         || has_competing_derived_predicate(haystack, candidate, branch, resolver)
-    {
-        Some(CandidateRejection::WordBoundary)
-    } else {
-        None
-    }
 }
 
 fn has_incompatible_negative_auxiliary_host(
@@ -334,174 +327,6 @@ fn has_competing_state_auxiliary(
     }
     context::normalized_token(haystack, whole.start..span.start)
         .is_some_and(|host| resolver.has_result_state_auxiliary_frame(&host, &auxiliary))
-}
-
-fn has_competing_property_adjective(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    atom: &AtomPlan,
-    resolver: &ConstraintResolver,
-) -> bool {
-    if (!branch.anchor.starts_with("있".as_bytes())
-        && !branch
-            .anchor
-            .starts_with("\u{110b}\u{1175}\u{11bb}".as_bytes()))
-        || branch.origins.is_empty()
-        || !branch.origins.iter().all(|origin| {
-            let analysis = &atom.analyses[usize::from(origin.analysis_index)];
-            analysis.coarse_pos == CoarsePos::Verb && analysis.lemma.as_ref() == "있다"
-        })
-    {
-        return false;
-    }
-    let start = candidate.anchor.start;
-    let Ok(whole) =
-        bounded_surrounding_token_span(haystack, candidate.anchor.clone(), MAX_CONSUMPTION_BYTES)
-    else {
-        return false;
-    };
-    let Some(property) = context::normalized_token(haystack, start..whole.end) else {
-        return false;
-    };
-    if start == whole.start {
-        if property == "있어서" && has_named_temporal_scope(haystack, &whole, resolver) {
-            return true;
-        }
-        return resolver.has_adjective_adnominal_surface(&property)
-            && context::previous_word_on_line(haystack, start).is_some_and(
-                |(noun_start, noun)| {
-                    resolver.has_property_adjective_from_noun(&noun, &property)
-                        && (!resolver.has_exact_proper_name_surface(&noun)
-                            || (!context::previous_word_on_line(haystack, noun_start).is_some_and(
-                                |(_, word)| {
-                                    (word.ends_with('에') || word.ends_with("에는"))
-                                        && resolver.has_nominal_oblique(
-                                            word.strip_suffix('는').unwrap_or(&word),
-                                        )
-                                },
-                            ) && has_parallel_property_adjective(
-                                haystack, whole.end, &noun, resolver,
-                            )))
-                },
-            );
-    }
-    context::normalized_token(haystack, whole.start..start)
-        .is_some_and(|noun| resolver.has_property_adjective_from_noun(&noun, &property))
-}
-
-fn has_named_temporal_scope(
-    haystack: &[u8],
-    connective: &Range<usize>,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let Some((start, marked_name)) = context::previous_word_on_line(haystack, connective.start)
-    else {
-        return false;
-    };
-    let Some(name) = marked_name.strip_suffix('에') else {
-        return false;
-    };
-    if !resolver.has_unambiguous_proper_name_surface(name)
-        || !resolver.has_nominal_oblique(&marked_name)
-        || context::previous_word_on_line(haystack, start).is_some()
-    {
-        return false;
-    }
-    let Some((mut at, _)) =
-        context::next_word_on_line(haystack, connective.end).filter(|(_, word)| {
-            word.strip_suffix(['은', '는'])
-                .is_some_and(|time| resolver.is_temporal_nominal(time))
-                && resolver.has_topic_marked_nominal(word)
-        })
-    else {
-        return false;
-    };
-    while matches!(haystack.get(at), Some(b' ' | b'\t')) {
-        at += 1;
-    }
-    let Some((quote_start, open)) = next_character_with_end(haystack, at) else {
-        return false;
-    };
-    let close = match open {
-        '\'' | '"' => open,
-        '‘' => '’',
-        '“' => '”',
-        _ => return false,
-    };
-    let limit = at.saturating_add(MAX_CONSUMPTION_BYTES);
-    at = quote_start;
-    while let Some((end, ch)) = next_character_with_end(haystack, at) {
-        if end > limit || matches!(ch, '\r' | '\n') {
-            break;
-        }
-        if ch == close {
-            let Ok(modifier) =
-                bounded_surrounding_token_span(haystack, end..end, MAX_CONSUMPTION_BYTES)
-            else {
-                return false;
-            };
-            if !context::normalized_token(haystack, quote_start..at)
-                .is_some_and(|label| label.split_whitespace().next_back() == Some(name))
-                || !context::normalized_token(haystack, modifier.clone()).is_some_and(|tail| {
-                    name.chars().next_back().is_some_and(|last| {
-                        matches!(tail.as_ref(), "이라는" | "라는")
-                            && verify_copula_surface_after_nominal(last, &tail)
-                    })
-                })
-            {
-                return false;
-            }
-            let Some((mut end, mut head)) = context::next_word_on_line(haystack, modifier.end)
-            else {
-                return false;
-            };
-            if resolver.has_nominal_genitive_surface(&head) {
-                let Some(next) = context::next_word_on_line(haystack, end) else {
-                    return false;
-                };
-                (end, head) = next;
-            }
-            return PLANNING_HEADS.contains(&head.as_ref())
-                && context::next_word_on_line(haystack, end)
-                    .is_some_and(|(_, word)| word == "아래");
-        }
-        at = end;
-    }
-    false
-}
-
-fn has_parallel_property_adjective(
-    haystack: &[u8],
-    after_adnominal: usize,
-    noun: &str,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let additive_nominal = |word: &str| {
-        word.strip_suffix('도')
-            .is_some_and(|host| resolver.has_complete_nominal_surface(host))
-            && resolver.has_nominal_focus_particle_tail("도")
-    };
-    let Some((end, _)) = context::next_word_on_line(haystack, after_adnominal)
-        .filter(|(_, word)| additive_nominal(word))
-    else {
-        return false;
-    };
-    let Some((end, _)) = context::next_word_on_line(haystack, end)
-        .filter(|(_, word)| word.ends_with('고') && resolver.has_complete_connective_path(word))
-    else {
-        return false;
-    };
-    let separator_end = next_character_with_end(haystack, end)
-        .filter(|(_, mark)| matches!(mark, ',' | '，'))
-        .map_or(end, |(end, _)| end);
-    context::next_word_on_line(haystack, separator_end)
-        .filter(|(_, word)| additive_nominal(word))
-        .and_then(|(end, _)| context::next_word_on_line(haystack, end))
-        .is_some_and(|(_, word)| {
-            word.strip_prefix(noun)
-                .is_some_and(|property| resolver.has_property_adjective_from_noun(noun, property))
-        })
 }
 
 fn lacks_purpose_clause_host(

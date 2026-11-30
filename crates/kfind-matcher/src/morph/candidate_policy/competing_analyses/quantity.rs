@@ -7,12 +7,9 @@ use kfind_morph::{
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::{
-    boundary::{
-        bounded_surrounding_token_span, is_boundary_after, is_boundary_before,
-        is_sentence_end_after, next_character_with_end, previous_character, surrounding_token_span,
-    },
-    morph::valid_utf8_prefix,
+use crate::boundary::{
+    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, is_sentence_end_after,
+    next_character_with_end, previous_character, surrounding_token_span,
 };
 
 use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, has_counted_unit_copula_ending};
@@ -124,81 +121,6 @@ pub(in crate::morph::candidate_policy) fn has_count_total_component(
         })
 }
 
-pub(super) fn has_parenthesized_currency_modifier(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let core = &candidate.verified.core;
-    if candidate.consumed != *core
-        || !matches!(
-            branch.consumption,
-            CandidateConsumption::NominalParticleChain { .. }
-        )
-    {
-        return false;
-    }
-    let Some(opener @ ('(' | '（')) = previous_character(haystack, core.start) else {
-        return false;
-    };
-    if !context::normalized_token(haystack, core.clone())
-        .is_some_and(|word| ConstraintResolver::is_quantity_modifier(&word))
-    {
-        return false;
-    }
-    let opener_start = core.start - opener.len_utf8();
-    let closer = if opener == '(' { ')' } else { '）' };
-    let Some(right) = haystack.get(core.end..) else {
-        return false;
-    };
-    let right = valid_utf8_prefix(&right[..right.len().min(MAX_CONSUMPTION_BYTES)]);
-    let Some((amount, _)) = right.split_once(closer) else {
-        return false;
-    };
-    if !amount.starts_with([' ', '\t']) || amount.contains(['\r', '\n']) {
-        return false;
-    }
-    let amount_end = core.end + amount.len();
-    let Some(converted) = context::normalized_token(haystack, core.end..amount_end) else {
-        return false;
-    };
-    let Some(converted_unit) = resolver.currency_counter_suffix(&converted) else {
-        return false;
-    };
-    let Some((unit_start, original)) = context::previous_word_on_line(haystack, opener_start)
-    else {
-        return false;
-    };
-    let Some(original_unit) = resolver.currency_counter_suffix(&original) else {
-        return false;
-    };
-    if original_unit == converted_unit
-        || !converted
-            .strip_suffix(converted_unit)
-            .is_some_and(|count| is_currency_count(count.trim()))
-    {
-        return false;
-    }
-    let count_start = if original == original_unit {
-        let Some((start, _)) = context::previous_word_on_line(haystack, unit_start) else {
-            return false;
-        };
-        start
-    } else {
-        unit_start
-    };
-    // Postposed parentheses explain the preceding amount (NIKL FAQ 8881).
-    number_start(haystack, count_start).is_some_and(|start| {
-        context::normalized_token(haystack, start..opener_start).is_some_and(|amount| {
-            amount
-                .trim_end()
-                .strip_suffix(original_unit)
-                .is_some_and(|count| is_currency_count(count.trim_end()))
-        })
-    })
-}
-
 pub(super) fn has_counted_quantity_after(
     haystack: &[u8],
     first_end: usize,
@@ -218,45 +140,6 @@ pub(super) fn has_counted_quantity_after(
         && accepts_unit(&first[..digit_end], &first[digit_end..]))
         || context::next_word_on_line(haystack, first_end)
             .is_some_and(|(_, unit)| accepts_unit(first, &unit))
-}
-
-fn is_currency_count(text: &str) -> bool {
-    let is_digits = |word: &str| !word.is_empty() && word.bytes().all(|byte| byte.is_ascii_digit());
-    let is_number = |word| {
-        is_digits(word)
-            || ConstraintResolver::is_mixed_cardinal(word)
-            || word
-                .split_once('.')
-                .is_some_and(|(integer, fraction)| is_digits(integer) && is_digits(fraction))
-    };
-    if is_number(text) {
-        return true;
-    }
-    if text.is_empty()
-        || text
-            .split_once('.')
-            .is_some_and(|(_, fraction)| fraction.contains(','))
-        || text
-            .split(|ch: char| !ch.is_ascii_digit() && ch != ',')
-            .any(|run| {
-                run.split_once(',').is_some_and(|(first, rest)| {
-                    first.len() > 3
-                        || first.is_empty()
-                        || rest.split(',').any(|group| group.len() != 3)
-                })
-            })
-    {
-        return false;
-    }
-    let mut pieces = text.split_ascii_whitespace().peekable();
-    let mut compact = String::with_capacity(text.len());
-    while let Some(piece) = pieces.next() {
-        if pieces.peek().is_some() && !piece.ends_with(['만', '억', '조', '경', '해']) {
-            return false;
-        }
-        compact.extend(piece.chars().filter(|&ch| ch != ','));
-    }
-    is_number(&compact)
 }
 
 pub(super) fn has_quantity_nominal_conflict(

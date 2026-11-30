@@ -178,18 +178,7 @@ pub(super) fn rejects_counting_conflict(
                 return false;
             };
             let prior = context::previous_word(haystack, group_start);
-            if resolver.has_same_partitive_counter(&group, prior.as_deref(), &next) {
-                return true;
-            }
-            let group = group.strip_suffix('들').unwrap_or(&group);
-            !prior.is_some_and(|word| {
-                resolver.has_subject_marked_nominal(&word)
-                    || resolver.has_object_marked_nominal(&word)
-            }) && ((resolver.is_person_nominal(group)
-                && (resolver.has_inflected_counted_unit("한", &next)
-                    || resolver.has_counted_unit_with_copula("한", &next)))
-                || (resolver.is_spatial_nominal(group)
-                    && resolver.has_counted_place_surface("한", &next)))
+            resolver.has_same_partitive_counter(&group, prior.as_deref(), &next)
         }
         (CoarsePos::Verb, "하다") => {
             if haystack[previous_start..span.start]
