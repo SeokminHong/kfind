@@ -474,24 +474,54 @@ pub(super) fn has_short_negation_frame(
     resolver: &ConstraintResolver,
 ) -> bool {
     let span = &candidate.consumed;
+    let nominal = matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    );
     if !matches!(haystack.get(span.clone()), Some(surface)
         if surface == "안".as_bytes() || surface == "안".as_bytes())
         || candidate.verified.core != *span
         || candidate.verified.token != *span
-        || !matches!(
-            branch.consumption,
-            CandidateConsumption::NominalParticleChain { .. }
-        )
         || branch.origins.is_empty()
         || !branch.origins.iter().all(|origin| {
-            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
+            let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+            if nominal {
+                analysis.coarse_pos == CoarsePos::Noun
+            } else {
+                // 알다의 관형형 안은 뒤에 수식할 체언을 요구한다.
+                // https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=328569
+                analysis.coarse_pos == CoarsePos::Verb
+                    && analysis.lemma.as_ref() == "알다"
+                    && origin
+                        .rule_path
+                        .iter()
+                        .chain(&candidate.suffix_rules)
+                        .any(|rule| rule.as_str() == "ending.past-adnominal")
+            }
         })
     {
         return false;
     }
-    let Some((_, next)) = context::next_word_on_line(haystack, span.end) else {
+    let Some((next_end, next)) = context::next_word_on_line(haystack, span.end) else {
         return false;
     };
+    if !nominal {
+        let ends_sentence_with_predicate = |end, word: &str| {
+            is_sentence_end_after(haystack, end)
+                && (resolver.has_independent_final_predicate(word)
+                    || resolver.has_complete_connective_path(word))
+                && !resolver.has_exact_noun_with_optional_particles(word)
+        };
+        if ends_sentence_with_predicate(next_end, &next)
+            || (resolver.has_complete_connective_path(&next)
+                && !resolver.has_exact_noun_with_optional_particles(&next)
+                && !resolver.has_predicate_adnominal_analysis(&next)
+                && context::next_word_on_line(haystack, next_end)
+                    .is_some_and(|(end, following)| ends_sentence_with_predicate(end, &following)))
+        {
+            return true;
+        }
+    }
     let Some((previous_start, previous)) = context::previous_word_on_line(haystack, span.start)
     else {
         return false;

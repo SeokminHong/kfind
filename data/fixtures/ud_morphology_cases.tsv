@@ -4381,6 +4381,14 @@ regression.short-negation-adverb.obligation-adverb	안	adverb	smart-only-exact	3
 regression.short-negation-adverb.proposal	안	noun	smart-only-exact	14	20	그가 꺼낸 안은 그대로 채택됐다.
 regression.short-negation-adverb.counted-proposal	안	noun	smart-only-exact	4	7	두 안 모두 내일 제출하세요.
 regression.short-negation-adverb.occurrence-location	안	noun	smart-only-exact	7	16	창고 안에서 소리가 난다.
+regression.short-negation-adnominal-rival.obligation	알다	verb	no-match	33	36	장기간 노력하지 않으면 안 된다.
+regression.short-negation-adnominal-rival.occurrence	알다	verb	no-match	24	27	오리 냄새가 전혀 안 나고 육수가 담백하네요.
+regression.short-negation-adnominal-rival.final	알다	verb	no-match	23	26	저희는 파스타를 안 먹습니다.
+regression.short-negation-adnominal-rival.adverb	안	adverb	smart-only-exact	23	26	저희는 파스타를 안 먹습니다.
+regression.short-negation-adnominal-rival.connected	알다	verb	no-match	10	13	끼니를 안 챙겨서 아팠다.
+regression.short-negation-adnominal-rival.relative	알다	verb	smart-only-exact	7	10	내가 안 비밀은 그 하나뿐이었다.
+regression.short-negation-adnominal-rival.homographic-head	알다	verb	smart-only-exact	7	10	내가 안 가면의 정체는 배우의 얼굴이었다.
+regression.short-negation-adnominal-rival.stacked-relative	알다	verb	smart-only-exact	14	17	내가 새로 안 크게 웃던 친구가 찾아왔다.
 regression.postnominal-hana.gloves	하다	verb	no-match	14	20	아이 장갑 하나 사려고 근처 상점에 갔다.
 regression.postnominal-hana.seat	하다	verb	no-match	30	36	학교는 연구실 자리를 하나 내줄 것이다.
 regression.postnominal-hana.alternative	하다	verb	no-match	23	29	사위에게 가게나 하나 내주는 사람이 없을까.
