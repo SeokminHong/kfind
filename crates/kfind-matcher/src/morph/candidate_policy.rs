@@ -11,7 +11,7 @@ use crate::boundary::{is_boundary_after, is_boundary_before, surrounding_token_s
 
 use super::{
     ADNOMINAL_RULE_IDS, ExecutedCandidate, MorphMatcher, StructuralCache, context,
-    has_quotative_adnominal_head, source_aligned_compound_predicate_position,
+    source_aligned_compound_predicate_position,
 };
 
 mod competing_analyses;
@@ -232,21 +232,6 @@ impl MorphMatcher {
         if boundary == BoundaryPolicy::Smart
             && matches!(
                 branch.consumption,
-                CandidateConsumption::NominalParticleChain { .. }
-            )
-            && let Some(resolver) = self.constraint_resolver.as_ref()
-            && has_dependent_quotative_frame(haystack, candidate, resolver)
-        {
-            candidate.consumed.end = candidate.verified.core.end;
-            candidate.verified.token.end = candidate.verified.core.end;
-            if !candidate.verified.origins.is_empty() {
-                candidate.verified.origins.clone_from(&branch.origins);
-            }
-            candidate.suffix_rules.clear();
-        }
-        if boundary == BoundaryPolicy::Smart
-            && matches!(
-                branch.consumption,
                 CandidateConsumption::PredicateContinuation {
                     pos: kfind_morph::PredicatePos::Verb,
                     ..
@@ -446,20 +431,4 @@ fn verifies_directive(stem: &str, ending: &str, accepts_rule: impl FnOnce(&str) 
             matched.consumed_bytes == ending.len()
                 && matches!(matched.rule_path.as_slice(), [rule] if accepts_rule(rule.as_str()))
         })
-}
-
-fn has_dependent_quotative_frame(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let core = &candidate.verified.core;
-    matches!(candidate.suffix_rules.as_slice(), [rule] if rule.as_str() == "particle.topic.iran-ran")
-        && is_boundary_before(haystack, core.start)
-        && is_boundary_after(haystack, candidate.consumed.end)
-        && context::normalized_token(haystack, core.clone()).is_some_and(|nominal| {
-            context::previous_word(haystack, core.start)
-                .is_some_and(|previous| resolver.has_adnominal_dependent_noun(&previous, &nominal))
-        })
-        && has_quotative_adnominal_head(haystack, candidate.consumed.end, resolver)
 }
