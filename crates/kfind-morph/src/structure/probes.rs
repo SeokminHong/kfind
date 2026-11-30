@@ -2428,13 +2428,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_college_name_structure(&self, name: &str, abbreviation: &str, head: &str) -> bool {
-        self.has_exact_proper_name_surface(name)
-            && !has_exact_sequence(&self.resource, abbreviation, &[StructuralPos::NNG])
-            && has_exact_sequence(&self.resource, head, &[StructuralPos::NNG])
-    }
-
-    #[must_use]
     pub fn has_exact_dependent_noun_surface(&self, text: &str) -> bool {
         has_exact_sequence(&self.resource, text, &[StructuralPos::NNB])
     }

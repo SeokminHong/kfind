@@ -991,6 +991,7 @@ regression.request-dalla.adjective-object-of-causative	다르다	adjective	smart
 regression.request-dalla.no-request-object-of-causative	달다	verb	no-match	23	29	조명이 피부색을 달라 보이게 했다.
 regression.request-dalla.direct	달다	verb	smart-exact	22	28	물을 제발 좀 더 달라.
 regression.request-dalla.direct-no-adjective	다르다	adjective	no-match	22	28	물을 제발 좀 더 달라.
+regression.request-dalla.fronted-matrix-object	다르다	adjective	smart-exact	21	27	그 설명을 너무 달라 받아들이기 어렵다.
 regression.request-dalla.reporting	달다	verb	smart-exact	18	27	그는 물을 더 달라며 잔을 내밀었다.
 regression.request-dalla.reporting-no-adjective	다르다	adjective	no-match	18	27	그는 물을 더 달라며 잔을 내밀었다.
 regression.request-dalla.attached	달다	verb	smart-exact	13	19	연필을 사달라.

@@ -7,9 +7,7 @@ use kfind_query::{
     QueryComposition,
 };
 
-use crate::boundary::{
-    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, surrounding_token_span,
-};
+use crate::boundary::{is_boundary_after, is_boundary_before, surrounding_token_span};
 
 use super::{
     ADNOMINAL_RULE_IDS, ExecutedCandidate, MorphMatcher, StructuralCache, context,
@@ -228,19 +226,17 @@ impl MorphMatcher {
         }
         if boundary == BoundaryPolicy::Smart
             && self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                self.has_college_name_instead_of_abbreviation(haystack, candidate, branch, resolver)
-                    || punctuated_particle::rejects_quoted_determiner_prefix(
-                        haystack,
-                        &candidate.verified.core,
-                        branch,
-                        atom,
-                        resolver,
-                        &self.particle_verifier,
-                    )
-                    || matches!(
-                        competing_analyses::assess(haystack, candidate, branch, atom, resolver),
-                        competing_analyses::CompetitionAssessment::Violated(_)
-                    )
+                punctuated_particle::rejects_quoted_determiner_prefix(
+                    haystack,
+                    &candidate.verified.core,
+                    branch,
+                    atom,
+                    resolver,
+                    &self.particle_verifier,
+                ) || matches!(
+                    competing_analyses::assess(haystack, candidate, branch, atom, resolver),
+                    competing_analyses::CompetitionAssessment::Violated(_)
+                )
             })
         {
             return false;
@@ -346,58 +342,6 @@ impl MorphMatcher {
                 && self.plan.atoms.len() > 1
                 && self.accepts_joined_nominal_phrase_component(haystack, candidate, branch, atom))
     }
-
-    fn has_college_name_instead_of_abbreviation(
-        &self,
-        haystack: &[u8],
-        candidate: &ExecutedCandidate,
-        branch: &CandidateProgram,
-        resolver: &ConstraintResolver,
-    ) -> bool {
-        if !matches!(
-            branch.consumption,
-            CandidateConsumption::NominalParticleChain { .. }
-        ) || (!branch.anchor.ends_with("대".as_bytes())
-            && !branch.anchor.ends_with("\u{1103}\u{1162}".as_bytes()))
-            || !is_boundary_before(haystack, candidate.anchor.start)
-        {
-            return false;
-        }
-        let Ok(whole) = bounded_surrounding_token_span(
-            haystack,
-            candidate.anchor.clone(),
-            super::MAX_CONSUMPTION_BYTES,
-        ) else {
-            return false;
-        };
-        if whole.end <= candidate.anchor.end || whole.start != candidate.anchor.start {
-            return false;
-        }
-        let Some(abbreviation) = context::normalized_token(haystack, candidate.anchor.clone())
-        else {
-            return false;
-        };
-        let Some(name) = abbreviation
-            .strip_suffix('대')
-            .filter(|name| !name.is_empty())
-        else {
-            return false;
-        };
-        context::normalized_token(haystack, candidate.anchor.end..whole.end).is_some_and(
-            |trailing| {
-                [("학교", "대학교"), ("학", "대학")]
-                    .into_iter()
-                    .any(|(end, head)| {
-                        trailing.strip_prefix(end).is_some_and(|particles| {
-                            self.particle_verifier
-                                .verify_exact(head, particles)
-                                .is_some()
-                                && resolver.has_college_name_structure(name, &abbreviation, head)
-                        })
-                    })
-            },
-        )
-    }
 }
 
 fn has_object_marked_adverbial_connective(
@@ -475,31 +419,15 @@ fn decide_request_dalla(
     if token != "달라" {
         return (!is_request && request_quote()).then_some(false);
     }
+    if !is_request {
+        return None;
+    }
     let next = context::next_word(haystack, span.end);
     if next
         .as_deref()
         .is_some_and(|word| resolver.has_boi_predicate(word))
     {
-        return is_request.then_some(false);
-    }
-    if !is_request {
-        let mut before = start;
-        let context_start =
-            start.saturating_sub(crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes);
-        while before > context_start {
-            let (word_start, word) = context::previous_word_with_start(haystack, before)?;
-            if word_start < context_start {
-                break;
-            }
-            if resolver.has_object_marked_nominal(&word) {
-                return Some(false);
-            }
-            if !resolver.has_exact_adverb_surface(&word) {
-                break;
-            }
-            before = word_start;
-        }
-        return None;
+        return Some(false);
     }
     if candidate.consumed == span
         && matches!(candidate.suffix_rules.as_slice(), [rule] if rule.as_str() == "ending.directive-ra")
