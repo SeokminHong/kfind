@@ -433,21 +433,25 @@ fn verify_span_cases(
         if text.get(raw.clone()).is_none_or(str::is_empty) {
             return Err(invalid_row().into());
         }
-        let (expectation, target_span) = match (*raw_expectation, contract_review) {
-            (expectation, []) => (expectation, raw.clone()),
+        let (expectation, target_span, contract_text) = match (*raw_expectation, contract_review) {
+            (expectation, []) => (expectation, raw.clone(), *text),
             ("no-match", ["structurally-indistinguishable-homograph"]) => {
-                ("smart-only-exact", raw.clone())
+                ("smart-only-exact", raw.clone(), *text)
             }
             ("no-match-both", ["structurally-indistinguishable-homograph"]) => {
-                ("only-exact", raw.clone())
+                ("only-exact", raw.clone(), *text)
             }
             ("smart-exact", ["complete-inflection-span", start, end]) => {
                 let reviewed = start.parse()?..end.parse()?;
                 if reviewed.start != raw.start || reviewed.end <= raw.end {
                     return Err(invalid_row().into());
                 }
-                ("smart-only-exact", reviewed)
+                ("smart-only-exact", reviewed, *text)
             }
+            (
+                expectation @ ("smart-only-exact" | "only-exact"),
+                ["orthographic-correction", start, end, corrected],
+            ) if corrected != text => (expectation, start.parse()?..end.parse()?, *corrected),
             _ => return Err(invalid_row().into()),
         };
         let only_span = matches!(expectation, "only-exact" | "smart-only-exact");
@@ -458,7 +462,7 @@ fn verify_span_cases(
             _ => return Err(invalid_row().into()),
         };
         let (start, end) = (target_span.start, target_span.end);
-        let target = text.get(start..end).ok_or_else(invalid_row)?;
+        let target = contract_text.get(start..end).ok_or_else(invalid_row)?;
         if target.is_empty() {
             return Err(invalid_row().into());
         }
@@ -468,7 +472,7 @@ fn verify_span_cases(
             {
                 continue;
             }
-            let matches = harness.find_lemma_matches(query, text, pos, boundary)?;
+            let matches = harness.find_lemma_matches(query, contract_text, pos, boundary)?;
             let cores = || {
                 matches
                     .iter()
@@ -486,11 +490,21 @@ fn verify_span_cases(
                 raw_differences += usize::from(found != expected);
             } else {
                 reviewed_checks += 1;
+                let raw_matches = if contract_text == *text {
+                    None
+                } else {
+                    Some(harness.find_lemma_matches(query, text, pos, boundary)?)
+                };
+                let original = raw_matches.as_deref().unwrap_or(&matches);
                 let raw_found = match *raw_expectation {
-                    "no-match" | "no-match-both" => {
-                        cores().any(|span| span.start < raw.end && raw.start < span.end)
+                    "no-match" | "no-match-both" => original
+                        .iter()
+                        .flat_map(|matched| matched.atoms.iter().map(|atom| &atom.core))
+                        .any(|span| span.start < raw.end && raw.start < span.end),
+                    "smart-exact" => original.iter().any(|matched| matched.span == raw),
+                    "only-exact" | "smart-only-exact" => {
+                        matches!(original, [matched] if matched.span == raw)
                     }
-                    "smart-exact" => matches.iter().any(|matched| matched.span == raw),
                     _ => unreachable!("raw expectation validated with contract review"),
                 };
                 let raw_expected = !matches!(*raw_expectation, "no-match" | "no-match-both");
@@ -502,6 +516,13 @@ fn verify_span_cases(
                 println!(
                     "{id} {boundary:?}: raw={raw_expectation}, raw_span={raw:?}, raw_match={raw_found}, contract={expectation}, contract_span={target_span:?}, contract_match={found}, returned_spans={returned:?}"
                 );
+                if let Some(raw_matches) = raw_matches {
+                    let original_spans = raw_matches
+                        .iter()
+                        .map(|matched| &matched.span)
+                        .collect::<Vec<_>>();
+                    println!("{id} {boundary:?}: original_returned_spans={original_spans:?}");
+                }
             }
             if found != expected {
                 let returned = matches

@@ -642,8 +642,8 @@ regression.sea-name-suffix.native-and-loan-name	해	noun	smart-only-exact	38	44	
 regression.sea-name-suffix.dictionary-examples	해	noun	smart-only-exact	29	35	다도해와 북극해에서 해를 보았다.
 regression.sea-name-suffix.loan-name.year	해	noun	smart-exact	22	25	카리브해에서 새해 첫 해가 떴다.
 regression.sea-name-suffix.loan-name.sun	해	noun	smart-exact	30	36	카리브해에서 새해 첫 해가 떴다.
-regression.spaced-sea-name-suffix.coordination	해	noun	smart-only-exact	47	53	켈트 해와 아일랜드 해의 경계에서 해가 떠올랐다.
-regression.spaced-sea-name-suffix.locative	해	noun	smart-only-exact	26	32	아드리아 해에서는 해가 늦게 진다.
+regression.spaced-sea-name-suffix.coordination	해	noun	smart-only-exact	47	53	켈트 해와 아일랜드 해의 경계에서 해가 떠올랐다.	orthographic-correction	45	51	켈트해와 아일랜드해의 경계에서 해가 떠올랐다.
+regression.spaced-sea-name-suffix.locative	해	noun	smart-only-exact	26	32	아드리아 해에서는 해가 늦게 진다.	orthographic-correction	25	31	아드리아해에서는 해가 늦게 진다.
 regression.spaced-sea-name-suffix.punctuation	해	noun	smart-only-exact	14	20	아일랜드, 해가 지면 바람이 분다.
 regression.spaced-sea-name-suffix.marked-place	해	noun	smart-only-exact	19	25	아일랜드에서 해가 떴다.
 regression.yeo-worker-prefix.gender-label	여	noun	smart-only-exact	56	62	여종업원이 안내했고, 신청서에는 성별을 여로 적었다.
