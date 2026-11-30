@@ -699,6 +699,10 @@ regression.adnominal-bound-head.elapsed-other-topic	노	noun	no-match	13	19	아�
 regression.adnominal-bound-head.elapsed-other-verb	놀다	verb	smart-only-exact	13	19	아이들이 노는 데 걸린 시간을 쟀다.
 regression.adnominal-bound-head.recipient-name	가	noun	smart-only-exact	0	6	가는 데에게 편지를 보냈다.
 regression.adnominal-bound-head.subject-name	가	noun	smart-only-exact	7	13	둑의 가는 데가 칠했다.
+regression.adnominal-bound-head.implicit-transport-topic	노	noun	smart-only-exact	46	52	두 마을 데와 모에 장비를 보냈다. 노는 데에 두 시간이 걸렸고, 돛은 모에 한 시간이 걸렸다.
+regression.adnominal-bound-head.implicit-transport-adnominal	놀다	verb	smart-only-exact	46	52	두 마을 데와 모에 장비를 보냈다. 노는 데에 두 시간이 걸렸고, 돛은 모에 한 시간이 걸렸다.
+regression.adnominal-bound-head.implicit-trip-topic	나	pronoun	smart-only-exact	42	48	데와 모까지 이동 시간을 쟀다. 나는 데에 두 시간이 걸렸고, 형은 모에 한 시간이 걸렸다.
+regression.adnominal-bound-head.implicit-trip-adnominal	나다	verb	smart-only-exact	42	48	데와 모까지 이동 시간을 쟀다. 나는 데에 두 시간이 걸렸고, 형은 모에 한 시간이 걸렸다.
 regression.pronoun-object.negative-auxiliary	나	pronoun	smart-only-exact	13	16	아버지는 날 좋아하지 않아.
 regression.pronoun-object.not-happen	나다	verb	no-match	13	16	아버지는 날 좋아하지 않아.
 regression.pronoun-object.not-fly	날다	verb	no-match	13	16	아버지는 날 좋아하지 않아.

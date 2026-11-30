@@ -21,9 +21,6 @@ use super::{
 mod competing_analyses;
 mod punctuated_particle;
 
-const ADNOMINAL_BOUND_HEADS: &[&str] =
-    include!("../../../../data/rules/krdict-adnominal-bound-heads.rs");
-
 impl MorphMatcher {
     pub(super) fn accepts_program<'a>(
         &self,
@@ -343,7 +340,6 @@ impl MorphMatcher {
         if boundary == BoundaryPolicy::Smart
             && self.constraint_resolver.as_ref().is_some_and(|resolver| {
                 self.has_invalid_terminal_na_boundary(haystack, candidate, branch, resolver)
-                    || self.has_adnominal_instead_of_topic(haystack, candidate, branch, resolver)
                     || self.has_college_name_instead_of_abbreviation(
                         haystack, candidate, branch, resolver,
                     )
@@ -465,49 +461,6 @@ impl MorphMatcher {
                 && self.accepts_joined_nominal_phrase_component(haystack, candidate, branch, atom))
     }
 
-    fn has_adnominal_instead_of_topic(
-        &self,
-        haystack: &[u8],
-        candidate: &ExecutedCandidate,
-        branch: &CandidateProgram,
-        resolver: &ConstraintResolver,
-    ) -> bool {
-        let [rule] = candidate.suffix_rules.as_slice() else {
-            return false;
-        };
-        let span = &candidate.consumed;
-        rule.as_str() == "particle.topic"
-            && matches!(
-                branch.consumption,
-                CandidateConsumption::NominalParticleChain { .. }
-            )
-            && candidate.verified.core.start == span.start
-            && is_boundary_before(haystack, span.start)
-            && is_boundary_after(haystack, span.end)
-            && context::next_word_with_end(haystack, span.end).is_some_and(|(end, head)| {
-                self.has_adnominal_bound_head(&head)
-                    || (head.strip_prefix("데").is_some_and(|suffix| {
-                        suffix.is_empty()
-                            || self
-                                .particle_verifier
-                                .verify_exact("데", suffix)
-                                .is_some_and(|matched| {
-                                    matched
-                                        .rule_path
-                                        .first()
-                                        .is_some_and(|rule| rule.as_str() == "particle.locative")
-                                })
-                    }) && context::has_elapsed_time_frame(
-                        haystack,
-                        end,
-                        resolver,
-                        &self.particle_verifier,
-                    ))
-            })
-            && context::normalized_token(haystack, span.clone())
-                .is_some_and(|token| resolver.has_predicate_adnominal_surface(&token))
-    }
-
     fn has_college_name_instead_of_abbreviation(
         &self,
         haystack: &[u8],
@@ -558,19 +511,6 @@ impl MorphMatcher {
                     })
             },
         )
-    }
-
-    fn has_adnominal_bound_head(&self, head: &str) -> bool {
-        ADNOMINAL_BOUND_HEADS.iter().any(|&noun| {
-            head.strip_prefix(noun).is_some_and(|suffix| {
-                suffix.is_empty()
-                    || self.particle_verifier.verify_exact(noun, suffix).is_some()
-                    || noun
-                        .chars()
-                        .next_back()
-                        .is_some_and(|last| verify_copula_surface_after_nominal(last, suffix))
-            })
-        })
     }
 
     fn has_invalid_terminal_na_boundary(

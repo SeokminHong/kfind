@@ -2816,35 +2816,6 @@ impl ConstraintResolver {
         })
     }
 
-    /// Verifies the duration predicate `걸리다` (KRDict 86940).
-    #[must_use]
-    pub fn has_elapsed_time_predicate(text: &str, adnominal: bool) -> bool {
-        if !text.starts_with('걸') {
-            return false;
-        }
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "걸리다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid duration predicate")
-            });
-        FORMS.iter().any(|form| {
-            matches_predicate_branch_with_ending(text, form, |ending| {
-                ending.is_some_and(|rule| {
-                    matches!(
-                        rule.as_str(),
-                        "ending.present-adnominal"
-                            | "ending.past-adnominal"
-                            | "ending.future-adnominal"
-                    ) == adnominal
-                })
-            })
-        })
-    }
-
     fn has_measure_count(&self, text: &str) -> bool {
         // A native counting modifier can combine a tens word with a shortened ones form.
         const NATIVE_TENS: &[&str] = &[

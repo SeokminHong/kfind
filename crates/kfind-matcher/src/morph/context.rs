@@ -579,42 +579,6 @@ pub(super) fn has_causal_gajida_tail(word: &str, resolver: &ConstraintResolver) 
         .is_some_and(|tail| tail.is_empty() || resolver.has_nominal_focus_particle_tail(tail))
 }
 
-pub(super) fn has_elapsed_time_frame(
-    bytes: &[u8],
-    at: usize,
-    resolver: &ConstraintResolver,
-    particles: &kfind_morph::ParticleVerifier,
-) -> bool {
-    let Some((end, first)) = next_word_on_line(bytes, at) else {
-        return false;
-    };
-    let Some((second_end, second)) = next_word_on_line(bytes, end) else {
-        return false;
-    };
-    let time_head = |word: &str| {
-        word.strip_prefix("시간").is_some_and(|suffix| {
-            suffix.is_empty() || particles.verify_exact("시간", suffix).is_some()
-        })
-    };
-    let duration = |word: &str, count: Option<&str>| {
-        let subject = word
-            .strip_suffix(['이', '가'])
-            .filter(|host| particles.verify_exact(host, &word[host.len()..]).is_some());
-        let host = subject.unwrap_or(word);
-        time_head(word)
-            || resolver.has_duration_suffix_host(host, count, false)
-            || count.is_none() && resolver.has_attached_duration_measure(host)
-    };
-    if time_head(&second) && ConstraintResolver::has_elapsed_time_predicate(&first, true) {
-        return true;
-    }
-    (duration(&first, None) && ConstraintResolver::has_elapsed_time_predicate(&second, false))
-        || (duration(&second, Some(&first))
-            && next_word_on_line(bytes, second_end).is_some_and(|(_, third)| {
-                ConstraintResolver::has_elapsed_time_predicate(&third, false)
-            }))
-}
-
 pub(super) fn has_attached_ji_ending(
     haystack: &[u8],
     token: &Range<usize>,
