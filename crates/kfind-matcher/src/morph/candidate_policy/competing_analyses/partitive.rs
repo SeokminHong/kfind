@@ -5,6 +5,7 @@ use kfind_query::{AtomPlan, CandidateProgram};
 
 use crate::boundary::{
     bounded_surrounding_token_span, is_boundary_after, is_boundary_before, next_character_with_end,
+    previous_character,
 };
 
 use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause};
@@ -43,6 +44,18 @@ pub(super) fn rejects_han(
     };
     let previous = context::previous_word_with_start(haystack, span.start);
     if analysis == (CoarsePos::Verb, "하다") {
+        if has_action_count_per_interval(
+            haystack,
+            span.start,
+            next_end,
+            &next,
+            previous
+                .as_ref()
+                .map(|(start, word)| (*start, word.as_ref())),
+            resolver,
+        ) {
+            return true;
+        }
         // The approximate determiner precedes another number and its unit (KRDict 73278).
         let has_unit = |count: &str, unit: &str| {
             resolver.has_inflected_counted_unit(count, unit)
@@ -153,6 +166,130 @@ pub(super) fn rejects_han(
         }
         _ => false,
     }
+}
+
+fn has_action_count_per_interval(
+    haystack: &[u8],
+    start: usize,
+    next_end: usize,
+    next: &str,
+    previous: Option<(usize, &str)>,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let participant = |word: &str| {
+        resolver.has_topic_marked_nominal(word) || resolver.has_subject_marked_nominal(word)
+    };
+    // Heroes III 설명서에서 라운드와 턴은 행동 횟수를 적용하는 차례다.
+    let interval = |word: &str| {
+        word.strip_suffix('에').is_some_and(|unit| {
+            matches!(unit, "턴" | "라운드") || resolver.has_standalone_counted_unit("한", unit)
+        }) && resolver.has_nominal_oblique(word)
+    };
+    let interval_end = if interval(next) {
+        if !previous.is_some_and(|(at, word)| {
+            !haystack[at..start]
+                .iter()
+                .any(|byte| matches!(byte, b'\r' | b'\n'))
+                && participant(word)
+        }) {
+            return false;
+        }
+        next_end
+    } else {
+        if !participant(next) {
+            return false;
+        }
+        let Some((count_end, _)) =
+            context::next_word_on_line(haystack, next_end).filter(|(_, word)| word == "한")
+        else {
+            return false;
+        };
+        let Some((end, _)) =
+            context::next_word_on_line(haystack, count_end).filter(|(_, word)| interval(word))
+        else {
+            return false;
+        };
+        if !starts_prose_clause(haystack, start)
+            && !previous.is_some_and(|(at, word)| {
+                word == "같이" && has_version_comparison(haystack, at, resolver)
+            })
+        {
+            return false;
+        }
+        end
+    };
+    let Some((end, _)) = context::next_word_on_line(haystack, interval_end)
+        .filter(|(_, word)| matches!(word.as_ref(), "단" | "오직"))
+    else {
+        return false;
+    };
+    let Some((end, count)) = context::next_word_on_line(haystack, end) else {
+        return false;
+    };
+    let Some((end, _)) = context::next_word_on_line(haystack, end).filter(|(_, word)| {
+        word.strip_suffix('의')
+            .is_some_and(|unit| resolver.has_standalone_counted_unit(&count, unit))
+    }) else {
+        return false;
+    };
+    let Some((end, _)) = context::next_word_on_line(haystack, end).filter(|(_, word)| {
+        word.strip_suffix('만')
+            .is_some_and(|host| resolver.has_exact_nominal_surface(host))
+    }) else {
+        return false;
+    };
+    context::next_word_on_line(haystack, end).is_some_and(|(end, modifier)| {
+        context::next_word_on_line(haystack, end).is_some_and(|(end, possibility)| {
+            resolver.has_possibility_nominal(&modifier, &possibility)
+                && context::next_word_on_line(haystack, end)
+                    .is_some_and(|(_, state)| resolver.has_final_possibility_predicate(&state))
+        })
+    })
+}
+
+fn has_version_comparison(
+    haystack: &[u8],
+    comparison_at: usize,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let Some((mut at, comparison)) = context::previous_word_on_line(haystack, comparison_at) else {
+        return false;
+    };
+    let Some(version) = comparison.strip_suffix(['와', '과']) else {
+        return false;
+    };
+    let name = version.trim_end_matches(|ch: char| ch.is_ascii_digit());
+    if name.is_empty() || name.len() == version.len() {
+        return false;
+    }
+    while matches!(previous_character(haystack, at), Some(' ' | '\t')) {
+        at -= 1;
+    }
+    let Some(comma @ (',' | '，')) = previous_character(haystack, at) else {
+        return false;
+    };
+    let limit = at.saturating_sub(MAX_CONSUMPTION_BYTES);
+    at -= comma.len_utf8();
+    let mut following = None;
+    while let Some((start, word)) = context::previous_word_on_line(haystack, at) {
+        if start < limit {
+            break;
+        }
+        if word.strip_suffix('에').is_some_and(|earlier| {
+            earlier != version
+                && earlier.strip_prefix(name).is_some_and(|number| {
+                    !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+                })
+        }) && following
+            .as_deref()
+            .is_some_and(|word| resolver.has_predicate_adnominal_analysis(word))
+        {
+            return true;
+        }
+        at = start;
+        following = Some(word);
+    }
+    false
 }
 
 fn has_conjunctive_adverb_at_clause_start(

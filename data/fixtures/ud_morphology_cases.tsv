@@ -3715,6 +3715,22 @@ regression.han-frame.limit-before-attributive	하다	verb	smart-only-exact	38	44
 regression.han-frame.present-verb-limit	하다	verb	smart-only-exact	34	40	규정이 허락하는 한 빨리 하자.
 regression.han-frame.present-adjective-limit	하다	verb	no-match	20	23	계약이 유효한 한 계속 진행한다.
 regression.han-frame.exclusive-frequency	하다	verb	smart-only-exact	28	31	오직 한 번의 선언만 할 수 있다.
+regression.han-quota.initial-participant	하다	verb	no-match	0	3	한 유닛은 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.initial-turn	하다	verb	no-match	14	17	한 유닛은 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.initial-action	하다	verb	smart-only-exact	53	56	한 유닛은 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.determiner-participant	한	determiner	smart-exact	0	3	한 유닛은 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.determiner-turn	한	determiner	smart-exact	14	17	한 유닛은 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.determiner-frequency	한	determiner	smart-exact	32	35	한 유닛은 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.version-participant	하다	verb	no-match	85	88	전략게임2에 등장했던 이동 규칙이 사라지고, 전략게임1과 같이 한 부대는 한 라운드에 단 한 번의 이동만 할 수 있다.
+regression.han-quota.version-round	하다	verb	no-match	99	102	전략게임2에 등장했던 이동 규칙이 사라지고, 전략게임1과 같이 한 부대는 한 라운드에 단 한 번의 이동만 할 수 있다.
+regression.han-quota.version-action	하다	verb	smart-only-exact	141	144	전략게임2에 등장했던 이동 규칙이 사라지고, 전략게임1과 같이 한 부대는 한 라운드에 단 한 번의 이동만 할 수 있다.
+regression.han-quota.subject-participant	하다	verb	no-match	0	3	한 연구팀이 한 시간에 오직 두 번의 측정만 할 수 있다.
+regression.han-quota.subject-interval	하다	verb	no-match	17	20	한 연구팀이 한 시간에 오직 두 번의 측정만 할 수 있다.
+regression.han-quota.subject-action	하다	verb	smart-only-exact	59	62	한 연구팀이 한 시간에 오직 두 번의 측정만 할 수 있다.
+regression.han-quota.numbered-colleague	하다	verb	smart-exact	43	46	청팀2가 연습했고, 청팀1과 같이 한 선수는 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.numbered-colleague-turn	하다	verb	no-match	57	60	청팀2가 연습했고, 청팀1과 같이 한 선수는 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.numbered-colleague-action	하다	verb	smart-exact	96	99	청팀2가 연습했고, 청팀1과 같이 한 선수는 한 턴에 오직 한 번의 행동만 할 수 있다.
+regression.han-quota.dance-turn-verb	하다	verb	smart-only-exact	20	23	수빈이 회전을 한 턴에 심판은 점수를 매겼다.
 regression.han-frame.exclusive-counted-volume	하다	verb	smart-only-exact	41	47	단 한 방울의 물만 확인하기로 했다.
 regression.han-frame.relative-with-accusative	하다	verb	smart-only-exact	17	20	오직 증언을 한 목격자만 남았다.
 regression.han-frame.cardinal-after-possible	한	determiner	smart-only-exact	10	13	가능한 한 가지 방법을 검토했다.
