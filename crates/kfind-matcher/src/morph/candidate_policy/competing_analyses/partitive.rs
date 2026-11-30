@@ -10,7 +10,7 @@ use crate::boundary::{
     next_character_with_end, previous_character,
 };
 
-use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, quantity, starts_prose_clause};
+use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, quantity};
 
 static PARTICLES: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
 
@@ -493,4 +493,19 @@ fn has_conjunctive_adverb_at_clause_start(
         at = end;
     }
     false
+}
+
+fn starts_prose_clause(haystack: &[u8], mut start: usize) -> bool {
+    while let Some(' ' | '\t') = previous_character(haystack, start) {
+        start -= 1;
+    }
+    match previous_character(haystack, start) {
+        None
+        | Some('.' | '!' | '?' | '。' | '！' | '？' | '\n' | '\r' | '“' | '‘' | '「' | '『') => {
+            true
+        }
+        Some('"' | '\'') => previous_character(haystack, start - 1)
+            .is_none_or(|character| character.is_whitespace() || matches!(character, ':' | '(')),
+        _ => false,
+    }
 }

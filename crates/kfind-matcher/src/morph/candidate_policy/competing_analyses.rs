@@ -22,7 +22,6 @@ use super::super::{
     has_quotative_adnominal_head,
 };
 
-mod demonstrative;
 mod modifier;
 mod nominal;
 mod partitive;
@@ -132,7 +131,6 @@ pub(super) fn rejects_other_boundary(
             .any(|rule| rule.as_str() == "particle.comitative.hago")
             && has_hago_predicate_frame(haystack, &candidate.verified.token, resolver))
         || has_competing_iran_particle_analysis(haystack, candidate, resolver)
-        || lacks_contracted_quotative_head(haystack, candidate, branch, resolver)
         || has_topic_instead_of_propositive_adnominal(haystack, candidate, resolver)
         || has_adverb_instead_of_hao_final_u(haystack, candidate, resolver)
         || has_competing_hao_connective(haystack, candidate, branch, resolver)
@@ -140,7 +138,6 @@ pub(super) fn rejects_other_boundary(
         || nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
         || nominal::has_competing_whole_nominal(haystack, candidate, branch, resolver)
-        || demonstrative::has_demonstrative_frame(haystack, candidate, branch, atom, resolver)
         || nominal::has_nominal_instead_of_deictic_contraction(
             haystack, candidate, branch, resolver,
         )
@@ -173,7 +170,6 @@ pub(super) fn rejects_other_boundary(
         || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
         )
-        || has_sentence_initial_concessive_adverb(haystack, candidate, branch, resolver)
         || has_competing_derived_predicate(haystack, candidate, branch, resolver)
 }
 
@@ -756,50 +752,6 @@ fn has_pronoun_topic_instead_of_adnominal(
         })
 }
 
-fn has_sentence_initial_concessive_adverb(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let core = &candidate.verified.core;
-    let span = &candidate.consumed;
-    if core.start != span.start
-        || core.end >= span.end
-        || !matches!(
-            branch.consumption,
-            CandidateConsumption::PredicateContinuation { .. }
-                | CandidateConsumption::StructuralPredicateEnding { .. }
-        )
-        || !is_boundary_after(haystack, span.end)
-        || !context::normalized_token(haystack, core.end..span.end)
-            .is_some_and(|ending| matches!(ending.as_ref(), "지만" | "지마는"))
-        || !context::normalized_token(haystack, span.clone())
-            .is_some_and(|word| resolver.has_exact_conjunctive_adverb(&word))
-    {
-        return false;
-    }
-    starts_prose_clause(haystack, span.start)
-        && (context::next_word_on_line(haystack, span.end).is_some()
-            || (haystack.get(span.end) == Some(&b',')
-                && context::next_word_on_line(haystack, span.end + 1).is_some()))
-}
-
-fn starts_prose_clause(haystack: &[u8], mut start: usize) -> bool {
-    while let Some(' ' | '\t') = previous_character(haystack, start) {
-        start -= 1;
-    }
-    match previous_character(haystack, start) {
-        None
-        | Some('.' | '!' | '?' | '。' | '！' | '？' | '\n' | '\r' | '“' | '‘' | '「' | '『') => {
-            true
-        }
-        Some('"' | '\'') => previous_character(haystack, start - 1)
-            .is_none_or(|character| character.is_whitespace() || matches!(character, ':' | '(')),
-        _ => false,
-    }
-}
-
 fn has_competing_derived_predicate(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
@@ -894,27 +846,6 @@ fn has_nominal_quotative_rera(
                     .is_some_and(|next| resolver.has_predicate_adnominal_surface(&next))
         })
     })
-}
-
-fn lacks_contracted_quotative_head(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    matches!(
-        branch.consumption,
-        CandidateConsumption::PredicateContinuation {
-            pos: kfind_morph::PredicatePos::Copula,
-            ..
-        }
-    ) && candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.copula-quotative-adnominal")
-        && std::str::from_utf8(&haystack[candidate.anchor.end..candidate.consumed.end])
-            .is_ok_and(|suffix| suffix.nfc().eq("란".chars()))
-        && !has_quotative_adnominal_head(haystack, candidate.consumed.end, resolver)
 }
 
 fn has_topic_instead_of_propositive_adnominal(
