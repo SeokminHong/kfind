@@ -1774,6 +1774,12 @@ raw·계약 행렬이 직전과 같다. 후보 FNᶜ는 모두 0건이다.
 `걸어가는도`는 전체 검색에서 여전히 반환했다. CLI의 생성 근거는
 `ending.aoeo`였고, 후속 경로 추적에서 성분 리소스의 `는/ETN`을
 사용하는 보조 용언 명사형과 조사 결합이 해당 범위를 허용했다.
+`mecab-ko-dic-2.1.1-20180720`의 CSV 전체에서 이와 같은
+관형형의 ETN 표기를 찾았다. `ETN.csv`에서는 `는·던·은·을`
+네 행, `Inflect.csv`에서는 `무겁/VA+은/ETN` 한 행이 검색됐다.
+국립국어원은 이 활용을 관형형으로 분류한다.
+[국립국어원 전성 어미 설명](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=27&pageIndex=1&qna_seq=333403)
+
 `걸어가는지도`는 `ending.interrogative-nji`로 `가는지`까지 반환했다.
 두 결과의 제품 판정은 별도 검토가 남아 있다.
 
