@@ -9,7 +9,7 @@ use crate::structure::lexical::{
     has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
     has_unambiguous_proper_name, has_verb_nominalization, nominal_particle_hosts,
 };
-use crate::structure::probes::has_longer_reo_predicate;
+use crate::structure::probes::{has_longer_attached_progressive_verb, has_longer_reo_predicate};
 use crate::structure::selection::components::{
     attached_nominal_suffix_is_supported, component_is_shadowed_by_predicate,
     compound_predicate_component_is_supported, has_grammatical_particle_component,
@@ -170,7 +170,8 @@ impl StructureSelection {
                 .iter()
                 .any(|part| part.end > spans.core.end);
             if ((has_longer_predicate && !evidence.leading_predicate_spans.contains(&spans.core))
-                || has_longer_reo_predicate(text, spans.core.end))
+                || has_longer_reo_predicate(text, spans.core.end)
+                || has_longer_attached_progressive_verb(text, spans.core.end))
                 && !evidence.has_whole_nominal_source_component(&spans.core, pattern.fine_pos)
                 && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence)
             {

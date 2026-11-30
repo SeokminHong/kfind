@@ -4400,3 +4400,14 @@ regression.capacity-particle-standing.bare-noun	전문가	noun	smart-only-exact	
 regression.capacity-particle-standing.detached-adnominal	서다	verb	smart-only-exact	17	23	무대에 홀로 서는 사람이 보였다.
 regression.capacity-particle-standing.mixed-particle	서다	verb	no-match	16	22	수영 선수로서는 처음으로 시상대에 서는 날이다.
 regression.capacity-particle-standing.mixed-verb	서다	verb	smart-only-exact	49	55	수영 선수로서는 처음으로 시상대에 서는 날이다.
+regression.pronoun-progressive-prefix.past-report-pronoun	이	pronoun	no-match	17	20	그는 대화를 이어갔다고 밝혔다.
+regression.pronoun-progressive-prefix.past-report-verb	잇다	verb	smart-only-exact	17	32	그는 대화를 이어갔다고 밝혔다.
+regression.pronoun-progressive-prefix.adnominal-pronoun	이	pronoun	no-match	17	20	팀은 연승을 이어갈 전망이다.
+regression.pronoun-progressive-prefix.adnominal-verb	잇다	verb	smart-only-exact	17	26	팀은 연승을 이어갈 전망이다.
+regression.pronoun-progressive-prefix.spaced-pronoun	이	pronoun	no-match	10	13	계획을 이어 가는 것이 중요하다.
+regression.pronoun-progressive-prefix.spaced-verb	잇다	verb	smart-only-exact	10	16	계획을 이어 가는 것이 중요하다.
+regression.pronoun-progressive-prefix.mixed-verb	이	pronoun	no-match	10	13	협상을 이어가면서 이를 알렸다.
+regression.pronoun-progressive-prefix.mixed-pronoun	이	pronoun	smart-only-exact	26	32	협상을 이어가면서 이를 알렸다.
+regression.pronoun-progressive-prefix.other-drop-s	짓다	verb	smart-only-exact	23	35	현장에서는 집을 지어가고 있었다.
+regression.pronoun-progressive-prefix.present-verb	잇다	verb	smart-only-exact	10	22	연구를 이어가는 것이 목표다.
+regression.pronoun-progressive-prefix.present-pronoun	이	pronoun	no-match	10	13	연구를 이어가는 것이 목표다.

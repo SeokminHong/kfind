@@ -142,7 +142,7 @@ fn matches_predicate_inflection(text: &str, forms: &[crate::SurfaceBranchSpec]) 
         .any(|form| matches_predicate_branch(text, form))
 }
 
-fn purpose_host_alternations() -> &'static [(LexicalAlternation, crate::SurfaceBranchSpec)] {
+fn curated_irregular_branches() -> &'static [(LexicalAlternation, crate::SurfaceBranchSpec)] {
     static FORMS: std::sync::OnceLock<Vec<(LexicalAlternation, crate::SurfaceBranchSpec)>> =
         std::sync::OnceLock::new();
     FORMS.get_or_init(|| {
@@ -172,7 +172,7 @@ fn purpose_host_alternations() -> &'static [(LexicalAlternation, crate::SurfaceB
 
 pub(super) fn has_longer_reo_predicate(text: &str, prefix_end: usize) -> bool {
     (text.contains("르러") || text.contains("르렀"))
-        && purpose_host_alternations()
+        && curated_irregular_branches()
             .iter()
             .any(|(alternation, form)| {
                 *alternation == LexicalAlternation::Reo
@@ -182,6 +182,39 @@ pub(super) fn has_longer_reo_predicate(text: &str, prefix_end: usize) -> bool {
                         .iter()
                         .any(|rule| rule.as_str() == "lexical.reo")
                     && matches_predicate_branch(text, form)
+            })
+}
+
+pub(super) fn has_longer_attached_progressive_verb(text: &str, prefix_end: usize) -> bool {
+    text[prefix_end..]
+        .chars()
+        .any(|ch| ch == '가' || crate::drop_final(ch) == Some('가'))
+        && curated_irregular_branches()
+            .iter()
+            .any(|(alternation, form)| {
+                *alternation == LexicalAlternation::DropS
+                    && form.pos == PredicatePos::Verb
+                    && form.anchor.len() > prefix_end
+                    && form.continuation == crate::ContinuationState::AOrEo
+                    && form
+                        .rule_path
+                        .iter()
+                        .any(|rule| rule.as_str() == "lexical.drop-s")
+                    && text.strip_prefix(form.anchor.as_ref()).is_some_and(|tail| {
+                        crate::verify_predicate_continuation(
+                            form.continuation,
+                            form.pos,
+                            &form.anchor,
+                            tail,
+                        )
+                        .is_some_and(|matched| {
+                            matched.token_end == text.len()
+                                && matched
+                                    .rule_path
+                                    .iter()
+                                    .any(|rule| rule.as_str() == "ending.auxiliary-gada")
+                        })
+                    })
             })
 }
 
@@ -1290,7 +1323,7 @@ impl ConstraintResolver {
         let vowel_connective_possible = last.is_some_and(crate::has_rieul_final)
             && self.has_vowel_connective_host(text)
             || last == Some('르')
-                && purpose_host_alternations()
+                && curated_irregular_branches()
                     .iter()
                     .any(|(alternation, form)| {
                         *alternation == LexicalAlternation::Reo
@@ -1303,7 +1336,7 @@ impl ConstraintResolver {
         (with_eu
             || without_eu
             || stem.ends_with('으')
-                && purpose_host_alternations()
+                && curated_irregular_branches()
                     .iter()
                     .any(|(alternation, form)| {
                         *alternation != LexicalAlternation::Reo
