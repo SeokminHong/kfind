@@ -1,4 +1,7 @@
-use kfind_morph::{CoarsePos, ConstraintResolver};
+use kfind_morph::{
+    CoarsePos, ConstraintResolver, ContinuationState, PredicatePos,
+    verify_copula_surface_after_nominal, verify_predicate_continuation,
+};
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{
@@ -339,7 +342,7 @@ pub(super) fn has_volitional_clause(
         })
 }
 
-pub(super) fn has_conditional_motion_instead_of_nominal(
+pub(super) fn has_invalid_conditional_copula(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -364,34 +367,30 @@ pub(super) fn has_conditional_motion_instead_of_nominal(
     else {
         return false;
     };
-    if context::normalized_token(haystack, core.end..whole.end).as_deref() != Some("라면")
-        || !context::normalized_token(haystack, core.clone())
-            .is_some_and(|host| host.ends_with(kfind_morph::has_rieul_final))
-        || !context::normalized_token(haystack, whole.clone()).is_some_and(|word| {
-            !resolver.has_exact_nominal_surface(&word)
-                && resolver.has_deictic_motion_inflection(&word)
-        })
-    {
+    let Some(surface) = context::normalized_token(haystack, whole) else {
         return false;
-    }
-    let mut at = whole.end;
-    let limit = at.saturating_add(MAX_CONSUMPTION_BYTES);
-    while let Some((end, word)) = context::next_word_on_line(haystack, at) {
-        if end > limit {
-            break;
-        }
-        if context::has_direction_argument(&word, resolver) {
-            return context::next_word_on_line(haystack, end).is_some_and(|(end, predicate)| {
-                end <= limit && resolver.has_deictic_motion_inflection(&predicate)
-            });
-        }
-        if !(resolver.has_nominal_genitive_surface(&word)
-            || resolver.has_exact_proper_name_surface(&word)
-            || context::has_unmarked_adverbial_modifier(&word, resolver))
-        {
-            break;
-        }
-        at = end;
-    }
-    false
+    };
+    let Some(host) = context::normalized_token(haystack, core.clone()) else {
+        return false;
+    };
+    let Some("라면") = surface.strip_prefix(host.as_ref()) else {
+        return false;
+    };
+    host.chars().last().is_some_and(|last| {
+        kfind_morph::has_rieul_final(last) && !verify_copula_surface_after_nominal(last, "라면")
+    }) && !resolver.has_exact_nominal_surface(&surface)
+        && resolver.has_verb_adnominal_analysis(&host)
+        && verify_predicate_continuation(
+            ContinuationState::RieulFinal,
+            PredicatePos::Verb,
+            &host,
+            "라면",
+        )
+        .is_some_and(|matched| {
+            matched.token_end == surface.len()
+                && matched
+                    .rule_path
+                    .iter()
+                    .any(|rule| rule.as_str() == "ending.colloquial-rieulramyeon")
+        })
 }

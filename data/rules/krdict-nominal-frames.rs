@@ -17,6 +17,10 @@ const COMPARATIVE_NOMINALS: &[&str] = &["이상", "이하", "미만", "초과", 
 // 학기(72420), 계절(22537), 철(계절), 분기(한 해의 4분의 1).
 const COUNTABLE_PERIODS: &[&str] = &["학기", "계절", "철", "분기"];
 
+// 수량으로 표시한 기간과 결합해 시간의 앞뒤나 길이를 나타내는 명사.
+// 한국어기초사전 전(17301), 후(62885), 동안(70749).
+const DURATION_RELATION_NOUNS: &[&str] = &["동안", "전", "후", "뒤"];
+
 // 국립국어원 한국어기초사전과 새국어생활에 등재된 어림수.
 const INDEFINITE_COUNTER_QUANTITIES: &[&str] = &[
     "한두",

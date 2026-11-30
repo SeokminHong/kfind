@@ -10,7 +10,7 @@ use crate::boundary::{
     next_character_with_end, previous_character,
 };
 
-use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause};
+use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, quantity, starts_prose_clause};
 
 static PARTICLES: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
 
@@ -53,10 +53,21 @@ pub(super) fn rejects_counting_conflict(
             && is_boundary_after(haystack, span.end)
             && context::previous_word_on_line(haystack, span.start).is_some_and(
                 |(previous_start, previous)| {
-                    previous == "한"
-                        && context::normalized_token(haystack, span.clone()).is_some_and(|unit| {
-                            has_duration_bound(haystack, previous_start, span.end, &unit, resolver)
-                        })
+                    context::normalized_token(haystack, span.clone()).is_some_and(|unit| {
+                        (unit == "해"
+                            && resolver.has_duration_suffix_host(&unit, Some(&previous), true)
+                            && context::next_word_on_line(haystack, span.end).is_some_and(
+                                |(_, next)| resolver.has_duration_relation_head(&next),
+                            ))
+                            || (previous == "한"
+                                && has_duration_bound(
+                                    haystack,
+                                    previous_start,
+                                    span.end,
+                                    &unit,
+                                    resolver,
+                                ))
+                    })
                 },
             );
     }
@@ -131,20 +142,7 @@ pub(super) fn rejects_counting_conflict(
         {
             return true;
         }
-        // The approximate determiner precedes another number and its unit (KRDict 73278).
-        let has_unit = |count: &str, unit: &str| {
-            resolver.has_inflected_counted_unit(count, unit)
-                || unit.char_indices().skip(1).any(|(split, _)| {
-                    resolver.has_counted_unit_approximation(&unit[..split], &unit[split..], count)
-                })
-        };
-        let digit_end = next.bytes().take_while(u8::is_ascii_digit).count();
-        let has_quantity = (digit_end != 0
-            && digit_end < next.len()
-            && has_unit(&next[..digit_end], &next[digit_end..]))
-            || context::next_word_on_line(haystack, next_end)
-                .is_some_and(|(_, unit)| has_unit(&next, &unit));
-        if has_quantity
+        if quantity::has_counted_quantity_after(haystack, next_end, &next, resolver)
             && !previous.as_ref().is_some_and(|(start, word)| {
                 !haystack[*start..span.start]
                     .iter()
