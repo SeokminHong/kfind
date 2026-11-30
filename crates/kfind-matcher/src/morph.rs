@@ -1568,7 +1568,11 @@ impl MorphMatcher {
                             .has_unaligned_nominal_prefix_before_connective_go(core.clone())
                             && context::has_connective_go_verb_frame(
                                 haystack, &whole, core, resolver,
-                            ))))
+                            ))
+                        // Copular questions can end in -게 or pair consecutive -게 forms.
+                        || (context.has_whole_noun_with_unaligned_ge_prefix(core.clone())
+                            && context::next_word_on_line(haystack, whole.end)
+                                .is_some_and(|(_, next)| !next.ends_with('게')))))
                 && !(nominal_particle_chain
                     && core.start > whole.start
                     && (branch.anchor.as_ref() == "지".as_bytes()
