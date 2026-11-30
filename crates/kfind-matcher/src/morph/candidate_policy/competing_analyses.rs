@@ -76,6 +76,42 @@ pub(super) fn copula_attachment_violation(
     None
 }
 
+pub(super) fn terminal_ending_violation(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+) -> Option<CompetitionViolation> {
+    let end = candidate.consumed.end;
+    let closes_token = |rule: &kfind_morph::RuleId| {
+        matches!(
+            rule.as_str(),
+            "ending.humble-wa"
+                | "ending.archaic-honorific-sa"
+                | "ending.interrogative-na"
+                | "ending.connective-na"
+        )
+    };
+    let terminal = match candidate.suffix_rules.last() {
+        Some(rule) => rule.as_str() == "ending.prospective-final" || closes_token(rule),
+        None => {
+            !branch.origins.is_empty()
+                && branch
+                    .origins
+                    .iter()
+                    .all(|origin| origin.rule_path.last().is_some_and(closes_token))
+        }
+    };
+    if !terminal || is_boundary_after(haystack, end) {
+        return None;
+    }
+    let (next_end, _) = next_character_with_end(haystack, end)?;
+    Some(CompetitionViolation {
+        constraint: LocalConstraint::TerminalEndingBoundary,
+        analysis: candidate.consumed.clone(),
+        evidence: end..next_end,
+    })
+}
+
 pub(super) fn assess(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
@@ -85,30 +121,6 @@ pub(super) fn assess(
 ) -> CompetitionAssessment {
     let end = candidate.consumed.end;
     let ends_token = is_boundary_after(haystack, end);
-    if !ends_token
-        && match candidate.suffix_rules.last() {
-            Some(rule) => matches!(
-                rule.as_str(),
-                "ending.prospective-final" | "ending.humble-wa"
-            ),
-            None => {
-                !branch.origins.is_empty()
-                    && branch.origins.iter().all(|origin| {
-                        origin
-                            .rule_path
-                            .last()
-                            .is_some_and(|rule| rule.as_str() == "ending.humble-wa")
-                    })
-            }
-        }
-        && let Some((next_end, _)) = next_character_with_end(haystack, end)
-    {
-        return CompetitionAssessment::Violated(CompetitionViolation {
-            constraint: LocalConstraint::TerminalEndingBoundary,
-            analysis: candidate.consumed.clone(),
-            evidence: end..next_end,
-        });
-    }
     if let CandidateConsumption::PredicateContinuation {
         source_positions, ..
     }
@@ -210,7 +222,66 @@ fn is_independent_doeda(branch: &CandidateProgram, atom: &AtomPlan) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::copula_attachment_boundary;
+    use kfind_morph::RuleId;
+    use kfind_query::{BoundaryProof, CandidateDecision, CoreMapping, Origin, VerifiedSpan};
+
+    use super::{
+        CandidateConsumption, CandidateProgram, CompetitionViolation, ExecutedCandidate,
+        LocalConstraint, copula_attachment_boundary, terminal_ending_violation,
+    };
+
+    #[test]
+    fn terminal_boundary_checks_only_the_consumed_analysis() {
+        let mut branch = CandidateProgram {
+            anchor: Box::from("하".as_bytes()),
+            core_mapping: CoreMapping::WholeAnchor,
+            consumption: CandidateConsumption::Anchor,
+            origins: vec![Origin {
+                analysis_index: 0,
+                rule_path: vec![RuleId::from("ending.connective-na")],
+            }],
+            decision: CandidateDecision::Boundary(BoundaryProof {
+                require_left: true,
+                require_right: false,
+                one_scalar_anchor: true,
+            }),
+        };
+        let mut candidate = ExecutedCandidate {
+            anchor: 0..3,
+            consumed: 0..6,
+            suffix_rules: vec![RuleId::from("ending.interrogative-na")],
+            verified: VerifiedSpan {
+                core: 0..3,
+                token: 0..6,
+                origins: Vec::new(),
+            },
+        };
+        let expected = Some(CompetitionViolation {
+            constraint: LocalConstraint::TerminalEndingBoundary,
+            analysis: 0..6,
+            evidence: 6..9,
+        });
+        assert_eq!(
+            terminal_ending_violation("하나요?".as_bytes(), &candidate, &branch),
+            expected
+        );
+        assert!(terminal_ending_violation("하나?".as_bytes(), &candidate, &branch).is_none());
+
+        candidate.consumed.end = 9;
+        assert!(terminal_ending_violation("하나요?".as_bytes(), &candidate, &branch).is_none());
+
+        candidate.consumed.end = 6;
+        candidate.suffix_rules.clear();
+        assert_eq!(
+            terminal_ending_violation("하나만".as_bytes(), &candidate, &branch),
+            expected
+        );
+        branch.origins.push(Origin {
+            analysis_index: 1,
+            rule_path: Vec::new(),
+        });
+        assert!(terminal_ending_violation("하나만".as_bytes(), &candidate, &branch).is_none());
+    }
 
     #[test]
     fn copula_attachment_requires_a_validated_left_boundary() {

@@ -145,21 +145,10 @@ impl MorphMatcher {
         {
             return false;
         }
-        if boundary == BoundaryPolicy::Smart {
-            let archaic_honorific = candidate
-                .suffix_rules
-                .last()
-                .or_else(|| {
-                    let (first, rest) = branch.origins.split_first()?;
-                    let rule = first.rule_path.last()?;
-                    rest.iter()
-                        .all(|origin| origin.rule_path.last() == Some(rule))
-                        .then_some(rule)
-                })
-                .is_some_and(|rule| rule.as_str() == "ending.archaic-honorific-sa");
-            if archaic_honorific && !is_boundary_after(haystack, candidate.consumed.end) {
-                return false;
-            }
+        if boundary == BoundaryPolicy::Smart
+            && competing_analyses::terminal_ending_violation(haystack, candidate, branch).is_some()
+        {
+            return false;
         }
         if boundary == BoundaryPolicy::Smart
             && candidate
@@ -237,10 +226,7 @@ impl MorphMatcher {
         }
         if boundary == BoundaryPolicy::Smart
             && self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                self.has_invalid_terminal_na_boundary(haystack, candidate, branch, resolver)
-                    || self.has_college_name_instead_of_abbreviation(
-                        haystack, candidate, branch, resolver,
-                    )
+                self.has_college_name_instead_of_abbreviation(haystack, candidate, branch, resolver)
                     || punctuated_particle::rejects_quoted_determiner_prefix(
                         haystack,
                         &candidate.verified.core,
@@ -409,60 +395,6 @@ impl MorphMatcher {
                     })
             },
         )
-    }
-
-    fn has_invalid_terminal_na_boundary(
-        &self,
-        haystack: &[u8],
-        candidate: &ExecutedCandidate,
-        branch: &CandidateProgram,
-        resolver: &ConstraintResolver,
-    ) -> bool {
-        let span = &candidate.consumed;
-        let all_end_in = |matches_ending: fn(&kfind_morph::RuleId) -> bool| {
-            candidate.suffix_rules.last().map_or_else(
-                || {
-                    !branch.origins.is_empty()
-                        && branch
-                            .origins
-                            .iter()
-                            .all(|origin| origin.rule_path.last().is_some_and(matches_ending))
-                },
-                matches_ending,
-            )
-        };
-        if !all_end_in(|rule| {
-            matches!(
-                rule.as_str(),
-                "ending.connective-na" | "ending.interrogative-na"
-            )
-        }) || is_boundary_after(haystack, span.end)
-        {
-            return false;
-        }
-        if all_end_in(|rule| rule.as_str() == "ending.connective-na") {
-            return true;
-        }
-        if !is_boundary_before(haystack, span.start) {
-            return false;
-        }
-        let Ok(whole) =
-            bounded_surrounding_token_span(haystack, span.clone(), super::MAX_CONSUMPTION_BYTES)
-        else {
-            return false;
-        };
-        context::normalized_token(haystack, span.clone()).is_some_and(|host| {
-            resolver.has_exact_nominal_surface(&host)
-                && context::normalized_token(haystack, span.end..whole.end).is_some_and(|suffix| {
-                    self.particle_verifier
-                        .verify_exact(&host, &suffix)
-                        .is_some()
-                        || host
-                            .chars()
-                            .next_back()
-                            .is_some_and(|last| verify_copula_surface_after_nominal(last, &suffix))
-                })
-        })
     }
 }
 
