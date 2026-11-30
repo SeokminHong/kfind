@@ -1,12 +1,11 @@
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::lexical::{
-    adnominal_suffix_is_supported, complete_ha_predicate_path, complete_nominal_host,
-    complete_nominal_particle_host, complete_predicate_adnominal_path,
-    complete_predicate_connective_ji_path, complete_predicate_ending_path, complete_suffix,
-    copular_frame, exact_analysis_ends_with_pos, exact_analysis_starts_with_pos,
-    has_auxiliary_adnominal_split, has_complete_object_phrase, has_copular_adnominal_split,
-    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
-    has_unambiguous_proper_name, has_verb_nominalization, nominal_particle_hosts,
+    adnominal_suffix_is_supported, complete_nominal_host, complete_nominal_particle_host,
+    complete_predicate_adnominal_path, complete_suffix, copular_frame,
+    exact_analysis_ends_with_pos, exact_analysis_starts_with_pos, has_auxiliary_adnominal_split,
+    has_copular_adnominal_split, has_exact_fine_pos, has_exact_sequence,
+    has_grammatical_particle_chain, has_unambiguous_proper_name, has_verb_nominalization,
+    nominal_particle_hosts,
 };
 use crate::structure::probes::{has_longer_attached_progressive_verb, has_longer_reo_predicate};
 use crate::structure::selection::components::{
@@ -33,23 +32,12 @@ pub(super) mod runtime;
 #[derive(Clone, Debug)]
 pub(in crate::structure) enum StructureSelection {
     Whole,
-    Adverb,
-    AdverbOrDeterminer,
     NominalWhole,
     DeterminedNominal,
     NominalOrContinuedPredicate,
     NominalOrAdverbWhole,
     BeforeHonorificSsi {
         preserves_anonymous_pronoun: bool,
-    },
-    ProperNameOrAdnominal {
-        only_adnominal: bool,
-    },
-    ConnectiveJiNominalFrame {
-        fallback: Box<StructureSelection>,
-    },
-    SourceAlignedConnective {
-        fallback: Box<StructureSelection>,
     },
     NominalSpan {
         selected: Range<usize>,
@@ -86,8 +74,6 @@ impl StructureSelection {
             Self::RuntimeCompatible { graph_nominal_host } => graph_nominal_host.as_ref(),
             Self::NumeralSequence { fallback } => fallback.graph_nominal_host(),
             Self::AdnominalDerivation { fallback } => fallback.graph_nominal_host(),
-            Self::ConnectiveJiNominalFrame { fallback }
-            | Self::SourceAlignedConnective { fallback } => fallback.graph_nominal_host(),
             _ => None,
         }
     }
@@ -175,15 +161,6 @@ impl StructureSelection {
             {
                 return false;
             }
-        }
-        if let Self::ConnectiveJiNominalFrame { fallback } = self {
-            return !pattern.fine_pos.is_predicate()
-                && fallback.accepts(support, spans, patterns, text, evidence);
-        }
-        if let Self::SourceAlignedConnective { fallback } = self {
-            return !(pattern.fine_pos.is_predicate()
-                && support.evidence == StructuralEvidence::RuntimeComponent)
-                && fallback.accepts(support, spans, patterns, text, evidence);
         }
         if support.evidence == StructuralEvidence::RuntimeComponent
             && is_inside_unsegmented_nominal(pattern, spans, text, evidence)
@@ -344,12 +321,6 @@ impl StructureSelection {
         }
         match self {
             Self::Whole => support.evidence == StructuralEvidence::Whole,
-            Self::Adverb | Self::AdverbOrDeterminer => {
-                support.evidence == StructuralEvidence::Whole
-                    && (pattern.fine_pos == DataFinePos::Mag
-                        || (matches!(self, Self::AdverbOrDeterminer)
-                            && pattern.fine_pos == DataFinePos::Mm))
-            }
             Self::NominalWhole | Self::DeterminedNominal | Self::NominalOrAdverbWhole => {
                 (support.evidence == StructuralEvidence::Whole
                     && (pattern.fine_pos.is_nominal()
@@ -384,14 +355,6 @@ impl StructureSelection {
                             } else {
                                 DataFinePos::Mm
                             })
-            }
-            Self::ProperNameOrAdnominal { only_adnominal } => {
-                support.evidence == StructuralEvidence::Whole
-                    && (pattern.fine_pos == DataFinePos::Vv
-                        || (!only_adnominal && pattern.fine_pos == DataFinePos::Nnp))
-            }
-            Self::ConnectiveJiNominalFrame { .. } | Self::SourceAlignedConnective { .. } => {
-                unreachable!("handled before shared rules")
             }
             Self::NominalSpan {
                 selected,
@@ -639,11 +602,6 @@ pub(in crate::structure) fn select_structure(
     context: BoundedTokenContext<'_>,
     evidence: &TokenEvidence,
 ) -> StructureSelection {
-    if (context.previous == Some(context.current) || context.next == Some(context.current))
-        && evidence.has_whole(DataFinePos::Mag)
-    {
-        return StructureSelection::Adverb;
-    }
     if let Some(tail) = context.next.and_then(|next| next.strip_prefix('씨'))
         && context.current.chars().count() == 1
         && evidence.has_whole(DataFinePos::Nnp)
@@ -674,97 +632,47 @@ pub(in crate::structure) fn select_structure(
     {
         return StructureSelection::NominalWhole;
     }
-    let (next_starts_nominal, next_is_unambiguous_nominal, next_is_numeral, adjacent_nominal) =
-        context.next.map_or((false, false, false, false), |next| {
-            let mut exact_nominal = false;
-            let mut exact_counter = false;
-            let mut exact_numeral = false;
-            let mut exact_non_numeral = false;
-            let mut exact_competitor = false;
-            let mut exact_lexical_competitor = false;
-            resource.common_prefix_positions(next.as_bytes(), |length, positions| {
-                if length != next.len() {
-                    return;
-                }
-                let Some(pos) = positions.first().copied() else {
-                    return;
-                };
-                exact_nominal |= pos.is_nominal_tag();
-                exact_counter |= pos == StructuralPos::NNBC
-                    && positions[1..].iter().all(|pos| pos.is_particle());
-                exact_numeral |= pos == StructuralPos::NR
-                    && positions[1..].iter().all(|pos| pos.is_particle())
-                    && !positions[1..].contains(&StructuralPos::JKG);
-                exact_non_numeral |= pos != StructuralPos::NR;
-                exact_competitor |= !pos.is_nominal_tag();
-                exact_lexical_competitor |=
-                    !pos.is_nominal_tag() && !matches!(pos, StructuralPos::XSN | StructuralPos::XR);
-            });
-            let complete_nominal = complete_nominal_host(resource, next)
-                || complete_nominal_particle_host(resource, next).is_some();
-            let unambiguous_nominal = (exact_nominal || complete_nominal)
-                && !exact_competitor
-                && !complete_predicate_ending_path(resource, next);
-            let particle_hosts = nominal_particle_hosts(resource, next);
-            let starts_nominal = !particle_hosts.is_empty()
-                || (!exact_competitor && (exact_nominal || complete_nominal));
-            (
-                starts_nominal,
-                unambiguous_nominal,
-                !exact_counter
-                    && ((exact_numeral && !exact_lexical_competitor)
-                        || (evidence.has_whole(DataFinePos::Mm)
-                            && evidence.has_whole(DataFinePos::Nng)
-                            && !exact_non_numeral
-                            && particle_hosts.last().is_some_and(|host| {
-                                let head = &next[host.clone()];
-                                !has_exact_sequence(
-                                    resource,
-                                    &next[host.end..],
-                                    &[StructuralPos::JKG],
-                                ) && has_exact_fine_pos(resource, head, |pos| {
-                                    pos == DataFinePos::Nr
-                                }) && !has_exact_sequence(resource, head, &[StructuralPos::NNBC])
-                            }))),
-                exact_nominal || complete_nominal || !particle_hosts.is_empty(),
-            )
+    let (next_starts_nominal, adjacent_nominal) = context.next.map_or((false, false), |next| {
+        let mut exact_nominal = false;
+        let mut exact_competitor = false;
+        resource.common_prefix_positions(next.as_bytes(), |length, positions| {
+            if length != next.len() {
+                return;
+            }
+            let Some(pos) = positions.first().copied() else {
+                return;
+            };
+            exact_nominal |= pos.is_nominal_tag();
+            exact_competitor |= !pos.is_nominal_tag();
         });
+        let complete_nominal = complete_nominal_host(resource, next)
+            || complete_nominal_particle_host(resource, next).is_some();
+        let particle_hosts = nominal_particle_hosts(resource, next);
+        let starts_nominal = !particle_hosts.is_empty()
+            || (!exact_competitor && (exact_nominal || complete_nominal));
+        (
+            starts_nominal,
+            exact_nominal || complete_nominal || !particle_hosts.is_empty(),
+        )
+    });
     let particle_host = evidence.nominal_particle_hosts.last().cloned();
-    if adjacent_nominal
-        && !context.next_separated_by_list_punctuation
+    if !context.next_separated_by_list_punctuation
         && evidence.has_whole(DataFinePos::Mm)
+        && (adjacent_nominal
+            || context.next.is_some_and(|next| {
+                next.char_indices().skip(1).any(|(split, _)| {
+                    let (host, copula) = next.split_at(split);
+                    !crate::is_omitted_copula_ending(copula)
+                        && host.chars().next_back().is_some_and(|last| {
+                            crate::verify_copula_surface_after_nominal(last, copula)
+                        })
+                        && complete_nominal_host(resource, host)
+                })
+            }))
     {
         return StructureSelection::RuntimeCompatible {
             graph_nominal_host: evidence.complete_nominal_particle_host.clone(),
         };
-    }
-    if evidence.has_whole(DataFinePos::Mag)
-        && evidence
-            .units
-            .all()
-            .iter()
-            .any(|unit| unit.evidence == StructuralEvidence::Whole && unit.pos.is_nominal())
-        && let Some(next) = context.next
-        && complete_ha_predicate_path(resource, next)
-        && !has_exact_fine_pos(resource, next, DataFinePos::is_nominal)
-    {
-        if next_is_numeral {
-            return StructureSelection::NominalOrAdverbWhole;
-        }
-        if evidence.has_whole(DataFinePos::Mm)
-            && (complete_nominal_particle_host(resource, next).is_some()
-                || next.char_indices().skip(1).any(|(split, _)| {
-                    let (head, suffix) = next.split_at(split);
-                    !crate::is_omitted_copula_ending(suffix)
-                        && head.chars().next_back().is_some_and(|last| {
-                            crate::verify_copula_surface_after_nominal(last, suffix)
-                        })
-                        && complete_nominal_host(resource, head)
-                }))
-        {
-            return StructureSelection::AdverbOrDeterminer;
-        }
-        return StructureSelection::Adverb;
     }
     if let Some((nominal, copula)) = copular_frame(resource, context) {
         return StructureSelection::CopularFrame { nominal, copula };
@@ -774,8 +682,6 @@ pub(in crate::structure) fn select_structure(
         .all()
         .iter()
         .any(|unit| unit.evidence == StructuralEvidence::Whole && unit.pos.is_nominal());
-    let has_exact_whole_nominal =
-        has_exact_fine_pos(resource, context.current, DataFinePos::is_nominal);
     let previous_is_determiner = context.previous.is_some_and(|previous| {
         has_exact_fine_pos(resource, previous, |pos| pos == DataFinePos::Mm)
             && !has_exact_fine_pos(resource, previous, |pos| {
@@ -831,41 +737,6 @@ pub(in crate::structure) fn select_structure(
     {
         return StructureSelection::NominalWhole;
     }
-    if evidence.has_whole(DataFinePos::Nnp)
-        && !evidence.has_whole(DataFinePos::Nng)
-        && evidence.has_whole_predicate()
-        && context.next.is_some_and(|next| {
-            has_unambiguous_proper_name(resource, next)
-                && (!evidence.adnominal_ends.contains(&context.current.len())
-                    || !nominal_particle_hosts(resource, next).iter().any(|host| {
-                        has_exact_sequence(resource, &next[host.clone()], &[StructuralPos::NNG])
-                    }))
-        })
-    {
-        if context.previous.is_some_and(|previous| {
-            has_complete_object_phrase(resource, previous)
-                || previous.strip_suffix("까지").is_some_and(|host| {
-                    complete_nominal_host(resource, host)
-                        && has_exact_sequence(resource, "까지", &[StructuralPos::JX])
-                })
-        }) {
-            let mut adnominal = false;
-            resource.common_prefix_positions(context.current.as_bytes(), |length, positions| {
-                adnominal |= length == context.current.len()
-                    && matches!(
-                        positions,
-                        [StructuralPos::VV, prefinals @ .., StructuralPos::ETM]
-                            if prefinals.iter().all(|pos| *pos == StructuralPos::EP)
-                    );
-            });
-            if adnominal {
-                return StructureSelection::ProperNameOrAdnominal {
-                    only_adnominal: false,
-                };
-            }
-        }
-        return StructureSelection::NominalWhole;
-    }
     let current_modifies_next_nominal = next_starts_nominal && !evidence.adnominal_ends.is_empty();
     if has_whole_nominal
         && evidence.adnominal_ends.contains(&context.current.len())
@@ -894,17 +765,6 @@ pub(in crate::structure) fn select_structure(
             };
         }
     }
-    let connective_ji_before_nominal = (has_whole_nominal || has_exact_whole_nominal)
-        && (next_is_unambiguous_nominal
-            || (context.current.ends_with('치')
-                && context
-                    .next
-                    .is_some_and(|next| has_complete_object_phrase(resource, next))))
-        && ((context.current.ends_with('지')
-            && exact_analysis_ends_with_pos(resource, context.current, |pos| {
-                pos == StructuralPos::EC
-            }))
-            || complete_predicate_connective_ji_path(resource, context.current));
     if previous_is_determiner
         && has_whole_nominal
         && !current_modifies_next_nominal
@@ -991,34 +851,8 @@ pub(in crate::structure) fn select_structure(
     } else {
         fallback
     };
-    let fallback = if evidence.has_numeral_sequence {
+    if evidence.has_numeral_sequence {
         StructureSelection::NumeralSequence {
-            fallback: Box::new(fallback),
-        }
-    } else {
-        fallback
-    };
-    if connective_ji_before_nominal {
-        StructureSelection::ConnectiveJiNominalFrame {
-            fallback: Box::new(fallback),
-        }
-    } else if context.current.ends_with('려')
-        && evidence.has_whole(DataFinePos::Vv)
-        && context
-            .next
-            .and_then(|next| next.strip_suffix('게'))
-            .is_some_and(|stem| {
-                !stem.is_empty()
-                    && has_exact_sequence(resource, stem, &[StructuralPos::VV])
-                    && has_exact_sequence(resource, "게", &[StructuralPos::EC])
-            })
-        && has_exact_sequence(
-            resource,
-            context.current,
-            &[StructuralPos::VV, StructuralPos::EC],
-        )
-    {
-        StructureSelection::SourceAlignedConnective {
             fallback: Box::new(fallback),
         }
     } else {

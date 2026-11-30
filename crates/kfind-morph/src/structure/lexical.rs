@@ -1,4 +1,3 @@
-use crate::predicate::ha_aspirates_after;
 use crate::structure::{BoundedTokenContext, ConstraintResolver};
 use crate::{ParticleVerifier, PredicatePos};
 use kfind_data::{ComponentPos as StructuralPos, ComponentResource, DataFinePos};
@@ -406,25 +405,6 @@ pub(super) fn has_auxiliary_adnominal_split(resource: &ComponentResource, text: 
             &[StructuralPos::VX, StructuralPos::ETM],
         )
     })
-}
-
-pub(super) fn complete_predicate_connective_ji_path(
-    resource: &ComponentResource,
-    text: &str,
-) -> bool {
-    if let Some(base) = text.strip_suffix('치') {
-        return ha_aspirates_after(base)
-            && complete_nominal_host(resource, base)
-            && (has_exact_sequence(resource, "하", &[StructuralPos::XSV])
-                || has_exact_sequence(resource, "하", &[StructuralPos::XSA]))
-            && has_exact_sequence(resource, "지", &[StructuralPos::EC]);
-    }
-    let Some(predicate) = text.strip_suffix('지') else {
-        return false;
-    };
-    !predicate.is_empty()
-        && exact_analysis_starts_with_pos(resource, predicate, StructuralPos::is_predicate_tag)
-        && has_exact_sequence(resource, "지", &[StructuralPos::EC])
 }
 
 pub(super) fn has_copular_adnominal_split(resource: &ComponentResource, current: &str) -> bool {

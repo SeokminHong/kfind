@@ -1,7 +1,6 @@
 use crate::structure::graph::{Edge, EdgeGraph, Unit, UnitGraph, UnitPathCost};
 use crate::structure::lexical::{
-    complete_ha_predicate_path, complete_nominal_particle_host, has_exact_fine_pos,
-    nominal_particle_hosts, numeric_unit_path,
+    complete_nominal_particle_host, has_exact_fine_pos, nominal_particle_hosts, numeric_unit_path,
 };
 use crate::structure::paths::CommonPathFacts;
 use crate::structure::paths::numeral::{hangul_numeral_spans, numeral_sequence_spans};
@@ -964,6 +963,8 @@ fn adjacent_nominal_preserves_independent_analyses() {
         atomic("한", "MM"),
         atomic("가지", "NNBC"),
         atomic("가지", "VV+EC"),
+        atomic("해", "NNG"),
+        atomic("달", "NNG"),
     ]);
     for (previous, current, next) in [
         (Some("서울"), "일대", "개혁"),
@@ -972,6 +973,8 @@ fn adjacent_nominal_preserves_independent_analyses() {
         (None, "수", "미터"),
         (None, "새", "오리"),
         (Some("맡는"), "한", "가지"),
+        (Some("맡는"), "한", "해였고"),
+        (Some("맡는"), "한", "달이었고"),
     ] {
         let context = BoundedTokenContext {
             previous,
@@ -999,72 +1002,97 @@ fn adjacent_nominal_preserves_independent_analyses() {
 }
 
 #[test]
-fn complete_ha_predicate_path_selects_an_adjacent_adverb() {
+fn contextual_adverb_reading_preserves_independent_nominals() {
     let resolver = resolver_from_entries([
         atomic("못", "MAG"),
         atomic("못", "NNG"),
+        atomic("안", "MAG"),
+        atomic("안", "NNG"),
         atomic("하", "VV"),
         atomic("했", "VV+EP"),
         atomic("박", "VV"),
-        atomic("이브리드", "NNG"),
         atomic("겠", "EP"),
         atomic("았", "EP"),
         atomic("어요", "EF"),
     ]);
-    let ha_context = BoundedTokenContext {
-        previous: None,
-        current: "못",
-        next: Some("하겠어요"),
-        next_separated_by_list_punctuation: false,
-    };
-    let other_predicate_context = BoundedTokenContext {
-        next: Some("박았어요"),
-        ..ha_context
-    };
+    for (current, next) in [
+        ("못", "하겠어요"),
+        ("못", "했어요"),
+        ("못", "박았어요"),
+        ("못", "못"),
+        ("안", "했어요"),
+        ("안", "안"),
+    ] {
+        let context = BoundedTokenContext {
+            previous: None,
+            current,
+            next: Some(next),
+            next_separated_by_list_punctuation: false,
+        };
+        let range = 0..current.len();
+        let decision = resolver.resolve_candidate(
+            context,
+            spans(range.clone(), range),
+            &[
+                whole_pattern(DataFinePos::Nng, current),
+                whole_pattern(DataFinePos::Mag, current),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Ambiguous,
+            "{context:?}"
+        );
+        assert_eq!(decision.supported.len(), 2, "{context:?}");
+    }
+}
 
-    let noun = resolver.resolve_candidate(
-        ha_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Nng, "못")],
-        128,
-    );
-    let adverb = resolver.resolve_candidate(
-        ha_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Mag, "못")],
-        128,
-    );
-    let noun_before_other_predicate = resolver.resolve_candidate(
-        other_predicate_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Nng, "못")],
-        128,
-    );
-
-    assert_eq!(noun.outcome, ConstraintOutcome::Contradicted);
-    assert_eq!(adverb.outcome, ConstraintOutcome::Supported);
-    assert_eq!(
-        noun_before_other_predicate.outcome,
-        ConstraintOutcome::Supported
-    );
-
-    let past_context = BoundedTokenContext {
-        previous: None,
-        current: "못",
-        next: Some("했어요"),
-        next_separated_by_list_punctuation: false,
-    };
-    let noun_before_past = resolver.resolve_candidate(
-        past_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Nng, "못")],
-        128,
-    );
-    assert_eq!(noun_before_past.outcome, ConstraintOutcome::Contradicted);
-    assert!(!complete_ha_predicate_path(
-        resolver.resource(),
-        "하이브리드"
-    ));
+#[test]
+fn following_nominal_preserves_complete_predicate_and_nominal_paths() {
+    let resolver = resolver_from_entries([
+        atomic("가진", "NNP"),
+        atomic("가진", "VV+ETM"),
+        atomic("지닌", "NNP"),
+        atomic("지닌", "VV+ETM"),
+        atomic("가지", "NNG"),
+        atomic("가지", "VV+EC"),
+        atomic("타지", "NNG"),
+        atomic("타지", "VV+EC"),
+        atomic("서울", "NNP"),
+        atomic("인천", "NNP"),
+        atomic("길", "NNG"),
+        atomic("버스", "NNG"),
+    ]);
+    for (current, next, nominal) in [
+        ("가진", "서울", DataFinePos::Nnp),
+        ("지닌", "인천", DataFinePos::Nnp),
+        ("가지", "길", DataFinePos::Nng),
+        ("타지", "버스", DataFinePos::Nng),
+    ] {
+        let context = BoundedTokenContext {
+            previous: None,
+            current,
+            next: Some(next),
+            next_separated_by_list_punctuation: false,
+        };
+        let range = 0..current.len();
+        let decision = resolver.resolve_candidate(
+            context,
+            spans(range.clone(), range),
+            &[
+                whole_pattern(nominal, current),
+                whole_pattern(DataFinePos::Vv, current),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Ambiguous,
+            "{context:?}"
+        );
+        assert_eq!(decision.supported.len(), 2, "{context:?}");
+    }
 }
 
 #[test]
@@ -2624,10 +2652,7 @@ fn nominal_frames_prefer_whole_tokens_over_generated_homographs() {
     assert_eq!(predicate.outcome, ConstraintOutcome::Contradicted);
     assert_eq!(predicate_after_object.outcome, ConstraintOutcome::Supported);
     assert_eq!(abbot.outcome, ConstraintOutcome::Supported);
-    assert_eq!(
-        connective_before_noun.outcome,
-        ConstraintOutcome::Contradicted
-    );
+    assert_eq!(connective_before_noun.outcome, ConstraintOutcome::Supported);
     assert_eq!(
         connective_before_auxiliary.outcome,
         ConstraintOutcome::Supported
