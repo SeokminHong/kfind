@@ -575,7 +575,7 @@ impl MorphMatcher {
                     .model()
                     .allomorphs
                     .iter()
-                    .any(|form| trailing.starts_with(form.surface.as_ref())))
+                    .any(|form| normalized_trailing.starts_with(form.surface.as_ref())))
         {
             return false;
         }

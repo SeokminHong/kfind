@@ -789,6 +789,52 @@ fn structural_suffix_checks_completion_without_removing_generated_forms() {
 }
 
 #[test]
+fn attached_predicate_particle_shape_is_checked_in_both_normalizations() {
+    let resource = component_resource_from_entries([
+        component_expression_entry("걸어", "VV+EC", "걷/VV/*+어/EC/*"),
+        component_entry("걸어가", "VV"),
+        component_entry("가", "VV"),
+        component_entry("가", "VX"),
+        component_entry("는", "EC"),
+        component_entry("는", "ETM"),
+        component_entry("도", "EC"),
+        component_entry("도", "JX"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "가다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for (text, expected) in [
+        ("원고에 ‘걸어가는도’라고 적혀 있다.", None),
+        ("걸어가는 이도 멈춰 섰다.", Some("가는")),
+    ] {
+        let decomposed: String = text.nfd().collect();
+        for (source, expected) in [
+            (text, expected.map(str::to_owned)),
+            (
+                decomposed.as_str(),
+                expected.map(|word| word.nfd().collect()),
+            ),
+        ] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            assert_eq!(
+                spans
+                    .iter()
+                    .map(|matched| &source[matched.span.clone()])
+                    .collect::<Vec<_>>(),
+                expected.as_deref().into_iter().collect::<Vec<_>>(),
+                "{source}",
+            );
+        }
+    }
+}
+
+#[test]
 fn adnominal_dependent_noun_particle_uses_a_complete_source_path() {
     let matcher = compile_with_full_pos(
         "오다",
