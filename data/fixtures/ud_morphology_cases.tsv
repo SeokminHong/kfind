@@ -518,6 +518,11 @@ regression.adverb-genitive.head	거	noun	smart-only-exact	4	10	그 거의 색이
 regression.adverb-genitive.modifier	거	noun	smart-only-exact	4	10	저 거의 빨간 손잡이가 부러졌다.
 regression.adverb-genitive.copula	거	noun	smart-only-exact	4	10	저 거의 주인이었다.
 regression.adverb-genitive.adverb	거의	adverb	smart-only-exact	10	16	질문이 거의 없었다.
+regression.adverb-genitive-modified-final.adverb-before-verb	거	noun	no-match	10	16	잉크가 거의 완전히 지워졌다.
+regression.adverb-genitive-modified-final.adverb-result	거의	adverb	smart-only-exact	10	16	잉크가 거의 완전히 지워졌다.
+regression.adverb-genitive-modified-final.other-adverb	거	noun	no-match	10	16	기록은 거의 완벽히 잊혀졌다.
+regression.adverb-genitive-modified-final.adverb-before-nominal-head	거	noun	smart-only-exact	14	20	우리는 네 거의 완전히 닳은 표지를 바꿨다.
+regression.adverb-genitive-modified-final.adverb-with-nominal-analysis	거	noun	smart-only-exact	17	23	마술사는 네 거의 새로 변했다.
 regression.repeated-adverb.jong-nominal-tail	종	noun	no-match	13	16	사고가 종종 발생했다.
 regression.repeated-adverb.jong-whole	종종	adverb	smart-only-exact	10	16	사고가 종종 발생했다.
 regression.repeated-adverb.jeom-nominal-tail	점	noun	no-match	16	19	손자국이 점점 옅어졌다.
