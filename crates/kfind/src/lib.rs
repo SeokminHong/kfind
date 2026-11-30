@@ -589,7 +589,7 @@ mod tests {
     }
 
     #[test]
-    fn any_checks_the_competing_determiner_of_a_pronoun_topic_contraction() {
+    fn any_preserves_a_pronoun_topic_contraction_with_a_competing_determiner() {
         let options = CompileOptions {
             boundary: BoundaryPolicy::Any,
             ..CompileOptions::default()
@@ -600,7 +600,7 @@ mod tests {
         let plain = plain_engine.compile("pro:저", &options).unwrap();
         for (input, expected) in [
             ("전 약간 비린 느낌이었어요.", Some("전")),
-            ("전 정권 인사를 조사했다.", None),
+            ("전 정권 인사를 조사했다.", Some("전")),
             ("운전 중입니다.", None),
         ] {
             let found = matcher.find_all(input.as_bytes());
@@ -611,6 +611,18 @@ mod tests {
             assert_eq!(spans, expected.into_iter().collect::<Vec<_>>(), "{input}");
             assert!(plain.find_all(input.as_bytes()).is_empty(), "{input}");
         }
+        // "전" can modify "정권", and the uncontracted "저는" can precede
+        // the independently complete object phrase "정권 인사를".
+        let determiner = engine.compile("det:전", &options).unwrap();
+        let ambiguous = "전 정권 인사를 조사했다.";
+        assert_eq!(
+            determiner
+                .find_all(ambiguous.as_bytes())
+                .iter()
+                .map(|hit| &ambiguous[hit.span.clone()])
+                .collect::<Vec<_>>(),
+            ["전"],
+        );
     }
 
     #[test]
