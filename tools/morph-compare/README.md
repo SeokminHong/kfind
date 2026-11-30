@@ -47,6 +47,11 @@ node tools/morph-compare/replay-gsd-audit-positives.mjs target/ud-audit/positive
 | `negatives.jsonl` | `482e55d417516e8db503dbd421725fcc7affc6c6afcf5b5d42cec3bbd4d35d54` |
 | `corrected-positives.jsonl` | `bf8219e98a1774575952028702ba033b739579af8feedf4e745d5d5fe6371f56` |
 
+고정 음성은 비슷한 어두와 활용이 충돌하는 경우를 찾는 표본이다.
+동사 28,425행과 형용사 9,498행이 전체 53,308행의 71.1%를 차지한다.
+합계는 이 입력의 질의 분포에서 관측한 결과다. 제품 변경의 효과는
+같은 입력과 같은 계약 검토를 적용한 기준선과 후보의 차이로 기록한다.
+
 같은 파일을 `morph-benchmark-runner boundary full-pos smart`의 입력으로 실행한 뒤
 원본·계약 행렬을 집계합니다. `--residual`은 계약 오탐·누락의 질의 ID와 반환 범위를
 출력에 추가합니다.
