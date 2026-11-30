@@ -958,7 +958,7 @@ impl MorphMatcher {
                 branch.consumption,
                 CandidateConsumption::NominalParticleChain { .. }
             )
-            && patterns.iter().any(|pattern| {
+            && patterns.iter().all(|pattern| {
                 pattern.fine_pos == DataFinePos::Nnb
                     && resolver.has_scope_dependent_noun(&pattern.lexical_form)
             })
