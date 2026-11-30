@@ -323,6 +323,9 @@ recall 개선 보고서는 `PNᶜ`, `FNᶜ`와 `recallᶜ = TPᶜ / PNᶜ`를 �
 `aligned-source-component`에만 사용한다. `expected=true`, `contract_expected=false`는 gold가
 완성 어휘 내부의 다른 품사 span에 잘못 정렬된 `gold-alignment-error`에만 사용한다. strict
 기대값을 검토 후 유지한 case는 `implementation-target`으로 기록한다.
+그 확인은 대상 분석의 형태·통사 제약 위반을 원문에서 확인할 때만 기록한다.
+명사 뜻에 따른 논항 선호나 동형 구문에서 가능한 한 결합을 찾은 경우에는
+raw 기대를 유지하고 계약 상태는 미판정으로 둔다.
 동형이의 판정은 표적의 두 형태 분석과 각 분석이 문장 안에서 성립하는 근거를 대조한다.
 두 분석을 의미 문맥으로만 구분할 수 있는 사례는 같은 표면형의 두 해석이 각각 자연스럽게
 성립하는 대조 문장 쌍을 등록한다. raw 양성과 raw 음성을 각각 기록한다.
