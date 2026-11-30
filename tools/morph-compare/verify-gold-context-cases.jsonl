@@ -24,3 +24,7 @@
 {"id":"retrospective-proper-name:contrast","query":"이다","pos":"adjective","text":"사진 속 인물은 주더군요.","expected":true,"gold_byte_start":21,"gold_byte_end":33,"paired_case_id":"retrospective-proper-name:source"}
 {"id":"pronoun-topic-role:source","query":"저","pos":"pronoun","text":"박근혜 전 대표.","expected":false,"raw_expectation":"no-match-both","gold_byte_start":10,"gold_byte_end":13,"paired_case_id":"pronoun-topic-role:contrast"}
 {"id":"pronoun-topic-role:contrast","query":"저","pos":"pronoun","text":"팀장님, 전 대표입니다.","expected":true,"gold_byte_start":11,"gold_byte_end":14,"paired_case_id":"pronoun-topic-role:source"}
+{"id":"reporting-grade-ga:source","query":"이다","pos":"adjective","text":"또 가라나.","expected":false,"gold_byte_start":4,"gold_byte_end":13,"paired_case_id":"reporting-grade-ga:contrast"}
+{"id":"reporting-grade-ga:contrast","query":"이다","pos":"adjective","text":"이번 성적도 가라나?","expected":true,"gold_byte_start":17,"gold_byte_end":26,"paired_case_id":"reporting-grade-ga:source"}
+{"id":"reporting-animal-gae:source","query":"이다","pos":"adjective","text":"종이를 개라고 했다.","expected":false,"gold_byte_start":10,"gold_byte_end":19,"paired_case_id":"reporting-animal-gae:contrast"}
+{"id":"reporting-animal-gae:contrast","query":"이다","pos":"adjective","text":"저 동물을 개라고 했다.","expected":true,"gold_byte_start":14,"gold_byte_end":23,"paired_case_id":"reporting-animal-gae:source"}

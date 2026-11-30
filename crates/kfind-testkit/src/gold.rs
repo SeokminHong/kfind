@@ -600,6 +600,7 @@ mod tests {
             entry("이", "VCP", 0),
             entry("이", "JKS", 0),
             entry("이", "EF", 0),
+            entry("이", "NR", 0),
             entry("었", "EP", 0),
             entry("습니다", "EF", 0),
             entry("끝", "NNG", 0),
