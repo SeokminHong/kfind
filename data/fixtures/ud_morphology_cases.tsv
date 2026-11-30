@@ -4405,6 +4405,20 @@ regression.short-negation-adnominal-rival.connected	알다	verb	no-match	10	13	�
 regression.short-negation-adnominal-rival.relative	알다	verb	smart-only-exact	7	10	내가 안 비밀은 그 하나뿐이었다.
 regression.short-negation-adnominal-rival.homographic-head	알다	verb	smart-only-exact	7	10	내가 안 가면의 정체는 배우의 얼굴이었다.
 regression.short-negation-adnominal-rival.stacked-relative	알다	verb	smart-only-exact	14	17	내가 새로 안 크게 웃던 친구가 찾아왔다.
+regression.nominal-modifier-head.sleep-adverb	자다	verb	no-match	14	17	그는 밥을 잘 먹었다.
+regression.nominal-modifier-head.sleep-adverb-positive	잘	adverb	smart-only-exact	14	17	그는 밥을 잘 먹었다.
+regression.nominal-modifier-head.sleep-connective	자다	verb	no-match	14	17	그는 짐을 잘 챙겨서 돌아갔다.
+regression.nominal-modifier-head.sleep-coordinating	자다	verb	no-match	14	17	그는 밥을 잘 먹고 돌아갔다.
+regression.nominal-modifier-head.sleep-noun	자다	verb	smart-only-exact	13	16	아이들이 잘 방에는 이불이 있다.
+regression.nominal-modifier-head.sleep-dependent-noun	자다	verb	smart-only-exact	10	13	여기서 잘 수 있다.
+regression.nominal-modifier-head.sleep-auxiliary	자다	verb	smart-only-exact	10	13	여기서 잘 만하다.
+regression.nominal-modifier-head.sleep-stacked-relative	자다	verb	smart-only-exact	13	16	아이들이 잘 새 방에는 이불이 있다.
+regression.nominal-modifier-head.dish-adverb	덜다	verb	no-match	14	17	그는 밥을 덜 먹었다.
+regression.nominal-modifier-head.dish-noun	덜다	verb	smart-only-exact	7	10	내가 덜 몫은 따로 두었다.
+regression.nominal-modifier-head.increase-adverb	늘다	verb	no-match	10	13	아이는 늘 웃는다.
+regression.nominal-modifier-head.increase-noun	늘다	verb	smart-only-exact	10	13	앞으로 늘 인구를 예측했다.
+regression.nominal-modifier-head.road-adjective	길다	adjective	no-match	0	3	길 막혀?
+regression.nominal-modifier-head.road-noun	길	noun	smart-only-exact	0	3	길 막혀?
 regression.postnominal-hana.gloves	하다	verb	no-match	14	20	아이 장갑 하나 사려고 근처 상점에 갔다.
 regression.postnominal-hana.seat	하다	verb	no-match	30	36	학교는 연구실 자리를 하나 내줄 것이다.
 regression.postnominal-hana.alternative	하다	verb	no-match	23	29	사위에게 가게나 하나 내주는 사람이 없을까.
