@@ -306,6 +306,8 @@ strict와 contract-adjusted 기대값을 각각 적용한 confusion matrix와 �
 canonical 회귀선과 합치거나 대체하지 않는다.
 명시적 품사 `smart` 변경은 고정 development에서 FNᶜ를 우선 줄이고 contract-adjusted precision
 99.00% 하한과 hard-negative 신규 FPᶜ 0을 지킨다. FNᶜ가 같은 후보끼리만 FPᶜ를 비교한다.
+문법 근거가 부족한 후보 배제를 제거하는 변경은 raw FP 또는 FPᶜ가 늘어날 수 있다.
+[기술 사양의 평가 기준](../../specs/verification.md)에 따라 증가 범위와 근거를 기록한다.
 Development의 비표준 붙여쓰기는 수동 registry에 계약 평가 제외로 기록한다. gold 정렬 오류는
 계약 음성으로 기록한다. 두 경우 모두 raw 결과를 보존하고 판단 근거와 두 지표의 차이를 보고한다.
 보고서는 corpus-gold TP·FP·TN·FN과 precision·recall·F1을 raw 지표로 보존한다.

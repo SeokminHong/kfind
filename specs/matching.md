@@ -997,6 +997,8 @@
 - 제품 matcher와 benchmark evaluator의 candidate coverage는 100%여야 한다. 고정 test의
   TP를 줄이거나 FP를 늘리지 않고, dev precision 99.00% 이상·revised hard-negative
   신규 FP 0·FN 비증가를 전환 게이트로 삼는다.
+  문법 근거가 부족한 강제 배제의 제거에는 [형태 품질 검증](verification.md)의
+  해당 변경 기준을 적용한다.
 - `SurfaceBranch`, `BranchVerifier`, `ContextRequirement`, 수동 lexical-context surface registry,
   exact-component 1,500 비용 마진과 기존 verifier fallback은 제품 query·matcher 경로에
   존재하지 않는다.
