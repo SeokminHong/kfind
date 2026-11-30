@@ -1,8 +1,8 @@
 use std::{ops::Range, sync::LazyLock};
 
 use kfind_morph::{
-    CoarsePos, ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier,
-    PredicatePos, RuleId, decompose_syllable,
+    CoarsePos, ConstraintResolver, ContinuationState, ParticleVerifier, PredicatePos, RuleId,
+    decompose_syllable,
     hangul::{JONG_NIEUN, JONG_RIEUL},
     matches_negative_auxiliary_inflection, verify_copula_surface_after_nominal,
 };
@@ -488,10 +488,7 @@ pub(super) fn has_short_negation_frame(
             if nominal {
                 analysis.coarse_pos == CoarsePos::Noun
             } else {
-                // 알다의 관형형 안은 뒤에 수식할 체언을 요구한다.
-                // https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=328569
                 analysis.coarse_pos == CoarsePos::Verb
-                    && analysis.lemma.as_ref() == "알다"
                     && origin
                         .rule_path
                         .iter()
@@ -502,26 +499,9 @@ pub(super) fn has_short_negation_frame(
     {
         return false;
     }
-    let Some((next_end, next)) = context::next_word_on_line(haystack, span.end) else {
+    let Some((_, next)) = context::next_word_on_line(haystack, span.end) else {
         return false;
     };
-    if !nominal {
-        let ends_sentence_with_predicate = |end, word: &str| {
-            is_sentence_end_after(haystack, end)
-                && (resolver.has_independent_final_predicate(word)
-                    || resolver.has_complete_connective_path(word))
-                && !resolver.has_exact_noun_with_optional_particles(word)
-        };
-        if ends_sentence_with_predicate(next_end, &next)
-            || (resolver.has_complete_connective_path(&next)
-                && !resolver.has_exact_noun_with_optional_particles(&next)
-                && !resolver.has_predicate_adnominal_analysis(&next)
-                && context::next_word_on_line(haystack, next_end)
-                    .is_some_and(|(end, following)| ends_sentence_with_predicate(end, &following)))
-        {
-            return true;
-        }
-    }
     let Some((previous_start, previous)) = context::previous_word_on_line(haystack, span.start)
     else {
         return false;
@@ -867,46 +847,6 @@ pub(super) fn has_nominal_head_after_alternating(
             .is_some_and(|(_, next)| resolver.has_nominal_with_optional_particles(&next))
         && !context::previous_word(haystack, span.start)
             .is_some_and(|previous| resolver.has_object_marked_nominal(&previous))
-}
-
-pub(super) fn has_adverb_instead_of_genitive(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let [rule] = candidate.suffix_rules.as_slice() else {
-        return false;
-    };
-    let span = &candidate.consumed;
-    rule.as_str() == "particle.genitive"
-        && is_boundary_before(haystack, span.start)
-        && is_boundary_after(haystack, span.end)
-        && context::normalized_token(haystack, span.clone())
-            .is_some_and(|token| resolver.has_exact_adverb_surface(&token))
-        && context::next_word_on_line(haystack, span.end).is_some_and(|(mut end, mut next)| {
-            // A genitive phrase needs a nominal head (KRDict 30723).
-            let intervening_adverb = !is_sentence_end_after(haystack, end)
-                && resolver.has_exact_adverb_surface(&next)
-                && !resolver.has_exact_nominal_surface(&next)
-                && !resolver.has_exact_noun_with_optional_particles(&next);
-            if intervening_adverb {
-                let Some(predicate) = context::next_word_on_line(haystack, end) else {
-                    return false;
-                };
-                (end, next) = predicate;
-            }
-            is_sentence_end_after(haystack, end)
-                && (resolver.has_independent_final_predicate(&next)
-                    || resolver.has_final_adjective_by_ending(&next)
-                    || resolver.has_existential_final_predicate(&next)
-                    || (intervening_adverb
-                        && resolver.has_attached_auxiliary_final_predicate(
-                            &next,
-                            DEFAULT_LATTICE_NODE_LIMIT,
-                        )))
-                && !resolver.has_nominal_with_optional_particles(&next)
-                && !resolver.has_explicit_copula_after_nominal(&next)
-        })
 }
 
 pub(super) fn has_adverb_between_argument_and_predicate(

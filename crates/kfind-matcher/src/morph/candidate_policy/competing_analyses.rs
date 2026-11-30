@@ -24,6 +24,7 @@ use super::super::{
 
 mod argument;
 mod demonstrative;
+mod modifier;
 mod nominal;
 mod partitive;
 mod quantity;
@@ -96,7 +97,7 @@ pub(super) fn rejects(
         || nominal::has_predicate_instead_of_inner_adverb(
             haystack, candidate, branch, atom, resolver,
         )
-        || nominal::has_adverb_instead_of_genitive(haystack, candidate, resolver)
+        || modifier::missing_nominal_head(haystack, candidate, branch, resolver).is_some()
         || nominal::has_adverb_between_argument_and_predicate(
             haystack, candidate, branch, atom, resolver,
         )

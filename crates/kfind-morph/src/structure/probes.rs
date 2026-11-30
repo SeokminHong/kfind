@@ -8,8 +8,8 @@ use crate::structure::lexical::{
     complete_predicate_ending_path, complete_suffix, derived_inflected_path,
     derived_predicate_path, ends_in_vowel_connective_surface, exact_analysis_starts_with_pos,
     has_adnominal_result_complement, has_complete_object_phrase, has_exact_fine_pos,
-    has_exact_sequence, numeric_unit_path, numeric_unit_path_at, predicate_inflected_path,
-    predicate_pos_matches, structural_predicate_pos_matches,
+    has_exact_sequence, has_grammatical_particle_chain, numeric_unit_path, numeric_unit_path_at,
+    predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
 use crate::structure::paths::predicate::{
     compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
@@ -3259,6 +3259,16 @@ impl ConstraintResolver {
     pub fn has_nominal_with_optional_particles(&self, text: &str) -> bool {
         self.has_complete_nominal_surface(text)
             || complete_nominal_particle_host(&self.resource, text).is_some()
+    }
+
+    #[must_use]
+    pub fn has_attested_nominal_with_verified_particles(&self, text: &str) -> bool {
+        self.has_exact_nominal_surface(text)
+            || text.char_indices().skip(1).any(|(split, _)| {
+                let (host, particles) = text.split_at(split);
+                self.has_exact_nominal_surface(host)
+                    && has_grammatical_particle_chain(host, particles)
+            })
     }
 
     #[must_use]
