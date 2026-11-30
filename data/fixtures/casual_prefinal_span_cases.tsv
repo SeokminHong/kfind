@@ -88,6 +88,11 @@ daganeun-honorific	읽다	verb	exact	7	25	책을 읽으시다가는 눈이 피�
 daganeun-future	읽다	verb	exact	7	22	책을 읽겠다가는 약속에 늦는다.
 daganeun-copula	이다	adjective	exact	6	18	학생이다가는 평생 졸업을 못 하겠다.
 daganeun-adjective	춥다	adjective	exact	7	19	계속 춥다가는 수도가 얼겠다.
+dagado-stem	읽다	verb	exact	7	19	책을 읽다가도 종이 울리면 멈춘다.
+dagado-adjective	따뜻하다	adjective	exact	10	28	날씨가 따뜻하다가도 해가 지면 쌀쌀하다.
+dagado-past	조용하다	adjective	exact	11	29	방 안이 조용했다가도 손님이 오면 시끄러웠다.
+dagado-honorific	읽다	verb	exact	23	41	할아버지는 책을 읽으시다가도 손님이 오면 일어나신다.
+dagado-copula	이다	adjective	exact	9	21	위원장이다가도 새 임기가 시작되면 일반 위원이 된다.
 formal-dap-rieul	살다	verb	exact	0	12	산답니다.
 formal-dap-closed	읽다	verb	exact	0	15	읽는답니까?
 formal-dap-adjective	춥다	adjective	exact	0	12	춥답니까?

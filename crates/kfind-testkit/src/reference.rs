@@ -779,6 +779,32 @@ fn reference_predicate_continuation(
     if let Some(found) = reference_go_extension(state, pos, anchor, following) {
         return Some(found);
     }
+    let dagado_hosts: &[(&str, &[&str])] = match state {
+        ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future => {
+            &[("", &[])]
+        }
+        ContinuationState::Eu => &[
+            ("시", &["ending.honorific"]),
+            ("셨", &["ending.honorific", "ending.past"]),
+            ("시겠", &["ending.honorific", "ending.future"]),
+        ],
+        _ => &[],
+    };
+    for &(prefix, rules) in dagado_hosts {
+        if let Some(rest) = following
+            .strip_prefix(prefix)
+            .and_then(|tail| tail.strip_prefix("다가도"))
+            && !rest.starts_with(is_reference_token_character)
+        {
+            let path = rules
+                .iter()
+                .copied()
+                .chain(["ending.connective-daga", "particle.additive"])
+                .map(RuleId::from)
+                .collect();
+            return Some((following.len() - rest.len(), path));
+        }
+    }
     reference_report_contraction(state, pos, anchor, following)
         .or_else(|| reference_retrospective_reo(state, pos, anchor, following))
         .or_else(|| reference_simple_continuation(state, pos, anchor, following))
@@ -4332,6 +4358,7 @@ mod tests {
         "꽃이 예쁘군요. 집까지 걸으시는군요.\n",
         "꽃이 예뻐졌겠다. 아이는 먹어봤겠다. 아이는 먹어 봤겠다.\n",
         "꽃이 예뻐지이다. 꽃이 예뻐지기를 바란다.\n",
+        "계단을 걷다가도 잠시 쉰다. 꽃이 예뻤다가도 곧 시들었다.\n",
     );
 
     #[test]
