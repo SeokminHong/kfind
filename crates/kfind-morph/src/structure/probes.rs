@@ -30,7 +30,7 @@ const BOUND_NOMINAL_PREFIX_USAGES: &[(&str, &[&str])] =
     include!("../../../../data/rules/nikl-bound-nominal-prefix-usages.rs");
 const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
-const PREFIX_HA_DERIVATION_HOSTS: &[&str] =
+static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
     include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
 const HA_DERIVATION_HOSTS: &[&str] = include!("../../../../data/rules/nikl-ha-derivation-hosts.rs");
 const NIKL_HA_CONNECTIVE_HEADS: &[(&str, PredicatePos)] =
