@@ -18,17 +18,15 @@ use crate::boundary::{
 
 use super::super::{
     ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context,
-    follows_predicate_adnominal, has_counted_unit_copula_ending, has_jiyo_suffix,
-    has_quotative_adnominal_head,
+    follows_predicate_adnominal, has_jiyo_suffix, has_quotative_adnominal_head,
 };
 
+mod count_total;
 mod modifier;
 mod nominal;
-mod partitive;
-mod quantity;
 
+pub(super) use count_total::has_count_total_component;
 pub(super) use nominal::has_departure_doctrine_name;
-pub(super) use quantity::has_count_total_component;
 
 const DROP_RIEUL_OBJECT_CONTRASTS: &[(&str, &str)] =
     include!("../../../../../data/rules/krdict-drop-rieul-object-contrasts.rs");
@@ -126,19 +124,6 @@ pub(super) fn rejects_other_boundary(
     lacks_purpose_clause_host(haystack, candidate, branch, atom, resolver)
         || nominal::has_nominal_head_after_alternating(haystack, candidate, branch, resolver)
         || has_nominal_head_instead_of_resultative_adnominal(haystack, candidate, resolver)
-        || quantity::has_counted_unit_copula(haystack, candidate, branch, resolver)
-        || quantity::has_spaced_dictionary_numeric_unit(haystack, candidate, branch, resolver)
-        || quantity::has_elapsed_measure_frame(haystack, candidate, branch, atom, resolver)
-        || quantity::has_quantifying_adverb_frame(haystack, candidate, branch, atom, resolver)
-        || quantity::has_quantity_nominal_conflict(haystack, candidate, branch, resolver)
-        || quantity::has_comparative_adverb_frame(haystack, candidate, branch, atom, resolver)
-        || quantity::has_quoted_name_instead_of_degree(haystack, candidate, branch, atom, resolver)
-        || quantity::has_object_before_han_and_final_copula(
-            haystack, candidate, branch, atom, resolver,
-        )
-        || partitive::rejects_counting_conflict(haystack, candidate, branch, atom, resolver)
-        || quantity::has_postnominal_count_frame(haystack, candidate, branch, resolver)
-        || quantity::has_concessive_particle_frame(haystack, candidate, branch, resolver)
         || nominal::has_adverb_between_argument_and_predicate(
             haystack, candidate, branch, atom, resolver,
         )
@@ -192,7 +177,6 @@ pub(super) fn rejects_other_boundary(
         || nominal::has_nominal_frame_for_volitional(haystack, candidate, branch, resolver)
         || overlaps_competing_ending(haystack, candidate, branch, resolver, particles)
         || has_pronoun_topic_instead_of_adnominal(haystack, candidate, branch, atom, resolver)
-        || has_nominal_instead_of_future_adnominal(haystack, candidate, branch, resolver)
         || has_topic_before_independent_predicate(haystack, candidate, branch, resolver)
         || nominal::has_copular_topic_instead_of_adverbial(haystack, candidate, branch, resolver)
         || has_future_adnominal_instead_of_accusative(haystack, candidate, branch, resolver)
@@ -437,24 +421,6 @@ fn has_negative_connective_instead_of_future_question(
                         && resolver.has_exact_action_predicate_surface(stem)))
         })
     })
-}
-
-fn has_nominal_instead_of_future_adnominal(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    !branch.origins.is_empty()
-        && branch.origins.iter().all(|origin| {
-            candidate
-                .suffix_rules
-                .last()
-                .or_else(|| origin.rule_path.last())
-                .is_some_and(|rule| rule.as_str() == "ending.future-adnominal")
-        })
-        && (context::accepts_pronoun_object(haystack, &candidate.consumed, resolver)
-            || quantity::has_calendar_day_noun_frame(haystack, &candidate.consumed, resolver))
 }
 
 fn has_adverb_instead_of_inferred_nominalization(

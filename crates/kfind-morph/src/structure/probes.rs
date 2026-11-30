@@ -856,11 +856,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn is_symbolic_numeric_unit(unit: &str) -> bool {
-        symbolic_numeric_unit_name(unit).is_some()
-    }
-
-    #[must_use]
     pub fn has_prefixed_nominal_derivation_copula(
         &self,
         prefix: &str,
@@ -907,13 +902,6 @@ impl ConstraintResolver {
     pub fn has_numeric_unit_before_dependent_noun(&self, text: &str, unit: &str) -> bool {
         numeric_unit_path_at(&self.resource, text, 0)
             .is_some_and(|path| path.dependent_tail.is_some() && &text[path.unit] == unit)
-    }
-
-    #[must_use]
-    pub fn has_complete_dictionary_numeric_unit_path(&self, text: &str) -> bool {
-        numeric_unit_path_at(&self.resource, text, 0).is_some_and(|path| {
-            path.dependent_tail.is_none() && Self::is_dictionary_numeric_unit(&text[path.unit])
-        })
     }
 
     #[must_use]
@@ -1419,36 +1407,6 @@ impl ConstraintResolver {
                         ))
                 })
             })
-    }
-
-    /// Verifies the purchase verb 사다 (KRDict 49419).
-    #[must_use]
-    pub fn has_purchase_inflection(text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "사다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid purchase predicate")
-            });
-        matches_predicate_inflection(text, &FORMS)
-    }
-
-    /// Verifies the verb 내주다 (KRDict 28550).
-    #[must_use]
-    pub fn has_grant_inflection(text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "내주다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid grant predicate")
-            });
-        matches_predicate_inflection(text, &FORMS)
     }
 
     /// Verifies the occurrence verb 나다 (KRDict 62210).
@@ -2933,12 +2891,6 @@ impl ConstraintResolver {
         })
     }
 
-    /// Checks the final state predicate following a verified possibility nominal.
-    #[must_use]
-    pub fn has_final_possibility_predicate(&self, text: &str) -> bool {
-        self.has_possibility_predicate_ending(text, |pos| pos == StructuralPos::EF)
-    }
-
     /// Checks a possibility predicate ending a clause or modifying a noun.
     #[must_use]
     pub fn has_possibility_predicate(&self, text: &str) -> bool {
@@ -3102,18 +3054,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_comparative_nominal_expansion(&self, text: &str, shorter_host: &str) -> bool {
-        COMPARATIVE_NOMINALS.iter().any(|&noun| {
-            noun.len() > shorter_host.len()
-                && noun.starts_with(shorter_host)
-                && text.strip_prefix(noun).is_some_and(|tail| {
-                    has_exact_sequence(&self.resource, noun, &[StructuralPos::NNG])
-                        && complete_suffix(&self.resource, tail, StructuralPos::is_particle)
-                })
-        })
-    }
-
-    #[must_use]
     pub fn has_causal_nominal_surface(&self, text: &str) -> bool {
         CAUSAL_NOMINALS.iter().any(|&(noun, particle)| {
             text.strip_prefix(noun) == Some(particle)
@@ -3194,11 +3134,6 @@ impl ConstraintResolver {
     #[must_use]
     pub fn is_person_nominal(&self, noun: &str) -> bool {
         self.resource.has_nominal_role(noun, NominalRole::Person)
-    }
-
-    #[must_use]
-    pub fn is_scheduled_nominal(&self, noun: &str) -> bool {
-        self.resource.has_nominal_role(noun, NominalRole::Scheduled)
     }
 
     /// Verifies the independent verb 늦다 (KRDict 61181).
@@ -3472,48 +3407,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_same_partitive_counter(
-        &self,
-        total: &str,
-        previous: Option<&str>,
-        selected: &str,
-    ) -> bool {
-        let unit = total.trim_start_matches(|ch: char| ch.is_ascii_digit());
-        if unit == total
-            && !previous.is_some_and(|count| {
-                (self.is_counter_quantity(count) || Self::is_mixed_cardinal(count))
-                    && !self.has_predicate_adnominal_surface(count)
-            })
-        {
-            return false;
-        }
-        let Some(tail) = selected.strip_prefix(unit) else {
-            return false;
-        };
-        if !self.has_exact_counter(unit) {
-            return false;
-        }
-        // The ratio suffix attaches to the unit without changing which unit is counted.
-        // https://www.korean.go.kr/common/download.do?c_file_name=f7222492-4580-40c6-864f-b66caeeeab3c_0.pdf&file_path=reportData
-        let host = if let Some(suffix) = quantity_approximation_prefix(tail) {
-            &selected[..unit.len() + suffix.len()]
-        } else if tail.starts_with("꼴")
-            && has_exact_sequence(&self.resource, "꼴", &[StructuralPos::XSN])
-        {
-            &selected[..unit.len() + "꼴".len()]
-        } else {
-            unit
-        };
-        let tail = &selected[host.len()..];
-        tail.is_empty()
-            || super::lexical::has_grammatical_particle_chain(host, tail)
-            || host
-                .chars()
-                .next_back()
-                .is_some_and(|last| verify_copula_surface_after_nominal(last, tail))
-    }
-
-    #[must_use]
     pub fn has_counted_unit_with_copula(&self, count: &str, text: &str) -> bool {
         self.is_counter_quantity(count)
             && text.char_indices().skip(1).any(|(split, _)| {
@@ -3523,18 +3416,6 @@ impl ConstraintResolver {
                         .chars()
                         .next_back()
                         .is_some_and(|last| verify_copula_surface_after_nominal(last, ending))
-            })
-    }
-
-    /// 곳 is both a place noun and a place-counting unit (KRDict 18661).
-    #[must_use]
-    pub fn has_counted_place_surface(&self, count: &str, text: &str) -> bool {
-        self.is_counter_quantity(count)
-            && text.strip_prefix("곳").is_some_and(|suffix| {
-                suffix.is_empty()
-                    || complete_nominal_particle_host(&self.resource, text)
-                        .is_some_and(|host| &text[host] == "곳")
-                    || verify_copula_surface_after_nominal('곳', suffix)
             })
     }
 
@@ -3553,32 +3434,6 @@ impl ConstraintResolver {
                 })
     }
 
-    /// Recognizes an object count without treating date, price or measure phrases as object counts.
-    #[must_use]
-    pub fn has_postnominal_object_count(&self, first: &str, second: Option<&str>) -> bool {
-        if first.starts_with(|ch: char| ch.is_ascii_digit())
-            && first[1..].char_indices().rev().any(|(offset, _)| {
-                let (count, rest) = first.split_at(offset + 1);
-                (self.is_counter_quantity(count) || Self::is_mixed_cardinal(count))
-                    && self.has_object_counter(count, rest)
-            })
-        {
-            return true;
-        }
-        (self.is_counter_quantity(first) || Self::is_mixed_cardinal(first))
-            && second.is_some_and(|unit| self.has_object_counter(first, unit))
-    }
-
-    #[must_use]
-    pub fn is_quantity_modifier(text: &str) -> bool {
-        QUANTITY_MODIFIERS.contains(&text)
-    }
-
-    #[must_use]
-    pub fn is_quantity_approximation_suffix(text: &str) -> bool {
-        QUANTITY_APPROXIMATION_SUFFIXES.contains(&text)
-    }
-
     #[must_use]
     pub fn starts_with_quantity_approximation_suffix(text: &str) -> bool {
         quantity_approximation_prefix(text).is_some()
@@ -3592,53 +3447,6 @@ impl ConstraintResolver {
                 && (self.is_counter_quantity(count) || Self::is_mixed_cardinal(count))
                 && (particles.is_empty()
                     || super::lexical::has_grammatical_particle_chain(suffix, particles))
-        })
-    }
-
-    #[must_use]
-    pub fn has_quantity_approximation_particle_tail(&self, text: &str) -> bool {
-        complete_suffix(&self.resource, text, StructuralPos::is_particle)
-    }
-
-    #[must_use]
-    pub fn has_quantity_amount(&self, unit: &str, count: Option<&str>) -> bool {
-        DURATION_NOUNS.contains(&unit)
-            || self.has_numeric_unit_surface(unit)
-            || count.is_some_and(|count| {
-                self.has_exact_counter(unit)
-                    && (self.is_counter_quantity(count) || Self::is_mixed_cardinal(count))
-            })
-    }
-
-    pub fn split_counter_quantity(first: &str, second: &str) -> Option<&'static str> {
-        INDEFINITE_COUNTER_QUANTITIES
-            .iter()
-            .copied()
-            .find(|quantity| {
-                !first.is_empty()
-                    && !second.is_empty()
-                    && quantity.strip_prefix(first) == Some(second)
-            })
-    }
-
-    fn has_object_counter(&self, count: &str, text: &str) -> bool {
-        let mut host = None;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |len, positions| {
-                if positions == [StructuralPos::NNBC] && {
-                    let tail = &text[len..];
-                    let particles = quantity_approximation_prefix(tail)
-                        .map_or(tail, |suffix| &tail[suffix.len()..]);
-                    particles.is_empty()
-                        || complete_suffix(&self.resource, particles, StructuralPos::is_particle)
-                } {
-                    host = Some(&text[..len]);
-                }
-            });
-        host.is_some_and(|unit| {
-            unit != "월"
-                && !PRICE_COUNTER_UNITS.contains(&unit)
-                && !self.has_elapsed_measure(unit, Some(count))
         })
     }
 
@@ -3738,16 +3546,6 @@ impl ConstraintResolver {
         DURATION_UNITS.iter().any(|unit| {
             text.strip_suffix(unit).is_some_and(|count| {
                 !count.is_empty() && self.has_duration_suffix_host(unit, Some(count), true)
-            })
-        })
-    }
-
-    #[must_use]
-    pub fn has_duration_relation_head(&self, text: &str) -> bool {
-        DURATION_RELATION_NOUNS.iter().any(|&head| {
-            text.strip_prefix(head).is_some_and(|particles| {
-                self.has_exact_nominal_surface(head)
-                    && has_grammatical_particle_chain(head, particles)
             })
         })
     }
@@ -4169,23 +3967,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_property_adjective_from_noun(&self, noun: &str, property: &str) -> bool {
-        let Some(ending) = property
-            .strip_prefix('있')
-            .filter(|ending| !ending.is_empty())
-        else {
-            return false;
-        };
-        if !has_exact_sequence(&self.resource, noun, &[StructuralPos::NNG]) {
-            return false;
-        }
-        let stem = format!("{noun}있");
-        has_exact_sequence(&self.resource, &stem, &[StructuralPos::VA])
-            && !self.has_exact_action_predicate_surface(&stem)
-            && complete_suffix(&self.resource, ending, StructuralPos::is_ending)
-    }
-
-    #[must_use]
     pub fn has_adjective_ge_adverbial(&self, text: &str) -> bool {
         let Some(stem) = text.strip_suffix('게') else {
             return false;
@@ -4291,34 +4072,6 @@ impl ConstraintResolver {
         let (positions, excludes_object) =
             self.independent_final_predicate::<true>(text, true, false);
         positions.contains(PredicatePos::Verb) && !excludes_object
-    }
-
-    #[must_use]
-    pub fn has_propositive_do_inflection(text: &str) -> bool {
-        Self::has_do_inflection_with_ending(
-            text,
-            &[
-                "ending.propositive-ja",
-                "ending.propositive",
-                "ending.propositive-se",
-            ],
-        )
-    }
-
-    /// Checks the complete inflected form of 하다 against the requested terminal rules.
-    #[must_use]
-    pub fn has_do_inflection_with_ending(text: &str, endings: &[&str]) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry =
-                    crate::PredicateEntry::new("하다", PredicatePos::Verb, LexicalAlternation::Ha);
-                crate::generate_predicate_branches(&entry).expect("valid action predicate")
-            });
-        FORMS.iter().any(|form| {
-            matches_predicate_branch_with_ending(text, form, |rule| {
-                rule.is_some_and(|ending| endings.contains(&ending.as_str()))
-            })
-        })
     }
 
     #[must_use]

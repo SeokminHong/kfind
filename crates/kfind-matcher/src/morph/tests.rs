@@ -758,7 +758,7 @@ fn verified_particle_chains_can_precede_complete_copula_suffixes() {
 }
 
 #[test]
-fn quantity_nominal_conflict_requires_a_measure_in_the_same_clause() {
+fn quantity_reading_does_not_exclude_a_verified_nominal_particle_chain() {
     let entries = [
         component_entry("두", "MM", 0),
         component_entry("시간", "NNBC", 0),
@@ -771,7 +771,9 @@ fn quantity_nominal_conflict_requires_a_measure_in_the_same_clause() {
     let matcher =
         component_matcher_with_particle_rules("정", rules(&["particle.additive"]), resource);
     let cases = [
-        ("두 시간 정도 걸렸다.", None),
+        // A duration can modify the predicate while 정도 is its additive-marked subject.
+        ("두 시간 정도 울었다.", Some(11..17)),
+        ("두 시간 정도 걸렸다.", Some(11..17)),
         ("두 시간\n정도 들 만큼 오래 이야기했다.", Some(11..17)),
         ("두\n시간 정도 걸렸다.", Some(11..17)),
         ("두 시간, 정도 들 만큼 오래 이야기했다.", Some(12..18)),
