@@ -1351,6 +1351,21 @@ impl ConstraintResolver {
         matches_predicate_inflection(text, &FORMS)
     }
 
+    /// Verifies the verb 내주다 (KRDict 28550).
+    #[must_use]
+    pub fn has_grant_inflection(text: &str) -> bool {
+        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
+            std::sync::LazyLock::new(|| {
+                let entry = crate::PredicateEntry::new(
+                    "내주다",
+                    PredicatePos::Verb,
+                    LexicalAlternation::Regular,
+                );
+                crate::generate_predicate_branches(&entry).expect("valid grant predicate")
+            });
+        matches_predicate_inflection(text, &FORMS)
+    }
+
     /// Verifies the occurrence verb 나다 (KRDict 62210).
     #[must_use]
     pub fn has_occurrence_inflection(text: &str) -> bool {
