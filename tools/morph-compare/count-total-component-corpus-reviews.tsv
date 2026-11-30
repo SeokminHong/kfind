@@ -1,0 +1,2 @@
+query_mode	split	case_id	query	pos	strict_expected	text_sha256	contract_status	contract_reason	note
+explicit-pos	corpus-negatives	gsd:test-s574:noun:개	개	noun	false	bb1e68b6ccd1f2bebb6cbf520c0226123e364f1de5b4e7c8a8bac8c3fd61d5be	contract-positive	aligned-source-component	대륙의 수를 묻는 개수(個數)의 첫 성분은 낱개를 세는 단위 명사 개다. 원문의 UTF-8 범위는 7..10이다.
