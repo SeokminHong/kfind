@@ -998,7 +998,7 @@ fn one_syllable_nominal_particle_path_survives_a_whole_predicate() {
 
 #[test]
 fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyses() {
-    use super::{ConstraintViolation, StructuralConstraint};
+    use super::{ConstraintViolation, PartialConstraintViolation, StructuralConstraint};
 
     let resolver = resolver_from_entries([
         atomic("꽃", "NNG"),
@@ -1043,6 +1043,7 @@ fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyse
                 "{text}"
             );
         }
+        assert_eq!(decision.partial_violation, None, "{text}");
         assert_eq!(
             ProductPolicy::RecallFirst.accepts(&decision),
             expected,
@@ -1051,6 +1052,14 @@ fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyse
     }
 
     let text = "꽃는";
+    let partial_violation = Some(PartialConstraintViolation {
+        violation: ConstraintViolation {
+            constraint: StructuralConstraint::ParticleAllomorph,
+            analysis: 0..text.len(),
+            evidence: "꽃".len()..text.len(),
+        },
+        pattern_indices: vec![0],
+    });
     let decision = resolver.resolve_candidate(
         BoundedTokenContext::current(text),
         spans(0.."꽃".len(), 0..text.len()),
@@ -1061,6 +1070,7 @@ fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyse
         128,
     );
     assert_eq!(decision.outcome, ConstraintOutcome::Supported);
+    assert_eq!(decision.partial_violation, partial_violation);
     assert!(
         decision
             .supported
@@ -1081,11 +1091,12 @@ fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyse
         unresolved.outcome,
         ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
     );
+    assert_eq!(unresolved.partial_violation, partial_violation);
 }
 
 #[test]
 fn particle_violation_does_not_require_dictionary_support() {
-    use super::{ConstraintViolation, StructuralConstraint};
+    use super::{ConstraintViolation, PartialConstraintViolation, StructuralConstraint};
 
     let resolver = resolver_from_entries([atomic("길", "NNG"), atomic("는", "JX")]);
     let unresolved = ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence);
@@ -1151,6 +1162,17 @@ fn particle_violation_does_not_require_dictionary_support() {
         unresolved.outcome,
         ConstraintOutcome::Unavailable(ConstraintUnavailable::NodeLimit { .. })
     ));
+    assert_eq!(
+        unresolved.partial_violation,
+        Some(PartialConstraintViolation {
+            violation: ConstraintViolation {
+                constraint: StructuralConstraint::ParticleAllomorph,
+                analysis: 0..6,
+                evidence: 3..6,
+            },
+            pattern_indices: vec![0],
+        })
+    );
 }
 
 #[test]
