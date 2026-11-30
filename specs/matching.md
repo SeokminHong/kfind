@@ -60,8 +60,11 @@
   조사가 없는 어절도 두 음절 이상인 첫 일반 명사와 다음 일반 명사부터 어절 끝까지
   이어지는 완성 명사 경로가 있으면 같은 범위를 검색한다.
 - `ConstraintResolver`는 query pattern의 structural signature가 선택된 corpus 구조와
-  일치하면 `Supported`, 다른 구조가 유일하게 선택되면 `Contradicted`, resource 오류나
-  상한 초과는 `Unavailable`로 반환한다.
+  일치하면 `Supported`, 둘 이상이면 `Ambiguous`를 반환한다. 명시한 단일 조사
+  이형태가 한글 체언의 받침 조건을 위반하면 해당 조사 결합 경로에 위반을 부여한다.
+  같은 범위의 다른 분석은 각자의 근거를 확인한다. 요청한 경로가 모두 위반한 경우에는
+  `Violated`에 제약 식별자와 분석 및 조사 범위를 담는다. 기존 구조 선택에서
+  탈락한 판정은 `Contradicted`, 사전 근거 부족이나 상한 초과는 `Unavailable`이다.
 - 구조 context의 window 추출·graph 준비·좌표 정렬 실패 또는 `Unavailable` 판정은
   후보를 제외하면서 `SearchDiagnostics`의 `structural_verification_incomplete`를 설정한다.
   이 진단은 호출자가 소유하는 검색 단위 상태이며 다른 입력·worker와 암묵적으로 공유하거나

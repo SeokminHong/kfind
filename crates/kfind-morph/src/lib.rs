@@ -41,6 +41,6 @@ pub use predicate::{
 };
 pub use structure::{
     BoundedTokenContext, ConstraintDecision, ConstraintOutcome, ConstraintResolver,
-    ConstraintUnavailable, PreparedStructuralContext, PreparedTokenGraph, ProductPolicy,
-    StructuralEvidence, matches_negative_auxiliary_inflection,
+    ConstraintUnavailable, ConstraintViolation, PreparedStructuralContext, PreparedTokenGraph,
+    ProductPolicy, StructuralConstraint, StructuralEvidence, matches_negative_auxiliary_inflection,
 };

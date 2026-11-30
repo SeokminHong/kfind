@@ -1,5 +1,6 @@
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::paths::nominal::copula_surface_begins_at;
+use crate::structure::selection::runtime::query_nominal_particle_path;
 use crate::structure::selection::{StructureSelection, select_structure};
 use crate::structure::support::collect_pattern_supports;
 use crate::{CandidateSpans, MorphContinuation, QueryMorphPattern, StructuralSignature};
@@ -54,9 +55,22 @@ pub enum ConstraintUnavailable {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StructuralConstraint {
+    ParticleAllomorph,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ConstraintViolation {
+    pub constraint: StructuralConstraint,
+    pub analysis: Range<usize>,
+    pub evidence: Range<usize>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ConstraintOutcome {
     Supported,
     Contradicted,
+    Violated(ConstraintViolation),
     Ambiguous,
     Unavailable(ConstraintUnavailable),
 }
@@ -428,7 +442,14 @@ impl PreparedStructuralContext {
         {
             return ConstraintDecision::unavailable(ConstraintUnavailable::InvalidSpans);
         }
-        let raw = collect_pattern_supports(
+        let invalid_particle = patterns
+            .iter()
+            .any(|pattern| query_nominal_particle_path(pattern, &spans))
+            && lexical::PARTICLE_VERIFIER.violates_single_allomorph(
+                &token.text[spans.core.clone()],
+                &token.text[spans.core.end..],
+            );
+        let mut raw = collect_pattern_supports(
             &token.evidence,
             &spans,
             patterns,
@@ -436,6 +457,27 @@ impl PreparedStructuralContext {
         );
         if raw.is_empty() {
             return ConstraintDecision::unavailable(ConstraintUnavailable::NoPatternEvidence);
+        }
+        if invalid_particle {
+            raw.retain(|support| {
+                !query_nominal_particle_path(&patterns[support.pattern_index], &spans)
+            });
+            if raw.is_empty() {
+                if patterns
+                    .iter()
+                    .all(|pattern| query_nominal_particle_path(pattern, &spans))
+                {
+                    return ConstraintDecision {
+                        outcome: ConstraintOutcome::Violated(ConstraintViolation {
+                            constraint: StructuralConstraint::ParticleAllomorph,
+                            analysis: spans.consumed.clone(),
+                            evidence: spans.core.end..spans.consumed.end,
+                        }),
+                        supported: raw,
+                    };
+                }
+                return ConstraintDecision::unavailable(ConstraintUnavailable::NoPatternEvidence);
+            }
         }
         let mut supported = raw
             .into_iter()

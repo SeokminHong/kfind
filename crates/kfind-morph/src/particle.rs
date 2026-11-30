@@ -458,6 +458,33 @@ impl ParticleVerifier {
         (matched.consumed_bytes == following.len()).then_some(matched)
     }
 
+    pub(crate) fn violates_single_allomorph(&self, core: &str, following: &str) -> bool {
+        let Some(previous) = core.chars().next_back() else {
+            return false;
+        };
+        // A longer tail can admit other splits or an unsupported particle chain.
+        if decompose_syllable(previous).is_none()
+            || !following.chars().next().is_some_and(|character| {
+                following.len() == character.len_utf8() && decompose_syllable(character).is_some()
+            })
+            || (self.model.allow_plural && following == "들")
+            || CONTRACTED_CASE_TOPICS
+                .iter()
+                .any(|(short, _, _)| *short == following)
+        {
+            return false;
+        }
+        let mut forms = self
+            .model
+            .allomorphs
+            .iter()
+            .filter(|form| form.surface.as_ref() == following);
+        forms.next().is_some_and(|first| {
+            !first.condition.accepts(previous)
+                && forms.all(|form| !form.condition.accepts(previous))
+        })
+    }
+
     /// Verifies a non-empty particle chain whose every rule is auxiliary.
     #[must_use]
     pub fn verify_auxiliary_exact(&self, core: &str, following: &str) -> Option<ParticleMatch> {

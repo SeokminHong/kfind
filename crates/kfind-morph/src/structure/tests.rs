@@ -941,6 +941,93 @@ fn one_syllable_nominal_particle_path_survives_a_whole_predicate() {
 }
 
 #[test]
+fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyses() {
+    use super::{ConstraintViolation, StructuralConstraint};
+
+    let resolver = resolver_from_entries([
+        atomic("꽃", "NNG"),
+        atomic("밭", "NNG"),
+        atomic("나무", "NNG"),
+        atomic("바다", "NNG"),
+        atomic("길", "NNG"),
+        atomic("꽃는", "VV"),
+    ]);
+    for (host, suffix, expected) in [
+        ("꽃", "은", true),
+        ("꽃", "는", false),
+        ("밭", "을", true),
+        ("밭", "를", false),
+        ("나무", "는", true),
+        ("나무", "은", false),
+        ("바다", "를", true),
+        ("바다", "을", false),
+        ("길", "로", true),
+        ("밭", "으로", true),
+        ("길", "을", true),
+        ("밭", "로", false),
+    ] {
+        let pattern = nominal_pattern(DataFinePos::Nng, host);
+        let text = format!("{host}{suffix}");
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(0..host.len(), 0..text.len()),
+            std::slice::from_ref(&pattern),
+            128,
+        );
+        if expected {
+            assert_eq!(decision.outcome, ConstraintOutcome::Supported, "{text}");
+        } else {
+            assert_eq!(
+                decision.outcome,
+                ConstraintOutcome::Violated(ConstraintViolation {
+                    constraint: StructuralConstraint::ParticleAllomorph,
+                    analysis: 0..text.len(),
+                    evidence: host.len()..text.len(),
+                }),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            expected,
+            "{text}"
+        );
+    }
+
+    let text = "꽃는";
+    let decision = resolver.resolve_candidate(
+        BoundedTokenContext::current(text),
+        spans(0.."꽃".len(), 0..text.len()),
+        &[
+            nominal_pattern(DataFinePos::Nng, "꽃"),
+            predicate_pattern(DataFinePos::Vv, "꽃"),
+        ],
+        128,
+    );
+    assert_eq!(decision.outcome, ConstraintOutcome::Supported);
+    assert!(
+        decision
+            .supported
+            .iter()
+            .all(|support| support.pattern_index == 1)
+    );
+
+    let unresolved = resolver.resolve_candidate(
+        BoundedTokenContext::current(text),
+        spans(0.."꽃".len(), 0..text.len()),
+        &[
+            nominal_pattern(DataFinePos::Nng, "꽃"),
+            component_pattern(DataFinePos::Mag, "꽃"),
+        ],
+        128,
+    );
+    assert_eq!(
+        unresolved.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+}
+
+#[test]
 fn tagged_particle_does_not_prove_an_unlicensed_internal_boundary() {
     let resolver = resolver_from_entries([
         atomic("꽃", "NNG"),

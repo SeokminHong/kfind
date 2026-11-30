@@ -4,6 +4,9 @@ use kfind_data::{ComponentPos as StructuralPos, ComponentResource, DataFinePos};
 use std::ops::Range;
 use std::sync::LazyLock;
 
+pub(super) static PARTICLE_VERIFIER: LazyLock<ParticleVerifier> =
+    LazyLock::new(ParticleVerifier::default);
+
 pub(super) fn ends_in_vowel_connective_surface(text: &str) -> bool {
     use crate::hangul::{
         JONG_NONE, JUNG_A, JUNG_AE, JUNG_E, JUNG_EO, JUNG_WA, JUNG_WAE, JUNG_WEO, JUNG_YE,
@@ -36,8 +39,7 @@ pub(super) fn is_unfusible_connective_syllable(surface: &str) -> bool {
 }
 
 pub(super) fn has_grammatical_particle_chain(host: &str, particle: &str) -> bool {
-    static VERIFIER: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
-    VERIFIER.verify_exact(host, particle).is_some()
+    PARTICLE_VERIFIER.verify_exact(host, particle).is_some()
 }
 
 pub(super) fn predicate_pos_matches(actual: &str, expected: PredicatePos) -> bool {
