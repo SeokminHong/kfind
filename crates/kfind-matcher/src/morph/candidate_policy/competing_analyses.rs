@@ -79,7 +79,7 @@ pub(super) fn rejects(
         || argument::has_conditional_motion_instead_of_nominal(
             haystack, candidate, branch, atom, resolver,
         )
-        || nominal::has_competing_named_component(haystack, candidate, branch, resolver)
+        || nominal::has_competing_whole_nominal(haystack, candidate, branch, resolver)
         || nominal::has_nominal_instead_of_deictic_contraction(
             haystack, candidate, branch, resolver,
         )

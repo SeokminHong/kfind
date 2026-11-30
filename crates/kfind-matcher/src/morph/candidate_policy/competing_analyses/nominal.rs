@@ -1,5 +1,8 @@
+use std::{ops::Range, sync::LazyLock};
+
 use kfind_morph::{
-    CoarsePos, ConstraintResolver, ContinuationState, PredicatePos, RuleId, decompose_syllable,
+    CoarsePos, ConstraintResolver, ContinuationState, ParticleVerifier, PredicatePos, RuleId,
+    decompose_syllable,
     hangul::{JONG_NIEUN, JONG_RIEUL},
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
@@ -18,6 +21,116 @@ use super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, contex
 include!("../../../../../../data/rules/krdict-nada-subjects.rs");
 
 const SINCE_HEADS: &[&str] = include!("../../../../../../data/rules/krdict-since-heads.rs");
+const WATER_TREATMENT_MATERIALS: &[&str] =
+    include!("../../../../../../data/rules/attested-water-treatment-materials.rs");
+
+fn has_water_treatment_noun(
+    haystack: &[u8],
+    core: &Range<usize>,
+    whole: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> bool {
+    if core.start == whole.start
+        || !matches!(haystack.get(core.clone()), Some(part)
+        if part == "수".as_bytes() || part == "수".as_bytes())
+        || context::normalized_token(haystack, whole.start..core.start).as_deref() != Some("정")
+    {
+        return false;
+    }
+    let Some(tail) = context::normalized_token(haystack, core.end..whole.end) else {
+        return false;
+    };
+    let Some((mut end, mut word)) = context::next_word_on_line(haystack, whole.end) else {
+        return false;
+    };
+    let coordinated = match tail.as_ref() {
+        "와" => true,
+        "" if matches!(word.as_ref(), "및" | "또는") => {
+            let Some(next) = context::next_word_on_line(haystack, end) else {
+                return false;
+            };
+            (end, word) = next;
+            true
+        }
+        "" => false,
+        _ => return false,
+    };
+    let takes_treatment = |word: &str| {
+        word.strip_prefix("처리에").is_some_and(|focus| {
+            focus.is_empty() || resolver.has_nominal_focus_particle_tail(focus)
+        })
+    };
+    if coordinated {
+        let water_stem = |word: &str| word.starts_with("폐수") || word.starts_with("하수");
+        if !water_stem(&word) && resolver.has_complete_nominal_surface(&word) {
+            let Some(next) = context::next_word_on_line(haystack, end) else {
+                return false;
+            };
+            (end, word) = next;
+        }
+        if !word
+            .strip_prefix("폐수")
+            .or_else(|| word.strip_prefix("하수"))
+            .is_some_and(|suffix| suffix.is_empty() || takes_treatment(suffix))
+        {
+            return false;
+        }
+        if matches!(word.as_ref(), "폐수" | "하수") {
+            let Some(next) = context::next_word_on_line(haystack, end) else {
+                return false;
+            };
+            (end, word) = next;
+            if !takes_treatment(&word) {
+                return false;
+            }
+        }
+    } else if !takes_treatment(&word) {
+        return false;
+    }
+    let Some((end, modifier)) = context::next_word_on_line(haystack, end) else {
+        return false;
+    };
+    let Some((end, possibility)) = context::next_word_on_line(haystack, end) else {
+        return false;
+    };
+    if !resolver.has_possibility_nominal(&modifier, &possibility) {
+        return false;
+    }
+    let Some((mut end, _)) =
+        context::next_word_on_line(haystack, end).filter(|(_, predicate)| predicate == "있는")
+    else {
+        return false;
+    };
+    let limit = end.saturating_add(MAX_CONSUMPTION_BYTES);
+    static PARTICLES: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
+    let has_material = |word: &str, name: &str| {
+        word.match_indices(name).any(|(start, _)| {
+            (start == 0 || resolver.has_complete_nominal_surface(&word[..start]))
+                && word.get(start + name.len()..).is_some_and(|particle| {
+                    particle.is_empty() || PARTICLES.verify_exact(name, particle).is_some()
+                })
+        })
+    };
+    while let Some((next_end, noun)) = context::next_word_on_line(haystack, end) {
+        if next_end > limit {
+            break;
+        }
+        if WATER_TREATMENT_MATERIALS
+            .iter()
+            .any(|material| has_material(&noun, material))
+            || (noun == "흡착"
+                && context::next_word_on_line(haystack, next_end)
+                    .is_some_and(|(at, head)| at <= limit && has_material(&head, "소재")))
+        {
+            return true;
+        }
+        if !resolver.has_complete_nominal_surface(&noun) && !resolver.has_whole_modifier(&noun) {
+            break;
+        }
+        end = next_end;
+    }
+    false
+}
 
 pub(super) fn has_nominal_instead_of_deictic_contraction(
     haystack: &[u8],
@@ -1097,7 +1210,7 @@ pub(super) fn has_bound_nominal_suffix(
         })
 }
 
-pub(super) fn has_competing_named_component(
+pub(super) fn has_competing_whole_nominal(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -1115,6 +1228,9 @@ pub(super) fn has_competing_named_component(
     else {
         return false;
     };
+    if has_water_treatment_noun(haystack, core, &whole, resolver) {
+        return true;
+    }
     let annotated = crate::morph::parenthesized_hanja(haystack, whole.end);
     let next = context::next_word_on_line(haystack, whole.end);
     let predicate = next.as_ref().filter(|(_, word)| word.starts_with("설치"));
