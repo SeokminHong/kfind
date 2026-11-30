@@ -3253,11 +3253,20 @@ fn reference_simple_continuation(
             &[
                 reference_suffix("고서", &["ending.connective-goseo"]),
                 reference_suffix("고서야", &["ending.connective-goseo"]),
+                reference_suffix("고서는", &["ending.connective-goseo", "particle.topic"]),
             ]
         }
         ContinuationState::Eu if following.starts_with("시고서") => &[
             reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
             reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
+            reference_suffix(
+                "시고서는",
+                &[
+                    "ending.honorific",
+                    "ending.connective-goseo",
+                    "particle.topic",
+                ],
+            ),
         ],
         ContinuationState::Past | ContinuationState::Future if following.starts_with("다오") => {
             &[reference_suffix("다오", &["ending.hao-reporting-dao"])]
@@ -3817,6 +3826,9 @@ fn reference_simple_continuation(
                     && (suffix.rules != ["ending.connective-ni"]
                         || !suffix.surface.starts_with('으')))
                     && !suffix.rules.contains(&"ending.promise-rieulge")
+                    && !suffix
+                        .rules
+                        .ends_with(&["ending.connective-goseo", "particle.topic"])
                     && !matches!(
                         suffix.surface,
                         "으려나"
@@ -4359,6 +4371,7 @@ mod tests {
         "꽃이 예뻐졌겠다. 아이는 먹어봤겠다. 아이는 먹어 봤겠다.\n",
         "꽃이 예뻐지이다. 꽃이 예뻐지기를 바란다.\n",
         "계단을 걷다가도 잠시 쉰다. 꽃이 예뻤다가도 곧 시들었다.\n",
+        "밥을 먹고서는 바로 출근했다.\n",
     );
 
     #[test]

@@ -589,14 +589,18 @@ const PAST_SUFFIXES: &[Suffix] = &[
 ];
 
 const GEOTDA: &[Suffix] = &[suffix("것다", &["ending.geotda"])];
-const GOSEO: &[Suffix] = &[
-    suffix("고서", &["ending.connective-goseo"]),
-    suffix("고서야", &["ending.connective-goseo"]),
-];
-const HONORIFIC_GOSEO: &[Suffix] = &[
-    suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
-    suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
-];
+macro_rules! goseo_endings {
+    ($prefix:literal $(, $prior:literal)*) => {
+        &[
+            suffix(concat!($prefix, "고서"), &[$($prior,)* "ending.connective-goseo"]),
+            suffix(concat!($prefix, "고서야"), &[$($prior,)* "ending.connective-goseo"]),
+            suffix(concat!($prefix, "고서는"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
+        ]
+    };
+}
+
+const GOSEO: &[Suffix] = goseo_endings!("");
+const HONORIFIC_GOSEO: &[Suffix] = goseo_endings!("시", "ending.honorific");
 
 const MAE: Suffix = suffix("매", &["ending.connective-mae"]);
 const EUMAE: Suffix = suffix("으매", &["ending.connective-mae"]);
@@ -3672,6 +3676,9 @@ fn verify_simple_continuation(
                 || suffix
                     .rules
                     .ends_with(&["ending.connective-daga", "particle.additive"])
+                || suffix
+                    .rules
+                    .ends_with(&["ending.connective-goseo", "particle.topic"])
                 || (suffix
                     .rules
                     .last()

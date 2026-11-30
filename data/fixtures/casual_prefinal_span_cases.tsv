@@ -93,6 +93,13 @@ dagado-adjective	따뜻하다	adjective	exact	10	28	날씨가 따뜻하다가도
 dagado-past	조용하다	adjective	exact	11	29	방 안이 조용했다가도 손님이 오면 시끄러웠다.
 dagado-honorific	읽다	verb	exact	23	41	할아버지는 책을 읽으시다가도 손님이 오면 일어나신다.
 dagado-copula	이다	adjective	exact	9	21	위원장이다가도 새 임기가 시작되면 일반 위원이 된다.
+goseoneun-stem	읽다	verb	only-exact	11	23	첫 장만 읽고서는 줄거리를 알 수 없다.
+goseoneun-digeut-stem	듣다	verb	only-exact	14	26	한쪽 말만 듣고서는 판단하기 어렵다.
+goseoneun-honorific	읽다	verb	only-exact	13	31	선생님이 읽으시고서는 답을 주셨다.
+goseoneun-negative-copula	아니다	adjective	only-exact	20	35	내가 책임자가 아니고서는 바꿀 수 없다.
+goseoneun-nominal-homograph	고서	noun	only-exact	4	13	이 고서는 수장고에 넣었다.
+goseoneun-report-verb	보다	verb	only-exact	0	12	보고서는 결과를 바꿨다.
+goseoneun-report-noun	보고서	noun	only-exact	0	12	보고서는 결과를 바꿨다.
 formal-dap-rieul	살다	verb	exact	0	12	산답니다.
 formal-dap-closed	읽다	verb	exact	0	15	읽는답니까?
 formal-dap-adjective	춥다	adjective	exact	0	12	춥답니까?
