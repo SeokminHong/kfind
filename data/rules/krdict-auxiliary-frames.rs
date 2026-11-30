@@ -90,6 +90,9 @@ const INTERROGATIVE_AUXILIARIES: &[(&str, PredicatePos, LexicalAlternation)] = &
 const NEGATIVE_AUXILIARIES: &[(&str, PredicatePos, LexicalAlternation)] = &[
     ("않다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Regular),
     ("않다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Regular),
+    // 한국어기초사전 않다(71581, 71583)의 본말.
+    ("아니하다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Ha),
+    ("아니하다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Ha),
     ("못하다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Ha),
     ("못하다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Ha),
     ("말다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Regular),

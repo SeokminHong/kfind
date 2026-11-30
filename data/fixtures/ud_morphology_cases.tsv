@@ -4111,6 +4111,12 @@ regression.negative-auxiliary-pos.verb-homographic-noun	않다	verb	smart-only-e
 regression.negative-auxiliary-pos.verb-homographic-noun-not-adjective	않다	adjective	no-match	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
 regression.negative-auxiliary-pos.dual-pos-late-verb	않다	verb	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
 regression.negative-auxiliary-pos.dual-pos-late-adjective	않다	adjective	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
+regression.negative-auxiliary-uncontracted.verb-topic	읽다	verb	only-exact	7	16	책을 읽지는 아니하였다.
+regression.negative-auxiliary-uncontracted.verb-object	먹다	verb	only-exact	17	26	그는 음식을 먹지를 아니했다.
+regression.negative-auxiliary-uncontracted.adjective-additive	깊다	adjective	only-exact	7	16	물이 깊지도 아니하다.
+regression.negative-auxiliary-uncontracted.contracted-topic	읽다	verb	only-exact	7	13	책을 읽진 아니했다.
+regression.negative-auxiliary-uncontracted.contracted-object	먹다	verb	only-exact	7	13	밥을 먹질 아니했다.
+regression.negative-auxiliary-uncontracted.interjection	읽다	verb	only-exact	7	13	책을 읽지는, 아니 먼저 빌려 왔다.
 regression.property-adjective.spaced-verb	있다	verb	no-match	4	10	뜻 있는 활동을 계속했다.
 regression.property-adjective.spaced-adjective	있다	adjective	smart-exact	4	10	뜻 있는 활동을 계속했다.
 regression.property-adjective.joined-verb	있다	verb	no-match	16	22	공부가 재미있고 배울 점도 많다.

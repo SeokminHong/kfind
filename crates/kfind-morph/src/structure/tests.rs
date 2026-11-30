@@ -52,6 +52,35 @@ fn prohibitive_auxiliary_uses_complete_generated_inflections() {
 }
 
 #[test]
+fn uncontracted_negative_auxiliary_uses_both_dictionary_roles() {
+    for pos in [
+        PredicatePos::AuxiliaryVerb,
+        PredicatePos::AuxiliaryAdjective,
+    ] {
+        for surface in ["아니하다", "아니하였다", "아니하셔서", "아니했다"] {
+            assert!(
+                matches_negative_auxiliary_inflection(surface, pos),
+                "{surface} {pos:?}"
+            );
+        }
+        for surface in ["아니", "아니다", "아니하", "아니하였"] {
+            assert!(
+                !matches_negative_auxiliary_inflection(surface, pos),
+                "{surface} {pos:?}"
+            );
+        }
+    }
+    assert!(matches_negative_auxiliary_inflection(
+        "아니하는",
+        PredicatePos::AuxiliaryVerb
+    ));
+    assert!(!matches_negative_auxiliary_inflection(
+        "아니하는",
+        PredicatePos::AuxiliaryAdjective
+    ));
+}
+
+#[test]
 fn edge_graph_start_index_matches_a_linear_scan_at_every_byte() {
     let resolver = resolver();
     let text = "공부한";
