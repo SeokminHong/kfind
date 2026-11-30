@@ -192,10 +192,14 @@ impl MorphMatcher {
         }
         if boundary == BoundaryPolicy::Smart
             && let CandidateConsumption::PredicateContinuation {
-                source_positions, ..
+                source_positions,
+                pos,
+                ..
             }
             | CandidateConsumption::StructuralPredicateEnding {
-                source_positions, ..
+                source_positions,
+                pos,
+                ..
             } = branch.consumption
             && (source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb)
                 || source_positions.contains(kfind_morph::PredicatePos::AuxiliaryAdjective))
@@ -205,24 +209,46 @@ impl MorphMatcher {
                 matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)
                     if kfind_morph::requires_negative_connective(&analysis.lemma, predicate.pos))
             };
-            if branch.origins.iter().any(requires_connective)
-                && let Some(evidence) =
-                    competing_analyses::negative_connective_violation(haystack, candidate)
-            {
+            if branch.origins.iter().any(requires_connective) {
+                let host_must_match = |origin: &kfind_query::Origin| {
+                    let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+                    matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)
+                        if kfind_morph::requires_matching_negative_host_class(&analysis.lemma, predicate.pos))
+                };
+                let host_requirement = self
+                    .constraint_resolver
+                    .as_ref()
+                    .filter(|_| branch.origins.iter().any(host_must_match))
+                    .map(|resolver| competing_analyses::NegativeHostRequirement {
+                        resolver,
+                        particles: &self.particle_verifier,
+                        pos: pos.coarse(),
+                    });
                 let allows_daga = |origin: &kfind_query::Origin| {
                     let analysis = &atom.analyses[usize::from(origin.analysis_index)];
                     matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)
                         if kfind_morph::allows_daga_auxiliary_host(&analysis.lemma, predicate.pos))
                 };
-                let has_daga = branch.origins.iter().any(allows_daga)
-                    && evidence.has_possible_daga_host(haystack);
-                let rejects = |origin: &kfind_query::Origin| {
-                    requires_connective(origin) && !(has_daga && allows_daga(origin))
-                };
-                if branch.origins.iter().all(rejects) {
-                    return false;
+                if let Some(evidence) = competing_analyses::negative_connective_violation(
+                    haystack,
+                    candidate,
+                    host_requirement,
+                ) {
+                    let has_daga = branch.origins.iter().any(allows_daga)
+                        && evidence.has_possible_daga_host(haystack);
+                    let rejects = |origin: &kfind_query::Origin| {
+                        let violated = if evidence.is_negative_host_pos_violation() {
+                            host_must_match(origin)
+                        } else {
+                            requires_connective(origin)
+                        };
+                        violated && !(has_daga && allows_daga(origin))
+                    };
+                    if branch.origins.iter().all(rejects) {
+                        return false;
+                    }
+                    candidate.verified.origins.retain(|origin| !rejects(origin));
                 }
-                candidate.verified.origins.retain(|origin| !rejects(origin));
             }
         }
         if boundary == BoundaryPolicy::Smart

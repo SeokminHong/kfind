@@ -101,6 +101,9 @@ const NEGATIVE_AUXILIARIES: &[(&str, PredicatePos)] = &[
 // 한국어기초사전 못하다(26841)의 `-다(가) 못하여` 결합.
 const DAGA_AUXILIARIES: &[(&str, PredicatePos)] = &[("못하다", PredicatePos::AuxiliaryAdjective)];
 
+// Their -지 frames require the host to have the corresponding verb or adjective class.
+const NEGATIVE_SAME_CLASS_HOSTS: &[&str] = &["않다", "아니하다", "못하다"];
+
 // 한국어기초사전에서 동사의 '-고'를 받는 진행·희망 보조 용언.
 const PROGRESSIVE_OR_DESIDERATIVE_AUXILIARIES: &[(&str, PredicatePos)] = &[
     ("있다", PredicatePos::AuxiliaryVerb),

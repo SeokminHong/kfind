@@ -44,5 +44,6 @@ pub use structure::{
     ConstraintUnavailable, ConstraintViolation, PartialConstraintViolation,
     PreparedStructuralContext, PreparedTokenGraph, ProductPolicy, StructuralConstraint,
     StructuralEvidence, allows_daga_auxiliary_host, is_negative_connective_marker,
-    matches_negative_auxiliary_inflection, requires_negative_connective,
+    matches_negative_auxiliary_inflection, requires_matching_negative_host_class,
+    requires_negative_connective,
 };

@@ -3401,6 +3401,74 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
 }
 
 #[test]
+fn negative_auxiliary_preserves_only_licensed_host_origins() {
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let compile = |query| {
+        compile_embedded_with_resource(
+            query,
+            options.clone(),
+            component_resource_from_entries([
+                component_entry("끓", "VV"),
+                component_entry("울", "VV"),
+                component_entry("깊", "VA"),
+                component_entry("적", "VV"),
+                component_entry("적", "VA"),
+                component_entry("울지", "NNP"),
+                component_entry("지", "EC"),
+                component_entry("지", "NNB"),
+            ]),
+        )
+    };
+    let adjective = compile("adj:않다");
+    let verb = compile("v:않다");
+    for (input, surface, adj, aux_verb) in [
+        ("곰탕이 끓지 않고 식었다.", "않고", false, true),
+        ("곰탕은 끓지도 않았다.", "않았다", false, true),
+        ("우물이 깊지 않고 좁다.", "않고", true, false),
+        ("비가 적지 않았다.", "않았다", true, true),
+        ("울지 않고 떠났다.", "않고", true, true),
+        ("음식이 익지 않았다.", "않았다", true, true),
+        ("끓지. 우물이 깊지 않았다.", "않았다", true, false),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let needle = if source == input {
+                surface.to_owned()
+            } else {
+                surface.nfd().collect()
+            };
+            let start = source.find(&needle).unwrap();
+            let expected = start..start + needle.len();
+            let matches = adjective.find_all_with_meta(source.as_bytes());
+            assert_eq!(
+                matches
+                    .into_iter()
+                    .map(|matched| matched.span)
+                    .collect::<Vec<_>>(),
+                adj.then_some(expected.clone())
+                    .into_iter()
+                    .collect::<Vec<_>>(),
+                "{source}"
+            );
+            let matches = verb.find_all_with_meta(source.as_bytes());
+            assert_eq!(matches[0].span, expected, "{source}");
+            assert_eq!(
+                matches[0].atoms[0].origins.iter().any(|origin| matches!(
+                    verb.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
+                    kfind_query::Morphology::Predicate(ref predicate)
+                        if predicate.pos == kfind_morph::PredicatePos::AuxiliaryVerb
+                )),
+                aux_verb,
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn negative_auxiliary_preserves_its_daga_construction() {
     let matcher = compile_embedded_with_resource(
         "adj:못하다",

@@ -4281,6 +4281,9 @@ regression.neun-ending-family.past-prefinal	않다	adjective	smart-only-exact	14
 regression.neun-ending-family.existential	맛있다	adjective	smart-only-exact	7	19	빵이 맛있는지 물어봤다.
 regression.neun-ending-family.attached-auxiliary	예쁘다	adjective	smart-only-exact	10	25	색깔이 예뻐지는데 더 기다리자.
 regression.negative-auxiliary-pos.simple-action-adjective	않다	adjective	no-match	24	30	아이는 책을 읽지 않고 대답했다.
+regression.negative-auxiliary-pos.attested-action-host	않다	adjective	no-match	17	23	곰탕이 끓지 않고 식었다.
+regression.negative-auxiliary-pos.attested-action-host-verb	않다	verb	only-exact	17	23	곰탕이 끓지 않고 식었다.
+regression.negative-auxiliary-pos.attested-action-host-particle	않다	adjective	no-match	20	29	곰탕은 끓지도 않았다.
 regression.negative-auxiliary-pos.simple-state-verb	않다	verb	no-match	14	20	물이 깊지 않고 맑았다.
 regression.negative-auxiliary-pos.simple-state-adjective	않다	adjective	smart-only-exact	14	20	물이 깊지 않고 맑았다.
 regression.negative-auxiliary-pos.derived-action-verb	않다	verb	smart-only-exact	23	29	요구가 이행되지 않고 기한이 끝났다.

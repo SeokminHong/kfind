@@ -51,6 +51,11 @@ pub fn allows_daga_auxiliary_host(lemma: &str, pos: PredicatePos) -> bool {
     DAGA_AUXILIARIES.contains(&(lemma, pos))
 }
 
+#[must_use]
+pub fn requires_matching_negative_host_class(lemma: &str, pos: PredicatePos) -> bool {
+    NEGATIVE_SAME_CLASS_HOSTS.contains(&lemma) && requires_negative_connective(lemma, pos)
+}
+
 /// An overt negative connective can carry a following particle or a contracted coda.
 #[must_use]
 pub fn is_negative_connective_marker(character: char) -> bool {
@@ -1200,15 +1205,14 @@ impl ConstraintResolver {
         text: &str,
         verifier: &crate::ParticleVerifier,
     ) -> bool {
-        if text.rmatch_indices(NEGATIVE_CONNECTIVE_ENDINGS).any(|(start, ending)| {
-            let (host, tail) = text.split_at(start + ending.len());
-            (tail.is_empty()
-                || verifier.verify_auxiliary_exact(host, tail).is_some()
-                || verifier.verify_exact(host, tail).is_some_and(|matched| {
-                    matches!(matched.rule_path.as_slice(), [rule] if rule.as_str() == "particle.object")
-                }))
-                && self.has_negative_connective_host(host)
-        }) {
+        if text
+            .rmatch_indices(NEGATIVE_CONNECTIVE_ENDINGS)
+            .any(|(start, ending)| {
+                let (host, tail) = text.split_at(start + ending.len());
+                accepts_negative_connective_particles(verifier, host, tail)
+                    && self.has_negative_connective_host(host)
+            })
+        {
             return true;
         }
         let Some((ending, stem)) = text
@@ -3030,32 +3034,88 @@ impl ConstraintResolver {
         let Some(stem) = text.strip_suffix('을').filter(|stem| !stem.is_empty()) else {
             return false;
         };
-        if !self.has_predicate_adnominal_analysis(text) {
-            return false;
+        self.has_predicate_adnominal_analysis(text)
+            && self.visit_separate_predicate_stems(
+                text,
+                stem.len(),
+                StructuralPos::ETM,
+                node_limit,
+                |_| true,
+            )
+    }
+
+    /// Returns a single host class only when every available split agrees on that class.
+    #[must_use]
+    pub fn separate_negative_host_pos(
+        &self,
+        text: &str,
+        particles: &crate::ParticleVerifier,
+        node_limit: usize,
+    ) -> Option<crate::CoarsePos> {
+        let (at, _) = text.rmatch_indices('지').next()?;
+        let (host, tail) = text.split_at(at + '지'.len_utf8());
+        if at == 0
+            || !accepts_negative_connective_particles(particles, host, tail)
+            || !self.has_negative_connective_host(host)
+        {
+            return None;
         }
+        // A second possible split or a whole nominal with particles may supply another reading.
+        if text[..at].contains('지')
+            || (!tail.is_empty() && self.has_nominal_with_optional_particles(text))
+        {
+            return None;
+        }
+        let mut result = None;
+        self.visit_separate_predicate_stems(host, at, StructuralPos::EC, node_limit, |pos| {
+            let pos = match pos {
+                StructuralPos::VV => crate::CoarsePos::Verb,
+                StructuralPos::VA => crate::CoarsePos::Adjective,
+                _ => return false,
+            };
+            let matches = result.is_none_or(|earlier| earlier == pos);
+            result = Some(pos);
+            matches
+        })
+        .then_some(result)
+        .flatten()
+    }
+
+    fn visit_separate_predicate_stems(
+        &self,
+        text: &str,
+        split: usize,
+        connective: StructuralPos,
+        node_limit: usize,
+        mut visit: impl FnMut(StructuralPos) -> bool,
+    ) -> bool {
         let Ok(graph) = EdgeGraph::collect(&self.resource, text, node_limit) else {
             return false;
         };
         let forward = forward_positions(text.len(), &graph);
-        forward[stem.len()]
+        forward[split]
             && graph.edges().iter().all(|edge| {
-                if !forward[edge.span.start] || edge.span.end < stem.len() {
+                if !forward[edge.span.start] || edge.span.end < split {
                     return true;
                 }
                 match edge.positions {
-                    [predicate, prefinals @ .., StructuralPos::ETM]
-                        if edge.span.start == 0 && edge.span.end == text.len() =>
+                    [predicate, prefinals @ .., ending]
+                        if edge.span.start == 0
+                            && edge.span.end == text.len()
+                            && *ending == connective =>
                     {
                         predicate.is_predicate_tag()
                             && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
+                            && visit(*predicate)
                     }
                     [predicate, prefinals @ ..]
-                        if edge.span.start == 0 && edge.span.end == stem.len() =>
+                        if edge.span.start == 0 && edge.span.end == split =>
                     {
                         predicate.is_predicate_tag()
                             && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
+                            && visit(*predicate)
                     }
-                    _ => edge.span.start == stem.len(),
+                    _ => edge.span.start == split,
                 }
             })
     }
@@ -3367,6 +3427,18 @@ impl ConstraintResolver {
             });
         (has_final_predicate, has_final_auxiliary)
     }
+}
+
+fn accepts_negative_connective_particles(
+    verifier: &crate::ParticleVerifier,
+    host: &str,
+    tail: &str,
+) -> bool {
+    tail.is_empty()
+        || verifier.verify_auxiliary_exact(host, tail).is_some()
+        || verifier.verify_exact(host, tail).is_some_and(|matched| {
+            matches!(matched.rule_path.as_slice(), [rule] if rule.as_str() == "particle.object")
+        })
 }
 
 fn symbolic_numeric_unit_name(unit: &str) -> Option<&'static str> {

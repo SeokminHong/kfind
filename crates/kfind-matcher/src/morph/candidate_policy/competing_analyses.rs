@@ -1,6 +1,8 @@
 use std::ops::Range;
 
-use kfind_morph::{ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicatePos};
+use kfind_morph::{
+    CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicatePos,
+};
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 use unicode_general_category::{GeneralCategory, get_general_category};
 
@@ -21,6 +23,7 @@ enum LocalConstraint {
     AdnominalParticleAttachment,
     AdnominalClauseAttachment,
     MissingNegativeConnective,
+    NegativeHostPartOfSpeech,
     DerivationalSuffixBoundary,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
@@ -51,6 +54,10 @@ pub(super) struct CompetitionViolation {
 }
 
 impl CompetitionViolation {
+    pub(super) fn is_negative_host_pos_violation(&self) -> bool {
+        self.constraint == LocalConstraint::NegativeHostPartOfSpeech
+    }
+
     pub(super) fn has_possible_daga_host(&self, haystack: &[u8]) -> bool {
         context::normalized_token(haystack, self.evidence.clone()).is_none_or(|prefix| {
             prefix
@@ -145,11 +152,53 @@ pub(super) fn adnominal_particle_violation(
     })
 }
 
+pub(super) struct NegativeHostRequirement<'a> {
+    pub resolver: &'a ConstraintResolver,
+    pub particles: &'a ParticleVerifier,
+    pub pos: CoarsePos,
+}
+
 pub(super) fn negative_connective_violation(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
+    host_requirement: Option<NegativeHostRequirement<'_>>,
 ) -> Option<CompetitionViolation> {
     let start = candidate.consumed.start;
+    let evidence = negative_context(haystack, start)?;
+    let prefix = context::normalized_token(haystack, evidence.clone())?;
+    if !contains_negative_marker(&prefix) {
+        return prefix
+            .chars()
+            .any(crate::boundary::is_token_character)
+            .then(|| CompetitionViolation {
+                constraint: LocalConstraint::MissingNegativeConnective,
+                analysis: candidate.consumed.clone(),
+                evidence,
+            });
+    }
+    let requirement = host_requirement?;
+    if start != candidate.verified.token.start {
+        return None;
+    }
+    let (host_start, host) = context::previous_word_on_line(haystack, start)?;
+    let earlier = context::normalized_token(haystack, evidence.start..host_start)?;
+    if contains_negative_marker(&earlier)
+        || requirement.resolver.separate_negative_host_pos(
+            &host,
+            requirement.particles,
+            DEFAULT_LATTICE_NODE_LIMIT,
+        )? == requirement.pos
+    {
+        return None;
+    }
+    Some(CompetitionViolation {
+        constraint: LocalConstraint::NegativeHostPartOfSpeech,
+        analysis: candidate.consumed.clone(),
+        evidence,
+    })
+}
+
+fn negative_context(haystack: &[u8], start: usize) -> Option<Range<usize>> {
     if !previous_character(haystack, start).is_some_and(char::is_whitespace) {
         return None;
     }
@@ -172,9 +221,10 @@ pub(super) fn negative_connective_violation(
                 ])
         })
         .map_or(line_start, |(_, after)| start - after.len());
-    let evidence = sentence_start..start;
-    let prefix = context::normalized_token(haystack, evidence.clone())?;
-    let mut has_token = false;
+    Some(sentence_start..start)
+}
+
+fn contains_negative_marker(prefix: &str) -> bool {
     let mut previous = ' ';
     let mut space_before_previous = true;
     for character in prefix.chars() {
@@ -184,17 +234,12 @@ pub(super) fn negative_connective_violation(
             && !opens_group(previous)
             && !(space_before_previous && matches!(previous, '\'' | '"'))
         {
-            return None;
+            return true;
         }
         space_before_previous = starts_after_space;
         previous = character;
-        has_token = has_token || crate::boundary::is_token_character(character);
     }
-    has_token.then(|| CompetitionViolation {
-        constraint: LocalConstraint::MissingNegativeConnective,
-        analysis: candidate.consumed.clone(),
-        evidence,
-    })
+    false
 }
 
 pub(super) fn assess(
