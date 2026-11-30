@@ -1607,8 +1607,8 @@ regression.archaic-honorific-sa.nominal-with-particle	조다	verb	no-match	0	6	�
 regression.archaic-honorific-sa.adverb-derivation	물다	verb	no-match	0	6	무사히 귀국했다.
 regression.archaic-honorific-sa.nominal-derivation	길다	adjective	no-match	0	6	기사화되었다.
 regression.archaic-honorific-sa.nominal-apposition	길다	adjective	no-match	0	6	기사 라이벳이 풀려났다.
-regression.archaic-honorific-sa.elided-subject-next-clause	조다	verb	smart-only-exact	23	29	어르신께서 잠시 조사 아이가 불을 껐다.
-regression.archaic-honorific-sa.next-clause-noun	지다	verb	smart-only-exact	7	13	해가 지사 마을이 어두워졌다.
+regression.archaic-honorific-sa.elided-subject-next-clause	조다	verb	smart-only-exact	7	13	잠시 조사 아이가 불을 껐다.
+regression.archaic-honorific-sa.next-clause-noun	지다	verb	smart-only-exact	7	13	해가 지사 마을이 깜깜하도다.
 regression.archaic-honorific-sa.adjective-next-clause	길다	adjective	smart-only-exact	11	17	그 강이 기사 배가 늦게 도착했다.
 regression.conjecture-rieulre.copula	이다	adjective	only-exact	20	26	우리 집의 자랑일레.
 regression.conjecture-rieulre.past	좋다	adjective	only-exact	0	12	좋았을레. 함께 갈 수 있었다면.
