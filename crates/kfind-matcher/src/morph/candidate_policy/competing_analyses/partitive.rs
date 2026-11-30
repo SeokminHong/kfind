@@ -1,9 +1,13 @@
+use std::ops::Range;
+
 use kfind_morph::{CoarsePos, ConstraintResolver};
 use kfind_query::{AtomPlan, CandidateProgram};
 
-use crate::boundary::{is_boundary_after, is_boundary_before};
+use crate::boundary::{
+    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, next_character_with_end,
+};
 
-use super::{ExecutedCandidate, context};
+use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause};
 
 pub(super) fn rejects_han(
     haystack: &[u8],
@@ -17,7 +21,6 @@ pub(super) fn rejects_han(
         || !matches!(haystack.get(span.clone()), Some(surface)
             if surface == "한".as_bytes() || surface == "한".as_bytes())
         || !is_boundary_before(haystack, span.start)
-        || !is_boundary_after(haystack, span.end)
     {
         return false;
     }
@@ -30,6 +33,10 @@ pub(super) fn rejects_han(
     };
     if !analyses.all(|other| other == analysis) {
         return false;
+    }
+    if !is_boundary_after(haystack, span.end) {
+        return analysis == (CoarsePos::Determiner, "한")
+            && has_conjunctive_adverb_at_clause_start(haystack, span, resolver);
     }
     let Some((next_end, next)) = context::next_word_on_line(haystack, span.end) else {
         return false;
@@ -146,4 +153,47 @@ pub(super) fn rejects_han(
         }
         _ => false,
     }
+}
+
+fn has_conjunctive_adverb_at_clause_start(
+    haystack: &[u8],
+    span: &Range<usize>,
+    resolver: &ConstraintResolver,
+) -> bool {
+    if !starts_prose_clause(haystack, span.start) {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, span.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    let Some((after_comma, ',' | '，')) = next_character_with_end(haystack, whole.end) else {
+        return false;
+    };
+    if !context::normalized_token(haystack, whole)
+        .is_some_and(|word| resolver.has_exact_conjunctive_adverb(&word))
+    {
+        return false;
+    }
+    let limit = after_comma.saturating_add(MAX_CONSUMPTION_BYTES);
+    let mut at = after_comma;
+    while let Some((end, word)) = context::next_word_on_line(haystack, at) {
+        if end > limit {
+            break;
+        }
+        if resolver.has_topic_marked_nominal(&word)
+            || resolver.has_subject_marked_nominal(&word)
+            || (at != after_comma && matches!(word.as_ref(), "이후" | "이전"))
+        {
+            return true;
+        }
+        if !resolver.has_complete_nominal_surface(&word)
+            && !(word.ends_with(['과', '와'])
+                && resolver.has_nominal_with_optional_particles(&word))
+        {
+            break;
+        }
+        at = end;
+    }
+    false
 }
