@@ -1,15 +1,13 @@
-use crate::predicate::ha_aspirates_after;
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::graph::EdgeGraph;
 use crate::structure::lexical::{
     complete_connective_path, complete_dependent_noun_particle_suffix, complete_ha_predicate_path,
     complete_inflected_ending, complete_nominal_host, complete_nominal_particle_host,
     complete_predicate_ending_path, complete_suffix, derived_inflected_path,
-    derived_predicate_path, ends_in_vowel_connective_surface, exact_analysis_starts_with_pos,
-    has_complete_object_phrase, has_exact_fine_pos, has_exact_sequence,
-    has_grammatical_particle_chain, is_unfusible_connective_syllable, numeric_unit_path,
-    numeric_unit_path_at, predicate_inflected_path, predicate_pos_matches,
-    structural_predicate_pos_matches,
+    ends_in_vowel_connective_surface, exact_analysis_starts_with_pos, has_complete_object_phrase,
+    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
+    is_unfusible_connective_syllable, numeric_unit_path, numeric_unit_path_at,
+    predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
 use crate::structure::paths::predicate::{
     compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
@@ -20,7 +18,6 @@ use crate::{
     LexicalAlternation, PredicatePos, PredicatePosSet, verify_copula_surface_after_nominal,
 };
 use kfind_data::{ComponentPos as StructuralPos, DataFinePos, NominalRole};
-use std::borrow::Cow;
 use std::ops::Range;
 
 const NON_ACCUSATIVE_PREDICATE_ANCHORS: &[&str] =
@@ -33,8 +30,6 @@ const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
 static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
     include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
-const NIKL_HA_CONNECTIVE_HEADS: &[(&str, PredicatePos)] =
-    include!("../../../../data/rules/nikl-ha-connective-heads.rs");
 const PUBLIC_OFFICE_TITLES: &[&str] =
     include!("../../../../data/rules/attested-public-office-titles.rs");
 const BEFORE_REFERENCE_HEADS: &[&str] =
@@ -415,22 +410,6 @@ impl ConstraintResolver {
         complete_connective_path(&self.resource, text)
     }
 
-    /// Verifies the predicate heads in the prohibition construction `-어서는 안 되다`.
-    #[must_use]
-    pub fn has_prohibitive_negation_frame(&self, previous: &str, next: &str) -> bool {
-        let Some(stem) = previous
-            .strip_suffix("서는")
-            .filter(|stem| !stem.is_empty())
-        else {
-            return false;
-        };
-        let connective = &previous[..stem.len() + '서'.len_utf8()];
-        if !self.has_complete_connective_path(connective) {
-            return false;
-        }
-        Self::has_doeda_inflection(next)
-    }
-
     /// Verifies an independent inflection of 되다.
     #[must_use]
     pub fn has_doeda_inflection(text: &str) -> bool {
@@ -567,52 +546,6 @@ impl ConstraintResolver {
                 }
             });
         aligned_suffix && !aligned_nominal
-    }
-
-    #[must_use]
-    pub fn has_incompatible_person_component(
-        &self,
-        component: Range<usize>,
-        object: &str,
-        predicate: &str,
-    ) -> bool {
-        // 설치하다 takes a device or facility as its object (KRDict 45010).
-        let Some(ending) = predicate.strip_prefix("설치") else {
-            return false;
-        };
-        let Some(host) = object.strip_suffix(['을', '를']) else {
-            return false;
-        };
-        if component.end > host.len()
-            || !self.is_person_nominal(host)
-            || !self.has_object_marked_nominal(object)
-            || !complete_ha_predicate_path(&self.resource, ending)
-        {
-            return false;
-        }
-        let mut name_component = false;
-        let mut common_noun = false;
-        let mut common_component = false;
-        self.resource
-            .common_prefix_analysis_refs(host.as_bytes(), |end, analysis| {
-                if end != host.len() {
-                    return;
-                }
-                let aligned = |pos: &str| {
-                    analysis
-                        .components()
-                        .any(|part| part.span == component && part.pos == pos)
-                };
-                match analysis.positions() {
-                    [StructuralPos::NNP] => name_component |= aligned("NNP"),
-                    [StructuralPos::NNG] => {
-                        common_noun = true;
-                        common_component |= aligned("NNG");
-                    }
-                    _ => {}
-                }
-            });
-        name_component && common_noun && !common_component
     }
 
     #[must_use]
@@ -1367,127 +1300,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_dual_pos_negative_auxiliary(lemma: &str) -> bool {
-        [
-            PredicatePos::AuxiliaryVerb,
-            PredicatePos::AuxiliaryAdjective,
-        ]
-        .into_iter()
-        .all(|pos| {
-            NEGATIVE_AUXILIARIES
-                .iter()
-                .any(|&(entry, entry_pos, _)| entry == lemma && entry_pos == pos)
-        })
-    }
-
-    #[must_use]
-    pub fn negative_connective_host_positions(&self, text: &str) -> PredicatePosSet {
-        let (stem, ending, surface) = if let Some((offset, ending)) =
-            text.rmatch_indices(['지', '치']).next()
-            && offset != 0
-            && let particles = &text[offset + ending.len()..]
-            && (particles.is_empty() || self.has_nominal_focus_particle_tail(particles))
-        {
-            (
-                &text[..offset],
-                ending,
-                Cow::Borrowed(&text[..offset + ending.len()]),
-            )
-        } else if let Some(stem) = text
-            .strip_suffix(['진', '질', '친', '칠'])
-            .filter(|stem| !stem.is_empty())
-        {
-            let ending = if text.ends_with(['친', '칠']) {
-                "치"
-            } else {
-                "지"
-            };
-            (stem, ending, Cow::Owned(format!("{stem}{ending}")))
-        } else {
-            return PredicatePosSet::EMPTY;
-        };
-        if let Some(root) = surface.strip_suffix("되지")
-            && self.is_attested_do_object(root)
-            && self.has_inflected_derivational_suffix(&surface[root.len()..], ['되', '돼'], false)
-        {
-            return PredicatePosSet::one(PredicatePos::Verb);
-        }
-        // A source-backed whole predicate outranks a productive root + suffix split.
-        let contracted = if ha_aspirates_after(stem) == (ending == "치") {
-            if let Some((_, pos)) = NIKL_HA_CONNECTIVE_HEADS
-                .iter()
-                .find(|&&(base, _)| base == stem)
-            {
-                PredicatePosSet::one(*pos)
-            } else {
-                let expanded = format!("{stem}하");
-                let mut positions = PredicatePosSet::EMPTY;
-                self.resource
-                    .common_prefix_positions(expanded.as_bytes(), |length, analysis| {
-                        if length == expanded.len() {
-                            match analysis.first().copied() {
-                                Some(StructuralPos::VV) => {
-                                    positions |= PredicatePosSet::one(PredicatePos::Verb);
-                                }
-                                Some(StructuralPos::VA) => {
-                                    positions |= PredicatePosSet::one(PredicatePos::Adjective);
-                                }
-                                _ => {}
-                            }
-                        }
-                    });
-                positions
-            }
-        } else {
-            PredicatePosSet::EMPTY
-        };
-        let connective = |pos| pos == StructuralPos::EC;
-        let mut found = contracted;
-        if predicate_inflected_path(
-            &self.resource,
-            &surface,
-            |pos| pos == StructuralPos::VV,
-            connective,
-        ) {
-            found |= PredicatePosSet::one(PredicatePos::Verb);
-        }
-        if predicate_inflected_path(
-            &self.resource,
-            &surface,
-            |pos| {
-                matches!(
-                    pos,
-                    StructuralPos::VA | StructuralPos::VCN | StructuralPos::VCP
-                )
-            },
-            connective,
-        ) {
-            found |= PredicatePosSet::one(PredicatePos::Adjective);
-        }
-        // The source also records zero-surface 하 + 지 with either derivational POS.
-        // Only an attested contracted head above licenses that reading.
-        if found == PredicatePosSet::EMPTY && ending == "지" {
-            let has_overt_derivation = |suffix| {
-                derived_predicate_path(&self.resource, stem, |derivation, prefinals, tail| {
-                    derivation == suffix
-                        && prefinals.iter().all(|&pos| pos == StructuralPos::EP)
-                        && (tail.is_empty()
-                            || complete_suffix(&self.resource, tail, |pos| {
-                                pos == StructuralPos::EP
-                            }))
-                })
-            };
-            if has_overt_derivation(StructuralPos::XSV) {
-                found |= PredicatePosSet::one(PredicatePos::Verb);
-            }
-            if has_overt_derivation(StructuralPos::XSA) {
-                found |= PredicatePosSet::one(PredicatePos::Adjective);
-            }
-        }
-        found
-    }
-
-    #[must_use]
     pub fn has_negative_resultative_host(&self, text: &str) -> bool {
         let Some(host) = text.strip_suffix("지지") else {
             return false;
@@ -1867,20 +1679,6 @@ impl ConstraintResolver {
     /// Verifies the attached result-state auxiliary 있다 (KRDict 62595).
     #[must_use]
     pub fn has_result_state_auxiliary_frame(&self, host: &str, auxiliary: &str) -> bool {
-        self.has_result_state_auxiliary(host, auxiliary, true)
-    }
-
-    /// Verifies the result-state auxiliary after a separate host.
-    #[must_use]
-    pub fn has_spaced_result_state_auxiliary_frame(&self, host: &str, auxiliary: &str) -> bool {
-        self.has_result_state_auxiliary(host, auxiliary, false)
-            && !host
-                .char_indices()
-                .skip(1)
-                .any(|(split, _)| self.has_adnominal_dependent_noun(&host[..split], &host[split..]))
-    }
-
-    fn has_result_state_auxiliary(&self, host: &str, auxiliary: &str, attached: bool) -> bool {
         let connective = |pos| pos == StructuralPos::EC;
         ends_in_vowel_connective_surface(host)
             && self.has_result_state_auxiliary_inflection(auxiliary)
@@ -1894,37 +1692,13 @@ impl ConstraintResolver {
                     |pos| pos == StructuralPos::VV,
                     connective,
                 ))
-                || ((!attached || host.chars().count() <= 2)
+                || (host.chars().count() <= 2
                     && derived_inflected_path(
                         &self.resource,
                         host,
                         |pos| pos == StructuralPos::XSV,
                         connective,
-                    ))
-                || (!attached && self.has_resultative_connective_surface(host)))
-    }
-
-    fn has_resultative_connective_surface(&self, text: &str) -> bool {
-        let connective = |pos| pos == StructuralPos::EC;
-        text.char_indices().skip(1).any(|(start, _)| {
-            let (host, resultative) = text.split_at(start);
-            self.has_matching_vowel_auxiliary_inflection(
-                resultative,
-                PredicatePos::Verb,
-                |lemma| lemma == ATTACHED_RESULTATIVE_LEMMA,
-                |ending| {
-                    ending.is_some_and(|rule| {
-                        matches!(rule.as_str(), "ending.aoeo" | "contraction.i-eo")
-                    })
-                },
-            ) && ends_in_vowel_connective_surface(host)
-                && (predicate_inflected_path(
-                    &self.resource,
-                    host,
-                    |pos| matches!(pos, StructuralPos::VV | StructuralPos::VA),
-                    connective,
-                ) || derived_inflected_path(&self.resource, host, |_| true, connective))
-        })
+                    )))
     }
 
     fn has_result_state_auxiliary_inflection(&self, text: &str) -> bool {
@@ -2035,81 +1809,6 @@ impl ConstraintResolver {
                             })
                         })
                 }))
-    }
-
-    #[must_use]
-    pub fn has_progressive_auxiliary_frame(&self, host: &str, auxiliary: &str) -> bool {
-        self.has_verbal_go_connective(host) && self.has_progressive_auxiliary_inflection(auxiliary)
-    }
-
-    /// The completive auxiliary 나다 follows a verb in -고 (KRDict 62134).
-    #[must_use]
-    pub fn has_completion_auxiliary_connective(&self, host: &str, auxiliary: &str) -> bool {
-        auxiliary.strip_prefix('나').is_some_and(|ending| {
-            // The following clause can give a result or set a condition.
-            matches!(ending, "니" | "니까" | "서" | "면")
-                && has_exact_sequence(&self.resource, ending, &[StructuralPos::EC])
-                && self.has_verbal_go_connective(host)
-                && !self.has_exact_nominal_surface(host)
-        })
-    }
-
-    fn has_verbal_go_connective(&self, host: &str) -> bool {
-        let connective = |pos| pos == StructuralPos::EC;
-        host.ends_with('고')
-            && (predicate_inflected_path(
-                &self.resource,
-                host,
-                |pos| matches!(pos, StructuralPos::VV | StructuralPos::VX),
-                connective,
-            ) || derived_inflected_path(
-                &self.resource,
-                host,
-                |pos| pos == StructuralPos::XSV,
-                connective,
-            ))
-    }
-
-    #[must_use]
-    pub fn has_non_accusative_progressive_frame(&self, host: &str, auxiliary: &str) -> bool {
-        host.strip_suffix('고')
-            .is_some_and(stem_excludes_accusative)
-            && self.has_progressive_auxiliary_frame(host, auxiliary)
-    }
-
-    #[must_use]
-    pub fn has_compound_progressive_frame(&self, host: &str, auxiliary: &str) -> bool {
-        self.has_progressive_auxiliary_frame(host, auxiliary)
-            && host.char_indices().skip(1).any(|(split, _)| {
-                let (nominal, verb) = host.split_at(split);
-                self.has_exact_nominal_surface(nominal)
-                    && self.has_progressive_auxiliary_frame(verb, auxiliary)
-            })
-    }
-
-    /// Source alignment for a bare nominal and the following verb connective.
-    #[must_use]
-    pub fn has_attested_compound_predicate_connective(&self, nominal: &str, host: &str) -> bool {
-        if !self.has_exact_nominal_surface(nominal) {
-            return false;
-        }
-        let joined = [nominal, host].concat();
-        let mut verb = false;
-        self.resource
-            .common_prefix_positions(joined.as_bytes(), |length, positions| {
-                if !verb
-                    && length > nominal.len()
-                    && let [StructuralPos::VV, endings @ ..] = positions
-                {
-                    verb = complete_inflected_ending(
-                        &self.resource,
-                        endings,
-                        &joined[length..],
-                        |pos| pos == StructuralPos::EC,
-                    );
-                }
-            });
-        verb && !self.has_exact_nominal_surface(&joined)
     }
 
     fn has_matching_vowel_auxiliary_inflection(
@@ -2632,42 +2331,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_attested_han_derivation(&self, host: &str) -> bool {
-        let has_ending = |pos| has_exact_sequence(&self.resource, "한", &[pos, StructuralPos::ETM]);
-        if let Some(pos) = super::lexical::attested_ha_derivation_pos(host) {
-            return has_ending(pos);
-        }
-        PREFIX_HA_DERIVATION_HOSTS.binary_search(&host).is_ok()
-            && [StructuralPos::XSV, StructuralPos::XSA]
-                .into_iter()
-                .any(has_ending)
-    }
-
-    #[must_use]
-    pub fn has_affirmative_ha_contrast(&self, host: &str) -> bool {
-        // -기는 하다의 줄임 -긴 하다와 보조 용언의 활용.
-        // https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=317682
-        let Some(stem) = host
-            .strip_suffix("기는")
-            .or_else(|| host.strip_suffix('긴'))
-        else {
-            return false;
-        };
-        if stem.is_empty()
-            || self.has_exact_nominal_surface(host)
-            || !has_exact_sequence(&self.resource, "는", &[StructuralPos::JX])
-            || !has_exact_sequence(
-                &self.resource,
-                "한데",
-                &[StructuralPos::VX, StructuralPos::EC],
-            )
-        {
-            return false;
-        }
-        self.has_ki_nominalization(&format!("{stem}기"))
-    }
-
-    #[must_use]
     pub fn has_derived_ha_predicate_crossing(&self, text: &str, prefix_end: usize) -> bool {
         let mut found = false;
         self.resource
@@ -3053,11 +2716,6 @@ impl ConstraintResolver {
     #[must_use]
     pub fn is_spatial_nominal(&self, noun: &str) -> bool {
         self.resource.has_nominal_role(noun, NominalRole::Spatial)
-    }
-
-    #[must_use]
-    pub fn is_person_nominal(&self, noun: &str) -> bool {
-        self.resource.has_nominal_role(noun, NominalRole::Person)
     }
 
     /// Verifies the independent verb 늦다 (KRDict 61181).
@@ -3601,14 +3259,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_copular_adnominal_frame(&self, previous: &str, modifier: &str, head: &str) -> bool {
-        super::lexical::has_copular_adnominal_split(&self.resource, modifier)
-            && (super::lexical::complete_predicate_adnominal_path(&self.resource, previous)
-                || super::lexical::complete_derived_adnominal_path(&self.resource, previous))
-            && self.has_independent_nominal_head(head)
-    }
-
-    #[must_use]
     pub fn has_attached_adjective_adnominal(&self, text: &str, split: usize) -> bool {
         let Some((left, right)) = text.split_at_checked(split) else {
             return false;
@@ -3925,41 +3575,15 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_independent_final_predicate_without_object(&self, text: &str) -> bool {
-        let (positions, excludes_object) =
-            self.independent_final_predicate::<true>(text, false, false);
-        positions == PredicatePosSet::one(PredicatePos::Adjective) || excludes_object
-    }
-
-    #[must_use]
     pub fn has_independent_final_verb_with_object(&self, text: &str) -> bool {
         let (positions, excludes_object) =
             self.independent_final_predicate::<true>(text, false, false);
         positions.contains(PredicatePos::Verb) && !excludes_object
     }
 
-    /// Finds a final verb analysis when the caller has identified an object in the clause.
-    #[must_use]
-    pub fn has_final_verb_after_object(&self, text: &str) -> bool {
-        let (positions, excludes_object) =
-            self.independent_final_predicate::<true>(text, true, false);
-        positions.contains(PredicatePos::Verb) && !excludes_object
-    }
-
     #[must_use]
     pub fn has_accusative_verb_stem(&self, text: &str) -> bool {
         self.has_exact_verb_stem(text) && !stem_excludes_accusative(text)
-    }
-
-    #[must_use]
-    pub fn has_accusative_verb_connective(&self, text: &str) -> bool {
-        !self.has_exact_nominal_surface(text)
-            && text.char_indices().skip(1).any(|(split, _)| {
-                self.has_accusative_verb_stem(&text[..split])
-                    && complete_inflected_ending(&self.resource, &[], &text[split..], |pos| {
-                        pos == StructuralPos::EC
-                    })
-            })
     }
 
     #[inline(never)]
