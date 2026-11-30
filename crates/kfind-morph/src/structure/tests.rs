@@ -1615,6 +1615,28 @@ fn crossing_predicate_requires_a_complete_path_and_preserves_aligned_components(
 }
 
 #[test]
+fn nominal_derivation_across_a_connective_preserves_declared_compounds() {
+    let entries = [atomic("신고", "NNG"), atomic("한", "XSV+ETM")];
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let check = |resolver: &ConstraintResolver, text: &str| {
+        resolver.has_derivational_ha_after_connective(text, "신".len(), "신고".len(), verbs)
+    };
+    let derived = resolver_from_entries(entries.clone());
+    assert!(check(&derived, "신고한"));
+    assert!(!check(&derived, "신고 한"));
+    assert!(!check(&derived, "신고하"));
+
+    // This synthetic component row exercises preservation of a simultaneous
+    // source-declared predicate path at the same boundary.
+    let with_compound = resolver_from_entries(entries.into_iter().chain([expression(
+        "신고한",
+        "VV+EC+VV",
+        "신/VV/*+고/EC/*+한/VV/*",
+    )]));
+    assert!(!check(&with_compound, "신고한"));
+}
+
+#[test]
 fn split_ending_does_not_license_an_internal_predicate() {
     let entries = [
         atomic("묻", "VV"),

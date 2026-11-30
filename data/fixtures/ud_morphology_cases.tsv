@@ -3300,6 +3300,12 @@ regression.bare-nominal.whole-adverb	그	noun	no-match	16	19	해협에서는 그
 regression.bare-nominal.adjective-connective	저	pronoun	no-match	0	3	저래도 다 이유가 있다.
 regression.bare-nominal.consumed-particle	저	pronoun	smart-exact	0	9	저라도 먼저 가겠습니다.
 regression.derived-ha.connective-go.final	보다	verb	no-match	20	26	경찰은 상황을 보고했다.
+regression.derived-ha.report-verb-boundary	신다	verb	no-match	10	16	경찰에 신고했다.
+regression.derived-ha.report-predicate	신고하다	verb	smart-only-exact	10	22	경찰에 신고했다.
+regression.derived-ha.go-spaced	신다	verb	smart-only-exact	10	16	장화를 신고 갔다.
+regression.derived-ha.negative-verb-boundary	감다	verb	no-match	23	29	로봇이 움직임을 감지했다.
+regression.derived-ha.ji-spaced	감다	verb	smart-only-exact	14	20	그는 눈을 감지 않았다.
+regression.derived-ha.go-and-hada-spaced	보다	verb	smart-only-exact	17	23	그는 문서를 보고 했다.
 regression.derived-ha.connective-go.joined-head	보다	verb	no-match	20	26	경찰은 상황을 보고한것을 확인했다.
 regression.derived-ha.connective-go.independent	보다	verb	smart-exact	20	26	경찰은 사진을 보고 판단했다.
 regression.derived-ha.suffix-adnominal	하다	verb	no-match	13	16	최근 실시한 설문조사다.

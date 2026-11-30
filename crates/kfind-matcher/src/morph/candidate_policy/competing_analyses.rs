@@ -22,6 +22,7 @@ pub(super) use nominal::has_departure_doctrine_name;
 enum LocalConstraint {
     CopulaAttachment,
     TerminalEndingBoundary,
+    ConnectiveDerivationBoundary,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
     NominalPrefixRole,
@@ -121,6 +122,55 @@ pub(super) fn assess(
 ) -> CompetitionAssessment {
     let end = candidate.consumed.end;
     let ends_token = is_boundary_after(haystack, end);
+    if !ends_token
+        && candidate.consumed.start == candidate.verified.core.start
+        && is_boundary_before(haystack, candidate.consumed.start)
+        && let CandidateConsumption::PredicateContinuation {
+            source_positions, ..
+        } = branch.consumption
+    {
+        let simple_connective = |rule: &kfind_morph::RuleId| {
+            matches!(
+                rule.as_str(),
+                "ending.connective-ji" | "ending.connective-go"
+            )
+        };
+        let uses_simple_connective = candidate.suffix_rules.last().map_or_else(
+            || {
+                !branch.origins.is_empty()
+                    && branch
+                        .origins
+                        .iter()
+                        .all(|origin| origin.rule_path.last().is_some_and(simple_connective))
+            },
+            simple_connective,
+        );
+        if uses_simple_connective
+            && let Ok(token) = bounded_surrounding_token_span(
+                haystack,
+                candidate.consumed.clone(),
+                MAX_CONSUMPTION_BYTES,
+            )
+            && let [Some(core), Some(connective), Some(word)] = [
+                candidate.verified.core.clone(),
+                candidate.consumed.clone(),
+                token.clone(),
+            ]
+            .map(|span| context::normalized_token(haystack, span))
+            && resolver.has_derivational_ha_after_connective(
+                &word,
+                core.len(),
+                connective.len(),
+                source_positions,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::ConnectiveDerivationBoundary,
+                analysis: candidate.consumed.clone(),
+                evidence: end..token.end,
+            });
+        }
+    }
     if let CandidateConsumption::PredicateContinuation {
         source_positions, ..
     }
