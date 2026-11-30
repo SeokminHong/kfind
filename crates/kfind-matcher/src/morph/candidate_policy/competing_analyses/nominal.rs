@@ -4,6 +4,7 @@ use kfind_morph::{
     CoarsePos, ConstraintResolver, ContinuationState, ParticleVerifier, PredicatePos, RuleId,
     decompose_syllable,
     hangul::{JONG_NIEUN, JONG_RIEUL},
+    verify_copula_surface_after_nominal,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 use unicode_normalization::UnicodeNormalization;
@@ -23,6 +24,58 @@ include!("../../../../../../data/rules/krdict-nada-subjects.rs");
 const SINCE_HEADS: &[&str] = include!("../../../../../../data/rules/krdict-since-heads.rs");
 const WATER_TREATMENT_MATERIALS: &[&str] =
     include!("../../../../../../data/rules/attested-water-treatment-materials.rs");
+const DEPARTURE_DOCTRINES: &[(&str, &str)] =
+    include!("../../../../../../data/rules/attested-departure-doctrines.rs");
+
+fn is_departure_doctrine(name: &str, tail: &str) -> bool {
+    DEPARTURE_DOCTRINES.iter().any(|(stem, basis_tail)| {
+        name == *stem
+            && tail.strip_prefix(basis_tail).is_some_and(|tail| {
+                let (host, ending) = tail
+                    .strip_prefix('자')
+                    .map_or((*basis_tail, tail), |ending| ("자", ending));
+                static PARTICLES: LazyLock<ParticleVerifier> =
+                    LazyLock::new(ParticleVerifier::default);
+                ending.is_empty()
+                    || PARTICLES.verify_exact(host, ending).is_some()
+                    || host
+                        .chars()
+                        .next_back()
+                        .is_some_and(|last| verify_copula_surface_after_nominal(last, ending))
+                    || ending
+                        .strip_prefix("들")
+                        .is_some_and(|ending| verify_copula_surface_after_nominal('들', ending))
+            })
+    })
+}
+
+pub(in crate::morph::candidate_policy) fn has_departure_doctrine_name(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+) -> bool {
+    let core = &candidate.verified.core;
+    if *core != candidate.consumed
+        || !matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        )
+        || !haystack.get(..core.start).is_some_and(|before| {
+            before.ends_with("탈".as_bytes()) || before.ends_with("탈".as_bytes())
+        })
+    {
+        return false;
+    }
+    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    matches!(haystack.get(whole.start..core.start), Some(prefix)
+        if prefix == "탈".as_bytes() || prefix == "탈".as_bytes())
+        && context::normalized_token(haystack, core.clone())
+            .zip(context::normalized_token(haystack, core.end..whole.end))
+            .is_some_and(|(name, tail)| is_departure_doctrine(&name, &tail))
+}
 
 fn has_water_treatment_noun(
     haystack: &[u8],
@@ -1229,6 +1282,19 @@ pub(super) fn has_competing_whole_nominal(
         return false;
     };
     if has_water_treatment_noun(haystack, core, &whole, resolver) {
+        return true;
+    }
+    if core.start == whole.start
+        && haystack.get(core.clone()).is_some_and(|bytes| {
+            bytes.starts_with("탈".as_bytes()) || bytes.starts_with("탈".as_bytes())
+        })
+        && context::normalized_token(haystack, core.clone())
+            .zip(context::normalized_token(haystack, core.end..whole.end))
+            .is_some_and(|(core, tail)| {
+                core.strip_prefix('탈')
+                    .is_some_and(|name| is_departure_doctrine(name, &tail))
+            })
+    {
         return true;
     }
     let annotated = crate::morph::parenthesized_hanja(haystack, whole.end);

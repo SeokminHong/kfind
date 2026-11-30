@@ -4234,3 +4234,12 @@ regression.conditional-motion.verb-main	가다	verb	smart-exact	40	49	시청 가
 regression.conditional-motion.place-name	가실	noun	smart-only-exact	0	9	가실은 안내 지도에 표시되어 있다.
 regression.conditional-motion.nominal-copula	가실	noun	smart-only-exact	13	19	목적지가 가실이라면 작은 길로 가세요.
 regression.conditional-motion.product-name	열라면	noun	smart-only-exact	0	9	열라면 포장지를 들고 주방으로 가세요.
+regression.departure-doctrine.overlay	탈주자	noun	no-match	14	23	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
+regression.departure-doctrine.independent-person	탈주자	noun	smart-only-exact	77	89	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
+regression.departure-doctrine.name	주자	noun	smart-only-exact	17	23	그 학자는 탈주자주의자에게 편지를 보냈다.
+regression.departure-doctrine.adherent	탈주자주의자	noun	smart-only-exact	14	38	그 학자는 탈주자주의자에게 편지를 보냈다.
+regression.departure-doctrine.copula	탈주자	noun	no-match	17	26	두 연구자는 탈주자주의자들이다.
+regression.departure-doctrine.separate-caution	탈주자	noun	smart-only-exact	10	19	경찰은 탈주자 주의 안내문을 붙였다.
+regression.departure-doctrine.warning-compound	탈주자	noun	smart-only-exact	0	9	탈주자주의보가 발령됐다.
+regression.departure-doctrine.coordinated-doctrines	주자	noun	smart-only-exact	23	29	학설의 논쟁은 탈주자주의와 탈유교주의를 구분한다.
+regression.departure-doctrine.doctrine	탈주자	noun	no-match	10	19	소론은 탈주자주의 학풍을 견지하기도 하였다.

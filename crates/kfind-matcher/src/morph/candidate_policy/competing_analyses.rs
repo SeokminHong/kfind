@@ -28,6 +28,7 @@ mod partitive;
 mod quantity;
 mod selection;
 
+pub(super) use nominal::has_departure_doctrine_name;
 pub(super) use quantity::has_count_total_component;
 
 const DROP_RIEUL_OBJECT_CONTRASTS: &[(&str, &str)] =
