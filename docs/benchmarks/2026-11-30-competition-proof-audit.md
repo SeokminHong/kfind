@@ -399,3 +399,24 @@ Smart에서 199행이 달랐다. UTF-8 범위는 고정 음성에서 101개 추�
 +0.40%와 −0.90%, 교정 GSD +1.72%와 −1.61%였다. 세 입력에서
 처리량과 p95의 반복 범위가 겹쳤다. 최고 RSS 중앙값은 352~544 KiB
 줄었다. 기본 Node WASM은 2,983,651 B로 기준선보다 124,430 B 작았다.
+
+## 인접 구성에 따른 동형 후보 배제
+
+다음 10개 직접 조건을 제거했다. 기존 방식으로 실행되는 직접 조건은
+31개다. 실제 형태 결합을 검증하는 조사의 이형태와 어미 경로는
+기존 판정기를 사용한다.
+
+| 분류 | 조건 | 확인 결과 |
+| --- | --- | --- |
+| 불충분한 근거 | `has_nominal_head_after_alternating`, `has_nominal_head_instead_of_resultative_adnominal`, `has_nominal_frame_for_volitional`, `has_nonpredicate_report_frame` | 인접 명사구 또는 서술어와 전체 명사의 등재가 명사 읽기를 지지한다. 앞뒤 절의 귀속과 생략을 확인하지 않은 상태에서는 이미 성립한 완결 용언의 활용 제약을 반증하지 못한다. |
+| 결합 선호와 불충분한 근거 | `has_adverb_between_argument_and_predicate`, `has_degree_adverb_in_predicate_frame`, `has_adverb_instead_of_inferred_nominalization` | 가까운 격 표지와 뒤 서술어가 부사 읽기를 선호하게 한다. 격 표지는 귀속과 부사 수식의 범위를 확정하지 못하며, 사전에 명사형 전체가 없더라도 생산적인 명사형이 성립할 수 있다. |
+| 불충분한 근거 | `has_whole_alternative_conjunction`, `has_topic_before_independent_predicate` | 앞 연결형이나 뒤 독립 서술어가 동형 접속 부사·주제 표현의 성립을 뒷받침한다. 이미 성립하는 다른 보조사 결합이나 연결형을 반증하지 못한다. |
+| 불충분한 근거 | `contraction.ha-gi` 뒤의 전체 명사 검사 | 일치하는 사전 명사가 존재한다는 조건만으로 용언의 명사화 범위를 제외했다. |
+
+직전 후보와 비교한 형태 회귀 4,603행 중 55행에서 Smart WASM의
+UTF-8 범위가 하나씩 늘었다. 제거된 범위는 0개다. 별도 8문장과
+NFC·NFD 16조합에서 `봄을`의 명사와 명사화된 동사, `감세`의
+종결형, `먹으락`의 연결형과 `먹기를·하기를`의 명사형 범위를
+검사했다. Workspace 테스트와 Clippy는 통과했다. 기존 `verify-gold`
+기대값과는 464행에서 차이가 있었다. `사진`과 `몰락`의 추가 용언
+후보처럼 타당성을 따로 확인할 범위가 남아 있다.

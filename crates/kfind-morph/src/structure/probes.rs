@@ -1000,22 +1000,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_alternative_connective(&self, text: &str) -> bool {
-        let Some(stem) = text.strip_suffix("거나") else {
-            return false;
-        };
-        has_exact_sequence(&self.resource, "거나", &[StructuralPos::EC])
-            && (exact_analysis_starts_with_pos(
-                &self.resource,
-                stem,
-                StructuralPos::is_predicate_tag,
-            ) || stem.strip_suffix('이').is_some_and(|noun| {
-                has_exact_sequence(&self.resource, "이", &[StructuralPos::VCP])
-                    && self.has_complete_nominal_surface(noun)
-            }))
-    }
-
-    #[must_use]
     pub fn predicate_choice_stem<'a>(&self, text: &'a str) -> Option<&'a str> {
         ["든지", "든가", "든"].into_iter().find_map(|suffix| {
             let stem = text.strip_suffix(suffix)?;
@@ -1204,20 +1188,6 @@ impl ConstraintResolver {
         )
     }
 
-    #[must_use]
-    pub fn has_exact_predicate_nominalization(&self, text: &str) -> bool {
-        self.has_exact_predicate_ending_path_matching(
-            text,
-            |pos| {
-                matches!(
-                    pos,
-                    StructuralPos::VV | StructuralPos::VA | StructuralPos::VX
-                )
-            },
-            |ending| ending == StructuralPos::ETN,
-        )
-    }
-
     // 한국어기초사전 전(前), 17301의 '~ 전', '-기 전' 결합.
     #[must_use]
     pub fn has_temporal_before_frame(&self, previous: &str) -> bool {
@@ -1267,17 +1237,6 @@ impl ConstraintResolver {
                         nominalizer,
                     ) && complete_nominal_host(&self.resource, host)
                 }))
-    }
-
-    #[must_use]
-    pub fn has_adverbial_copula_predicate(&self, text: &str) -> bool {
-        text.char_indices().skip(1).any(|(split, initial)| {
-            matches!(initial, '이' | '였' | '예' | '여')
-                && text[..split].chars().next_back().is_some_and(|host_end| {
-                    verify_copula_surface_after_nominal(host_end, &text[split..])
-                })
-                && self.has_exact_adverb_surface(&text[..split])
-        })
     }
 
     #[must_use]
@@ -2905,28 +2864,6 @@ impl ConstraintResolver {
         })
     }
 
-    /// Checks a possibility predicate ending a clause or modifying a noun.
-    #[must_use]
-    pub fn has_possibility_predicate(&self, text: &str) -> bool {
-        self.has_possibility_predicate_ending(text, |pos| {
-            matches!(pos, StructuralPos::EF | StructuralPos::ETM)
-        })
-    }
-
-    fn has_possibility_predicate_ending(
-        &self,
-        text: &str,
-        accepts_ending: impl Fn(StructuralPos) -> bool,
-    ) -> bool {
-        text.starts_with(['있', '없'])
-            && predicate_inflected_path(
-                &self.resource,
-                text,
-                |pos| matches!(pos, StructuralPos::VA | StructuralPos::VV),
-                accepts_ending,
-            )
-    }
-
     #[must_use]
     pub fn has_repeated_predicate_in_possibility_clause(
         &self,
@@ -3064,15 +3001,6 @@ impl ConstraintResolver {
                         .next_back()
                         .is_some_and(|last| verify_copula_surface_after_nominal(last, tail))
             })
-        })
-    }
-
-    #[must_use]
-    pub fn has_causal_nominal_surface(&self, text: &str) -> bool {
-        CAUSAL_NOMINALS.iter().any(|&(noun, particle)| {
-            text.strip_prefix(noun) == Some(particle)
-                && has_exact_fine_pos(&self.resource, noun, DataFinePos::is_nominal)
-                && has_exact_sequence(&self.resource, particle, &[StructuralPos::JKB])
         })
     }
 
