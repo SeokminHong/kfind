@@ -4,11 +4,10 @@ use crate::structure::lexical::{
     complete_nominal_host, complete_nominal_particle_host, complete_nominal_particle_host_with,
     complete_predicate_adnominal_path, complete_predicate_connective_ji_path,
     complete_predicate_ending_path, complete_suffix, copular_frame, exact_analysis_ends_with_pos,
-    exact_analysis_starts_with_pos, has_adnominal_result_complement, has_auxiliary_adnominal_split,
-    has_complete_object_phrase, has_complete_subject_phrase, has_copular_adnominal_split,
-    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
-    has_unambiguous_proper_name, has_verb_nominalization, nominal_particle_hosts,
-    predicate_inflected_path,
+    exact_analysis_starts_with_pos, has_auxiliary_adnominal_split, has_complete_object_phrase,
+    has_complete_subject_phrase, has_copular_adnominal_split, has_exact_fine_pos,
+    has_exact_sequence, has_grammatical_particle_chain, has_unambiguous_proper_name,
+    has_verb_nominalization, nominal_particle_hosts, predicate_inflected_path,
 };
 use crate::structure::probes::{has_longer_attached_progressive_verb, has_longer_reo_predicate};
 use crate::structure::selection::components::{
@@ -60,7 +59,6 @@ pub(in crate::structure) enum StructureSelection {
     ProperNameOrAdnominal {
         only_adnominal: bool,
     },
-    VerbAdnominal,
     ConnectiveJiNominalFrame {
         fallback: Box<StructureSelection>,
     },
@@ -430,12 +428,6 @@ impl StructureSelection {
                 support.evidence == StructuralEvidence::Whole
                     && (pattern.fine_pos == DataFinePos::Vv
                         || (!only_adnominal && pattern.fine_pos == DataFinePos::Nnp))
-            }
-            Self::VerbAdnominal => {
-                !matches!(pattern.fine_pos, DataFinePos::Va | DataFinePos::Vcn)
-                    && (!pattern.fine_pos.is_nominal()
-                        || support.evidence != StructuralEvidence::RuntimeComponent
-                        || runtime_position_is_supported(pattern, spans, text, evidence))
             }
             Self::ConnectiveJiNominalFrame { .. } | Self::SourceAlignedConnective { .. } => {
                 unreachable!("handled before shared rules")
@@ -1145,18 +1137,6 @@ pub(in crate::structure) fn select_structure(
         }
         return StructureSelection::NominalWhole;
     }
-    if evidence.adnominal_ends.contains(&context.current.len())
-        && evidence.has_whole(DataFinePos::Vv)
-        && evidence.has_whole(DataFinePos::Va)
-        && !context
-            .next
-            .is_some_and(|next| has_adnominal_result_complement(resource, next))
-        && context
-            .previous
-            .is_some_and(|previous| has_complete_object_phrase(resource, previous))
-    {
-        return StructureSelection::VerbAdnominal;
-    }
     let current_modifies_next_nominal = next_starts_nominal && !evidence.adnominal_ends.is_empty();
     if has_whole_nominal
         && evidence.adnominal_ends.contains(&context.current.len())
@@ -1184,19 +1164,6 @@ pub(in crate::structure) fn select_structure(
                 StructureSelection::NominalWhole
             };
         }
-    }
-    if has_whole_nominal
-        && evidence.has_whole(DataFinePos::Mag)
-        && !next_starts_nominal
-        && exact_analysis_ends_with_pos(resource, context.current, |pos| pos == StructuralPos::ETM)
-        && !exact_analysis_ends_with_pos(resource, context.current, |pos| {
-            matches!(pos, StructuralPos::EC | StructuralPos::EF)
-        })
-        && context
-            .next
-            .is_some_and(|next| complete_predicate_ending_path(resource, next))
-    {
-        return StructureSelection::NominalOrAdverbWhole;
     }
     let connective_ji_before_nominal = (has_whole_nominal || has_exact_whole_nominal)
         && (next_is_unambiguous_nominal

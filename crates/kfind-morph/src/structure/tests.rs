@@ -1070,6 +1070,51 @@ fn semantic_alternatives_with_one_structure_do_not_become_ambiguous() {
 }
 
 #[test]
+fn adjacent_accusative_preserves_both_adnominal_positions() {
+    let resolver = resolver_from_entries([
+        atomic("책", "NNG"),
+        atomic("불", "NNG"),
+        atomic("사과", "NNG"),
+        atomic("을", "JKO"),
+        atomic("를", "JKO"),
+        atomic("큰", "VV+ETM"),
+        atomic("큰", "VA+ETM"),
+        atomic("밝은", "VV+ETM"),
+        atomic("밝은", "VA+ETM"),
+        atomic("가방", "NNG"),
+        atomic("곳", "NNG"),
+        atomic("에", "JKB"),
+    ]);
+    for (current, next) in [("큰", "가방에"), ("밝은", "곳에")] {
+        let patterns = [
+            whole_pattern(DataFinePos::Vv, current),
+            whole_pattern(DataFinePos::Va, current),
+        ];
+        for previous in ["책을", "불을", "사과를"] {
+            // The object can attach to a later predicate, such as 책을 큰 가방에 넣었다.
+            let context = BoundedTokenContext {
+                previous: Some(previous),
+                next: Some(next),
+                ..BoundedTokenContext::current(current)
+            };
+            let decision = resolver.resolve_candidate(
+                context,
+                spans(0..current.len(), 0..current.len()),
+                &patterns,
+                128,
+            );
+            assert_eq!(
+                decision.outcome,
+                ConstraintOutcome::Ambiguous,
+                "{context:?}"
+            );
+            assert_eq!(decision.supported.len(), 2, "{context:?}");
+            assert!(ProductPolicy::RecallFirst.accepts(&decision), "{context:?}");
+        }
+    }
+}
+
+#[test]
 fn whole_inflected_analysis_supports_a_predicate_stem_program() {
     let resolver = resolver();
     let pattern = QueryMorphPattern::new(DataFinePos::Va, "곱").with_candidate_contract(

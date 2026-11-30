@@ -6,8 +6,8 @@ use crate::structure::lexical::{
     complete_inflected_ending, complete_nominal_host, complete_nominal_particle_host,
     complete_predicate_ending_path, complete_suffix, derived_inflected_path,
     derived_predicate_path, ends_in_vowel_connective_surface, exact_analysis_starts_with_pos,
-    has_adnominal_result_complement, has_complete_object_phrase, has_exact_fine_pos,
-    has_exact_sequence, has_grammatical_particle_chain, numeric_unit_path, numeric_unit_path_at,
+    has_complete_object_phrase, has_exact_fine_pos, has_exact_sequence,
+    has_grammatical_particle_chain, numeric_unit_path, numeric_unit_path_at,
     predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
 use crate::structure::paths::predicate::{
@@ -989,11 +989,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_adnominal_result_complement(&self, text: &str) -> bool {
-        has_adnominal_result_complement(&self.resource, text)
-    }
-
-    #[must_use]
     pub fn has_exact_conjunctive_adverb(&self, text: &str) -> bool {
         let mut matched = false;
         self.resource
@@ -1315,57 +1310,6 @@ impl ConstraintResolver {
             },
             |last| last == StructuralPos::EC,
         )
-    }
-
-    #[must_use]
-    pub fn has_purpose_connective_host(&self, text: &str) -> bool {
-        let Some(stem) = text.strip_suffix('러') else {
-            return false;
-        };
-        let bare_stem = |stem: &str| has_exact_sequence(&self.resource, stem, &[StructuralPos::VV]);
-        let with_eu = stem.strip_suffix('으').is_some_and(|base| {
-            base.chars()
-                .next_back()
-                .is_some_and(|last| crate::has_final(last) && !crate::has_rieul_final(last))
-                && bare_stem(base)
-        });
-        let last = stem.chars().next_back();
-        let without_eu = last
-            .is_some_and(|last| !crate::has_final(last) || crate::has_rieul_final(last))
-            && bare_stem(stem);
-        // The vowel connective can also surface in this position, as in 눌러 and 이르러.
-        let vowel_connective_possible = last.is_some_and(crate::has_rieul_final)
-            && self.has_vowel_connective_host(text)
-            || last == Some('르')
-                && curated_irregular_branches()
-                    .iter()
-                    .any(|(alternation, form)| {
-                        *alternation == LexicalAlternation::Reo
-                            && form.anchor.as_ref() == text
-                            && form
-                                .rule_path
-                                .iter()
-                                .any(|rule| rule.as_str() == "lexical.reo")
-                    });
-        (with_eu
-            || without_eu
-            || stem.ends_with('으')
-                && curated_irregular_branches()
-                    .iter()
-                    .any(|(alternation, form)| {
-                        *alternation != LexicalAlternation::Reo
-                            && matches_predicate_branch_with_ending(text, form, |rule| {
-                                rule.is_some_and(|rule| rule.as_str() == "ending.purpose-reo")
-                            })
-                    })
-            || derived_inflected_path(
-                &self.resource,
-                text,
-                |pos| pos == StructuralPos::XSV,
-                |pos| pos == StructuralPos::EC,
-            ))
-            && !vowel_connective_possible
-            && !self.has_exact_nominal_surface(text)
     }
 
     #[must_use]
@@ -3159,11 +3103,6 @@ impl ConstraintResolver {
     #[must_use]
     pub fn is_attested_do_object(&self, noun: &str) -> bool {
         self.resource.has_nominal_role(noun, NominalRole::DoObject)
-    }
-
-    #[must_use]
-    pub fn has_nominal_roles(&self) -> bool {
-        self.resource.has_nominal_roles()
     }
 
     #[must_use]
