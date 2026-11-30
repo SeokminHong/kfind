@@ -740,6 +740,49 @@ fn complete_ending_particle_path_survives_a_whole_modifier_analysis() {
 }
 
 #[test]
+fn independent_adverb_survives_a_competing_nominal_and_adnominal() {
+    let resource = component_resource_from_entries([
+        component_entry("나는", "NP+JX"),
+        component_entry("나는", "VV+ETM"),
+        component_entry("우리는", "NP+JX"),
+        component_entry("실제로", "MAG"),
+        component_entry("실제", "NNG"),
+        component_entry("제대로", "MAG"),
+        component_entry("제대", "NNG"),
+        component_entry("로", "JKB"),
+        component_entry("보고", "VV+EC"),
+        component_entry("보", "VV"),
+        component_entry("고", "EC"),
+    ]);
+    for (query, input) in [
+        ("실제로", "나는 실제로 보고 싶었다."),
+        ("실제로", "우리는 실제로 보고 싶었다."),
+        ("제대로", "나는 제대로 보고 싶었다."),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Adverb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let hits = matcher.find_all_with_meta(source.as_bytes());
+            assert_eq!(
+                hits.iter()
+                    .map(|hit| source[hit.span.clone()].nfc().collect::<String>())
+                    .collect::<Vec<_>>(),
+                [query],
+                "{source}",
+            );
+        }
+    }
+}
+
+#[test]
 fn structural_suffix_checks_completion_without_removing_generated_forms() {
     let resource = component_resource_from_entries([
         component_entry("먹", "VV"),
