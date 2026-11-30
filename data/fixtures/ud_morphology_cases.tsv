@@ -2159,6 +2159,8 @@ regression.propositive-se.rieul	만들다	verb	smart-exact	0	9	만드세.
 regression.propositive-se.irregular	걷다	verb	smart-exact	0	9	걸으세.
 regression.propositive-se.adjective	넓다	adjective	no-match	0	9	넓으세.
 regression.propositive-se.attached-auxiliary	보다	verb	smart-exact	6	12	읽어보세.
+regression.propositive-se.internal-compound	서다	verb	smart-only-exact	20	26	문 앞에서 돌아서세.
+regression.propositive-se.internal-irregular-component	묻다	verb	smart-only-exact	13	22	자세히 캐물으세.
 regression.propositive-sena.open	가다	verb	exact	0	9	가세나.
 regression.propositive-sena.consonant	먹다	verb	exact	0	12	먹으세나.
 regression.propositive-sena.consonant-direct	읽다	verb	exact	0	9	읽세나.
@@ -2185,7 +2187,7 @@ regression.directive-ram.structural-mixed-verb	사다	verb	smart-only-exact	35	4
 regression.directive-ram.structural-quoted-verb	사다	verb	smart-only-exact	13	19	‘어떻게 사람?’이라고 되물었다.
 regression.directive-ram.quoted-and-noun	보다	verb	smart-only-exact	20	26	그는 “어떻게 보람?”이라 묻고 보람을 느꼈다.
 regression.directive-ram.cannot-take-case	보다	verb	no-match	4	10	뭘 보람이냐?
-regression.propositive-se.internal-voice	몰다	verb	no-match	76	85	이후 두 번째 아풀리아 및 칼라브리아 왕조를 수립했으며몰리세 및 동쪽 바실리카타의 일부인 삼니움도 포함됐다.
+regression.propositive-se.internal-voice	몰다	verb	no-match	77	86	이후 두 번째 아풀리아 및 칼라브리아 왕조를 수립했으며 몰리세 및 동쪽 바실리카타의 일부인 삼니움도 포함됐다.
 regression.concessive-damaneun.past	가다	verb	smart-exact	14	26	그는 이미 갔다마는 곧 돌아온다.
 regression.concessive-damaneun.honorific	가다	verb	smart-exact	10	25	그분은 가시다마는 저는 남습니다.
 regression.concessive-damaneun.copula	이다	adjective	smart-exact	16	28	오늘은 휴일이다마는 나가야 한다.

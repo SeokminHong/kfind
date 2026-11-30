@@ -1,6 +1,5 @@
 use kfind_morph::{
-    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, verify_copula_surface_after_nominal,
-    verify_predicate_continuation,
+    ConstraintResolver, verify_copula_surface_after_nominal, verify_predicate_continuation,
 };
 use kfind_query::{
     AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateDecision, CandidateProgram,
@@ -145,25 +144,6 @@ impl MorphMatcher {
         }
         if boundary == BoundaryPolicy::Smart
             && competing_analyses::terminal_ending_violation(haystack, candidate, branch).is_some()
-        {
-            return false;
-        }
-        if boundary == BoundaryPolicy::Smart
-            && candidate
-                .suffix_rules
-                .last()
-                .is_some_and(|rule| rule.as_str() == "ending.propositive-se")
-            && !is_boundary_before(haystack, candidate.verified.core.start)
-            && !self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                context::normalized_token(
-                    haystack,
-                    surrounding_token_span(haystack, candidate.verified.core.clone()),
-                )
-                .is_some_and(|token| {
-                    resolver
-                        .has_complete_attached_auxiliary_path(&token, DEFAULT_LATTICE_NODE_LIMIT)
-                })
-            })
         {
             return false;
         }
