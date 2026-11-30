@@ -843,22 +843,21 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_nominative_numeric_unit(&self, unit: &str, particle: &str) -> bool {
-        let name = if unit == "%" {
-            Some("퍼센트")
-        } else if unit
-            .ends_with(|character: char| character.is_ascii_alphabetic() || character == 'Ω')
+        let name = if unit == "%"
+            || unit.ends_with(|character: char| character.is_ascii_alphabetic() || character == 'Ω')
         {
-            SI_UNIT_NAMES.iter().find_map(|&(symbol, name)| {
-                unit.strip_suffix(symbol)
-                    .is_some_and(|prefix| SI_PREFIX_SYMBOLS.contains(&prefix))
-                    .then_some(name)
-            })
+            symbolic_numeric_unit_name(unit)
         } else {
             self.has_exact_numeric_unit(unit).then_some(unit)
         };
         name.and_then(|name| name.chars().next_back())
             .and_then(crate::decompose_syllable)
             .is_some_and(|last| particle == if last.jongseong == 0 { "가" } else { "이" })
+    }
+
+    #[must_use]
+    pub fn is_symbolic_numeric_unit(unit: &str) -> bool {
+        symbolic_numeric_unit_name(unit).is_some()
     }
 
     #[must_use]
@@ -4335,6 +4334,17 @@ impl ConstraintResolver {
         }
         (positions_found, excludes_object)
     }
+}
+
+fn symbolic_numeric_unit_name(unit: &str) -> Option<&'static str> {
+    if unit == "%" {
+        return Some("퍼센트");
+    }
+    SI_UNIT_NAMES.iter().find_map(|&(symbol, name)| {
+        unit.strip_suffix(symbol)
+            .is_some_and(|prefix| SI_PREFIX_SYMBOLS.contains(&prefix))
+            .then_some(name)
+    })
 }
 
 fn quantity_approximation_prefix(tail: &str) -> Option<&'static str> {
