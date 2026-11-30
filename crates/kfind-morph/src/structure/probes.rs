@@ -2684,7 +2684,10 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_scope_nominal_host(&self, text: &str) -> bool {
-        (self.has_exact_nominal_surface(text) || self.has_complete_nominal_surface(text))
+        if self.has_exact_nominal_surface(text) {
+            return true;
+        }
+        self.has_complete_nominal_surface(text)
             && !self.has_whole_modifier(text)
             && !self.has_derived_predicate_connective_surface(
                 text,
