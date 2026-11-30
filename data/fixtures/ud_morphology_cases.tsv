@@ -4273,3 +4273,12 @@ regression.demonstrative-directive.dental-instruction-object	이	noun	no-match	7
 regression.demonstrative-directive.mixed-reason	이	noun	no-match	0	6	이에 본부는 복귀 지침을 하달했지만, 이를 거부했고, 치과 의사는 빠진 이를 수거했다.
 regression.demonstrative-directive.mixed-directive	이	noun	no-match	51	57	이에 본부는 복귀 지침을 하달했지만, 이를 거부했고, 치과 의사는 빠진 이를 수거했다.
 regression.demonstrative-directive.mixed-tooth	이	noun	smart-only-exact	96	102	이에 본부는 복귀 지침을 하달했지만, 이를 거부했고, 치과 의사는 빠진 이를 수거했다.
+regression.comparative-negated-degree.left-topic	더	noun	no-match	10	13	회사는 더 이상 신입을 채용하지 않는다.
+regression.comparative-negated-degree.right-topic	더	noun	no-match	0	3	더 이상 우리는 그 주장에 동의하지 않는다.
+regression.comparative-negated-degree.adverb	더	adverb	smart-only-exact	0	3	더 이상 우리는 그 주장에 동의하지 않는다.
+regression.comparative-negated-degree.degree-topic	더	noun	no-match	13	16	동아리는 더 이상은 밤에 연습하지 않는다.
+regression.comparative-negated-degree.auxiliary	더	noun	no-match	10	13	그녀는 더 이상 친구와 이야기하고 싶지 않다.
+regression.comparative-negated-degree.quoted-title	더	noun	smart-only-exact	7	10	책 ‘더 이상 우리는 기다리지 않는다’를 읽었다.
+regression.comparative-negated-degree.mixed-name	더	noun	smart-only-exact	0	6	더가 더 이상 경기에 나오지 않았다.
+regression.comparative-negated-degree.mixed-degree	더	noun	no-match	7	10	더가 더 이상 경기에 나오지 않았다.
+regression.comparative-negated-degree.mixed-adverb	더	adverb	smart-only-exact	7	10	더가 더 이상 경기에 나오지 않았다.

@@ -411,6 +411,16 @@ pub(super) fn has_comparative_adverb_frame(
     let Some((next_end, next)) = context::next_word_on_line(haystack, core.end) else {
         return false;
     };
+    if lemma == "더"
+        && matches!(next.as_ref(), "이상" | "이상은")
+        && !matches!(
+            previous_character(haystack, core.start),
+            Some('"' | '\'' | '“' | '‘' | '〈' | '《' | '<')
+        )
+        && has_negated_degree_phrase(haystack, core.start, next_end, resolver)
+    {
+        return true;
+    }
     let adnominal = resolver.has_adjective_adnominal_surface(&next);
     let nominal_rival = resolver.has_exact_nominal_surface(&next);
     if !nominal_rival
@@ -451,6 +461,45 @@ pub(super) fn has_comparative_adverb_frame(
         || (previous.is_some_and(|(_, word)| resolver.has_object_marked_nominal(&word))
             && (resolver.has_independent_final_verb_with_object(&next)
                 || resolver.has_accusative_verb_connective(&next)))
+}
+
+fn has_negated_degree_phrase(
+    haystack: &[u8],
+    degree_start: usize,
+    mut at: usize,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let marked_subject = |word: &str| {
+        resolver.has_subject_marked_nominal(word) || resolver.has_topic_marked_nominal(word)
+    };
+    let mut subject = context::previous_word_on_line(haystack, degree_start)
+        .is_some_and(|(_, word)| marked_subject(&word));
+    let limit = degree_start.saturating_add(MAX_CONSUMPTION_BYTES);
+    while let Some((end, word)) = context::next_word_on_line(haystack, at) {
+        if end > limit {
+            break;
+        }
+        if subject
+            && word.ends_with('지')
+            && context::has_negative_connective_frame(haystack, end, &word, resolver)
+        {
+            return true;
+        }
+        subject |= marked_subject(&word);
+        if !resolver.has_nominal_with_optional_particles(&word)
+            && !resolver.has_exact_adverb_surface(&word)
+            && !word.strip_suffix('고').is_some_and(|stem| {
+                resolver.has_exact_non_copula_predicate_surface(stem)
+                    || stem
+                        .strip_suffix('하')
+                        .is_some_and(|noun| resolver.has_complete_nominal_surface(noun))
+            })
+        {
+            break;
+        }
+        at = end;
+    }
+    false
 }
 
 pub(super) fn has_concessive_particle_frame(
