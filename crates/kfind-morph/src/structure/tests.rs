@@ -1586,6 +1586,48 @@ fn crossing_predicate_requires_a_complete_path_and_preserves_aligned_components(
 }
 
 #[test]
+fn split_ending_does_not_license_an_internal_predicate() {
+    let entries = [
+        atomic("묻", "VV"),
+        atomic("거", "EC"),
+        atomic("거나", "EC"),
+        atomic("나", "VV+EF"),
+        atomic("어", "EC"),
+        atomic("어나", "EC"),
+    ];
+    let resolver = resolver_from_entries(entries);
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let core = "묻거".len().."묻거나".len();
+    for (text, supports_join) in [("묻거나", false), ("묻어나", true)] {
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                core.clone(),
+                verbs,
+                128
+            ),
+            supports_join,
+            "{text}"
+        );
+    }
+    let decision = resolver.resolve_candidate(
+        BoundedTokenContext::current("묻거나"),
+        CandidateSpans {
+            core: core.clone(),
+            anchor: core.clone(),
+            consumed: core,
+            token: 0.."묻거나".len(),
+        },
+        &[predicate_pattern(DataFinePos::Vv, "나")],
+        0,
+    );
+    assert!(matches!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NodeLimit { .. })
+    ));
+}
+
+#[test]
 fn selected_nominal_particle_path_rejects_a_competing_predicate_tail() {
     let resolver = resolver_from_entries([
         atomic("문서", "NNG"),
