@@ -511,6 +511,31 @@ fn compile_productive(
             ContinuationState::Terminal,
             vec![rule("contraction.ha-ji"), rule("ending.connective-ji")],
         );
+        for ending in continuation::NEGATIVE_WITH_PARTICLE.iter().chain([
+            &continuation::NEGATIVE_TOPIC,
+            &continuation::NEGATIVE_OBJECT,
+        ]) {
+            let mut characters = ending.surface.chars();
+            let initial = match characters.next() {
+                Some('지') => '치',
+                Some('진') => '친',
+                Some('질') => '칠',
+                _ => continue,
+            };
+            let surface = format!("{base}{initial}{}", characters.as_str());
+            let core_len = base.len() + initial.len_utf8();
+            let rules = std::iter::once(rule("contraction.ha-ji"))
+                .chain(ending.rules.iter().copied().map(rule))
+                .collect();
+            push_branch(
+                branches,
+                entry,
+                surface,
+                core_len,
+                ContinuationState::Terminal,
+                rules,
+            );
+        }
         let surface = format!("{base}키");
         let core_len = surface.len();
         push_branch(

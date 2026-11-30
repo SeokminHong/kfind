@@ -255,12 +255,22 @@ impl MorphMatcher {
                         map_normalized_prefix(following, normalized, normalized_consumed)?
                     }
                 };
-                if matches!(
-                    rule_path.as_slice(),
-                    [.., connective, particle]
-                        if connective.as_str() == "ending.connective-ji"
-                            && matches!(particle.as_str(), "particle.topic" | "particle.object" | "particle.additive")
-                ) {
+                let negative_with_particle = |rules: &[RuleId]| {
+                    matches!(
+                        rules,
+                        [.., connective, particle]
+                            if connective.as_str() == "ending.connective-ji"
+                                && matches!(particle.as_str(), "particle.topic" | "particle.object" | "particle.additive")
+                    )
+                };
+                if negative_with_particle(&rule_path)
+                    || (rule_path.is_empty()
+                        && !branch.origins.is_empty()
+                        && branch
+                            .origins
+                            .iter()
+                            .all(|origin| negative_with_particle(&origin.rule_path)))
+                {
                     let end = hit.span.end + consumed_bytes;
                     if !context::next_word(haystack, end).is_some_and(|next| {
                         let resolver = self

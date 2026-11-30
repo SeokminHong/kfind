@@ -424,9 +424,10 @@ const HONORIFIC_IMMEDIATE: Suffix = suffix(
     "시자마자",
     &["ending.honorific", "ending.connective-jamaja"],
 );
-const NEGATIVE_TOPIC: Suffix = suffix("진", &["ending.connective-ji", "particle.topic"]);
-const NEGATIVE_OBJECT: Suffix = suffix("질", &["ending.connective-ji", "particle.object"]);
-const NEGATIVE_WITH_PARTICLE: &[Suffix] = &[
+pub(super) const NEGATIVE_TOPIC: Suffix = suffix("진", &["ending.connective-ji", "particle.topic"]);
+pub(super) const NEGATIVE_OBJECT: Suffix =
+    suffix("질", &["ending.connective-ji", "particle.object"]);
+pub(super) const NEGATIVE_WITH_PARTICLE: &[Suffix] = &[
     suffix("지도", &["ending.connective-ji", "particle.additive"]),
     suffix("지는", &["ending.connective-ji", "particle.topic"]),
     suffix("지를", &["ending.connective-ji", "particle.object"]),

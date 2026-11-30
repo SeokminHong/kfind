@@ -4299,6 +4299,10 @@ regression.negative-auxiliary-pos.aspirated-state-adjective	않다	adjective	sma
 regression.negative-auxiliary-pos.aspirated-state-verb	않다	verb	no-match	27	33	이런 이름은 흔치도 않다.
 regression.negative-auxiliary-pos.aspirated-topic-adjective	않다	adjective	smart-only-exact	24	30	이런 이름은 흔친 않다.
 regression.negative-auxiliary-pos.aspirated-topic-verb	않다	verb	no-match	24	30	이런 이름은 흔친 않다.
+regression.negative-auxiliary-pos.aspirated-main-additive	흔하다	adjective	smart-only-exact	17	26	이런 이름은 흔치도 않다.
+regression.negative-auxiliary-pos.aspirated-main-topic	흔하다	adjective	smart-only-exact	17	23	이런 이름은 흔친 않다.
+regression.negative-auxiliary-pos.aspirated-main-verb	정하다	verb	smart-only-exact	7	16	아직 정치도 않았다.
+regression.negative-auxiliary-pos.aspirated-nominal-control	정하다	verb	no-match	0	9	정치도 참여 대상이다.
 regression.negative-auxiliary-pos.deleted-ha-adjective	않다	adjective	smart-only-exact	20	26	그릇이 깨끗지 않아 다시 씻었다.
 regression.negative-auxiliary-pos.deleted-ha-verb	않다	verb	no-match	20	26	그릇이 깨끗지 않아 다시 씻었다.
 regression.negative-auxiliary-pos.aspirated-action-verb	않다	verb	smart-only-exact	14	20	그는 원치 않는 일을 맡았다.

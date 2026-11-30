@@ -3084,6 +3084,49 @@ fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
 }
 
 #[test]
+fn aspirated_negative_connectives_keep_their_verified_particles() {
+    for (query, text, expected) in [
+        ("v:정하다", "아직 정치도 않았다.", Some("정치도")),
+        ("v:정하다", "아직 정치는 않았다.", Some("정치는")),
+        ("v:정하다", "아직 정칠 않았다.", Some("정칠")),
+        ("adj:흔하다", "그런 이름은 흔친 않다.", Some("흔친")),
+        ("adj:흔하다", "그런 이름은 흔치도 않다.", Some("흔치도")),
+        ("v:정하다", "정치도 참여 대상이다.", None),
+        ("v:정하다", "정치는 어렵다.", None),
+        ("v:정하다", "정치도. 않았다.", None),
+    ] {
+        let matcher = compile_embedded_with_component(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+        );
+        let decomposed: String = text.nfd().collect();
+        for source in [text, &decomposed] {
+            let expected: Vec<_> = expected
+                .into_iter()
+                .map(|part| {
+                    let normalized: String = if source == text {
+                        part.to_owned()
+                    } else {
+                        part.nfd().collect()
+                    };
+                    let start = source.find(&normalized).expect("expected surface in text");
+                    start..start + normalized.len()
+                })
+                .collect();
+            let returned: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|found| found.span)
+                .collect();
+            assert_eq!(returned, expected, "{query}, {source}");
+        }
+    }
+}
+
+#[test]
 fn negative_auxiliary_requires_a_possible_preceding_connective() {
     let resource = component_resource_from_entries([
         component_entry("세수", "NNG"),
