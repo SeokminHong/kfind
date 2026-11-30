@@ -4634,3 +4634,6 @@ regression.adjacent-context.determiner-with-fronted-object	모든	determiner	sma
 regression.attached-predicate.missing-adnominal-space	모다	verb	no-match	9	15	추방된모든 사람이 돌아왔다.
 regression.attached-predicate.missing-coordinate-space	덮다	verb	no-match	28	37	회의록을 정리했으며덮었다.
 regression.attached-predicate.separate-coordinate	덮다	verb	smart-only-exact	29	38	회의록을 정리했으며 덮었다.
+regression.attached-predicate.missing-final-space	달리다	verb	no-match	16	25	문을 닫았다달렸다.
+regression.attached-predicate.missing-present-adnominal-space	달리다	verb	no-match	13	22	빨리 걷는달렸다.
+regression.attached-predicate.separate-final	달리다	verb	smart-only-exact	18	27	문을 닫았다. 달렸다.

@@ -192,6 +192,22 @@ impl CommonPathFacts {
                 };
                 if let Some(ends_in_connective) = ends_in_connective {
                     if ends_in_connective {
+                        // These ending analyses do not license an attached predicate.
+                        // An aligned compound can still supply the join independently.
+                        if positions == [StructuralPos::EC]
+                            && matches!(surface, "다" | "는" | "았" | "었" | "였")
+                            && graph.starting_at(start).iter().any(|other| {
+                                other.span.end == edge.span.end
+                                    && matches!(
+                                        (surface, graph.positions(other)),
+                                        ("다", [StructuralPos::EF])
+                                            | ("는", [StructuralPos::ETM])
+                                            | ("았" | "었" | "였", [StructuralPos::EP])
+                                    )
+                            })
+                        {
+                            continue;
+                        }
                         // A fused one-syllable predicate can license an internal join
                         // through an aligned ending or a possible vowel contraction.
                         if start == 0

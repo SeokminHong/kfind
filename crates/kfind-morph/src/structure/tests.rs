@@ -3223,6 +3223,36 @@ fn a_separate_ending_after_a_predicate_also_requires_join_evidence() {
 }
 
 #[test]
+fn homographic_connective_tags_do_not_create_attached_predicate_paths() {
+    let resolver = resolver_from_entries([
+        atomic("찾", "VV"),
+        atomic("았", "EP"),
+        atomic("았", "EF"),
+        atomic("았", "EC"),
+        atomic("다", "EF"),
+        atomic("다", "EC"),
+        atomic("는", "ETM"),
+        atomic("는", "EC"),
+        atomic("달렸", "VV"),
+    ]);
+    for prefix in ["찾았", "찾았다", "찾는"] {
+        let text = format!("{prefix}달렸다");
+        let core = prefix.len()..prefix.len() + "달렸".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(core, prefix.len()..text.len()),
+            &[predicate_pattern(DataFinePos::Vv, "달리")],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+}
+
+#[test]
 fn attached_auxiliary_requires_a_predicate_connective_path() {
     let resolver = resolver();
     let pattern = QueryMorphPattern::new(DataFinePos::Vx, "지").with_candidate_contract(
