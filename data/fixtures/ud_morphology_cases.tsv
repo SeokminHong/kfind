@@ -4303,6 +4303,17 @@ regression.currency-conversion.decimal-charge	약	noun	no-match	25	28	판매가�
 regression.currency-conversion.medicine-extra-charge	약	noun	smart-only-exact	22	25	진료비는 1만 원(약 2만 원은 별도)이다.
 regression.currency-conversion.medicine-with-amount	약	noun	smart-only-exact	13	16	처방받은 약 1만 원어치를 건넸다.
 regression.currency-conversion.mixed	약	noun	smart-only-exact	0	6	약을 먼저 사고 10달러(약 1만 원)를 지불했다.
+regression.aligned-prefix-predicate-tail.adnominal	불	noun	no-match	14	17	두 기록이 불일치하는 이유를 찾았다.
+regression.aligned-prefix-predicate-tail.whole-adnominal	불일치하다	verb	smart-only-exact	14	29	두 기록이 불일치하는 이유를 찾았다.
+regression.aligned-prefix-predicate-tail.state-change	불	noun	no-match	17	20	실험 조건이 불안정해질 때 정지한다.
+regression.aligned-prefix-predicate-tail.adjectival	불	noun	no-match	0	3	불합리한 규정을 바꿨다.
+regression.aligned-prefix-predicate-tail.ha-past	재	noun	no-match	20	23	원본을 토대로 재구성했다.
+regression.aligned-prefix-predicate-tail.doeda-past	재	noun	no-match	17	20	도로 모형이 재구성되었다.
+regression.aligned-prefix-predicate-tail.connective	재	noun	no-match	14	17	두 조각이 재결합해 다시 연결됐다.
+regression.aligned-prefix-predicate-tail.employment	재	noun	no-match	32	35	그는 이직 후 새 회사에 재취업했다.
+regression.aligned-prefix-predicate-tail.ash	재	noun	smart-only-exact	0	6	재가 화로에 남았다.
+regression.aligned-prefix-predicate-tail.fire	불	noun	smart-only-exact	0	6	불이 나서 마을이 잠에서 깼다.
+regression.aligned-prefix-predicate-tail.fire-component	불	noun	smart-only-exact	0	3	불길이 치솟았다.
 regression.postnominal-hana.gloves	하다	verb	no-match	14	20	아이 장갑 하나 사려고 근처 상점에 갔다.
 regression.postnominal-hana.seat	하다	verb	no-match	30	36	학교는 연구실 자리를 하나 내줄 것이다.
 regression.postnominal-hana.alternative	하다	verb	no-match	23	29	사위에게 가게나 하나 내주는 사람이 없을까.
