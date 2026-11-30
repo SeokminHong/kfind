@@ -5,11 +5,12 @@ use kfind_morph::{
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 
-use crate::boundary::{
-    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, surrounding_token_span,
-};
+use crate::boundary::{bounded_surrounding_token_span, is_boundary_after, is_boundary_before};
 
-use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
+use super::{
+    CompetitionAssessment, CompetitionViolation, ExecutedCandidate, LocalConstraint,
+    MAX_CONSUMPTION_BYTES, context,
+};
 
 const DEPARTURE_DOCTRINES: &[(&str, &str)] =
     include!("../../../../../../data/rules/attested-departure-doctrines.rs");
@@ -95,88 +96,74 @@ pub(super) fn has_predicate_instead_of_inner_adverb(
         })
 }
 
-pub(super) fn has_bound_nominal_prefix(
+pub(super) fn assess_bound_affix(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
     resolver: &ConstraintResolver,
-) -> bool {
-    let core = &candidate.verified.core;
-    if !matches!(
-        branch.consumption,
-        CandidateConsumption::NominalParticleChain { .. }
-    ) || !is_boundary_before(haystack, core.start)
-        || is_boundary_after(haystack, core.end)
-    {
-        return false;
-    }
-    context::normalized_token(haystack, core.clone()).is_some_and(|prefix| {
-        (ConstraintResolver::has_attested_nominal_prefix(&prefix)
-            || resolver.has_source_nominal_prefix(&prefix))
-            && context::normalized_token(haystack, surrounding_token_span(haystack, core.clone()))
-                .is_some_and(|text| {
-                    resolver.has_bound_nominal_prefix(&prefix, &text)
-                        || resolver.has_aligned_nominal_prefix(&prefix, &text)
-                })
-    })
-}
-
-pub(super) fn has_bound_nominal_suffix(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
+) -> Option<CompetitionAssessment> {
     let core = &candidate.verified.core;
     if !matches!(
         branch.consumption,
         CandidateConsumption::NominalParticleChain { .. }
     ) {
-        return false;
+        return None;
     }
-    let separated = is_boundary_before(haystack, core.start);
-    if separated
-        && !haystack
-            .get(core.clone())
-            .is_some_and(|bytes| bytes == "해".as_bytes() || bytes == "해".as_bytes())
-    {
-        return false;
+    let starts_token = is_boundary_before(haystack, core.start);
+    if starts_token && is_boundary_after(haystack, core.end) {
+        return None;
     }
-    let Some(suffix) = context::normalized_token(haystack, core.clone()) else {
-        return false;
+    let surface = context::normalized_token(haystack, core.clone())?;
+    let has_affix = if starts_token {
+        ConstraintResolver::has_attested_nominal_prefix(&surface)
+            || resolver.has_source_nominal_prefix(&surface)
+    } else {
+        resolver.has_source_nominal_suffix(&surface)
     };
-    if !resolver.has_source_nominal_suffix(&suffix) {
-        return false;
+    if !has_affix {
+        return None;
     }
-    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
-    else {
-        return false;
-    };
-    if separated {
-        return context::previous_word_on_line(haystack, core.start)
-            .zip(context::normalized_token(haystack, whole))
-            .is_some_and(|((_, prefix), token)| {
-                let start = prefix.len() + 1;
-                let text = format!("{prefix} {token}");
-                resolver.has_aligned_nominal_suffix(start..start + suffix.len(), &text)
+    let token =
+        bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES).ok()?;
+    let word = context::normalized_token(haystack, token.clone())?;
+    let constraint = if starts_token {
+        if token.start != core.start
+            || !(resolver.has_bound_nominal_prefix(&surface, &word)
+                || resolver.has_aligned_nominal_prefix(&surface, &word))
+        {
+            return None;
+        }
+        if candidate.consumed == token
+            || resolver.has_declared_nominal_component_at(0..surface.len(), &word)
+        {
+            return Some(CompetitionAssessment::Ambiguous {
+                head: core.clone(),
+                rival: token,
             });
-    }
-    context::normalized_token(haystack, whole.start..core.start)
-        .zip(context::normalized_token(haystack, whole))
-        .is_some_and(|(prefix, token)| {
-            let suffix_span = prefix.len()..prefix.len() + suffix.len();
-            if resolver.has_aligned_nominal_suffix(suffix_span.clone(), &token) {
-                return true;
-            }
-            let number_end = prefix.bytes().take_while(u8::is_ascii_digit).count();
-            number_end != 0
+        }
+        LocalConstraint::NominalPrefixRole
+    } else {
+        let prefix = context::normalized_token(haystack, token.start..core.start)?;
+        let suffix = prefix.len()..prefix.len() + surface.len();
+        let number_end = prefix.bytes().take_while(u8::is_ascii_digit).count();
+        if !(resolver.has_aligned_nominal_suffix(suffix.clone(), &word)
+            || (number_end != 0
                 && resolver
                     .has_standalone_counted_unit(&prefix[..number_end], &prefix[number_end..])
                 && resolver.has_aligned_nominal_suffix(
-                    suffix_span.start - number_end..suffix_span.end - number_end,
-                    &token[number_end..],
-                )
-        })
+                    suffix.start - number_end..suffix.end - number_end,
+                    &word[number_end..],
+                )))
+        {
+            return None;
+        }
+        LocalConstraint::NominalSuffixRole
+    };
+    Some(CompetitionAssessment::Violated(CompetitionViolation {
+        constraint,
+        analysis: core.clone(),
+        evidence: token,
+    }))
 }
 
 pub(super) fn has_competing_whole_nominal(

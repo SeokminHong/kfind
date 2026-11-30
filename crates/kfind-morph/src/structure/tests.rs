@@ -128,6 +128,7 @@ fn aligned_nominal_prefix_requires_source_extent_and_grammatical_tail() {
         expression("중무장", "XPN+XR", "중/XPN/*+무장/XR/*"),
         expression("중무장포", "XPN+XR+NNG", "중/XPN/*+무장/XR/*+포/NNG/*"),
         expression("재무장", "XPN+XR", "재/XPN/*+무장/XR/*"),
+        expression("재무장", "NNG", "재/NNG/*+무장/NNG/*"),
         atomic("관", "JKB+JX"),
         atomic("으로서", "JKB"),
         expression("대나무", "NNG", "대/NNG/*+나무/NNG/*"),
@@ -143,6 +144,11 @@ fn aligned_nominal_prefix_requires_source_extent_and_grammatical_tail() {
     assert!(!resolver.has_aligned_nominal_prefix("재", "중무장포는"));
     assert!(!resolver.has_aligned_nominal_prefix("재", "재무장관으로서"));
     assert!(!resolver.has_aligned_nominal_prefix("대", "대나무는"));
+    assert!(resolver.has_aligned_nominal_prefix("재", "재무장은"));
+    assert!(resolver.has_declared_nominal_component_at(0..3, "재무장은"));
+    assert!(!resolver.has_declared_nominal_component_at(0..6, "재무장은"));
+    assert!(!resolver.has_declared_nominal_component_at(0..3, "중무장포는"));
+    assert!(!resolver.has_declared_nominal_component_at(0..3, "대나무은"));
     assert!(resolver.has_aligned_nominal_prefix("수", "수개월간"));
     assert!(resolver.has_aligned_nominal_prefix("수", "수개월간은"));
     assert!(resolver.has_aligned_nominal_prefix("반", "반달간"));

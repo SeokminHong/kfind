@@ -385,13 +385,16 @@ impl MorphMatcher {
                         resolver,
                         &self.particle_verifier,
                     )
-                    || matches!(
-                        competing_analyses::assess(haystack, candidate, branch, resolver),
-                        competing_analyses::CompetitionAssessment::Violated(_)
-                    )
-                    || competing_analyses::rejects_other_boundary(
-                        haystack, candidate, branch, atom, resolver,
-                    )
+                    || match competing_analyses::assess(haystack, candidate, branch, resolver) {
+                        competing_analyses::CompetitionAssessment::Violated(_) => true,
+                        competing_analyses::CompetitionAssessment::Unresolved => {
+                            competing_analyses::rejects_other_boundary(
+                                haystack, candidate, branch, atom, resolver,
+                            )
+                        }
+                        competing_analyses::CompetitionAssessment::Supported { .. }
+                        | competing_analyses::CompetitionAssessment::Ambiguous { .. } => false,
+                    }
             })
         {
             return false;

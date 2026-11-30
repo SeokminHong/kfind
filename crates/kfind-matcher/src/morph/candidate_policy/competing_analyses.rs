@@ -22,6 +22,8 @@ enum LocalConstraint {
     TerminalEndingBoundary,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
+    NominalPrefixRole,
+    NominalSuffixRole,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -122,7 +124,8 @@ pub(super) fn assess(
             });
         }
     }
-    modifier::observe_nominal_head(haystack, candidate, branch, resolver)
+    nominal::assess_bound_affix(haystack, candidate, branch, resolver)
+        .unwrap_or_else(|| modifier::observe_nominal_head(haystack, candidate, branch, resolver))
 }
 
 pub(super) fn rejects_other_boundary(
@@ -132,9 +135,7 @@ pub(super) fn rejects_other_boundary(
     atom: &AtomPlan,
     resolver: &ConstraintResolver,
 ) -> bool {
-    nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
-        || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
-        || nominal::has_competing_whole_nominal(haystack, candidate, branch, resolver)
+    nominal::has_competing_whole_nominal(haystack, candidate, branch, resolver)
         || nominal::has_fused_nominal_in_question(haystack, candidate, branch, resolver)
         || nominal::has_predicate_instead_of_inner_adverb(
             haystack, candidate, branch, atom, resolver,

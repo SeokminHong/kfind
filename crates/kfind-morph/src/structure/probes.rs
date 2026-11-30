@@ -466,7 +466,7 @@ impl ConstraintResolver {
         };
         let accepts_tail = |noun: &str, tail: &str| {
             tail.is_empty()
-                || complete_suffix(&self.resource, tail, StructuralPos::is_particle)
+                || super::lexical::has_grammatical_particle_chain(noun, tail)
                 || noun
                     .chars()
                     .next_back()
@@ -506,6 +506,33 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_source_nominal_suffix(&self, text: &str) -> bool {
         has_exact_sequence(&self.resource, text, &[StructuralPos::XSN])
+    }
+
+    #[must_use]
+    pub fn has_declared_nominal_component_at(&self, span: Range<usize>, text: &str) -> bool {
+        let mut declared = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+                if declared
+                    || end < span.end
+                    || !matches!(analysis.positions(), [pos] if pos.is_nominal_tag())
+                    || !analysis.components().any(|component| {
+                        component.span == span
+                            && DataFinePos::parse(component.pos)
+                                .is_some_and(DataFinePos::is_nominal)
+                    })
+                {
+                    return;
+                }
+                let (nominal, tail) = text.split_at(end);
+                declared = tail.is_empty()
+                    || super::lexical::has_grammatical_particle_chain(nominal, tail)
+                    || nominal
+                        .chars()
+                        .next_back()
+                        .is_some_and(|last| verify_copula_surface_after_nominal(last, tail));
+            });
+        declared
     }
 
     #[must_use]
@@ -648,26 +675,7 @@ impl ConstraintResolver {
                                 || super::lexical::has_grammatical_particle_chain("간", particles))
                     });
             });
-        matched || (prefix == "재" && self.has_repeated_action_derivation(text, prefix.len()))
-    }
-
-    fn has_repeated_action_derivation(&self, text: &str, prefix_end: usize) -> bool {
-        let rest = &text[prefix_end..];
-        let mut derived = false;
-        self.resource
-            .common_prefix_positions(rest.as_bytes(), |end, positions| {
-                if derived || !matches!(positions, [StructuralPos::NNG | StructuralPos::XR]) {
-                    return;
-                }
-                let (root, suffix) = rest.split_at(end);
-                // 재- joins an action nominal (NIKL FAQ 5974). The suffix must
-                // be licensed by the unprefixed root and consume the rest.
-                derived = (self.is_attested_do_object(root)
-                    && self.has_inflected_derivational_suffix(suffix, ['하', '해'], false))
-                    || (DOEDA_HOSTS.binary_search(&root).is_ok()
-                        && self.has_inflected_derivational_suffix(suffix, ['되', '돼'], false));
-            });
-        derived && !self.has_exact_nominal_surface(text)
+        matched
     }
 
     #[must_use]
@@ -2736,11 +2744,6 @@ impl ConstraintResolver {
     #[must_use]
     pub fn is_temporal_nominal(&self, noun: &str) -> bool {
         self.resource.has_nominal_role(noun, NominalRole::Temporal)
-    }
-
-    #[must_use]
-    pub fn is_attested_do_object(&self, noun: &str) -> bool {
-        self.resource.has_nominal_role(noun, NominalRole::DoObject)
     }
 
     #[must_use]
