@@ -93,6 +93,22 @@ pub(super) fn rejects_counting_conflict(
         return false;
     };
     let previous = context::previous_word_with_start(haystack, span.start);
+    if analysis == (CoarsePos::Noun, "한")
+        && !previous.as_ref().is_some_and(|(start, modifier)| {
+            !haystack[*start..span.start]
+                .iter()
+                .any(|byte| matches!(byte, b'\r' | b'\n'))
+                && (resolver.has_predicate_adnominal_surface(modifier)
+                    || resolver.has_adnominal_dependent_noun(modifier, "한")
+                    || resolver.has_whole_determiner(modifier)
+                    || resolver.has_nominal_genitive_surface(modifier))
+        })
+        && (has_duration_bound(haystack, span.start, next_end, &next, resolver)
+            || (starts_prose_clause(haystack, span.start)
+                && has_elapsed_duration_modifier(haystack, next_end, &next, resolver)))
+    {
+        return true;
+    }
     if analysis == (CoarsePos::Verb, "하다") {
         // -쯤 can modify the count without ruling out an adnominal predicate.
         let approximate_frequency = next.strip_prefix("번").is_some_and(|tail| {
@@ -225,6 +241,32 @@ pub(super) fn rejects_counting_conflict(
         }
         _ => false,
     }
+}
+
+fn has_elapsed_duration_modifier(
+    haystack: &[u8],
+    count_end: usize,
+    count: &str,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let unit_end = if resolver.has_attached_duration_measure(count) {
+        count_end
+    } else {
+        let Some((end, unit)) = context::next_word_on_line(haystack, count_end) else {
+            return false;
+        };
+        if !resolver.has_duration_suffix_host(&unit, Some(count), true) {
+            return false;
+        }
+        end
+    };
+    // 되다 takes an elapsed period (KRDict 89858); the relative needs a nominal head.
+    context::next_word_on_line(haystack, unit_end).is_some_and(|(end, predicate)| {
+        ConstraintResolver::has_doeda_inflection(&predicate)
+            && resolver.has_predicate_adnominal_surface(&predicate)
+            && context::next_word_on_line(haystack, end)
+                .is_some_and(|(_, head)| resolver.has_independent_nominal_head(&head))
+    })
 }
 
 fn has_adnominal_do_object(haystack: &[u8], start: usize, resolver: &ConstraintResolver) -> bool {
