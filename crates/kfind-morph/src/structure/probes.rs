@@ -20,8 +20,6 @@ use crate::{
 use kfind_data::{ComponentPos as StructuralPos, DataFinePos};
 use std::ops::Range;
 
-const NON_ACCUSATIVE_PREDICATE_ANCHORS: &[&str] =
-    include!("../../../../data/rules/krdict-non-accusative-predicate-anchors.rs");
 const PRODUCTIVE_NOMINAL_HEADS: &[&str] =
     include!("../../../../data/rules/nikl-productive-nominal-heads.rs");
 const BOUND_NOMINAL_PREFIX_USAGES: &[(&str, &[&str])] =
@@ -39,14 +37,6 @@ static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.
 include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
 include!("../../../../data/rules/si-unit-names.rs");
-
-// Keep one copy of the large table in the linked image.
-#[inline(never)]
-fn stem_excludes_accusative(stem: &str) -> bool {
-    NON_ACCUSATIVE_PREDICATE_ANCHORS
-        .binary_search(&stem)
-        .is_ok()
-}
 
 struct AuxiliaryInflections {
     future: Vec<crate::SurfaceBranchSpec>,
@@ -3316,11 +3306,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_independent_final_predicate(&self, text: &str) -> bool {
-        self.independent_final_predicate::<false>(text).0 != PredicatePosSet::EMPTY
-    }
-
-    #[must_use]
     pub fn has_attached_auxiliary_final_predicate(&self, text: &str, node_limit: usize) -> bool {
         !self.has_exact_nominal_surface(text)
             && EdgeGraph::collect(&self.resource, text, node_limit).is_ok_and(|graph| {
@@ -3358,47 +3343,23 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_independent_final_adjective(&self, text: &str) -> bool {
-        self.independent_final_predicate::<false>(text).0
-            == PredicatePosSet::one(PredicatePos::Adjective)
-    }
-
-    #[must_use]
-    pub fn has_independent_final_verb_with_object(&self, text: &str) -> bool {
-        let (positions, excludes_object) = self.independent_final_predicate::<true>(text);
-        positions.contains(PredicatePos::Verb) && !excludes_object
-    }
-
     #[inline(never)]
-    fn independent_final_predicate<const CHECK_OBJECT: bool>(
-        &self,
-        text: &str,
-    ) -> (PredicatePosSet, bool) {
+    pub fn has_independent_final_predicate(&self, text: &str) -> bool {
         let has_final_ending = |length: usize, endings: &[StructuralPos]| {
             complete_inflected_ending(&self.resource, endings, &text[length..], |pos| {
                 pos == StructuralPos::EF
             })
         };
-        let mut positions_found = PredicatePosSet::EMPTY;
+        let mut has_final_predicate = false;
         let mut has_final_auxiliary = false;
-        let mut excludes_object = true;
-        let mut record = |pos, anchor_end| {
-            positions_found |= PredicatePosSet::one(pos);
-            if CHECK_OBJECT {
-                excludes_object &= stem_excludes_accusative(&text[..anchor_end]);
-            }
-        };
         self.resource
             .common_prefix_positions(text.as_bytes(), |length, positions| {
                 let Some((&predicate, endings)) = positions.split_first() else {
                     return;
                 };
                 match predicate {
-                    StructuralPos::VV if has_final_ending(length, endings) => {
-                        record(PredicatePos::Verb, length);
-                    }
-                    StructuralPos::VA if has_final_ending(length, endings) => {
-                        record(PredicatePos::Adjective, length);
+                    StructuralPos::VV | StructuralPos::VA => {
+                        has_final_predicate |= has_final_ending(length, endings);
                     }
                     StructuralPos::VX => {
                         has_final_auxiliary |= has_final_ending(length, endings);
@@ -3413,12 +3374,7 @@ impl ConstraintResolver {
                                     && matches!(suffix, StructuralPos::XSV | StructuralPos::XSA)
                                     && has_final_ending(length + suffix_len, endings)
                                 {
-                                    let pos = if suffix == StructuralPos::XSV {
-                                        PredicatePos::Verb
-                                    } else {
-                                        PredicatePos::Adjective
-                                    };
-                                    record(pos, length + suffix_len);
+                                    has_final_predicate = true;
                                 }
                             },
                         );
@@ -3426,13 +3382,7 @@ impl ConstraintResolver {
                     _ => {}
                 }
             });
-        if positions_found == PredicatePosSet::EMPTY
-            || has_final_auxiliary
-            || self.has_exact_nominal_surface(text)
-        {
-            return (PredicatePosSet::EMPTY, false);
-        }
-        (positions_found, excludes_object)
+        has_final_predicate && !has_final_auxiliary && !self.has_exact_nominal_surface(text)
     }
 }
 

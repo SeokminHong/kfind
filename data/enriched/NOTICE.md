@@ -15,7 +15,6 @@
 - `data/rules/stdict-initial-noun-compound-origins.rs`의 합성어 첫 성분 기원
 - `data/rules/nikl-doeda-hosts.rs`의 파생 용언 앞 성분
 - `data/rules/nikl-prefix-ha-derivation-hosts.rs`의 접두 파생 명사와 `-하다` 결합
-- `data/rules/krdict-non-accusative-predicate-anchors.rs`
 - `data/lexicon/predicates.tsv`의 `앞다투다` 동사 항목 (한국어기초사전 66877)
 
 가공 과정은 필요한 표제어·품사·활용형·관련 형태와 source ID의 추출, Unicode

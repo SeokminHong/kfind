@@ -2989,6 +2989,49 @@ fn fused_copula_endings_restore_the_whole_token_in_search_order() {
 }
 
 #[test]
+fn fused_copula_question_survives_a_competing_object_boundary() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("먹을", "VV+ETM"),
+            component_entry("먹", "NNG"),
+            component_entry("접을", "VV+ETM"),
+            component_entry("접", "NNG"),
+            component_entry("을", "JKO"),
+            component_entry("걸", "VV"),
+            component_entry("까", "EF"),
+            component_entry("까요", "EF"),
+            component_entry("걸까", "NNB+VCP+EF"),
+            component_entry("걸까요", "NNB+VCP+EF"),
+            component_entry("갈까", "VV+EF"),
+        ]),
+    );
+    for (input, expected) in [
+        ("저건 고양이가 먹을 걸까요?", Some("걸까요")),
+        ("이건 나중에 접을 걸까?", Some("걸까")),
+        ("집에 갈까?", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
