@@ -3686,6 +3686,13 @@ regression.possession-motion-sequence.attached-auxiliary-motion	가다	verb	smar
 regression.possession-motion-sequence.attached-auxiliary-focus	가다	verb	smart-only-exact	10	25	학교에 가가지고도 서류를 받지 못했다.
 regression.possession-motion-sequence.attached-auxiliary-come	오다	verb	smart-only-exact	17	29	친구가 집에 와가지고 함께 밥을 먹었다.
 regression.possession-motion-sequence.attached-auxiliary-write	쓰다	verb	smart-only-exact	10	22	손으로 써가지고 제출했다.
+regression.causal-auxiliary-particle.invalid-topic	오다	verb	no-match	7	22	집에 와가지고은 계속 기다렸다.
+regression.causal-auxiliary-particle.additive	오다	verb	smart-only-exact	7	22	집에 와가지고도 계속 기다렸다.
+regression.causal-auxiliary-particle.invalid-transition	가다	verb	no-match	10	28	학교에 가가지고도는 그 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.corrected-topic	가다	verb	smart-only-exact	10	25	학교에 가가지고는 그 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.exclusive-topic	가다	verb	smart-only-exact	0	18	가가지고만은 해결할 수 없다.
+regression.causal-auxiliary-particle.contracted-host	쓰다	verb	smart-only-exact	0	15	써가지고는 제출할 수 없다.
+regression.causal-auxiliary-particle.spaced-host	쓰다	verb	smart-only-exact	0	3	써 가지고는 제출할 수 없다.
 regression.directional-motion-nominal.unmarked-destination-noun	가	noun	no-match	30	33	기차로 대전역 어떻게 가?
 regression.directional-motion-nominal.unmarked-destination-verb	가다	verb	smart-only-exact	30	33	기차로 대전역 어떻게 가?
 regression.directional-motion-nominal.marked-destination-noun	가	noun	no-match	30	33	저녁에 마을로 어떻게 가?

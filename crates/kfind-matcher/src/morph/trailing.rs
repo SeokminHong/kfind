@@ -222,6 +222,20 @@ impl MorphMatcher {
                     let Some(trailing) = token.strip_prefix(host.as_ref()) else {
                         break 'attached false;
                     };
+                    let at_word_start = whole.start == core.start;
+                    if at_word_start
+                        && trailing.strip_prefix("가지고").is_some_and(|particles| {
+                            particles.is_empty()
+                                || (resolver.has_nominal_focus_particle_tail(particles)
+                                    && self
+                                        .particle_verifier
+                                        .verify_non_nominal_prefix("가지고", particles)
+                                        .consumed_bytes
+                                        == particles.len())
+                        })
+                    {
+                        break 'attached true;
+                    }
                     let core_len = if *core == (whole.start..candidate.consumed.end) {
                         host.len()
                     } else {
@@ -231,7 +245,6 @@ impl MorphMatcher {
                         stem.len()
                     };
                     let connective_end = host.len();
-                    let at_word_start = whole.start == core.start;
                     let complete_attached_path = resolver
                         .has_complete_attached_auxiliary_path(&token, DEFAULT_LATTICE_NODE_LIMIT);
                     let derived_ha_connective = !at_word_start
@@ -321,22 +334,6 @@ impl MorphMatcher {
                         && !source_auxiliary_suffix
                         && extended_predicate_prefix
                         && !vowel_auxiliary;
-                    let licensed_causal_auxiliary = at_word_start
-                        && context::has_causal_gajida_tail(trailing, resolver)
-                        && !resolver.has_exact_nominal_surface(&token)
-                        && (host.chars().count() <= 2
-                            || !resolver
-                                .has_derived_predicate_connective_surface(&host, source_positions))
-                        && (visible_connective
-                            || unambiguous_contraction
-                            || context::previous_matching_word_on_line(
-                                haystack,
-                                whole.start,
-                                |_, word| !context::has_unmarked_adverbial_modifier(word, resolver),
-                            )
-                            .is_some_and(|(_, word)| {
-                                pos.is_action() && context::has_direction_argument(&word, resolver)
-                            }));
                     let licensed_compound = visible_connective
                         && complete_attached_path
                         && source_auxiliary_suffix
@@ -356,7 +353,6 @@ impl MorphMatcher {
                             || supported_connective);
                     !competing_lexical_predicate
                         && (licensed_auxiliary
-                            || licensed_causal_auxiliary
                             || licensed_compound
                             || (resolver
                                 .has_exact_predicate_connective_path(&host, source_positions)

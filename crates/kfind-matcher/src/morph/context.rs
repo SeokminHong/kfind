@@ -538,47 +538,6 @@ pub(super) fn next_word(bytes: &[u8], at: usize) -> Option<Cow<'_, str>> {
     next_word_with_end(bytes, at).map(|(_, word)| word)
 }
 
-pub(super) fn previous_matching_word_on_line(
-    bytes: &[u8],
-    at: usize,
-    mut matches: impl FnMut(usize, &str) -> bool,
-) -> Option<(usize, Cow<'_, str>)> {
-    let limit = at.saturating_sub(DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes);
-    let mut end = at;
-    while let Some((start, word)) = previous_word_with_start(bytes, end) {
-        if start < limit
-            || bytes[start..end]
-                .iter()
-                .any(|byte| matches!(byte, b'\r' | b'\n'))
-        {
-            break;
-        }
-        if matches(start, &word) {
-            return Some((start, word));
-        }
-        end = start;
-    }
-    None
-}
-
-pub(super) fn has_unmarked_adverbial_modifier(word: &str, resolver: &ConstraintResolver) -> bool {
-    (resolver.has_exact_adverb_surface(word) || resolver.has_adjective_ge_adverbial(word))
-        && !resolver.has_subject_marked_nominal(word)
-        && !resolver.has_object_marked_nominal(word)
-        && !resolver.has_topic_marked_nominal(word)
-}
-
-pub(super) fn has_direction_argument(word: &str, resolver: &ConstraintResolver) -> bool {
-    (word.ends_with(['에', '로', '께']) || word.ends_with("에게") || word.ends_with("한테"))
-        && resolver.has_nominal_oblique(word)
-        && !resolver.has_exact_nominal_surface(word)
-}
-
-pub(super) fn has_causal_gajida_tail(word: &str, resolver: &ConstraintResolver) -> bool {
-    word.strip_prefix("가지고")
-        .is_some_and(|tail| tail.is_empty() || resolver.has_nominal_focus_particle_tail(tail))
-}
-
 pub(super) fn has_attached_ji_ending(
     haystack: &[u8],
     token: &Range<usize>,
