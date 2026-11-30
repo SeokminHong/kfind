@@ -1587,7 +1587,10 @@ impl MorphMatcher {
         if decision.is_none_or(|decision| {
             matches!(
                 decision.outcome,
-                kfind_morph::ConstraintOutcome::Unavailable(_)
+                kfind_morph::ConstraintOutcome::Unavailable(
+                    kfind_morph::ConstraintUnavailable::InvalidSpans
+                        | kfind_morph::ConstraintUnavailable::NodeLimit { .. }
+                )
             )
         }) {
             structural_cache.record_unavailable();

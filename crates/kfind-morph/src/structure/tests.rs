@@ -822,8 +822,14 @@ fn derived_nominal_prefix_requires_a_complete_derivational_predicate() {
 
     assert_eq!(supported.outcome, ConstraintOutcome::Supported);
     assert!(ProductPolicy::RecallFirst.accepts(&supported));
-    assert_eq!(internal.outcome, ConstraintOutcome::Contradicted);
-    assert_eq!(incomplete.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        internal.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert_eq!(
+        incomplete.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
 }
 
 #[test]
@@ -1324,11 +1330,27 @@ fn nominal_hosts_before_complete_copula_suffixes_are_supported() {
 #[test]
 fn nominal_copula_hosts_do_not_skip_or_overlap_the_copula() {
     let resolver = resolver();
-    for (text, host, pos) in [
-        ("홍씨이다", "홍", DataFinePos::Nnp),
-        ("맛있다", "맛", DataFinePos::Nng),
-        ("이다", "이", DataFinePos::Nng),
-        ("반는", "반", DataFinePos::Nng),
+    let unresolved = ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence);
+    for (text, host, pos, outcome) in [
+        (
+            "홍씨이다",
+            "홍",
+            DataFinePos::Nnp,
+            ConstraintOutcome::Contradicted,
+        ),
+        (
+            "맛있다",
+            "맛",
+            DataFinePos::Nng,
+            ConstraintOutcome::Contradicted,
+        ),
+        (
+            "이다",
+            "이",
+            DataFinePos::Nng,
+            ConstraintOutcome::Contradicted,
+        ),
+        ("반는", "반", DataFinePos::Nng, unresolved),
     ] {
         let decision = resolver.resolve_candidate(
             BoundedTokenContext::current(text),
@@ -1342,7 +1364,7 @@ fn nominal_copula_hosts_do_not_skip_or_overlap_the_copula() {
             128,
         );
 
-        assert_eq!(decision.outcome, ConstraintOutcome::Contradicted, "{text}");
+        assert_eq!(decision.outcome, outcome, "{text}");
         assert!(!ProductPolicy::RecallFirst.accepts(&decision), "{text}");
     }
 }
@@ -1564,7 +1586,10 @@ fn whole_nominal_source_component_outranks_a_shorter_particle_host() {
             .any(|support| support.evidence == StructuralEvidence::SourceComponent)
     );
     assert!(ProductPolicy::RecallFirst.accepts(&decision));
-    assert_eq!(crossing.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        crossing.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert!(!ProductPolicy::RecallFirst.accepts(&crossing));
 }
 
@@ -1713,7 +1738,10 @@ fn complete_graph_nominal_host_consumes_its_particle() {
 
     assert_eq!(decision.outcome, ConstraintOutcome::Supported);
     assert!(ProductPolicy::RecallFirst.accepts(&decision));
-    assert_eq!(incomplete.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        incomplete.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
 }
 
 #[test]
@@ -1736,7 +1764,10 @@ fn graph_only_nominal_token_still_rejects_an_internal_substring() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 
@@ -2045,7 +2076,11 @@ fn ascii_numeric_unit_rejects_an_ordinary_noun_tail() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 
 #[test]
@@ -2473,7 +2508,11 @@ fn predicate_nominalization_does_not_relax_an_internal_left_boundary() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 
 #[test]
@@ -2779,8 +2818,15 @@ fn attached_auxiliary_accepts_a_contracted_whole_source_analysis() {
         128,
     );
 
-    assert_eq!(rejected.outcome, ConstraintOutcome::Contradicted);
-    assert_eq!(unrelated.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        rejected.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert!(!ProductPolicy::RecallFirst.accepts(&rejected));
+    assert_eq!(
+        unrelated.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert_eq!(aligned_auxiliary.outcome, ConstraintOutcome::Supported);
 }
 
@@ -2953,7 +2999,10 @@ fn exact_modifier_inside_an_unknown_token_is_not_a_component() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 

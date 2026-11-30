@@ -41,6 +41,8 @@
 - resolver는 먼저 query와 독립적인 whole/component·세부 품사·continuation·인접 token
   근거로 corpus의 구조적 후보를 고른다. 어휘 의미만 다르고 span topology, 품사,
   continuation과 문맥 제약이 같은 후보는 하나의 `StructuralSignature`로 합친다.
+- graph에서 요청 범위·품사를 뒷받침하는 근거를 수집하지 못하면 `NoPatternEvidence`로
+  기록한다. 이 결과는 새 일치 범위를 성립시키는 근거로 사용하지 않는다.
 - 체언 core가 조사 없는 token 전체와 정확히 같은 경우에는 token 경계 자체를 완성된 체언
   구조 근거로 사용한다. Source whole 분석이 없다는 이유만으로 이 경로를 거부하지 않으며,
   core와 token 경계가 다르거나 조사·다른 문자를 소비했으면 이 근거를 사용하지 않는다.

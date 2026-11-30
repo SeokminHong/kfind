@@ -50,6 +50,7 @@ pub enum StructuralEvidence {
 pub enum ConstraintUnavailable {
     InvalidSpans,
     NodeLimit { actual: usize, limit: usize },
+    NoPatternEvidence,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -486,10 +487,7 @@ impl PreparedStructuralContext {
             selection.graph_nominal_host(),
         );
         if raw.is_empty() {
-            return ConstraintDecision {
-                outcome: ConstraintOutcome::Contradicted,
-                supported: Vec::new(),
-            };
+            return ConstraintDecision::unavailable(ConstraintUnavailable::NoPatternEvidence);
         }
         let mut supported = raw
             .into_iter()
