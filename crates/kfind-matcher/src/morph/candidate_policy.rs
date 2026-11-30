@@ -148,7 +148,6 @@ impl MorphMatcher {
             return false;
         }
         if boundary == BoundaryPolicy::Smart {
-            let span = &candidate.consumed;
             let archaic_honorific = candidate
                 .suffix_rules
                 .last()
@@ -160,49 +159,9 @@ impl MorphMatcher {
                         .then_some(rule)
                 })
                 .is_some_and(|rule| rule.as_str() == "ending.archaic-honorific-sa");
-            let structural_honorific =
-                matches!(
-                    branch.consumption,
-                    CandidateConsumption::StructuralPredicateEnding { .. }
-                ) && context::normalized_token(haystack, candidate.anchor.end..span.end)
-                    .is_some_and(|suffix| matches!(suffix.as_ref(), "사" | "으사"));
-            if (archaic_honorific || structural_honorific)
-                && (!is_boundary_after(haystack, span.end)
-                    || self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                        context::normalized_token(haystack, span.clone()).is_some_and(|word| {
-                            resolver.has_exact_nominal_surface(&word)
-                                && context::next_word_on_line(haystack, span.end).is_some_and(
-                                    |(end, next)| {
-                                        resolver.has_nominal_with_optional_particles(&next)
-                                            || (resolver.has_exact_conjunctive_adverb(&next)
-                                                && context::next_word_on_line(haystack, end)
-                                                    .is_some_and(|(_, head)| {
-                                                        resolver.has_independent_nominal_head(&head)
-                                                    }))
-                                    },
-                                )
-                        })
-                    }))
-            {
+            if archaic_honorific && !is_boundary_after(haystack, candidate.consumed.end) {
                 return false;
             }
-        }
-        if boundary == BoundaryPolicy::Smart
-            && has_directive_ram_ending(haystack, candidate, branch)
-            && self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                let token = &candidate.consumed;
-                context::normalized_token(haystack, token.clone())
-                    .is_some_and(|word| resolver.has_exact_nominal_surface(&word))
-                    && context::next_word_on_line(haystack, token.end).is_some_and(|(end, next)| {
-                        resolver.has_nominal_with_optional_particles(&next)
-                            || (resolver.has_predicate_adnominal_surface(&next)
-                                && context::next_word_on_line(haystack, end).is_some_and(
-                                    |(_, head)| resolver.has_nominal_with_optional_particles(&head),
-                                ))
-                    })
-            })
-        {
-            return false;
         }
         if boundary == BoundaryPolicy::Smart
             && candidate
@@ -711,38 +670,6 @@ fn verifies_directive(stem: &str, ending: &str, accepts_rule: impl FnOnce(&str) 
             matched.consumed_bytes == ending.len()
                 && matches!(matched.rule_path.as_slice(), [rule] if accepts_rule(rule.as_str()))
         })
-}
-
-fn has_directive_ram_ending(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-) -> bool {
-    let is_directive_ram = |rule: &str| rule == "ending.directive-ram";
-    if candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| is_directive_ram(rule.as_str()))
-    {
-        return true;
-    }
-    let suffix = candidate.anchor.end..candidate.consumed.end;
-    if !matches!(
-        branch.consumption,
-        CandidateConsumption::StructuralPredicateEnding { pos, .. } if pos.is_action()
-    ) || !haystack
-        .get(suffix.clone())
-        .is_some_and(|bytes| bytes.ends_with("람".as_bytes()) || bytes.ends_with("람".as_bytes()))
-    {
-        return false;
-    }
-    let (Some(stem), Some(suffix)) = (
-        context::normalized_token(haystack, candidate.anchor.clone()),
-        context::normalized_token(haystack, suffix),
-    ) else {
-        return false;
-    };
-    verifies_directive(&stem, &suffix, is_directive_ram)
 }
 
 fn has_dependent_quotative_frame(
