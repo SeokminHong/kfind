@@ -979,6 +979,51 @@ fn tagged_particle_does_not_prove_an_unlicensed_internal_boundary() {
 }
 
 #[test]
+fn source_nominal_component_uses_its_declared_host_or_a_verified_particle_tail() {
+    let resolver = resolver_from_entries([
+        atomic("당", "NNG"),
+        atomic("철", "NNG"),
+        atomic("분", "XSN"),
+        atomic("간", "NNG"),
+        atomic("을", "JKO"),
+        atomic("불", "NNG"),
+        atomic("꽃", "NNG"),
+        atomic("놀이", "NNG"),
+        expression("당분", "NNG", "당/NNG/*+분/XSN/*"),
+        expression("철분", "NNG", "철/NNG/*+분/XSN/*"),
+        expression("당분간", "NNG", "당분/NNG/*+간/NNG/*"),
+        expression("철분제", "NNG", "철/NNG/*+분/XSN/*+제/XSN/*"),
+        expression("불꽃", "NNG", "불/NNG/*+꽃/NNG/*"),
+        expression("불꽃놀이", "NNG", "불꽃/NNG/*+놀이/NNG/*"),
+    ]);
+    for (query, text, supported) in [
+        ("당", "당분", true),
+        ("당", "당분을", true),
+        ("당", "당분간", false),
+        ("철", "철분제", true),
+        ("불", "불꽃놀이", true),
+    ] {
+        let core = 0..query.len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core.clone(),
+                consumed: core,
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, query)],
+            128,
+        );
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            supported,
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn adjacent_nominal_preserves_independent_analyses() {
     let resolver = resolver_from_entries([
         atomic("서울", "NNP"),

@@ -208,6 +208,7 @@ impl TokenEvidence {
         let mut runtime_spans = Vec::new();
         let mut grammatical_nominal_suffixes = Vec::new();
         let mut adnominal_ends = Vec::new();
+        let mut whole_lexical_nominal = None;
         for (index, edge) in edges.iter().enumerate() {
             let eligible = if has_complete_path {
                 complete[index]
@@ -242,6 +243,25 @@ impl TokenEvidence {
                 .filter(|pos| pos.is_nominal());
             let whole_nominal_analysis = whole_edge && nominal_analysis_pos.is_some();
             let components = graph.components(edge);
+            // A suffix analysis belongs to its lexical host. An enclosing word
+            // needs its own declaration, while a particle can extend that host.
+            let prefix_nominal_component_is_scoped = nominal_analysis_pos.is_some()
+                && edge.span.start == 0
+                && !whole_edge
+                && components.clone().any(|component| component.pos == "XSN")
+                && *whole_lexical_nominal.get_or_insert_with(|| {
+                    graph.starting_at(0).iter().any(|edge| {
+                        edge.span.end == text.len()
+                            && matches!(
+                                graph.positions(edge),
+                                [StructuralPos::NNG | StructuralPos::NNP]
+                            )
+                    })
+                })
+                && !super::lexical::has_grammatical_particle_chain(
+                    &text[..edge.span.end],
+                    &text[edge.span.end..],
+                );
             let has_bound_root = nominal_analysis_pos.is_some()
                 && components.clone().any(|component| component.pos == "XR");
             if let Some(pos) = nominal_analysis_pos
@@ -269,6 +289,9 @@ impl TokenEvidence {
                 let Some(pos) = DataFinePos::parse(component.pos) else {
                     continue;
                 };
+                if pos.is_nominal() && prefix_nominal_component_is_scoped {
+                    continue;
+                }
                 let span =
                     edge.span.start + component.span.start..edge.span.start + component.span.end;
                 let from_whole_nominal = whole_nominal_analysis && pos.is_nominal();

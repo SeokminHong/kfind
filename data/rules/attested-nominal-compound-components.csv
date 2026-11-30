@@ -176,3 +176,5 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 자양분,0,0,0,NNG,krdict:70379,T,자양분,RefinedCompound,NNG,XSN,자양/NNG/*+분/XSN/*
 # 철분의 철(鐵)은 한국어기초사전 24954, 철분의 성분 용례는 온용어 2487159.
 철분,0,0,0,NNG,krdict:70379,T,철분,RefinedCompound,NNG,XSN,철/NNG/*+분/XSN/*
+# 온용어 2487159의 철분^제제, 표준국어대사전 490685의 철분제.
+철분제,0,0,0,NNG,stdict:490685,F,철분제,RefinedCompound,NNG,XSN,철/NNG/*+분/XSN/*+제/XSN/*

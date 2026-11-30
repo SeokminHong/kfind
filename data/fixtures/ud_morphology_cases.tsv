@@ -556,6 +556,8 @@ regression.object-suffix.soul-whole	소울	noun	smart-only-exact	17	23	이 곡�
 regression.object-suffix.saul-prefix	사	noun	no-match	0	3	사울 왕의 이야기를 읽었다.
 regression.object-suffix.mirror-prefix	거	noun	no-match	0	3	거울 앞에서 모자를 써 봤다.
 regression.object-suffix.nominal-compound	철	noun	smart-only-exact	7	10	체내 철분 함량을 측정했다.
+regression.source-nominal-host.homographic-prefix	당	noun	smart-only-exact	10	13	당분간 당분이 든 음료는 피하세요.
+regression.source-nominal-host.aligned-compound	철	noun	smart-only-exact	0	3	철분제를 복용했다.
 regression.object-suffix.fused-interrogative	뭐	pronoun	smart-only-exact	29	32	대한항공 전화번호가 뭐야
 regression.object-suffix.copula	독	noun	smart-only-exact	10	13	건강에 독일 수 있다.
 regression.object-suffix.valid-object	소	noun	smart-only-exact	13	19	오랫동안 소를 돌봤다.
