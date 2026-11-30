@@ -1,0 +1,150 @@
+# 경쟁 후보 배제 근거 감사
+
+기준선은 `556c329a`다. `competing_analyses` 진입점의 직접 조건
+77개를 조사 단위로 삼았다. 하위 분기 하나에 문법과 의미 근거가
+섞여 있으면 해당 조건은 보강이 필요한 것으로 표시했다.
+후보에서는 기존 조건 14개를 실행 경로에서 제거했다. 피수식어 조건
+1개는 관측 결과만 남기며, 종결 어미 조건 1개는 위반 범위를 반환한다.
+기존 방식으로 실행되는 61개에는 일부 분기만 정리한 조건이 포함된다.
+
+| 대상 | 확인한 근거 | 후보 브랜치의 처리 |
+| --- | --- | --- |
+| 종결 어미 `ending.prospective-final` | 활용 경로가 실제로 소비한 종결 어미 뒤에 같은 어절의 문자가 남는다. 위반의 대상은 해당 활용 경로다. | 제약 식별자, 분석 범위와 남은 문자의 원문 범위로 판정한다. |
+| `argument::has_invalid_conditional_copula` | 받침 명사 뒤 `-라면`은 생략형 지정사 경로로 성립할 수 없다. 그러나 이 함수가 제외하던 대상은 `-라면`을 소비하지 않은 명사 후보였다. | 어미 자체의 결합 검증을 재사용하고 다른 분절의 미판정은 보존한다. |
+| `selection::has_incompatible_argument`와 `has_content_topic` | 식품, 체액, 소리, 자산, 사람, 동물, 내용 및 글자 등의 의미 부류가 경쟁 서술을 지지한다. 일반 명사 뜻이나 사전에 제시된 일부 문형으로 다른 서술의 불성립이나 생략 부재를 입증할 수 없다. | 호출부와 모듈을 제거했다. |
+| `argument`의 `has_independent_entry_frame`, `has_clause_final_go_frame`, `has_counted_circuit_frame`, `has_late_schedule_frame`, `has_directive_with_origin_and_direction`, `has_volitional_clause` | 장소·방향·수량·일정 또는 말하는 사람의 범주로 경쟁 분석을 선택했다. 조사 결합이 확인돼도 그 체언의 통사적 귀속이 하나로 정해지지 않는다. | 강제 배제 분기를 제거했다. |
+| `modifier::missing_nominal_head` | 인접한 피수식어가 검색되지 않은 사실로 관형 구성의 불성립을 판정했다. 사전 미등재, 인접하지 않은 성분과 생략은 배제할 수 없다. | 체언 또는 보조 용언이 확인된 범위를 증거로 기록한다. 부사와 관형 분석을 모두 뒷받침하는 국소 경로가 관측되면 모호성으로 기록하며, 피수식어를 찾지 못하면 미판정이다. |
+| `partitive::rejects_counting_conflict` | 집합의 사람·장소 분류로 동형 후보를 제외하는 분기와, 단위를 명시한 수량 구조를 읽는 분기가 있다. | 의미 부류 분기를 제거했다. 단위가 확인되어도 동형 후보 배제에 충분한지는 추가 검토 대상이다. |
+| `quantity::has_parenthesized_currency_modifier` | 괄호 양쪽의 통화 단위 차이로 수식어 읽기를 선택했다. 괄호 안에 명사와 가격을 나란히 적은 분절까지 배제하지 못한다. | 금액 전용 문맥 배제를 제거했다. |
+| `nominal::has_repeated_organization_title`, `has_former_office_determiner`, `has_adnominal_instead_of_pronoun_topic`, `has_final_occurrence_nominalization` | 기관·직함 반복, 발생 주어, 겹문장의 성분 배치를 전제로 다른 가능성을 제외했다. 해당 단어의 뜻이나 경쟁 경로의 성립이 배제 근거였다. | 강제 배제 분기를 제거했다. |
+| `nominal::has_short_negation_frame`, `has_competing_whole_nominal` | 발생 주어의 의미, 특정 소재와 후속 용언의 결합으로 후보를 제외하는 분기가 있었다. | 해당 분기를 제거했다. 의무·금지 구성과 합성어·한자 주석 관련 분기의 배제 근거는 별도 검토 대상이다. |
+| `has_competing_property_adjective` | 특정 평가 형용사, 장소 및 인용 표기의 조합이 경쟁 분석을 지지했다. | 문맥 분기를 제거했다. 붙여 쓴 어절의 실제 품사·성분 범위는 구조 검증과 대조가 필요하다. |
+
+## 남은 판정의 근거
+
+다음 조건들은 같은 진입점에서 실행된다. 제약과 원문 위반 범위가
+독립적으로 확인되기 전에는 정당화된 판정으로 집계하지 않는다.
+
+- **논항과 절.** `lacks_purpose_clause_host`, `has_jiyo_object_frame`,
+  `has_humble_transitive_frame`, `has_object_inside_adnominal_result`,
+  `has_future_adnominal_instead_of_accusative`, `has_topic_before_independent_predicate`,
+  `demonstrative::has_demonstrative_frame`. 한 문장 안에 있는 성분의
+  소속, 이동 목적절이 걸리는 서술어와 생략을 개별 확인해야 한다.
+- **수량과 정도.** `has_counted_unit_copula`, `has_spaced_dictionary_numeric_unit`,
+  `has_elapsed_measure_frame`, `has_quantifying_adverb_frame`,
+  `has_quantity_nominal_conflict`, `has_comparative_adverb_frame`,
+  `has_quoted_name_instead_of_degree`, `has_object_before_han_and_final_copula`,
+  `has_postnominal_count_frame`, `has_concessive_particle_frame`,
+  `has_nominal_instead_of_future_adnominal`, `has_comparative_nominal_frame`.
+  수량구의 성립과 같은 위치의 명사·용언 형태가 불가능하다는 근거를
+  따로 확인해야 한다.
+- **부정과 보조 용언.** `has_negative_connective_instead_of_future_question`,
+  `has_incompatible_negative_auxiliary_host`, `has_ha_inflection_instead_of_noun`,
+  `has_competing_state_auxiliary`, `has_completion_auxiliary_instead_of_pronoun`,
+  `has_conflicting_honorific`. 보조 용언의 허용 문형은 어휘 고유 제약이다.
+  다만 대상 경로 자체가 해당 보조 용언을 요구하는지, 독립 용언이
+  같은 자리에 성립하는지 확인해야 한다.
+- **수식과 소유·주제.** `has_nominal_head_after_alternating`,
+  `has_nominal_head_instead_of_resultative_adnominal`,
+  `has_adverb_between_argument_and_predicate`, `has_degree_adverb_in_predicate_frame`,
+  `has_adverb_instead_of_inferred_nominalization`,
+  `has_topic_instead_of_propositive_adnominal`, `has_pronoun_topic_instead_of_adnominal`,
+  `has_copular_topic_instead_of_adverbial`. 수식이나 주제 읽기와 동형 후보의
+  불성립을 따로 증명해야 한다.
+- **연결·인용·종결.** `has_hago_predicate_frame`,
+  `has_competing_iran_particle_analysis`, `lacks_contracted_quotative_head`,
+  `has_adverb_instead_of_hao_final_u`, `has_competing_hao_connective`,
+  `has_nominal_quotative_frame`, `has_whole_alternative_conjunction`,
+  `overlaps_competing_ending`, `has_nominal_quotative_rera`,
+  `has_competing_wa_analysis`, `has_sentence_initial_concessive_adverb`,
+  `has_nominal_frame_for_volitional`, `has_nonpredicate_report_frame`.
+  특히 인용 머리를 찾지 못한 경우와 토큰 안에서 결합 경계를 실제로
+  위반한 경우를 분리해야 한다.
+- **어절과 구성 성분.** `contraction.ha-gi`, `has_competing_nominal_with_gu`,
+  `has_bound_nominal_prefix`, `has_bound_nominal_suffix`,
+  `has_nominal_instead_of_deictic_contraction`, `has_fused_nominal_in_question`,
+  `has_predicate_instead_of_inner_nominal`, `has_predicate_instead_of_inner_adverb`,
+  `has_nama_proper_name_frame`, `has_nominal_interrogative_frame`,
+  `has_derived_doeda_instead_of_independent_verb`, `has_competing_derived_predicate`.
+  접사 이형태와 사전 정렬은 직접 근거로 사용할 수 있다. 더 긴 분석의
+  존재와 분석 자원에서 특정 분절을 찾지 못한 경우는 따로 판단해야 한다.
+
+`ConstraintResolver`의 구조 그래프는 이미 지지·모호·불성립·검증 불가를
+표현한다. 현재 `resolve_with_selection`은 그래프에서 지지를 못 찾은
+경우에도 불성립을 반환한다. 지지 부재와 실제 형태 제약 위반을 분리하는
+작업, 호출부에서 해당 상태에 적용하는 보존 정책은 미완료다. 삭제된
+표제어별 분기가 사용하던 세 어휘 자료를 정리했다. 기존 compact 사전에서
+읽을 수 있는 명사 분류와 공개 판정 API는 사용처와 형식 호환을 추가로
+확인해야 한다.
+
+## 검색 품질과 반환 범위
+
+기준선 `556c329a`와 후보 `b2d52f41`을 동일한 71,941행에서 비교했다.
+Smart는 106행에서 UTF-8 범위 137개를 추가했다. 고정 음성 23행에서
+26개, 원문 GSD 양성 70행에서 92개, 교정 GSD 양성 13행에서 19개가
+추가됐다. 사라진 범위는 0개다. Token과 Any는 각각 71,941행의 ID와
+전체 반환 범위가 일치했다.
+
+행렬은 TP, FP, TN, FN 순이다. 정밀도, 재현율, F1은 백분율이다.
+계약 검토는 고정 음성 1,703행, 원문 GSD 1,248행, 교정 GSD 246행이다.
+원래 정답, 계약 검토와 채점 코드를 유지했다. 모든 입력에서 FNc는 0건이다.
+
+| 입력과 버전 | raw 행렬 / 정밀도, 재현율, F1 | 계약 행렬 / 정밀도, 재현율, F1 | FPc |
+| --- | --- | --- | ---: |
+| 고정 음성 기준선 | 0, 2,923, 50,385, 0 / 0, 0, 0 | 1,520, 1,272, 50,345, 0 / 54.44, 100, 70.50 | 1,276 |
+| 고정 음성 후보 | 0, 2,946, 50,362, 0 / 0, 0, 0 | 1,520, 1,295, 50,322, 0 / 54.00, 100, 70.13 | 1,299 |
+| 원문 GSD 기준선 | 8,215, 0, 0, 1,120 / 100, 88.00, 93.62 | 9,032, 0, 190, 0 / 100, 100, 100 | 2 |
+| 원문 GSD 후보 | 8,274, 0, 0, 1,061 / 100, 88.63, 93.97 | 9,032, 55, 135, 0 / 99.39, 100, 99.70 | 72 |
+| 교정 GSD 기준선 | 9,277, 0, 0, 21 / 100, 99.77, 99.89 | 9,278, 0, 20, 0 / 100, 100, 100 | 2 |
+| 교정 GSD 후보 | 9,282, 0, 0, 16 / 100, 99.83, 99.91 | 9,278, 5, 15, 0 / 99.95, 100, 99.97 | 15 |
+
+별도 구성 입력 39행에서 NFC·NFD의 전체 WASM 반환 범위 78개를
+확인했다. 34개에서 기준선과 차이가 났다. 피수식어가 확인되는 관형형,
+국소 분석에 피수식어가 없는 사례, 의미 부류·어순이 바뀐 논항, 조건형과
+지정사 경계를 다뤘다. Workspace 테스트, Clippy, 포맷 검사를 통과했다.
+`verify-gold`는 원래 기대값과 163행에서 달랐다. 예를 들어 `시장에서
+쌀을 삽니다`에서 식품 명사만으로 `살다`를 배제할 수 없다. `국이
+맛있어서 또 먹었다`에서 동사 `있다` 질의가 `[10, 19)`의 `있어서`를
+반환하는 동작은 [내부 용언의 품사 계약](../../specs/matching.md)과
+충돌한다. 사전 보강 자료가 `맛있` 전체와 `있` 구성 성분을 형용사로
+선언한다. 이 경우에는 앞 명사가 별개 어절인 문장까지 함께 처리하던
+기존 판정에서, 같은 어절 안의 정렬된 성분만 검증하는 일반 경로를
+복구해야 한다. 기준선·후보 차이 전체의 계약 위반과 미판정 분류는
+남아 있다.
+
+## 성능과 크기
+
+Apple M1 Max, macOS 26.6.2 (25G83), Rust·Cargo 1.97.0과 Python
+3.14.8에서 Smart full-pos release를 비교했다. 입력과 리소스는
+[관형 분석 보고서의 SHA-256](2026-11-30-nominal-modifier-head.md#성능)과
+같다. 입력마다 양쪽을 교대로 실행했다. 새 프로세스 예열 1회 후
+각각 5회 측정했고 p95는 최근접 순위로 구했다. 표는 중앙값
+[최솟값, 최댓값]이다.
+
+| 입력과 버전 | 초기화 ms | cases/s | p95 ms | 최고 RSS KiB |
+| --- | ---: | ---: | ---: | ---: |
+| 고정 음성 기준선 | 60.951 [60.856, 61.091] | 19,857.3 [19,558.5, 19,949.1] | 0.1232 [0.1222, 0.1261] | 131,408 [131,360, 131,680] |
+| 고정 음성 후보 | 61.529 [61.394, 63.438] | 19,852.6 [19,752.3, 20,010.5] | 0.1240 [0.1222, 0.1241] | 130,864 [130,800, 131,280] |
+| 원문 GSD 기준선 | 60.906 [60.847, 61.075] | 29,130.7 [29,045.7, 29,343.6] | 0.0734 [0.0724, 0.0739] | 83,936 [83,888, 84,096] |
+| 원문 GSD 후보 | 61.699 [61.595, 62.152] | 29,320.3 [28,282.6, 29,448.4] | 0.0734 [0.0732, 0.0754] | 83,680 [83,648, 84,208] |
+| 교정 GSD 기준선 | 61.136 [60.744, 63.318] | 28,783.9 [27,583.4, 29,500.3] | 0.0739 [0.0722, 0.0764] | 84,176 [84,032, 85,008] |
+| 교정 GSD 후보 | 61.673 [61.586, 63.547] | 28,903.2 [27,388.8, 29,604.6] | 0.0738 [0.0718, 0.0767] | 83,920 [83,776, 84,112] |
+
+처리량과 p95 중앙값은 고정 음성 −0.02%와 +0.65%, 원문 GSD
++0.65%와 0.00%, 교정 GSD +0.41%와 −0.14%였다. 세 입력 모두
+처리량과 p95의 반복 범위는 겹쳤다. 초기화 중앙값은 0.88~1.30%
+증가했고, 고정 음성과 원문 GSD에서 반복 범위가 분리됐다.
+최고 RSS 중앙값은 세 입력 순으로 544, 256, 256 KiB 감소했다.
+wasm-pack 0.15.0의 Node release 기본 WASM은 3,108,081 B에서
+3,053,579 B로 54,502 B(1.75%) 줄었다.
+
+```sh
+CARGO_TARGET_DIR="$runner_target" cargo build --locked --release \
+  --manifest-path tools/morph-compare/runner/Cargo.toml
+scripts/benchmark-run.sh run --name "competition-proof-clean-baseline-$split" -- \
+  python3 tools/morph-compare/measure-smart.py "$fixture" "$output" \
+  --baseline "$old_runner" 556c329a "$full_pos" "$component" "$predicates" \
+  --candidate "$new_runner" b2d52f41 "$full_pos" "$component" "$predicates"
+wasm-pack build crates/kfind-wasm --target nodejs --out-dir "$wasm_dir" \
+  --out-name kfind --release
+```
