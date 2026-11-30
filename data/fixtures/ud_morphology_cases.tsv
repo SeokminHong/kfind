@@ -4846,6 +4846,14 @@ regression.demonstrative-relative.first-person-unmarked-subject	저	pronoun	smar
 regression.demonstrative-relative.distal-nominal-modifier	저	determiner	smart-only-exact	7	10	어제 저 식당에서 만난 학생이 연락했어요.
 regression.demonstrative-relative.first-person-marked-subject	저	pronoun	smart-only-exact	0	6	제가 회사에서 만난 직원이 연락했어요.
 regression.demonstrative-relative.first-person-marked-not-modifier	저	determiner	no-match	0	3	제가 회사에서 만난 직원이 연락했어요.
+regression.demonstrative-matrix.unmarked-subject	그	pronoun	smart-only-exact	0	3	그 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.nominal-modifier	그	determiner	smart-only-exact	0	3	그 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.marked-subject	그	pronoun	smart-only-exact	0	6	그가 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.marked-not-modifier	그	determiner	no-match	0	3	그가 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.first-person-unmarked-subject	저	pronoun	smart-only-exact	0	3	저 정전으로 생긴 손해를 배상해야 합니다.
+regression.demonstrative-matrix.distal-nominal-modifier	저	determiner	smart-only-exact	0	3	저 정전으로 생긴 손해를 배상해야 합니다.
+regression.demonstrative-matrix.first-person-marked-subject	저	pronoun	smart-only-exact	0	6	제가 정전으로 생긴 손해를 배상해야 합니다.
+regression.demonstrative-matrix.first-person-marked-not-modifier	저	determiner	no-match	0	3	제가 정전으로 생긴 손해를 배상해야 합니다.
 regression.adjacent-context.sentence-final-quotation	막	adverb	smart-only-exact	11	14	“몇?” 막 시작했어.
 regression.adjacent-context.fullwidth-sentence-final	막	adverb	smart-only-exact	13	16	“몇？” 막 끝났어.
 regression.adjacent-context.quoted-word-as-object	막	adverb	smart-only-exact	10	13	‘몇’ 막 입력했어.
