@@ -3084,6 +3084,50 @@ fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
 }
 
 #[test]
+fn bare_adnominal_keeps_its_boundary_before_particle_like_continuations() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("내", "NNG"),
+            component_entry("매", "NNG"),
+            component_entry("내일", "NNG"),
+            component_entry("매일", "NNG"),
+            component_entry("친구", "NNG"),
+            component_entry("학생", "NNG"),
+            component_entry("일", "NNG"),
+            component_entry("은", "JX"),
+            component_entry("에도", "JKB+JX"),
+        ]),
+    );
+    for (input, expected) in [
+        ("내일은 다시 와.", None),
+        ("매일에도 예외는 있어.", None),
+        ("학생일 가능성이 있다.", Some("일")),
+        ("친구일 수도 있다.", Some("일")),
+        ("학생인들 어떻게 알겠니?", Some("인들")),
+        ("무슨 일인지 살펴봐.", Some("인지")),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn copula_quotative_keeps_adnominal_host_with_an_object_analysis() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",

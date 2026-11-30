@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use kfind_morph::{ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos};
+use kfind_morph::{ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicatePos};
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 use unicode_general_category::{GeneralCategory, get_general_category};
 
@@ -18,6 +18,7 @@ mod nominal;
 enum LocalConstraint {
     CopulaAttachment,
     TerminalEndingBoundary,
+    AdnominalParticleAttachment,
     DerivationalSuffixBoundary,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
@@ -97,6 +98,34 @@ pub(super) fn terminal_ending_violation(
         constraint: LocalConstraint::TerminalEndingBoundary,
         analysis: candidate.consumed.clone(),
         evidence: end..next_end,
+    })
+}
+
+pub(super) fn adnominal_particle_violation(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    particles: &ParticleVerifier,
+) -> Option<CompetitionViolation> {
+    let end = candidate.consumed.end;
+    if is_boundary_after(haystack, end)
+        || !uses_ending(candidate, branch, |rule| {
+            ADNOMINAL_RULE_IDS.contains(&rule.as_str())
+        })
+    {
+        return None;
+    }
+    let token =
+        bounded_surrounding_token_span(haystack, candidate.consumed.clone(), MAX_CONSUMPTION_BYTES)
+            .ok()?;
+    let evidence = end..token.end;
+    let host = context::normalized_token(haystack, candidate.consumed.clone())?;
+    let suffix = context::normalized_token(haystack, evidence.clone())?;
+    particles.verify_exact(&host, &suffix)?;
+    Some(CompetitionViolation {
+        constraint: LocalConstraint::AdnominalParticleAttachment,
+        analysis: candidate.consumed.clone(),
+        evidence,
     })
 }
 

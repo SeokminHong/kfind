@@ -1824,6 +1824,10 @@ regression.omitted-copula.quoted-dependent-final	이다	adjective	smart-exact	4	
 regression.omitted-copula.quoted-dependent-after-object	이다	adjective	smart-exact	14	23	옷을 입을 거라나.
 regression.omitted-copula.quoted-counted-final	이다	adjective	smart-exact	11	20	전부 두 개라나.
 regression.omitted-copula.quoted-command	이다	adjective	no-match	4	13	또 가라나.
+regression.adnominal-particle-boundary.mixed-copula	이다	adjective	smart-only-exact	24	33	내일은 오래 걸을 거라나?
+regression.adnominal-particle-boundary.genitive	이다	adjective	no-match	3	6	매일의 기록을 모았다.
+regression.adnominal-particle-boundary.particle-chain	이다	adjective	no-match	3	6	내일에도 평온이 함께하기를.
+regression.adnominal-particle-boundary.separate-head	이다	adjective	smart-only-exact	6	9	친구일 가능성이 있다.
 regression.omitted-copula.quoted-fold-command	이다	adjective	no-match	10	19	종이를 개라고 했다.
 regression.omitted-copula.explicit-after-modifier	이다	adjective	smart-exact	10	19	아는 사이라고 말했다.
 regression.compound-copula.direct-quote	이다	adjective	no-match	0	24	‘코카콜라’라는 글자가 보인다.
