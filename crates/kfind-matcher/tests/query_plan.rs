@@ -1094,10 +1094,13 @@ fn adjacent_layout_preserves_competing_whole_analyses() {
     assert!(pronoun.find_at_with_meta("제 나라".as_bytes(), 0).is_some());
     assert!(numeral.find_at_with_meta("한 사람".as_bytes(), 0).is_some());
     assert!(numeral.find_at_with_meta("한 군데".as_bytes(), 0).is_some());
-    assert!(
+    // The count phrase and a verb with the connective -자 share this span.
+    assert_eq!(
         hammer
             .find_at_with_meta("값이 한 박자 늦게 저장된다.".as_bytes(), 0)
-            .is_none()
+            .unwrap()
+            .span,
+        "값이 한 ".len().."값이 한 박자".len()
     );
     assert!(
         hammer

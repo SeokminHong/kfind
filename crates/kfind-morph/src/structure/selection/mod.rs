@@ -31,7 +31,6 @@ pub(super) mod runtime;
 pub(in crate::structure) enum StructureSelection {
     Whole,
     NominalWhole,
-    DeterminedNominal,
     NominalSpan {
         selected: Range<usize>,
         allow_components: bool,
@@ -224,7 +223,7 @@ impl StructureSelection {
             return false;
         }
         let selected_nominal = match self {
-            Self::NominalWhole | Self::DeterminedNominal => Some(&spans.token),
+            Self::NominalWhole => Some(&spans.token),
             Self::NominalSpan { selected, .. } => Some(selected),
             Self::RuntimeCompatible {
                 graph_nominal_host: Some(selected),
@@ -303,10 +302,7 @@ impl StructureSelection {
         }
         if !matches!(
             self,
-            Self::NominalWhole
-                | Self::DeterminedNominal
-                | Self::AdnominalDerivation { .. }
-                | Self::NumeralSequence { .. }
+            Self::NominalWhole | Self::AdnominalDerivation { .. } | Self::NumeralSequence { .. }
         ) && !selected_nominal_particle_tail
             && compound_predicate
         {
@@ -314,17 +310,8 @@ impl StructureSelection {
         }
         match self {
             Self::Whole => support.evidence == StructuralEvidence::Whole,
-            Self::NominalWhole | Self::DeterminedNominal => {
-                (support.evidence == StructuralEvidence::Whole && pattern.fine_pos.is_nominal())
-                    || (matches!(self, Self::DeterminedNominal)
-                        && support.evidence == StructuralEvidence::SourceComponent
-                        && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
-                        && spans.consumed == spans.core
-                        && evidence.has_unambiguous_nominal_source_component(
-                            &spans.token,
-                            &spans.core,
-                            pattern.fine_pos,
-                        ))
+            Self::NominalWhole => {
+                support.evidence == StructuralEvidence::Whole && pattern.fine_pos.is_nominal()
             }
             Self::NominalSpan {
                 selected,
@@ -627,33 +614,6 @@ pub(in crate::structure) fn select_structure(
     }
     if let Some((nominal, copula)) = copular_frame(resource, context) {
         return StructureSelection::CopularFrame { nominal, copula };
-    }
-    let has_whole_nominal = evidence
-        .units
-        .all()
-        .iter()
-        .any(|unit| unit.evidence == StructuralEvidence::Whole && unit.pos.is_nominal());
-    let previous_is_determiner = context.previous.is_some_and(|previous| {
-        has_exact_fine_pos(resource, previous, |pos| pos == DataFinePos::Mm)
-            && !has_exact_fine_pos(resource, previous, |pos| {
-                matches!(pos, DataFinePos::Mag | DataFinePos::Maj)
-            })
-    });
-    let current_modifies_next_nominal = next_starts_nominal && !evidence.adnominal_ends.is_empty();
-    if previous_is_determiner
-        && has_whole_nominal
-        && !current_modifies_next_nominal
-        && !(evidence.has_whole(DataFinePos::Mag)
-            && context.previous.is_some_and(|previous| {
-                has_exact_fine_pos(resource, previous, |pos| pos == DataFinePos::Nr)
-                    || has_exact_sequence(
-                        resource,
-                        previous,
-                        &[StructuralPos::NP, StructuralPos::JX],
-                    )
-            }))
-    {
-        return StructureSelection::DeterminedNominal;
     }
     if evidence.has_whole(DataFinePos::Mag)
         && particle_host.is_none()

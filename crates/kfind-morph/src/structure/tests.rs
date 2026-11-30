@@ -2715,7 +2715,7 @@ fn adnominal_frame_selects_a_dependent_noun_over_a_homographic_predicate() {
 }
 
 #[test]
-fn nominal_frames_prefer_whole_tokens_over_generated_homographs() {
+fn adjacent_nominal_frames_preserve_competing_whole_analyses() {
     let resolver = resolver_from_entries([
         atomic("한", "MM"),
         atomic("박자", "NNG"),
@@ -2859,7 +2859,7 @@ fn nominal_frames_prefer_whole_tokens_over_generated_homographs() {
     );
 
     assert_eq!(noun.outcome, ConstraintOutcome::Supported);
-    assert_eq!(predicate.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(predicate.outcome, ConstraintOutcome::Supported);
     assert_eq!(predicate_after_object.outcome, ConstraintOutcome::Supported);
     assert_eq!(abbot.outcome, ConstraintOutcome::Supported);
     assert_eq!(connective_before_noun.outcome, ConstraintOutcome::Supported);
