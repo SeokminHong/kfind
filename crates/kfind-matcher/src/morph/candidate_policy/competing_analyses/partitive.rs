@@ -94,7 +94,19 @@ pub(super) fn rejects_counting_conflict(
     };
     let previous = context::previous_word_with_start(haystack, span.start);
     if analysis == (CoarsePos::Verb, "하다") {
-        if has_duration_bound(haystack, span.start, next_end, &next, resolver)
+        // In 한 번쯤, the approximation suffix selects the frequency sense
+        // of 번 (NIKL FAQ 9181). An overt object can still license a relative clause.
+        let approximate_frequency = next.strip_prefix("번").is_some_and(|tail| {
+            tail.starts_with("쯤")
+                && resolver.has_counted_unit_approximation("번", tail, "한")
+                && !context::previous_non_adverb_on_line(haystack, span.start, resolver)
+                    .is_some_and(|object| {
+                        resolver.has_object_marked_nominal(&object)
+                            || resolver.is_attested_do_object(&object)
+                    })
+        });
+        if approximate_frequency
+            || has_duration_bound(haystack, span.start, next_end, &next, resolver)
             || has_action_count_per_interval(
                 haystack,
                 span.start,
