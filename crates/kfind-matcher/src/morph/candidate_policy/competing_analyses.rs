@@ -147,9 +147,14 @@ pub(super) fn negative_connective_violation(
         .or_else(|| (limit == 0).then_some(0))?;
     let evidence = line_start..start;
     let prefix = context::normalized_token(haystack, evidence.clone())?;
-    (prefix.chars().any(crate::boundary::is_token_character)
-        && !kfind_morph::may_contain_negative_connective(&prefix))
-    .then(|| CompetitionViolation {
+    let mut has_token = false;
+    for character in prefix.chars() {
+        if kfind_morph::is_negative_connective_marker(character) {
+            return None;
+        }
+        has_token = has_token || crate::boundary::is_token_character(character);
+    }
+    has_token.then(|| CompetitionViolation {
         constraint: LocalConstraint::MissingNegativeConnective,
         analysis: candidate.consumed.clone(),
         evidence,

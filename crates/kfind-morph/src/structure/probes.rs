@@ -46,9 +46,9 @@ pub fn requires_negative_connective(lemma: &str, pos: PredicatePos) -> bool {
 
 /// An overt negative connective can carry a following particle or a contracted coda.
 #[must_use]
-pub fn may_contain_negative_connective(text: &str) -> bool {
-    text.contains(NEGATIVE_CONNECTIVE_ENDINGS)
-        || text.contains(CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS)
+pub fn is_negative_connective_marker(character: char) -> bool {
+    NEGATIVE_CONNECTIVE_ENDINGS.contains(&character)
+        || CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS.contains(&character)
 }
 
 struct AuxiliaryInflections {

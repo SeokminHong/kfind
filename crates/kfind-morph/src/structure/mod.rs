@@ -19,7 +19,7 @@ mod support;
 
 pub(crate) use probes::matches_interrogative_auxiliary_inflection;
 pub use probes::{
-    matches_negative_auxiliary_inflection, may_contain_negative_connective,
+    is_negative_connective_marker, matches_negative_auxiliary_inflection,
     requires_negative_connective,
 };
 
