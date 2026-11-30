@@ -4294,3 +4294,16 @@ regression.postnominal-hana.lexical-negation	하다	verb	smart-exact	40	46	조�
 regression.postnominal-hana.mixed-question	하다	verb	smart-only-exact	17	23	그는 청소를 하나 궁금했고 장갑 하나 사려고 나갔다.
 regression.postnominal-hana.mixed-count	하다	verb	no-match	44	50	그는 청소를 하나 궁금했고 장갑 하나 사려고 나갔다.
 regression.postnominal-hana.pronominal-object	하다	verb	no-match	17	23	그가 무엇을 하나 사 달라고 말했다.
+regression.demonstrative-action-permission.parking	이	noun	no-match	58	64	야간 주차라는 용어 자체에 혼선이 있으며, 이를 허용하는 것은 위험하다.
+regression.demonstrative-action-permission.smoking	이	noun	no-match	43	49	흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다.
+regression.demonstrative-action-permission.smoking-pronoun	이	pronoun	smart-only-exact	43	49	흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다.
+regression.demonstrative-action-permission.tooth-label	이	noun	smart-only-exact	54	60	인공 치아라는 용어 자체에 혼선이 있고 이를 허용하는 것은 조건에 따라 다르다.
+regression.demonstrative-action-permission.tooth	이	noun	smart-only-exact	24	30	치과 의사는 아픈 이를 검사하는 것이 먼저라고 말했다.
+regression.demonstrative-action-permission.single-topic	이	noun	no-match	0	6	이에 대해 연구원은 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.
+regression.demonstrative-action-permission.single-object	이	noun	no-match	71	77	이에 대해 연구원은 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.
+regression.demonstrative-action-permission.single-pronoun-topic	이	pronoun	smart-exact	0	6	이에 대해 연구원은 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.
+regression.demonstrative-action-permission.single-pronoun-object	이	pronoun	smart-exact	71	77	이에 대해 연구원은 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.
+regression.demonstrative-action-permission.paired-topic	이	noun	no-match	0	6	이에 관해 연구원은 “위원회 결정은 정당한 조치”라며 “야간 주차라는 용어 자체에 혼선이 있으며 이를 허용하는 것은 위험하다”고 했다.
+regression.demonstrative-action-permission.paired-object	이	noun	no-match	136	142	이에 관해 연구원은 “위원회 결정은 정당한 조치”라며 “야간 주차라는 용어 자체에 혼선이 있으며 이를 허용하는 것은 위험하다”고 했다.
+regression.demonstrative-action-permission.other-quote-tooth	이	noun	smart-only-exact	0	6	이에 대해 치과 의사는 "금이 간 치아"라며 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.
+regression.demonstrative-action-permission.other-quote-action	이	noun	no-match	101	107	이에 대해 치과 의사는 "금이 간 치아"라며 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.

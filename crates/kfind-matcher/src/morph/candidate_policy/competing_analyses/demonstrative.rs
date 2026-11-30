@@ -9,6 +9,8 @@ use crate::boundary::{
 
 use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause};
 
+mod permission;
+
 static PARTICLES: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
 const DIRECTIVES: &[&str] = include!("../../../../../../data/rules/krdict-directive-refusal.rs");
 
@@ -53,23 +55,34 @@ pub(super) fn has_demonstrative_frame(
         });
     }
     if word == "이를" {
-        let mut at = span.start;
-        while matches!(previous_character(haystack, at), Some(' ' | '\t')) {
-            at -= 1;
-        }
-        if let Some(comma @ (',' | '，')) = previous_character(haystack, at) {
-            at -= comma.len_utf8();
-        }
-        return context::previous_word_on_line(haystack, at).is_some_and(|(start, delivery)| {
-            context::previous_word_on_line(haystack, start).is_some_and(|(_, object)| {
-                has_issued_directive(&object, &delivery, resolver)
-                    && has_refused_directive(haystack, span.end)
-            })
-        });
+        return previous_word_before_optional_comma(haystack, span.start).is_some_and(
+            |(start, predicate)| {
+                context::previous_word_on_line(haystack, start).is_some_and(|(_, object)| {
+                    has_issued_directive(&object, &predicate, resolver)
+                        && has_refused_directive(haystack, span.end)
+                }) || permission::has_named_action_before_permission(
+                    haystack, start, &predicate, span.end, resolver,
+                )
+            },
+        );
     }
     starts_prose_clause(haystack, span.start)
         && (has_successor_frame(haystack, span.end, resolver)
-            || has_directive_frame(haystack, span.end, resolver))
+            || has_directive_frame(haystack, span.end, resolver)
+            || permission::has_reported_action_topic(haystack, span.end, resolver))
+}
+
+fn previous_word_before_optional_comma(
+    haystack: &[u8],
+    mut at: usize,
+) -> Option<(usize, Cow<'_, str>)> {
+    while matches!(previous_character(haystack, at), Some(' ' | '\t')) {
+        at -= 1;
+    }
+    if let Some(comma @ (',' | '，')) = previous_character(haystack, at) {
+        at -= comma.len_utf8();
+    }
+    context::previous_word_on_line(haystack, at)
 }
 
 fn has_successor_frame(haystack: &[u8], at: usize, resolver: &ConstraintResolver) -> bool {
