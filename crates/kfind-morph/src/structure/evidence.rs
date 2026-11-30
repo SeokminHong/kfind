@@ -175,7 +175,7 @@ impl TokenEvidence {
             text.len(),
             &graph,
             &path_facts.predicate_boundaries,
-            &path_facts.terminal_connective_positions,
+            &path_facts.terminal_ending_positions,
         );
         let runtime_nominal_derivation_spans =
             runtime_nominal_derivation_spans(&graph, &complete, &path_facts.ending_suffix);
@@ -426,9 +426,6 @@ impl TokenEvidence {
         adnominal_ends.dedup();
         inflected_predicate_ends.sort_unstable();
         inflected_predicate_ends.dedup();
-        let mut terminal_ending_positions = path_facts.terminal_ending_positions;
-        terminal_ending_positions.sort_unstable();
-        terminal_ending_positions.dedup();
         atomic_nominal_analyses.sort_unstable();
         atomic_nominal_analyses.dedup();
         let mut nominal_source_components = nominal_source_component_candidates
@@ -473,7 +470,7 @@ impl TokenEvidence {
             nominal_copula_hosts,
             adnominal_ends,
             inflected_predicate_ends: inflected_predicate_ends.into_boxed_slice(),
-            terminal_ending_positions: terminal_ending_positions.into_boxed_slice(),
+            terminal_ending_positions: path_facts.terminal_ending_positions.into_boxed_slice(),
             has_complete_path,
             has_bound_go: path_facts.has_bound_go,
             terminal_predicate_edge_start: path_facts.terminal_predicate_edge_start,

@@ -44,7 +44,6 @@ pub(in crate::structure) struct CommonPathFacts {
     pub(in crate::structure) terminal_predicate_edge_start: Option<usize>,
     pub(in crate::structure) split_predicate_ends: Vec<usize>,
     pub(in crate::structure) terminal_ending_positions: Vec<usize>,
-    pub(in crate::structure) terminal_connective_positions: Vec<usize>,
 }
 
 impl CommonPathFacts {
@@ -59,7 +58,6 @@ impl CommonPathFacts {
         let mut terminal_predicate_edge_start = None;
         let mut split_predicate_ends = Vec::new();
         let mut terminal_ending_positions = Vec::new();
-        let mut terminal_connective_positions = Vec::new();
         for start in 0..text.len() {
             for edge in graph.starting_at(start) {
                 let positions = graph.positions(edge);
@@ -100,9 +98,6 @@ impl CommonPathFacts {
                         let positions = text[edge.span.clone()]
                             .char_indices()
                             .map(|(offset, _)| start + offset);
-                        if *last == StructuralPos::EC {
-                            terminal_connective_positions.extend(positions.clone());
-                        }
                         terminal_ending_positions.extend(positions);
                     } else if *last != StructuralPos::EC {
                         split_predicate_ends.push(edge.span.end);
@@ -281,7 +276,6 @@ impl CommonPathFacts {
                             let positions = ending
                                 .char_indices()
                                 .map(|(offset, _)| edge.span.end + offset);
-                            terminal_connective_positions.extend(positions.clone());
                             terminal_ending_positions.extend(positions);
                         }
                     } else {
@@ -320,6 +314,8 @@ impl CommonPathFacts {
             })
         });
 
+        terminal_ending_positions.sort_unstable();
+        terminal_ending_positions.dedup();
         Self {
             nominal_prefix,
             ending_suffix,
@@ -330,7 +326,6 @@ impl CommonPathFacts {
             terminal_predicate_edge_start,
             split_predicate_ends,
             terminal_ending_positions,
-            terminal_connective_positions,
         }
     }
 

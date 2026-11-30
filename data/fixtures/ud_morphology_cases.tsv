@@ -3835,6 +3835,9 @@ regression.quotative-overlap.fused-prefinal-whole	보내다	verb	smart-only-exac
 regression.quotative-overlap.lexical-hanging	매달다	verb	smart-only-exact	20	29	창가에 풍경을 매다는 기둥을 세웠다.
 regression.quotative-overlap.propositive	자다	verb	no-match	20	26	친구가 함께 걷자는 말을 건넸다.
 regression.quotative-overlap.separate-sleep	자다	verb	smart-only-exact	34	40	밖에 나가자는 말을 듣고 자는 아이를 깨웠다.
+regression.quotative-overlap.propositive-vowel-stem	자다	verb	no-match	23	29	날이 밝으면 떠나자는 말이 나왔다.
+regression.quotative-overlap.propositive-compound-stem	자다	verb	no-match	32	38	어두워지기 전에 내려가자는 제안이 있었다.
+regression.quotative-overlap.propositive-whole	내려가다	verb	smart-only-exact	23	38	어두워지기 전에 내려가자는 제안이 있었다.
 regression.quotative-overlap.lexical-sleep	잠자다	verb	smart-only-exact	0	9	잠자는 아이를 깨우지 마세요.
 regression.degree-adverb.standard-layer-and-verb	하다	verb	smart-only-exact	24	30	한층 더 좋아지게 하고 있다.
 regression.degree-adverb.temporal-context-and-verb	하다	verb	smart-only-exact	35	41	그 사이 한층 더 빨라지게 하고 있다.
