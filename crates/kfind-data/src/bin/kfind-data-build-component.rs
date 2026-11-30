@@ -17,6 +17,10 @@ const ROLE_SOURCES: &[(NominalRole, &str)] = &[
     (NominalRole::Temporal, "krdict-temporal-nouns.tsv"),
     (NominalRole::DoObject, "krdict-ha-objects.tsv"),
 ];
+const COMPOUND_COMPONENT_CORRECTIONS: &[(&str, &str, &str)] =
+    include!("../../../../data/rules/mecab-compound-component-corrections.rs");
+const HAN_PREFIX_COMPOUNDS: &[&str] =
+    include!("../../../../data/rules/nikl-han-prefix-compounds.rs");
 
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
@@ -89,6 +93,20 @@ fn main() -> Result<(), Box<dyn Error>> {
             };
             if pos != entry.pos {
                 entry.pos = pos.to_owned();
+            }
+            if entry.pos == "NNG" && entry.analysis_type == "Compound" {
+                if let Some(tail) = entry.expression.strip_prefix("한/NNG/*+")
+                    && HAN_PREFIX_COMPOUNDS.contains(&entry.surface.as_str())
+                {
+                    entry.expression = format!("한/XPN/*+{tail}");
+                } else if let Some(&(_, _, expression)) = COMPOUND_COMPONENT_CORRECTIONS
+                    .iter()
+                    .find(|&&(surface, source, _)| {
+                        surface == entry.surface && source == entry.expression
+                    })
+                {
+                    entry.expression = expression.to_owned();
+                }
             }
             if entry.analysis_type == "RefinedCompound" {
                 let alignment = align_morphology_expression(&entry.surface, &entry.expression);

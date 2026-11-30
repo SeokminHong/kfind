@@ -93,4 +93,5 @@
             "정회원",
         ],
     ),
+    ("한", include!("nikl-han-prefix-compounds.rs")),
 ]

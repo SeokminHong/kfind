@@ -952,11 +952,17 @@ fn has_sentence_initial_concessive_adverb(
     {
         return false;
     }
-    let mut start = span.start;
+    starts_prose_clause(haystack, span.start)
+        && (context::next_word_on_line(haystack, span.end).is_some()
+            || (haystack.get(span.end) == Some(&b',')
+                && context::next_word_on_line(haystack, span.end + 1).is_some()))
+}
+
+fn starts_prose_clause(haystack: &[u8], mut start: usize) -> bool {
     while let Some(' ' | '\t') = previous_character(haystack, start) {
         start -= 1;
     }
-    let starts_clause = match previous_character(haystack, start) {
+    match previous_character(haystack, start) {
         None
         | Some('.' | '!' | '?' | '。' | '！' | '？' | '\n' | '\r' | '“' | '‘' | '「' | '『') => {
             true
@@ -964,11 +970,7 @@ fn has_sentence_initial_concessive_adverb(
         Some('"' | '\'') => previous_character(haystack, start - 1)
             .is_none_or(|character| character.is_whitespace() || matches!(character, ':' | '(')),
         _ => false,
-    };
-    starts_clause
-        && (context::next_word_on_line(haystack, span.end).is_some()
-            || (haystack.get(span.end) == Some(&b',')
-                && context::next_word_on_line(haystack, span.end + 1).is_some()))
+    }
 }
 
 fn has_competing_derived_predicate(
