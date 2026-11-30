@@ -197,6 +197,14 @@ const A_OR_EO_SEO_SUFFIXES: &[Suffix] = &[
     suffix("서야", &["ending.aoeo-seoya"]),
 ];
 
+pub(crate) fn a_or_eo_seo_suffix(following: &str) -> Option<&'static str> {
+    A_OR_EO_SEO_SUFFIXES
+        .iter()
+        .map(|suffix| suffix.surface)
+        .filter(|suffix| following.starts_with(suffix))
+        .max_by_key(|suffix| suffix.len())
+}
+
 const GUN: Suffix = suffix("군", &["ending.final-gun"]);
 const GUN_YO: Suffix = suffix("군요", &["ending.final-gun", "ending.polite-yo"]);
 const NEUN_GUN: Suffix = suffix("군", &["ending.final-neun-exclamative"]);

@@ -4626,6 +4626,10 @@ regression.connective-standing-tail.regular	서다	verb	no-match	20	23	밤새 �
 regression.connective-standing-tail.simultaneous	서다	verb	no-match	22	25	표지판이 보이면서 안심했다.
 regression.connective-standing-tail.coalesced	서다	verb	no-match	16	19	장비를 갖춰서 현관에 서 있었다.
 regression.connective-standing-tail.stand-after-coalesced	서다	verb	smart-only-exact	30	33	장비를 갖춰서 현관에 서 있었다.
+regression.connective-standing-tail.coalesced-grow	서다	verb	no-match	16	19	아이를 키워서 믿음이 생겼다.
+regression.connective-standing-tail.coalesced-shine	서다	verb	no-match	22	25	손전등으로 비춰서 확인했다.
+regression.connective-standing-tail.coalesced-complete	맞추다	verb	smart-only-exact	10	19	렌즈를 맞춰서 초점을 잡았다.
+regression.connective-standing-tail.attested-compound	서다	verb	smart-only-exact	16	19	옆으로 비켜서 기다렸다.
 regression.connective-standing-tail.stand-with-simultaneous	서다	verb	smart-only-exact	27	36	경비원은 역 입구에 서면서 출입증을 확인했다.
 regression.connective-standing-tail.honorific	서다	verb	no-match	35	38	할머니께서 몸이 편찮으셔서 병원에 가셨다.
 regression.connective-standing-tail.sequential	서다	verb	no-match	16	19	일을 끝내고서 친구들을 만났다.

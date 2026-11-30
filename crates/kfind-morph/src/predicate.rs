@@ -16,7 +16,7 @@ use crate::{
 
 mod alternation;
 mod continuation;
-pub(crate) use continuation::has_complete_resultative_inflection;
+pub(crate) use continuation::{a_or_eo_seo_suffix, has_complete_resultative_inflection};
 
 pub use continuation::{
     PredicateContinuationMatch, verify_predicate_continuation,

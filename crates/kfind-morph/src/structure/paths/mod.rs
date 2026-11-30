@@ -1,6 +1,10 @@
 use crate::hangul::{JONG_NONE, replace_final};
+use crate::predicate::a_or_eo_seo_suffix;
 use crate::structure::graph::EdgeGraph;
-use crate::structure::lexical::is_unfusible_connective_syllable;
+use crate::structure::lexical::{
+    ends_in_vowel_connective_surface, has_grammatical_particle_chain,
+    is_unfusible_connective_syllable,
+};
 use kfind_data::ComponentPos as StructuralPos;
 use std::ops::Range;
 
@@ -255,6 +259,31 @@ impl CommonPathFacts {
                         }
                         predicate_boundaries[edge.span.end] = PredicateBoundary::Connective;
                         predicate_path[edge.span.end] |= AFTER_CONNECTIVE;
+                        let tail = &text[edge.span.end..];
+                        if tail.starts_with('서')
+                            && ends_in_vowel_connective_surface(surface)
+                            && matches!(
+                                positions,
+                                [
+                                    StructuralPos::VV | StructuralPos::VA | StructuralPos::VX,
+                                    StructuralPos::EC,
+                                ]
+                            )
+                            && let Some(ending) = a_or_eo_seo_suffix(tail)
+                            && graph.starting_at(start).iter().any(|extended| {
+                                let boundary = extended.span.end.saturating_sub(edge.span.end);
+                                (boundary == '서'.len_utf8() || boundary == ending.len())
+                                    && graph.positions(extended) == positions
+                            })
+                            && (ending.len() == tail.len()
+                                || has_grammatical_particle_chain(ending, &tail[ending.len()..]))
+                        {
+                            let positions = ending
+                                .char_indices()
+                                .map(|(offset, _)| edge.span.end + offset);
+                            terminal_connective_positions.extend(positions.clone());
+                            terminal_ending_positions.extend(positions);
+                        }
                     } else {
                         predicate_path[edge.span.end] |= PREDICATE;
                     }
