@@ -160,10 +160,12 @@ pub(super) fn negative_connective_violation(
     let evidence = sentence_start..start;
     let prefix = context::normalized_token(haystack, evidence.clone())?;
     let mut has_token = false;
+    let mut word_start = true;
     for character in prefix.chars() {
-        if kfind_morph::is_negative_connective_marker(character) {
+        if !word_start && kfind_morph::is_negative_connective_marker(character) {
             return None;
         }
+        word_start = character.is_whitespace();
         has_token = has_token || crate::boundary::is_token_character(character);
     }
     has_token.then(|| CompetitionViolation {
