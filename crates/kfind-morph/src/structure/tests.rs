@@ -2689,29 +2689,37 @@ fn same_host_competition_still_requires_the_program_to_consume_its_ending() {
 }
 
 #[test]
-fn adnominal_frame_selects_a_dependent_noun_over_a_homographic_predicate() {
-    let resolver = resolver();
+fn adnominal_frame_preserves_a_homographic_adverb_before_a_later_head() {
+    let resolver = resolver_from_entries([
+        expression("좋아하던", "VV+ETM", "좋아하/VV/*+던/ETM/*"),
+        atomic("참", "NNB"),
+        atomic("참", "MAG"),
+        expression("예쁜", "VA+ETM", "예쁘/VA/*+ᆫ/ETM/*"),
+    ]);
     let context = BoundedTokenContext {
-        previous: Some("하는"),
-        current: "걸",
-        next: Some("보고"),
+        previous: Some("좋아하던"),
+        current: "참",
+        next: Some("예쁜"),
         next_separated_by_list_punctuation: false,
     };
-    let noun = resolver.resolve_candidate(
+    let adverb = resolver.resolve_candidate(
         context,
-        spans(0.."걸".len(), 0.."걸".len()),
-        &[whole_pattern(DataFinePos::Nnb, "걸")],
+        spans(0.."참".len(), 0.."참".len()),
+        &[whole_pattern(DataFinePos::Mag, "참")],
         128,
     );
-    let predicate = resolver.resolve_candidate(
-        context,
-        spans(0.."걸".len(), 0.."걸".len()),
-        &[component_pattern(DataFinePos::Vv, "걸")],
+    let noun = resolver.resolve_candidate(
+        BoundedTokenContext {
+            next: None,
+            ..context
+        },
+        spans(0.."참".len(), 0.."참".len()),
+        &[whole_pattern(DataFinePos::Nnb, "참")],
         128,
     );
 
     assert_eq!(noun.outcome, ConstraintOutcome::Supported);
-    assert_eq!(predicate.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(adverb.outcome, ConstraintOutcome::Supported);
 }
 
 #[test]

@@ -1144,10 +1144,13 @@ fn determiner_accepts_a_complete_derived_nominal_phrase_in_the_next_token() {
             .find_at_with_meta("경우에는 전 가구별로".as_bytes(), 0)
             .is_some()
     );
-    assert!(
+    // A trailing surface shared with an adnominal ending does not select the next token's POS.
+    assert_eq!(
         matcher
             .find_at_with_meta("경우에는 전 한다고".as_bytes(), 0)
-            .is_none()
+            .unwrap()
+            .span,
+        "경우에는 ".len().."경우에는 전".len()
     );
 }
 

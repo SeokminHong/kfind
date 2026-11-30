@@ -177,19 +177,6 @@ pub(super) fn calendar_chain_last_unit(
     (count > 1 && matched).then_some(unit)
 }
 
-pub(super) fn adnominal_suffix_is_supported(resource: &ComponentResource, text: &str) -> bool {
-    let surface_shape = text.ends_with("는") || text.ends_with("던");
-    surface_shape
-        && text.char_indices().map(|(offset, _)| offset).any(|start| {
-            has_exact_sequence(resource, &text[start..], &[StructuralPos::ETM])
-                || has_exact_sequence(
-                    resource,
-                    &text[start..],
-                    &[StructuralPos::EP, StructuralPos::ETM],
-                )
-        })
-}
-
 pub(super) fn complete_predicate_adnominal_path(resource: &ComponentResource, text: &str) -> bool {
     predicate_inflected_path(resource, text, StructuralPos::is_predicate_tag, |pos| {
         pos == StructuralPos::ETM
@@ -633,20 +620,6 @@ fn complete_pos_sequence(
     next.into_iter().any(|(length, consumed)| {
         complete_pos_sequence(resource, &text[length..], &expected[consumed..])
     })
-}
-
-pub(super) fn exact_analysis_ends_with_pos(
-    resource: &ComponentResource,
-    text: &str,
-    accepts: impl Copy + Fn(StructuralPos) -> bool,
-) -> bool {
-    let mut matched = false;
-    resource.common_prefix_positions(text.as_bytes(), |length, positions| {
-        if length == text.len() {
-            matched |= positions.last().copied().is_some_and(accepts);
-        }
-    });
-    matched
 }
 
 fn starts_with_pos(

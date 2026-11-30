@@ -4626,3 +4626,6 @@ regression.demonstrative-before-same.acronym-comitative	이	pronoun	smart-only-e
 regression.adjacent-context.sentence-final-quotation	막	adverb	smart-only-exact	11	14	“몇?” 막 시작했어.
 regression.adjacent-context.fullwidth-sentence-final	막	adverb	smart-only-exact	13	16	“몇？” 막 끝났어.
 regression.adjacent-context.quoted-word-as-object	막	adverb	smart-only-exact	10	13	‘몇’ 막 입력했어.
+regression.adjacent-context.stacked-adnominal-adverb	참	adverb	smart-only-exact	20	23	내가 좋아하던 참 예쁜 신발이다.
+regression.adjacent-context.adverb-before-relative-verb	척	adverb	smart-only-exact	14	17	내가 고른 척 달라붙는 옷이다.
+regression.adjacent-context.adverb-before-negative-relative	통	adverb	smart-only-exact	7	10	찾던 통 보이지 않는 반지는 저쪽에 있다.

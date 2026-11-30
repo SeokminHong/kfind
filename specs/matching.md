@@ -418,9 +418,8 @@
   정렬된 component에 적용한다.
   체언과 조사 구조가 선택된 경우, 체언 앞부분에만 일치한 명사형에는 source component
   근거가 필요하다.
-- 앞 token이 관형형 어미로 끝나고 현재 token에 의존명사 whole 분석이 있으면 현재
-  token의 동형 predicate 분석보다 의존명사 구조를 선택한다. 따라서 `걷곤 하는 걸`의
-  `걸`은 `v:걸다`에 매칭하지 않는다.
+- 앞 어절이 관형형으로 끝나면 인접한 의존 명사와 결합할 수 있다. 현재 어절의
+  다른 품사 분석과 뒤쪽 피수식어의 가능성은 두 어절의 인접만으로 배제하지 않는다.
 - full-POS `smart` predicate plan은 고정 anchor 목록만으로 어미 coverage를 제한하지
   않는다. generator가 만든 사전 어간과 어휘 교체형을 fallback anchor로 공유하고,
   compact resource에서 해당 predicate 품사 뒤로 `EP/EC/EF/ETM/ETN` path가 token 끝까지

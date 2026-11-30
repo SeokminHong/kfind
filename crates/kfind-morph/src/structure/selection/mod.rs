@@ -1,9 +1,8 @@
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::lexical::{
-    adnominal_suffix_is_supported, complete_nominal_host, complete_nominal_particle_host,
-    complete_predicate_adnominal_path, complete_suffix, copular_frame,
-    exact_analysis_ends_with_pos, exact_analysis_starts_with_pos, has_copular_adnominal_split,
-    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain, nominal_particle_hosts,
+    complete_nominal_host, complete_nominal_particle_host, complete_suffix, copular_frame,
+    exact_analysis_starts_with_pos, has_copular_adnominal_split, has_exact_sequence,
+    has_grammatical_particle_chain, nominal_particle_hosts,
 };
 use crate::structure::probes::{has_longer_attached_progressive_verb, has_longer_reo_predicate};
 use crate::structure::selection::components::{
@@ -41,7 +40,6 @@ pub(in crate::structure) enum StructureSelection {
         nominal: Range<usize>,
         copula: Range<usize>,
     },
-    DependentNoun,
     NumericUnit {
         unit: Range<usize>,
     },
@@ -447,10 +445,6 @@ impl StructureSelection {
                 (spans.core == *nominal && pattern.fine_pos.is_nominal())
                     || (spans.core == *copula && pattern.fine_pos == DataFinePos::Vcp)
             }
-            Self::DependentNoun => {
-                support.evidence == StructuralEvidence::Whole
-                    && pattern.fine_pos == DataFinePos::Nnb
-            }
             Self::NumericUnit { unit } => {
                 matches!(pattern.fine_pos, DataFinePos::Nnb | DataFinePos::Nr)
                     && spans.core == *unit
@@ -623,16 +617,6 @@ pub(in crate::structure) fn select_structure(
         && has_copular_adnominal_split(resource, context.current)
     {
         return StructureSelection::Whole;
-    }
-    if let Some(previous) = context.previous
-        && (exact_analysis_ends_with_pos(resource, previous, |pos| pos == StructuralPos::ETM)
-            || adnominal_suffix_is_supported(resource, previous))
-        && has_exact_fine_pos(resource, context.current, |pos| pos == DataFinePos::Nnb)
-        && (!evidence.has_whole(DataFinePos::Mag)
-            || (complete_predicate_adnominal_path(resource, previous)
-                && !has_exact_fine_pos(resource, previous, DataFinePos::is_nominal)))
-    {
-        return StructureSelection::DependentNoun;
     }
     if !evidence.has_numeral_sequence {
         if let (Some(unit), Some(tail)) = (
