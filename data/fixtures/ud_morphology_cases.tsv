@@ -4241,6 +4241,16 @@ regression.motion-route.replace-alternative	갈다	verb	smart-exact	34	40	낡은
 regression.motion-route.grind-with-tool	갈다	verb	smart-exact	10	16	맷돌로 가는 길을 궁리했다.
 regression.motion-route.grind-with-focus	갈다	verb	smart-exact	10	16	쌀까지 가는 길을 찾아야 한다.
 regression.motion-route.next-clause-grind	갈다	verb	smart-only-exact	34	43	집으로 가는 길에 사과를 갈았다.
+regression.travel-route-noun-rival.direction	가	noun	no-match	10	16	집으로 가는 길을 알려 줘.
+regression.travel-route-noun-rival.compound-route	가	noun	no-match	10	16	전망대 가는 산길은 그늘이 많다.
+regression.travel-route-noun-rival.named-destination	가	noun	no-match	23	29	기차로 대전역에 가는 길을 알려 줘.
+regression.travel-route-noun-rival.adverb	가	noun	no-match	34	40	저 문에서 공항으로 바로 가는 통로가 있다.
+regression.travel-route-noun-rival.purpose	가	noun	no-match	14	20	빵을 사러 가는 사람이 있었다.
+regression.travel-route-noun-rival.purpose-verb	가다	verb	smart-exact	14	20	빵을 사러 가는 사람이 있었다.
+regression.travel-route-noun-rival.side	가	noun	smart-only-exact	6	12	개울가는 물이 얕았다.
+regression.travel-route-noun-rival.mixed	가	noun	smart-only-exact	27	33	집으로 가는 길에 길가를 정돈했다.
+regression.travel-route-noun-rival.edge	가	noun	smart-only-exact	33	39	공원 중앙은 평평하지만 가는 비탈져 있다.
+regression.travel-route-noun-rival.route-word	가	noun	no-match	16	22	광주역으로 가는 통로가 어디에 있나요?
 regression.attested-abbreviation.school-prefix	사무	noun	no-match	0	6	사무전이 자료를 보관하고 있다.
 regression.attested-abbreviation.school-whole	사무전	noun	smart-exact	0	12	사무전이 자료를 보관하고 있다.
 regression.attested-abbreviation.office	사무	noun	smart-exact	0	6	사무 전에는 서류를 정리한다.
