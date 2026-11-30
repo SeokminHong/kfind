@@ -1071,11 +1071,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_exact_verb_stem(&self, text: &str) -> bool {
-        has_exact_sequence(&self.resource, text, &[StructuralPos::VV])
-    }
-
-    #[must_use]
     pub fn has_exact_predicate_ending_path(&self, text: &str, pos: PredicatePos) -> bool {
         self.has_exact_predicate_ending_path_matching(
             text,
@@ -3322,9 +3317,7 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_independent_final_predicate(&self, text: &str) -> bool {
-        self.independent_final_predicate::<false>(text, false, false)
-            .0
-            != PredicatePosSet::EMPTY
+        self.independent_final_predicate::<false>(text).0 != PredicatePosSet::EMPTY
     }
 
     #[must_use]
@@ -3366,36 +3359,20 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_independent_final_adjective(&self, text: &str) -> bool {
-        self.independent_final_predicate::<false>(text, false, false)
-            .0
+        self.independent_final_predicate::<false>(text).0
             == PredicatePosSet::one(PredicatePos::Adjective)
     }
 
     #[must_use]
-    pub fn has_final_predicate_in_subject_frame(&self, text: &str) -> bool {
-        let (positions, excludes_object) =
-            self.independent_final_predicate::<true>(text, false, true);
-        positions == PredicatePosSet::one(PredicatePos::Adjective) || excludes_object
-    }
-
-    #[must_use]
     pub fn has_independent_final_verb_with_object(&self, text: &str) -> bool {
-        let (positions, excludes_object) =
-            self.independent_final_predicate::<true>(text, false, false);
+        let (positions, excludes_object) = self.independent_final_predicate::<true>(text);
         positions.contains(PredicatePos::Verb) && !excludes_object
-    }
-
-    #[must_use]
-    pub fn has_accusative_verb_stem(&self, text: &str) -> bool {
-        self.has_exact_verb_stem(text) && !stem_excludes_accusative(text)
     }
 
     #[inline(never)]
     fn independent_final_predicate<const CHECK_OBJECT: bool>(
         &self,
         text: &str,
-        has_object_context: bool,
-        check_adjective_pos: bool,
     ) -> (PredicatePosSet, bool) {
         let has_final_ending = |length: usize, endings: &[StructuralPos]| {
             complete_inflected_ending(&self.resource, endings, &text[length..], |pos| {
@@ -3417,16 +3394,7 @@ impl ConstraintResolver {
                     return;
                 };
                 match predicate {
-                    StructuralPos::VV
-                        if has_final_ending(length, endings)
-                            && !(check_adjective_pos
-                                && ATTESTED_ADJECTIVE_ONLY_STEMS.contains(&&text[..length])
-                                && has_exact_sequence(
-                                    &self.resource,
-                                    &text[..length],
-                                    &[StructuralPos::VA],
-                                )) =>
-                    {
+                    StructuralPos::VV if has_final_ending(length, endings) => {
                         record(PredicatePos::Verb, length);
                     }
                     StructuralPos::VA if has_final_ending(length, endings) => {
@@ -3459,8 +3427,8 @@ impl ConstraintResolver {
                 }
             });
         if positions_found == PredicatePosSet::EMPTY
-            || (!has_object_context
-                && (has_final_auxiliary || self.has_exact_nominal_surface(text)))
+            || has_final_auxiliary
+            || self.has_exact_nominal_surface(text)
         {
             return (PredicatePosSet::EMPTY, false);
         }

@@ -740,6 +740,50 @@ fn complete_ending_particle_path_survives_a_whole_modifier_analysis() {
 }
 
 #[test]
+fn object_pronoun_contraction_does_not_require_an_adjacent_predicate() {
+    let resource = component_resource_from_entries([
+        component_expression_entry("날", "NP+JKO", "나/NP/*+ᆯ/JKO/*"),
+        component_expression_entry("널", "NP+JKO", "너/NP/*+ᆯ/JKO/*"),
+        component_entry("기다렸다", "VV+EP+EF"),
+        component_entry("믿는다", "VV+EF"),
+    ]);
+    for (query, input, expected) in [
+        ("나", "날 기다렸다.", Some("날")),
+        ("나", "날 오래 기다렸다.", Some("날")),
+        ("나", "아버지는 날 결코 좋아하지 않아.", Some("날")),
+        ("너", "널 아이들이 진심으로 믿는다.", Some("널")),
+        ("너", "네가 만든 터널을 걸었다.", Some("네가")),
+        ("나", "그는 이날 오래 기다렸다.", None),
+    ] {
+        for boundary in [BoundaryPolicy::Smart, BoundaryPolicy::Any] {
+            let matcher = compile_embedded_with_resource(
+                query,
+                CompileOptions {
+                    global_pos: Some(CoarsePos::Pronoun),
+                    normalization: NormalizationMode::Canonical,
+                    boundary,
+                    ..CompileOptions::default()
+                },
+                Arc::clone(&resource),
+            );
+            let decomposed: String = input.nfd().collect();
+            for source in [input, &decomposed] {
+                let spans = matcher.find_all_with_meta(source.as_bytes());
+                let surfaces: Vec<String> = spans
+                    .iter()
+                    .map(|matched| source[matched.span.clone()].nfc().collect())
+                    .collect();
+                assert_eq!(
+                    surfaces,
+                    expected.into_iter().collect::<Vec<_>>(),
+                    "{boundary:?} {source}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn independent_adverb_survives_a_competing_nominal_and_adnominal() {
     let resource = component_resource_from_entries([
         component_entry("나는", "NP+JX"),
