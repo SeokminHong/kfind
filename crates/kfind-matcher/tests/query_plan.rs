@@ -3417,7 +3417,12 @@ fn copula_omission_keeps_nominal_final_i_as_part_of_the_host() {
                 .into_iter()
                 .map(|matched| matched.span)
                 .collect();
-            assert_eq!(spans, [start..start + expected.len()], "{source}");
+            let expected_span = start..start + expected.len();
+            assert_eq!(
+                spans.as_slice(),
+                std::slice::from_ref(&expected_span),
+                "{source}"
+            );
         }
     }
 }
