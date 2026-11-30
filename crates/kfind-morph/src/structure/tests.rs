@@ -3155,6 +3155,44 @@ fn appearance_predicate_checks_inflection_instead_of_surface_prefix() {
 }
 
 #[test]
+fn an_inflected_predicate_without_a_join_does_not_support_an_internal_predicate() {
+    let resolver = resolver_from_entries([
+        expression("닫았다", "VV+EP+EF", "닫/VV/*+았/EP/*+다/EF/*"),
+        atomic("정리", "NNG"),
+        expression("했으며", "XSV+EP+EC", "하/XSV/*+았/EP/*+으며/EC/*"),
+        expression("닫는", "VV+ETM", "닫/VV/*+는/ETM/*"),
+        atomic("달렸", "VV"),
+        atomic("달렸", "VX"),
+        atomic("다", "EF"),
+    ]);
+    for prefix in ["닫았다", "정리했으며", "닫는"] {
+        let text = format!("{prefix}달렸다");
+        let core = prefix.len()..prefix.len() + "달렸".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(core, prefix.len()..text.len()),
+            &[
+                predicate_pattern(DataFinePos::Vv, "달리"),
+                predicate_pattern(DataFinePos::Vx, "달리"),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+    let independent = resolver.resolve_candidate(
+        BoundedTokenContext::current("달렸다"),
+        spans(0.."달렸".len(), 0.."달렸다".len()),
+        &[predicate_pattern(DataFinePos::Vv, "달리")],
+        128,
+    );
+    assert_eq!(independent.outcome, ConstraintOutcome::Supported);
+}
+
+#[test]
 fn attached_auxiliary_requires_a_predicate_connective_path() {
     let resolver = resolver();
     let pattern = QueryMorphPattern::new(DataFinePos::Vx, "지").with_candidate_contract(

@@ -1,4 +1,5 @@
 use crate::structure::evidence::TokenEvidence;
+use crate::structure::selection::components::compound_predicate_component_is_supported;
 use crate::structure::selection::runtime::{
     attached_auxiliary_is_supported, composed_nominal_subpath, is_predicate_nominalization,
     nominal_derivation_before_predicate, query_nominal_particle_path,
@@ -18,7 +19,8 @@ pub(super) fn collect_pattern_supports(
     let core_is_grammatical_suffix = evidence.grammatical_nominal_suffixes.contains(&spans.core);
     for (pattern_index, pattern) in patterns.iter().enumerate() {
         let allows_runtime = pattern.component_capability.allows_runtime()
-            && !(core_is_grammatical_suffix && pattern.fine_pos.is_nominal());
+            && !(core_is_grammatical_suffix && pattern.fine_pos.is_nominal())
+            && internal_predicate_has_join_evidence(pattern, spans, evidence);
         let support_start = supports.len();
         for unit in evidence.units.all() {
             if unit.span != spans.core || unit.pos != pattern.fine_pos {
@@ -60,6 +62,29 @@ pub(super) fn collect_pattern_supports(
         }
     }
     supports
+}
+
+fn internal_predicate_has_join_evidence(
+    pattern: &QueryMorphPattern,
+    spans: &CandidateSpans,
+    evidence: &TokenEvidence,
+) -> bool {
+    let needs_join = matches!(
+        pattern.fine_pos,
+        DataFinePos::Vv | DataFinePos::Va | DataFinePos::Vx
+    ) && matches!(pattern.continuation, MorphContinuation::Predicate { .. })
+        && spans.token.start < spans.core.start
+        && spans.core.start == spans.consumed.start
+        && spans.core.end < spans.consumed.end
+        && spans.consumed.end == spans.token.end
+        && evidence.has_complete_path
+        && evidence
+            .inflected_predicate_ends
+            .binary_search(&spans.core.start)
+            .is_ok();
+    !needs_join
+        || compound_predicate_component_is_supported(pattern, spans, evidence)
+        || attached_auxiliary_is_supported(pattern, spans, evidence)
 }
 
 fn requires_aligned_component_evidence(pattern: &QueryMorphPattern) -> bool {

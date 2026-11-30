@@ -4631,3 +4631,6 @@ regression.adjacent-context.adverb-before-relative-verb	척	adverb	smart-only-ex
 regression.adjacent-context.adverb-before-negative-relative	통	adverb	smart-only-exact	7	10	찾던 통 보이지 않는 반지는 저쪽에 있다.
 regression.adjacent-context.determiner-before-choice-relative	모든	determiner	smart-only-exact	10	16	점검을 모든 찢든 접든 하는 기계에 실시했다.
 regression.adjacent-context.determiner-with-fronted-object	모든	determiner	smart-only-exact	10	16	서류를 모든 찢든 구기든 하는 기계에서 꺼냈다.
+regression.attached-predicate.missing-adnominal-space	모다	verb	no-match	9	15	추방된모든 사람이 돌아왔다.
+regression.attached-predicate.missing-coordinate-space	덮다	verb	no-match	28	37	회의록을 정리했으며덮었다.
+regression.attached-predicate.separate-coordinate	덮다	verb	smart-only-exact	29	38	회의록을 정리했으며 덮었다.

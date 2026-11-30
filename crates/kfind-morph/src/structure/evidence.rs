@@ -42,6 +42,7 @@ pub(super) struct TokenEvidence {
     pub(super) attached_auxiliary_spans: Box<[Range<usize>]>,
     pub(super) nominal_copula_hosts: Box<[Range<usize>]>,
     pub(super) adnominal_ends: Vec<usize>,
+    pub(super) inflected_predicate_ends: Box<[usize]>,
     pub(super) has_complete_path: bool,
     pub(super) has_bound_go: bool,
     pub(super) terminal_predicate_edge_start: Option<usize>,
@@ -67,6 +68,7 @@ impl TokenEvidence {
             + self.attached_auxiliary_spans.len() * std::mem::size_of::<Range<usize>>()
             + self.nominal_copula_hosts.len() * std::mem::size_of::<Range<usize>>()
             + self.adnominal_ends.capacity() * std::mem::size_of::<usize>()
+            + self.inflected_predicate_ends.len() * std::mem::size_of::<usize>()
             + self.leading_predicate_spans.len() * std::mem::size_of::<Range<usize>>()
             + self.runtime_nominal_derivation_spans.len() * std::mem::size_of::<Range<usize>>()
             + self.nominal_derivation_predicate_prefixes.len() * std::mem::size_of::<Range<usize>>()
@@ -208,6 +210,7 @@ impl TokenEvidence {
         let mut runtime_spans = Vec::new();
         let mut grammatical_nominal_suffixes = Vec::new();
         let mut adnominal_ends = Vec::new();
+        let mut inflected_predicate_ends = Vec::new();
         let mut whole_lexical_nominal = None;
         for (index, edge) in edges.iter().enumerate() {
             let eligible = if has_complete_path {
@@ -230,6 +233,18 @@ impl TokenEvidence {
             }
             if positions.last() == Some(&StructuralPos::ETM) {
                 adnominal_ends.push(edge.span.end);
+            }
+            if edge.span.end < text.len()
+                && let [
+                    stem,
+                    middle @ ..,
+                    StructuralPos::EC | StructuralPos::EF | StructuralPos::ETM,
+                ] = positions
+                && (matches!(*stem, StructuralPos::XSV | StructuralPos::XSA)
+                    || (stem.is_predicate() && text[edge.span.clone()].chars().nth(1).is_some()))
+                && middle.iter().all(|pos| *pos == StructuralPos::EP)
+            {
+                inflected_predicate_ends.push(edge.span.end);
             }
             let whole_edge = edge.span == (0..text.len());
             let has_one_position = positions
@@ -403,6 +418,8 @@ impl TokenEvidence {
         grammatical_nominal_suffixes.dedup();
         adnominal_ends.sort_unstable();
         adnominal_ends.dedup();
+        inflected_predicate_ends.sort_unstable();
+        inflected_predicate_ends.dedup();
         atomic_nominal_analyses.sort_unstable();
         atomic_nominal_analyses.dedup();
         let mut unambiguous_nominal_source_components = nominal_source_component_candidates
@@ -437,6 +454,7 @@ impl TokenEvidence {
             attached_auxiliary_spans,
             nominal_copula_hosts,
             adnominal_ends,
+            inflected_predicate_ends: inflected_predicate_ends.into_boxed_slice(),
             has_complete_path,
             has_bound_go: path_facts.has_bound_go,
             terminal_predicate_edge_start: path_facts.terminal_predicate_edge_start,
