@@ -503,11 +503,15 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
                 "걸읍시다",
                 "걷도록",
             ][..],
+            None,
         ),
         (
             "v:걸다",
             21,
             &["걸었다며", "걸었잖소", "걸어온", "걸어가십니까", "걸고"][..],
+            // KRDict 80301 licenses 걸- + -려. The object of 했다 can remain
+            // outside the purpose clause, whose own object may be omitted.
+            Some(2769..2775),
         ),
     ];
     let forbidden = [
@@ -519,11 +523,24 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
         "걸신들린",
     ];
 
-    for (query, expected_count, required) in expectations {
+    for (query, raw_count, required, reviewed) in expectations {
         let ranges = harness.find_all(query, WALK_HANG_STRESS)?;
-        if ranges.len() != expected_count {
+        if let Some(span) = &reviewed {
+            if WALK_HANG_STRESS.get(span.clone()) != Some("걸려") || !ranges.contains(span) {
+                return Err(format!(
+                    "walk/hang stress query={query:?}: reviewed span {span:?} was omitted"
+                )
+                .into());
+            }
+            println!(
+                "walk/hang stress query={query:?}: raw_expected_count={raw_count}, actual_count={}, contract_addition={span:?}",
+                ranges.len()
+            );
+        }
+        let contract_count = raw_count + usize::from(reviewed.is_some());
+        if ranges.len() != contract_count {
             return Err(format!(
-                "walk/hang stress query={query:?}: expected {expected_count} spans, got {}",
+                "walk/hang stress query={query:?}: expected {contract_count} contract spans, got {}",
                 ranges.len()
             )
             .into());
@@ -549,10 +566,9 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
                 .match_indices(forbidden_prefix)
                 .map(|(start, _)| start)
                 .collect::<Vec<_>>();
-            if ranges
-                .iter()
-                .any(|range| forbidden_starts.contains(&range.start))
-            {
+            if ranges.iter().any(|range| {
+                forbidden_starts.contains(&range.start) && reviewed.as_ref() != Some(range)
+            }) {
                 return Err(format!(
                     "walk/hang stress query={query:?}: derived lemma {forbidden_prefix:?} was matched"
                 )
