@@ -941,6 +941,44 @@ fn one_syllable_nominal_particle_path_survives_a_whole_predicate() {
 }
 
 #[test]
+fn tagged_particle_does_not_prove_an_unlicensed_internal_boundary() {
+    let resolver = resolver_from_entries([
+        atomic("꽃", "NNG"),
+        atomic("꽃을", "NNG"),
+        atomic("꽃는", "NNG"),
+        atomic("나무", "NNG"),
+        atomic("나무를", "NNG"),
+        atomic("나무은", "NNG"),
+        atomic("을", "JKO"),
+        atomic("를", "JKO"),
+        atomic("은", "JX"),
+        atomic("는", "JX"),
+    ]);
+    // The artificial whole entries make the particle tag compete with a whole path.
+    for (host, tail, expected) in [
+        ("꽃", "을", ConstraintOutcome::Supported),
+        ("꽃", "는", ConstraintOutcome::Contradicted),
+        ("나무", "를", ConstraintOutcome::Supported),
+        ("나무", "은", ConstraintOutcome::Contradicted),
+    ] {
+        let text = format!("{host}{tail}");
+        let core = 0..host.len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core.clone(),
+                consumed: core,
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, host)],
+            128,
+        );
+        assert_eq!(decision.outcome, expected, "{text}");
+    }
+}
+
+#[test]
 fn adjacent_nominal_preserves_independent_analyses() {
     let resolver = resolver_from_entries([
         atomic("서울", "NNP"),

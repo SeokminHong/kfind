@@ -58,6 +58,7 @@ pub const COPULA_STEM_ENDINGS: &[CopulaStemEnding] = &[
     ending("어요", &["ending.copula-polite"], Never),
     ending("에요", &["ending.copula-polite"], Never),
     ending("자", &["ending.copula-common-connective"], Never),
+    ending("지", &["ending.copula-common-final"], BareOrHonorific),
     ending("죠", &["ending.copula-common-final"], BareOrHonorific),
     ending("지요", &["ending.copula-common-final"], BareOrHonorific),
     ending("올시다", &["ending.copula-olsida"], Bare),

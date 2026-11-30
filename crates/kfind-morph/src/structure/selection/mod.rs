@@ -532,24 +532,18 @@ fn has_unverified_particle_suffix(
 ) -> bool {
     let stem = &text[host.clone()];
     let suffix = &text[host.end..];
-    let shortened_source_inside_noun = suffix == "선"
-        && (evidence.has_whole(DataFinePos::Nng) || evidence.has_whole(DataFinePos::Nnp));
-    let closed_host_before_ji = suffix == "지"
-        && stem
-            .chars()
-            .next_back()
-            .is_some_and(crate::hangul::has_final);
-    evidence.units.starting_at(host.end).iter().any(|unit| {
-        unit.span.end == text.len()
-            && (unit.pos == DataFinePos::Jko
-                || ((closed_host_before_ji || shortened_source_inside_noun)
-                    && unit.pos.is_particle()))
-    }) && evidence
+    evidence
         .units
-        .starting_at(host.start)
+        .starting_at(host.end)
         .iter()
-        .any(|unit| unit.evidence == StructuralEvidence::Whole && unit.pos.is_nominal())
+        .any(|unit| unit.span.end == text.len() && unit.pos.is_particle())
+        && evidence
+            .units
+            .starting_at(host.start)
+            .iter()
+            .any(|unit| unit.evidence == StructuralEvidence::Whole && unit.pos.is_nominal())
         && !has_grammatical_particle_chain(stem, suffix)
+        && !has_nominal_copula_tail(text, host, text.len(), evidence)
 }
 
 fn has_verbal_go_after_closed_host(

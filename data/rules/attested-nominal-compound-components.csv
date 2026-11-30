@@ -170,3 +170,9 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # 국립국어원 표준 전문용어(홈스테이)와 농협중앙회 자료(팜스테이)의 체험 명칭.
 팜스테이,0,0,0,NNG,https://nonghyup.com/cmm/file/resourceDownLoad.do?filepath=%ED%95%9C%EA%B5%AD%EC%9D%98%EB%86%8D%ED%98%91_%EA%B5%AD%EB%AC%B8.pdf,F,팜스테이,*,*,*,*
 홈스테이,0,0,0,NNG,https://www.korean.go.kr/front/imprv/stndrdList.do?mn_id=159&pageIndex=53,F,홈스테이,*,*,*,*
+# 한국어기초사전 70379의 성분 접미사 -분과 직접 제시된 용례.
+당분,0,0,0,NNG,krdict:70379,T,당분,RefinedCompound,NNG,XSN,당/NNG/*+분/XSN/*
+영양분,0,0,0,NNG,krdict:70379,T,영양분,RefinedCompound,NNG,XSN,영양/NNG/*+분/XSN/*
+자양분,0,0,0,NNG,krdict:70379,T,자양분,RefinedCompound,NNG,XSN,자양/NNG/*+분/XSN/*
+# 철분의 철(鐵)은 한국어기초사전 24954, 철분의 성분 용례는 온용어 2487159.
+철분,0,0,0,NNG,krdict:70379,T,철분,RefinedCompound,NNG,XSN,철/NNG/*+분/XSN/*
