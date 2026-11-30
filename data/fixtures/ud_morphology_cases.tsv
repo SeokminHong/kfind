@@ -4428,6 +4428,16 @@ regression.cardinal-duration-bounds.mixed-action	하다	verb	smart-only-exact	10
 regression.cardinal-duration-bounds.mixed-count	하다	verb	no-match	24	27	수리를 한 장비는 한 시간 정도에 다시 작동했다.
 regression.cardinal-duration-bounds.completed-action	하다	verb	smart-only-exact	10	13	수리를 해 한 달 조금 넘게 장비를 쓸 수 있었다.
 regression.cardinal-duration-bounds.completed-duration	하다	verb	no-match	14	17	수리를 해 한 달 조금 넘게 장비를 쓸 수 있었다.
+regression.counted-duration-noun-rival.month	한	noun	no-match	61	64	알레르기성 비염이랑 천식으로 고생했었는데 한 달 조금 넘게 꾸준히 다녔더니 그 후 일 년 넘게 아무렇지도 않네요.
+regression.counted-duration-noun-rival.minute	한	noun	no-match	20	23	버스가 늦어서 한 분이 약간 넘게 걸렸다.
+regression.counted-duration-noun-rival.mixed	한	noun	smart-only-exact	47	53	그는 한 시간이면 돌아와 어머니의 한을 풀어 드리겠다고 했다.
+regression.counted-duration-noun-rival.year	한	noun	no-match	0	3	한 이십 년 된 시설에 사람들이 모였다.
+regression.counted-duration-noun-rival.joined	한	noun	no-match	0	3	한 20년 된 시설을 수리했다.
+regression.counted-duration-noun-rival.native	한	noun	no-match	0	3	한 열두 달 된 송아지를 보았다.
+regression.counted-duration-noun-rival.condition	한	noun	smart-only-exact	21	24	내가 살아 있는 한 너를 기억하겠다.
+regression.counted-duration-noun-rival.genitive	한	noun	smart-only-exact	7	10	그의 한 이십 년 세월을 견디게 했다.
+regression.counted-duration-noun-rival.quoted-name	한	noun	smart-only-exact	3	6	“한” 이십 년 된 이름이지만 여전히 낯설다.
+regression.counted-duration-noun-rival.limit	한	noun	smart-only-exact	10	13	가능한 한 이십 년 된 제품을 피했다.
 regression.cardinal-duration-sufficiency.month	하다	verb	no-match	1	4	'한 달이면 되겠지'라는 생각으로 투쟁을 시작했다는 그는 어느덧 천막 안에서 네 해째 겨울을 맞이하고 있다.
 regression.cardinal-duration-sufficiency.hour	하다	verb	no-match	27	30	서류를 정리하는 데 한 시간이면 돼요.
 regression.cardinal-duration-sufficiency.hour-determiner	한	determiner	smart-only-exact	27	30	서류를 정리하는 데 한 시간이면 돼요.
