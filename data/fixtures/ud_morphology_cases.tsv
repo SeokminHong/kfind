@@ -257,6 +257,8 @@ regression.ryeon.irregular-d	걷다	verb	smart-exact	11	20	이 길을 걸으련?
 regression.ryeon.rieul	살다	verb	smart-exact	7	13	여기 살련?
 regression.ryeon.bad-vowel	가다	verb	no-match	0	9	가으련?
 regression.doe.token-interior	작다	adjective	no-match	3	9	시작되었고그 자동차 회사는 남았다.
+regression.doe.joined-two-boundaries-adjective	작다	adjective	smart-only-exact	6	12	방은작되밝다.
+regression.doe.joined-two-boundaries-verb	적다	verb	smart-only-exact	9	15	메모는적되공개하지 마라.
 regression.archaic-nira.consonant	좁다	adjective	smart-exact	7	19	길이 좁으니라.
 regression.archaic-nira.irregular	가볍다	adjective	smart-exact	7	22	짐이 가벼우니라.
 regression.archaic-nira.rieul	힘들다	adjective	smart-exact	10	22	살림이 힘드니라.

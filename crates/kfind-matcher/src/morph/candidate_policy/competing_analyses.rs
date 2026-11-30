@@ -93,17 +93,7 @@ pub(super) fn terminal_ending_violation(
                 | "ending.connective-na"
         )
     };
-    let terminal = match candidate.suffix_rules.last() {
-        Some(rule) => closes_token(rule),
-        None => {
-            !branch.origins.is_empty()
-                && branch
-                    .origins
-                    .iter()
-                    .all(|origin| origin.rule_path.last().is_some_and(closes_token))
-        }
-    };
-    if !terminal || is_boundary_after(haystack, end) {
+    if !uses_ending(candidate, branch, closes_token) || is_boundary_after(haystack, end) {
         return None;
     }
     let (next_end, _) = next_character_with_end(haystack, end)?;
@@ -128,42 +118,10 @@ pub(super) fn assess(
     if !ends_token
         && core.start == candidate.consumed.start
         && !is_boundary_before(haystack, core.start)
-        && let CandidateConsumption::PredicateContinuation {
-            source_positions, ..
-        }
-        | CandidateConsumption::StructuralPredicateEnding {
-            source_positions, ..
-        } = branch.consumption
-        && let Some((_, initial)) = next_character_with_end(haystack, core.start)
-        && (initial == 'ᄒ'
-            || matches!(
-                kfind_morph::drop_final(initial).unwrap_or(initial),
-                '하' | '해'
-            ))
-        && let Ok(token) = bounded_surrounding_token_span(
-            haystack,
-            candidate.consumed.clone(),
-            MAX_CONSUMPTION_BYTES,
-        )
-        && let [Some(prefix), Some(stem), Some(consumed), Some(word)] = [
-            token.start..core.start,
-            token.start..core.end,
-            token.start..end,
-            token.clone(),
-        ]
-        .map(|span| context::normalized_token(haystack, span))
-        && resolver.has_conflicting_derived_ha_connective_prefix(
-            &word,
-            prefix.len()..stem.len(),
-            consumed.len(),
-            source_positions,
-        )
+        && let Some(violation) =
+            internal_connective_derivation_violation(haystack, candidate, branch, resolver)
     {
-        return CompetitionAssessment::Violated(CompetitionViolation {
-            constraint: LocalConstraint::BoundPredicateSuffix,
-            analysis: candidate.consumed.clone(),
-            evidence: token,
-        });
+        return CompetitionAssessment::Violated(violation);
     }
     if !ends_token
         && candidate.consumed.start == candidate.verified.core.start
@@ -178,17 +136,7 @@ pub(super) fn assess(
                 "ending.connective-ji" | "ending.connective-go"
             )
         };
-        let uses_simple_connective = candidate.suffix_rules.last().map_or_else(
-            || {
-                !branch.origins.is_empty()
-                    && branch
-                        .origins
-                        .iter()
-                        .all(|origin| origin.rule_path.last().is_some_and(simple_connective))
-            },
-            simple_connective,
-        );
-        if uses_simple_connective
+        if uses_ending(candidate, branch, simple_connective)
             && let Ok(token) = bounded_surrounding_token_span(
                 haystack,
                 candidate.consumed.clone(),
@@ -278,6 +226,86 @@ pub(super) fn assess(
     nominal::assess_nominal_annotation(haystack, candidate, branch, resolver)
         .or_else(|| nominal::assess_bound_affix(haystack, candidate, branch, resolver))
         .unwrap_or_else(|| modifier::observe_nominal_head(haystack, candidate, branch, resolver))
+}
+
+fn internal_connective_derivation_violation(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> Option<CompetitionViolation> {
+    let (CandidateConsumption::PredicateContinuation {
+        source_positions, ..
+    }
+    | CandidateConsumption::StructuralPredicateEnding {
+        source_positions, ..
+    }) = branch.consumption
+    else {
+        return None;
+    };
+    let core = &candidate.verified.core;
+    let (_, initial) = next_character_with_end(haystack, core.start)?;
+    let starts_ha = initial == 'ᄒ'
+        || matches!(
+            kfind_morph::drop_final(initial).unwrap_or(initial),
+            '하' | '해'
+        );
+    let ends_doe = uses_ending(candidate, branch, |rule| {
+        rule.as_str() == "ending.connective-doe"
+    });
+    if !starts_ha && !ends_doe {
+        return None;
+    }
+    let token =
+        bounded_surrounding_token_span(haystack, candidate.consumed.clone(), MAX_CONSUMPTION_BYTES)
+            .ok()?;
+    let [prefix, stem, consumed, word] = [
+        token.start..core.start,
+        token.start..core.end,
+        token.start..candidate.consumed.end,
+        token.clone(),
+    ]
+    .map(|span| context::normalized_token(haystack, span));
+    let core = prefix?.len()..stem?.len();
+    let end = consumed?.len();
+    let word = word?;
+    let constraint = if starts_ha
+        && resolver.has_conflicting_derived_ha_connective_prefix(
+            &word,
+            core.clone(),
+            end,
+            source_positions,
+        ) {
+        LocalConstraint::BoundPredicateSuffix
+    } else if ends_doe
+        && resolver.connective_splits_doeda_suffix(&word, core, end, source_positions)
+    {
+        LocalConstraint::ConnectiveDerivationBoundary
+    } else {
+        return None;
+    };
+    Some(CompetitionViolation {
+        constraint,
+        analysis: candidate.consumed.clone(),
+        evidence: token,
+    })
+}
+
+fn uses_ending(
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    accepts: impl Fn(&kfind_morph::RuleId) -> bool,
+) -> bool {
+    candidate.suffix_rules.last().map_or_else(
+        || {
+            !branch.origins.is_empty()
+                && branch
+                    .origins
+                    .iter()
+                    .all(|origin| origin.rule_path.last().is_some_and(&accepts))
+        },
+        &accepts,
+    )
 }
 
 fn copula_attachment_boundary(haystack: &[u8], start: usize, end: usize) -> Option<Range<usize>> {

@@ -3210,6 +3210,46 @@ fn predicate_ending_path_consumes_an_open_ended_ending_sequence() {
 }
 
 #[test]
+fn internal_doe_requires_attested_derivational_host_and_suffix() {
+    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let resolver =
+        resolver_from_entries([atomic("되", "XSV"), atomic("었", "EP"), atomic("고", "EC")]);
+    let without_derivation =
+        resolver_from_entries([atomic("되", "EC"), atomic("었", "EP"), atomic("고", "EC")]);
+    for (host, attested) in [("시작", true), ("축적", true), ("방은작", false)] {
+        for (tail, has_ending) in [
+            ("었고그", true),
+            ("고그", true),
+            ("었그", false),
+            ("", false),
+        ] {
+            let token = format!("{host}되{tail}");
+            let stem = host.len() - "작".len()..host.len();
+            let end = host.len() + "되".len();
+            assert_eq!(
+                resolver.connective_splits_doeda_suffix(&token, stem.clone(), end, verb),
+                attested && has_ending,
+                "{token}"
+            );
+            assert!(!without_derivation.connective_splits_doeda_suffix(&token, stem, end, verb));
+        }
+    }
+
+    // A synthetic source declares a second predicate segmentation at the same range.
+    let aligned = resolver_from_entries([
+        atomic("되", "XSV"),
+        atomic("고", "EC"),
+        expression("재개발되", "VV+EC+VV+EC", "재/VV/*+개/EC/*+발/VV/*+되/EC/*"),
+    ]);
+    assert!(!aligned.connective_splits_doeda_suffix(
+        "재개발되고그",
+        "재개".len().."재개발".len(),
+        "재개발되".len(),
+        verb,
+    ));
+}
+
+#[test]
 fn joined_derived_connective_requires_an_attested_root_and_ending() {
     let resolver = resolver_from_entries([
         atomic("검토", "NNG"),

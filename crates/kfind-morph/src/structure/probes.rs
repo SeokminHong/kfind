@@ -2392,6 +2392,43 @@ impl ConstraintResolver {
         )
     }
 
+    /// Checks whether an internal -되 ending would split an attested -되- derivation.
+    #[must_use]
+    pub fn connective_splits_doeda_suffix(
+        &self,
+        text: &str,
+        core: Range<usize>,
+        connective_end: usize,
+        source_positions: PredicatePosSet,
+    ) -> bool {
+        let Some((through_ending, following)) = text.split_at_checked(connective_end) else {
+            return false;
+        };
+        let Some(host) = through_ending.strip_suffix('되') else {
+            return false;
+        };
+        let stem = host.len()..connective_end;
+        if core.start == 0
+            || core.end > stem.start
+            || DOEDA_HOSTS.binary_search(&host).is_err()
+            || self.has_declared_compound_predicate_component(text, core, source_positions)
+        {
+            return false;
+        }
+        following
+            .char_indices()
+            .skip(1)
+            .map(|(end, _)| end)
+            .chain(std::iter::once(following.len()))
+            .any(|end| {
+                end != 0
+                    && self.has_inflected_derivational_suffix(
+                        &text[stem.start..connective_end + end],
+                        ['되', '돼'],
+                    )
+            })
+    }
+
     fn has_inflected_derivational_suffix(&self, tail: &str, stem_forms: [char; 2]) -> bool {
         if !tail.chars().next().is_some_and(|initial| {
             crate::hangul::replace_final(initial, crate::hangul::JONG_NONE)
