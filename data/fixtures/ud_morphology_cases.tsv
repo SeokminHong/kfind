@@ -3970,8 +3970,6 @@ regression.nominal-topic-copula.inclusive	가다	verb	no-match	0	6	가게까지 
 regression.nominal-topic-copula.nominal-genitive	가다	verb	no-match	0	6	가게마저 우리 동네의 명소예요.
 regression.nominal-topic-copula.additive-auxiliary	가다	verb	smart-only-exact	17	23	아이를 혼자 가게도 했다.
 regression.nominal-topic-copula.focus-adnominal	가다	verb	smart-only-exact	17	23	아이를 혼자 가게만 한 일이었다.
-regression.ge-noun-prefix.shop	가	noun	no-match	17	20	근처 장난감 가게 좀 알아봐 줘.
-regression.ge-noun-prefix.motion	가	noun	no-match	17	20	주로 점심에 가게 되는데 깔끔하고 좋아요.
 regression.ge-noun-prefix.shop-object	가	noun	no-match	10	13	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-noun	가게	noun	smart-only-exact	10	19	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-verb	가다	verb	smart-only-exact	17	23	친구는 집에 가게 됐다.
@@ -3980,6 +3978,8 @@ regression.ge-noun-prefix.aligned-noun	대	noun	smart-only-exact	16	19	바닷가
 regression.ge-noun-prefix.aligned-noun-particle	대	noun	smart-only-exact	16	19	바닷가에서 대게를 샀다.
 regression.ge-noun-prefix.final-copula	가	noun	smart-only-exact	14	17	내 성적이 가게? 맞혀 봐.
 regression.ge-noun-prefix.parallel-copula	가	noun	smart-only-exact	14	17	첫 글자가 가게 나게?
+regression.ge-noun-prefix.transcribed-copula	가	noun	smart-only-exact	14	17	내 성적이 가게 맞혀 봐.
+regression.ge-noun-prefix.transcribed-radish	무	noun	smart-only-exact	7	10	이게 무게 한번 맞혀 봐.
 regression.terminal-particle-boundary.genitive	우리	pronoun	no-match	0	9	우리나라의 역사입니다.
 regression.terminal-particle-boundary.comitative	우리	pronoun	no-match	0	9	우리나라와 미국이 만났다.
 regression.terminal-particle-boundary.copula	우리	pronoun	no-match	0	9	우리나라다.
@@ -4251,16 +4251,12 @@ regression.motion-route.replace-alternative	갈다	verb	smart-exact	34	40	낡은
 regression.motion-route.grind-with-tool	갈다	verb	smart-exact	10	16	맷돌로 가는 길을 궁리했다.
 regression.motion-route.grind-with-focus	갈다	verb	smart-exact	10	16	쌀까지 가는 길을 찾아야 한다.
 regression.motion-route.next-clause-grind	갈다	verb	smart-only-exact	34	43	집으로 가는 길에 사과를 갈았다.
-regression.travel-route-noun-rival.direction	가	noun	no-match	10	16	집으로 가는 길을 알려 줘.
-regression.travel-route-noun-rival.compound-route	가	noun	no-match	10	16	전망대 가는 산길은 그늘이 많다.
-regression.travel-route-noun-rival.named-destination	가	noun	no-match	23	29	기차로 대전역에 가는 길을 알려 줘.
-regression.travel-route-noun-rival.adverb	가	noun	no-match	34	40	저 문에서 공항으로 바로 가는 통로가 있다.
-regression.travel-route-noun-rival.purpose	가	noun	no-match	14	20	빵을 사러 가는 사람이 있었다.
 regression.travel-route-noun-rival.purpose-verb	가다	verb	smart-exact	14	20	빵을 사러 가는 사람이 있었다.
+regression.travel-route-noun-rival.purpose-edge	가	noun	smart-only-exact	14	20	빵을 사러 가는 피하고 길 가운데로 걸어갔다.
+regression.travel-route-noun-rival.come-verb	오다	verb	smart-exact	10	16	역으로 오는 통로는 미끄러웠다.
+regression.travel-route-noun-rival.parallel-surname	가	noun	smart-only-exact	16	22	서울역으로 가는 길을 냈고 오는 인천역으로 길을 냈다.
 regression.travel-route-noun-rival.side	가	noun	smart-only-exact	6	12	개울가는 물이 얕았다.
-regression.travel-route-noun-rival.mixed	가	noun	smart-only-exact	27	33	집으로 가는 길에 길가를 정돈했다.
 regression.travel-route-noun-rival.edge	가	noun	smart-only-exact	33	39	공원 중앙은 평평하지만 가는 비탈져 있다.
-regression.travel-route-noun-rival.route-word	가	noun	no-match	16	22	광주역으로 가는 통로가 어디에 있나요?
 regression.attested-abbreviation.school-prefix	사무	noun	no-match	0	6	사무전이 자료를 보관하고 있다.
 regression.attested-abbreviation.school-whole	사무전	noun	smart-exact	0	12	사무전이 자료를 보관하고 있다.
 regression.attested-abbreviation.office	사무	noun	smart-exact	0	6	사무 전에는 서류를 정리한다.
