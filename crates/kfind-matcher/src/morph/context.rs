@@ -496,10 +496,6 @@ pub(super) fn previous_word_on_line(bytes: &[u8], at: usize) -> Option<(usize, C
     .then_some((start, word))
 }
 
-pub(super) fn is_locative_pronoun(word: &str) -> bool {
-    matches!(word, "여기" | "거기" | "저기" | "어디")
-}
-
 pub(super) fn has_connective_go_verb_frame(
     haystack: &[u8],
     whole: &Range<usize>,

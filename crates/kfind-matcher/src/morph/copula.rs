@@ -217,12 +217,6 @@ impl MorphMatcher {
                 return true;
             }
         }
-        if (normalized.ends_with("더군") || normalized.ends_with("더군요"))
-            && context::previous_word(haystack, candidate.verified.token.start)
-                .is_some_and(|previous| resolver.has_object_marked_nominal(&previous))
-        {
-            return false;
-        }
         if matches!(branch.consumption, CandidateConsumption::FusedCopulaEnding)
             && let Some(host) = normalized.strip_suffix('라')
             && host.chars().next_back().is_some_and(|last| {
@@ -307,14 +301,6 @@ impl MorphMatcher {
             && !resolver.has_exact_nominal_surface(&normalized)
         {
             return true;
-        }
-        if let Some(stem) = normalized
-            .strip_suffix("렷다")
-            .or_else(|| normalized.strip_suffix('랴'))
-            && resolver.has_exact_action_predicate_surface(stem)
-            && has_directional_adverbial_frame(haystack, candidate.verified.token.start, resolver)
-        {
-            return false;
         }
         if matches!(
             branch.consumption,
@@ -528,26 +514,4 @@ impl MorphMatcher {
         }
         Some(candidate.consumed.start..whole.end)
     }
-}
-
-fn has_directional_adverbial_frame(
-    haystack: &[u8],
-    at: usize,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let Some((start, adjacent)) = context::previous_word_with_start(haystack, at) else {
-        return false;
-    };
-    if adjacent.strip_suffix("까지").is_some_and(|host| {
-        // Place pronouns here express the endpoint of motion.
-        context::is_locative_pronoun(host)
-            && resolver.has_nominal_with_optional_particles(&adjacent)
-    }) {
-        return true;
-    }
-    let is_directional = |word: &str| word.ends_with('로') && resolver.has_nominal_oblique(word);
-    context::previous_word(haystack, start).is_some_and(|previous| {
-        (is_directional(&adjacent) && resolver.has_exact_adverb_surface(&previous))
-            || (is_directional(&previous) && resolver.has_exact_adverb_surface(&adjacent))
-    })
 }

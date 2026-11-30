@@ -3032,6 +3032,58 @@ fn fused_copula_question_survives_a_competing_object_boundary() {
 }
 
 #[test]
+fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("차", "NNG"),
+            component_entry("차", "VV"),
+            component_entry("배", "NNG"),
+            component_entry("배", "VV"),
+            component_entry("실제", "NNG"),
+            component_entry("진짜", "NNG"),
+            component_entry("로", "JKB"),
+            component_entry("과연", "MAG"),
+            component_entry("분명", "MAG"),
+            component_entry("먹을", "VV+ETM"),
+            component_entry("먹", "NNG"),
+            component_entry("을", "JKO"),
+            component_entry("거", "NNB"),
+            component_entry("거더군", "NNB+VCP+EF"),
+            component_entry("거더군요", "NNB+VCP+EF"),
+            component_entry("가", "VV"),
+        ]),
+    );
+    for (input, expected) in [
+        ("저게 과연 실제로 차랴?", Some("차랴")),
+        ("저것이 과연 진짜로 배랴?", Some("배랴")),
+        ("저건 실제로 분명 차렷다.", Some("차렷다")),
+        ("저것이 실제로 분명 배렷다.", Some("배렷다")),
+        ("알고 보니 강아지가 먹을 거더군.", Some("거더군")),
+        ("알고 보니 강아지가 먹을 거더군요.", Some("거더군요")),
+        ("누가 관아로 곧장 가랴?", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
