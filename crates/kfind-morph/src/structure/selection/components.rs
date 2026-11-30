@@ -115,7 +115,7 @@ pub(in crate::structure) fn nominal_component_is_supported(
             ((core.start == selected.start
                 || core.end < selected.end
                 || spans.consumed.end == spans.token.end)
-                && evidence.has_unambiguous_nominal_source_component(selected, core, pos))
+                && evidence.has_declared_nominal_source_component(selected, core, pos))
                 || nominal_source_component_is_on_preferred_path(core, selected, evidence)
         }
         StructuralEvidence::RuntimeComponent => {

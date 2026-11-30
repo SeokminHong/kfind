@@ -46,6 +46,13 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "그런데, 문제가 생겼다.",
         spans: &[(0, 9)],
     },
+    // The dictionary compound 산-길 aligns the noun 길 before the host's particle.
+    ContractSpanReview {
+        query: "길",
+        pos: FixturePos::Noun,
+        text: "산길을 천천히 걸었다.",
+        spans: &[(3, 9)],
+    },
 ];
 
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {
@@ -328,7 +335,7 @@ mod tests {
             } else {
                 &harness
             };
-            if let Some(review) = selected.evaluate_reviewed_spans(case).unwrap() {
+            if let Some(review) = component_harness.evaluate_reviewed_spans(case).unwrap() {
                 matched_reviews += 1;
                 if review.actual != review.expected {
                     failures.push(format!(
@@ -558,7 +565,8 @@ mod tests {
             expression_entry("권한관리", "NNG+NNG", "권한/NNG/*+관리/NNG/*", 5_000),
             entry("산", "NNG", -5_000),
             entry("길", "NNG", -5_000),
-            entry("산길", "NNG", 5_000),
+            entry("산길", "NNP", 5_000),
+            expression_entry("산길", "NNG", "산/NNG/*+길/NNG/*", 5_000),
             entry("을", "JKO", 0),
             entry("매", "NNG", 0),
             entry("매일", "MAG", 0),

@@ -2069,27 +2069,37 @@ fn exact_nominal_particle_host_outranks_a_longer_runtime_decomposition() {
 }
 
 #[test]
-fn exact_nominal_particle_host_rejects_an_alternate_source_component() {
+fn exact_nominal_particle_host_preserves_an_alternate_source_component() {
     let resolver = resolver_from_entries([
         atomic("산길", "NNG"),
         expression("산길", "NNG+NNG", "산/NNG/*+길/NNG/*"),
+        atomic("밤길", "NNG"),
+        expression("밤길", "NNG", "밤/NNG/*+길/NNG/*"),
+        atomic("숲길", "NNG"),
         atomic("을", "JKO"),
+        atomic("로", "JKB"),
     ]);
     let core = "산".len().."산길".len();
-    let decision = resolver.resolve_candidate(
-        BoundedTokenContext::current("산길을"),
-        CandidateSpans {
-            core: core.clone(),
-            anchor: core.clone(),
-            consumed: core.start.."산길을".len(),
-            token: 0.."산길을".len(),
-        },
-        &[nominal_pattern(DataFinePos::Nng, "길")],
-        128,
-    );
-
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
-    assert!(!ProductPolicy::RecallFirst.accepts(&decision));
+    for (text, supported) in [("산길을", true), ("밤길로", true), ("숲길을", false)] {
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(text),
+            spans(core.clone(), core.start..text.len()),
+            &[nominal_pattern(DataFinePos::Nng, "길")],
+            128,
+        );
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            supported,
+            "{text}"
+        );
+        if supported {
+            assert_eq!(decision.outcome, ConstraintOutcome::Supported, "{text}");
+            assert_eq!(
+                decision.supported[0].evidence,
+                StructuralEvidence::SourceComponent
+            );
+        }
+    }
 }
 
 #[test]

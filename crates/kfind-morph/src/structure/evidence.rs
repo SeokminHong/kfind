@@ -19,7 +19,7 @@ use std::ops::Range;
 const LEXICAL_TEMPORAL_NOUNS: &[&str] =
     include!("../../../../data/rules/nikl-lexical-temporal-nouns.rs");
 
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct NominalSourceComponent {
     host_start: usize,
     host_end: usize,
@@ -31,7 +31,7 @@ struct NominalSourceComponent {
 #[derive(Debug, Default)]
 pub(super) struct TokenEvidence {
     pub(super) units: UnitGraph,
-    unambiguous_nominal_source_components: Box<[NominalSourceComponent]>,
+    nominal_source_components: Box<[(NominalSourceComponent, bool)]>,
     pub(super) nominal_particle_hosts: Box<[Range<usize>]>,
     pub(super) complete_nominal_particle_host: Option<Range<usize>>,
     pub(super) has_whole_nominal_path: bool,
@@ -60,8 +60,8 @@ pub(super) struct TokenEvidence {
 impl TokenEvidence {
     pub(super) fn memory_usage(&self) -> usize {
         self.units.memory_usage()
-            + self.unambiguous_nominal_source_components.len()
-                * std::mem::size_of::<NominalSourceComponent>()
+            + self.nominal_source_components.len()
+                * std::mem::size_of::<(NominalSourceComponent, bool)>()
             + self.nominal_particle_hosts.len() * std::mem::size_of::<Range<usize>>()
             + self.runtime_spans.capacity() * std::mem::size_of::<Range<usize>>()
             + self.grammatical_nominal_suffixes.len() * std::mem::size_of::<Range<usize>>()
@@ -263,6 +263,8 @@ impl TokenEvidence {
                 .flatten()
                 .filter(|pos| pos.is_nominal());
             let whole_nominal_analysis = whole_edge && nominal_analysis_pos.is_some();
+            let declared_nominal = nominal_analysis_pos.is_some()
+                || (!positions.is_empty() && positions.iter().all(|pos| pos.is_nominal_tag()));
             let components = graph.components(edge);
             // A suffix analysis belongs to its lexical host. An enclosing word
             // needs its own declaration, while a particle can extend that host.
@@ -317,9 +319,7 @@ impl TokenEvidence {
                     edge.span.start + component.span.start..edge.span.start + component.span.end;
                 let from_whole_nominal = whole_nominal_analysis && pos.is_nominal();
                 has_whole_nominal_source_components |= from_whole_nominal;
-                if pos.is_nominal()
-                    && let Some(host_pos) = nominal_analysis_pos
-                {
+                if pos.is_nominal() && declared_nominal {
                     nominal_source_component_candidates.push((
                         NominalSourceComponent {
                             host_start: edge.span.start,
@@ -328,7 +328,7 @@ impl TokenEvidence {
                             component_end: span.end,
                             pos,
                         },
-                        host_pos,
+                        nominal_analysis_pos,
                         has_bound_root,
                     ));
                 }
@@ -431,12 +431,15 @@ impl TokenEvidence {
         terminal_ending_positions.dedup();
         atomic_nominal_analyses.sort_unstable();
         atomic_nominal_analyses.dedup();
-        let mut unambiguous_nominal_source_components = nominal_source_component_candidates
+        let mut nominal_source_components = nominal_source_component_candidates
             .into_iter()
-            .filter_map(|(component, host_pos, has_bound_root)| {
+            .map(|(component, host_pos, has_bound_root)| {
                 if has_bound_root {
-                    return Some(component);
+                    return (component, true);
                 }
+                let Some(host_pos) = host_pos else {
+                    return (component, false);
+                };
                 let host_span = (component.host_start, component.host_end);
                 let competing_atomic = if component.component_start == component.host_start {
                     atomic_nominal_analyses.binary_search(&(host_span.0, host_span.1, host_pos))
@@ -444,15 +447,21 @@ impl TokenEvidence {
                     atomic_nominal_analyses
                         .binary_search_by_key(&host_span, |&(start, end, _)| (start, end))
                 };
-                competing_atomic.is_err().then_some(component)
+                (component, competing_atomic.is_err())
             })
             .collect::<Vec<_>>();
-        unambiguous_nominal_source_components.sort_unstable();
-        unambiguous_nominal_source_components.dedup();
+        nominal_source_components.sort_unstable_by_key(|(component, _)| *component);
+        nominal_source_components.dedup_by(|current, previous| {
+            if current.0 == previous.0 {
+                previous.1 |= current.1;
+                true
+            } else {
+                false
+            }
+        });
         Ok(Self {
             units: UnitGraph::from_sorted_by(text.len(), units, |unit| unit.span.start),
-            unambiguous_nominal_source_components: unambiguous_nominal_source_components
-                .into_boxed_slice(),
+            nominal_source_components: nominal_source_components.into_boxed_slice(),
             nominal_particle_hosts: nominal_paths.particle_hosts,
             complete_nominal_particle_host: nominal_paths.complete_particle_host,
             has_whole_nominal_path: path_facts.nominal_prefix[text.len()][1],
@@ -515,10 +524,11 @@ impl TokenEvidence {
     }
 
     pub(super) fn has_longer_aligned_nominal_tail(&self, core: &Range<usize>) -> bool {
-        self.unambiguous_nominal_source_components
+        self.nominal_source_components
             .iter()
-            .any(|component| {
-                component.host_start == 0
+            .any(|(component, unambiguous)| {
+                *unambiguous
+                    && component.host_start == 0
                     && component.host_end == core.end
                     && component.component_end == core.end
                     && component.component_start < core.start
@@ -572,15 +582,38 @@ impl TokenEvidence {
         component: &Range<usize>,
         pos: DataFinePos,
     ) -> bool {
-        self.unambiguous_nominal_source_components
-            .binary_search(&NominalSourceComponent {
-                host_start: host.start,
-                host_end: host.end,
-                component_start: component.start,
-                component_end: component.end,
-                pos,
-            })
-            .is_ok()
+        self.nominal_source_component(host, component, pos) == Some(true)
+    }
+
+    pub(super) fn has_declared_nominal_source_component(
+        &self,
+        host: &Range<usize>,
+        component: &Range<usize>,
+        pos: DataFinePos,
+    ) -> bool {
+        self.nominal_source_component(host, component, pos)
+            .is_some()
+    }
+
+    fn nominal_source_component(
+        &self,
+        host: &Range<usize>,
+        component: &Range<usize>,
+        pos: DataFinePos,
+    ) -> Option<bool> {
+        self.nominal_source_components
+            .binary_search_by_key(
+                &NominalSourceComponent {
+                    host_start: host.start,
+                    host_end: host.end,
+                    component_start: component.start,
+                    component_end: component.end,
+                    pos,
+                },
+                |(component, _)| *component,
+            )
+            .ok()
+            .map(|index| self.nominal_source_components[index].1)
     }
 
     pub(super) fn has_predicate_ending_at(&self, end: usize) -> bool {
