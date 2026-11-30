@@ -663,7 +663,7 @@ regression.count-total-component.item-count-head	개	noun	smart-exact	0	3	개수
 regression.count-total-component.item-counter	개	noun	smart-exact	14	17	개수는 세 개다.
 regression.count-total-component.water	건	noun	no-match	30	33	빗물이 땅에 스며들면 건수가 생긴다.
 regression.count-total-component.renovation	개	noun	no-match	17	20	기존 설비의 개수는 3개월 걸렸다.
-regression.count-total-component.person	건	noun	smart-only-exact	14	17	건수는 세 건 처리했다.
+regression.count-total-component.person	건	noun	smart-only-exact	14	17	건수는 세 건 처리했다.	additional-source-spans	0	3
 regression.count-total-component.parenthetical-head	건	noun	smart-exact	0	3	건수는 12건(미결 건 제외)으로 나타났다.
 regression.count-total-component.parenthetical-counter	건	noun	smart-exact	12	15	건수는 12건(미결 건 제외)으로 나타났다.
 regression.count-total-component.parenthetical-noun	건	noun	smart-exact	23	26	건수는 12건(미결 건 제외)으로 나타났다.

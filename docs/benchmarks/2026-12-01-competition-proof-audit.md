@@ -2788,3 +2788,23 @@ scripts/benchmark-run.sh run --name "competition-proof-hanja-explicit-alignment-
   --baseline "$old_runner" 556c329a "$full_pos" "$old_component" "$predicates" \
   --candidate "$new_runner" 336ef878 "$full_pos" "$new_component" "$predicates"
 ```
+
+## 수량 명사의 전체 반환 범위
+
+`건수는 세 건 처리했다`에는 사건 수를 화제로 삼은 `건수(件數)`와
+수관형사 `세` 뒤의 단위 명사 `건`이 함께 성립한다. `건수`의 첫 명사
+성분 0..3과 독립 단위 14..17을 모두 계약 범위로 등록했다. 첫머리의
+`건수`를 사람 이름으로 읽을 수도 있는 원문의 raw 기대 14..17은 보존했다.
+[국립국어원 件數](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=326520)
+· [한국어기초사전 단위 명사 건](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=44485)
+
+같은 수량 명사 묶음 16행을 NFC·NFD에서 검사했다. `접수 건수는 세 건이다`는
+7..10과 21..24, `개수는 세 개다`는 0..3과 14..17, `건수는 12건(미결 건
+제외)으로 나타났다`는 0..3, 12..15, 23..26을 반환했다. 명시한
+`건수(乾水)`와 `개수(改修)`에서는 단위가 반환되지 않았으며, 한자가 없는
+두 동형어 사례의 기존 기대·차이는 그대로 보존했다.
+
+`verify-gold`는 등록한 원래 범위와 추가 범위를 모두 비교한다. 검토 범위 하나를
+실제 반환보다 짧은 유효 UTF-8 범위로 바꾼 대조에서도 실패를 확인했다.
+UD gold 5,649검사의 원문 차이는 665건으로 유지됐고 계약 차이는 652→651건이었다.
+제품 산출물이 같아 고정 평가의 품질·성능·WASM 결과는 앞 절과 같다.

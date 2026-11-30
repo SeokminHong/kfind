@@ -433,6 +433,7 @@ fn verify_span_cases(
         if text.get(raw.clone()).is_none_or(str::is_empty) {
             return Err(invalid_row().into());
         }
+        let mut reviewed_ranges = Vec::new();
         let (expectation, target_span, contract_text) = match (*raw_expectation, contract_review) {
             (expectation, []) => (expectation, raw.clone(), *text),
             ("no-match", ["structurally-indistinguishable-homograph"]) => {
@@ -452,6 +453,26 @@ fn verify_span_cases(
                 expectation @ ("smart-only-exact" | "only-exact"),
                 ["orthographic-correction", start, end, corrected],
             ) if corrected != text => (expectation, start.parse()?..end.parse()?, *corrected),
+            (
+                expectation @ ("smart-only-exact" | "only-exact"),
+                ["additional-source-spans", extra @ ..],
+            ) if !extra.is_empty() => {
+                reviewed_ranges.push(raw.clone());
+                for pair in extra.chunks(2) {
+                    let [start, end] = pair else {
+                        return Err(invalid_row().into());
+                    };
+                    let extra = start.parse()?..end.parse()?;
+                    if text.get(extra.clone()).is_none_or(str::is_empty)
+                        || reviewed_ranges.contains(&extra)
+                    {
+                        return Err(invalid_row().into());
+                    }
+                    reviewed_ranges.push(extra);
+                }
+                reviewed_ranges.sort_unstable_by_key(|span| (span.start, span.end));
+                (expectation, raw.clone(), *text)
+            }
             _ => return Err(invalid_row().into()),
         };
         let only_span = matches!(expectation, "only-exact" | "smart-only-exact");
@@ -479,7 +500,15 @@ fn verify_span_cases(
                     .flat_map(|matched| matched.atoms.iter().map(|atom| &atom.core))
             };
             let found = if only_span {
-                matches!(matches.as_slice(), [matched] if matched.span == (start..end))
+                let expected_spans = if reviewed_ranges.is_empty() {
+                    std::slice::from_ref(&target_span)
+                } else {
+                    reviewed_ranges.as_slice()
+                };
+                matches
+                    .iter()
+                    .map(|matched| &matched.span)
+                    .eq(expected_spans)
             } else if exact {
                 matches.iter().any(|matched| matched.span == (start..end))
             } else {
@@ -516,6 +545,9 @@ fn verify_span_cases(
                 println!(
                     "{id} {boundary:?}: raw={raw_expectation}, raw_span={raw:?}, raw_match={raw_found}, contract={expectation}, contract_span={target_span:?}, contract_match={found}, returned_spans={returned:?}"
                 );
+                if !reviewed_ranges.is_empty() {
+                    println!("{id} {boundary:?}: contract_spans={reviewed_ranges:?}");
+                }
                 if let Some(raw_matches) = raw_matches {
                     let original_spans = raw_matches
                         .iter()
@@ -532,6 +564,9 @@ fn verify_span_cases(
                 let mut failure = format!(
                     "{id} {boundary:?}: target={target:?} at {start}..{end}, expected={expectation}, returned_spans={returned:?}"
                 );
+                if !reviewed_ranges.is_empty() {
+                    write!(failure, ", contract_spans={reviewed_ranges:?}")?;
+                }
                 if !exact {
                     write!(failure, ", core_spans={:?}", cores().collect::<Vec<_>>())?;
                 }
@@ -681,4 +716,49 @@ fn usage_error(message: &str) -> io::Error {
         io::ErrorKind::InvalidInput,
         format!("{message}\nusage: verify-gold <lexicon.bin> <morphology-component-compact.kfc>"),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kfind_data::{
+        COMPONENT_RESOURCE_SOURCE_DIGEST, MecabSourceMorphologyEntry, encode_component_resource,
+    };
+
+    #[test]
+    fn additional_source_spans_require_the_complete_result() {
+        let entry = MecabSourceMorphologyEntry {
+            surface: "문".into(),
+            pos: "NNG".into(),
+            left_id: 0,
+            right_id: 0,
+            word_cost: 0,
+            analysis_type: "*".into(),
+            start_pos: "NNG".into(),
+            end_pos: "NNG".into(),
+            expression: "*".into(),
+        };
+        let component = encode_component_resource(COMPONENT_RESOURCE_SOURCE_DIGEST, &[entry])
+            .expect("test component resource");
+        let harness = GoldHarness::with_component(component).expect("gold harness");
+        let row = "id\tquery\tpos\texpected\tbyte_start\tbyte_end\ttext\tcontract_review\n\
+                   case\t문\tnoun\tsmart-only-exact\t17\t23\t문이 닫히고 문이 열렸다.";
+        verify_span_cases(
+            &harness,
+            "additional spans",
+            &format!("{row}\tadditional-source-spans\t0\t6"),
+        )
+        .expect("both exact ranges are returned");
+
+        // A shorter reviewed span is valid UTF-8 but does not match the returned inflection.
+        let error = verify_span_cases(
+            &harness,
+            "additional spans",
+            &format!("{row}\tadditional-source-spans\t0\t3"),
+        )
+        .expect_err("a different span set must fail")
+        .to_string();
+        assert!(error.contains("returned_spans=[0..6, 17..23]"));
+        assert!(error.contains("contract_spans=[0..3, 17..23]"));
+    }
 }
