@@ -39,6 +39,13 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "물이 안 나오면 시청에까지 쫓아간다.",
         spans: &[(11, 20)],
     },
+    // KRDict 85132 attests connective -ㄴ데. The subject of 그렇다 may be omitted.
+    ContractSpanReview {
+        query: "그렇다",
+        pos: FixturePos::Adjective,
+        text: "그런데, 문제가 생겼다.",
+        spans: &[(0, 9)],
+    },
 ];
 
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {

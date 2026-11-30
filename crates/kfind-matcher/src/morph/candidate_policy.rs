@@ -1,4 +1,3 @@
-use kfind_data::DataFinePos;
 use kfind_morph::{
     ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, verify_copula_surface_after_nominal,
     verify_predicate_continuation,
@@ -7,7 +6,6 @@ use kfind_query::{
     AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateDecision, CandidateProgram,
     QueryComposition,
 };
-use unicode_normalization::UnicodeNormalization;
 
 use crate::boundary::{
     bounded_surrounding_token_span, is_boundary_after, is_boundary_before, surrounding_token_span,
@@ -183,47 +181,6 @@ impl MorphMatcher {
             return false;
         }
         if boundary == BoundaryPolicy::Smart
-            && candidate.suffix_rules.iter().any(|rule| {
-                matches!(
-                    rule.as_str(),
-                    "ending.concessive-nieundeul" | "ending.counterfactual-deondeul"
-                )
-            })
-            && !branch
-                .structural_patterns()
-                .iter()
-                .any(|pattern| pattern.fine_pos == DataFinePos::Vcp)
-            && (!is_boundary_before(haystack, candidate.verified.core.start)
-                || self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                    context::normalized_token(haystack, candidate.consumed.clone()).is_some_and(
-                        |word| {
-                            let plural_nominal = word.strip_suffix('들').is_some_and(|host| {
-                                resolver.has_exact_nominal_surface(host)
-                                    && !resolver.has_predicate_adnominal_surface(host)
-                                    && !resolver.has_exact_predicate_connective_path(
-                                        &word,
-                                        kfind_morph::PredicatePosSet::one(
-                                            kfind_morph::PredicatePos::Verb,
-                                        ) | kfind_morph::PredicatePosSet::one(
-                                            kfind_morph::PredicatePos::Adjective,
-                                        ),
-                                    )
-                            });
-                            plural_nominal
-                                || (resolver.has_exact_non_copula_predicate_surface(&word)
-                                    && context::next_word(haystack, candidate.consumed.end)
-                                        .is_some_and(|next| {
-                                            resolver.has_adnominal_dependent_noun(&word, &next)
-                                                || (resolver.has_predicate_adnominal_surface(&word)
-                                                    && resolver.has_independent_nominal_head(&next))
-                                        }))
-                        },
-                    )
-                }))
-        {
-            return false;
-        }
-        if boundary == BoundaryPolicy::Smart
             && !is_boundary_before(haystack, candidate.verified.core.start)
             && !is_boundary_after(haystack, candidate.consumed.end)
             && branch
@@ -275,24 +232,6 @@ impl MorphMatcher {
                 .suffix_rules
                 .iter()
                 .any(|rule| rule.as_str() == "ending.connective-meuro")
-        {
-            return false;
-        }
-        if boundary == BoundaryPolicy::Smart
-            && matches!(
-                branch.consumption,
-                CandidateConsumption::PredicateContinuation {
-                    continuation: kfind_morph::ContinuationState::NieunEnding,
-                    ..
-                }
-            )
-            && candidate
-                .suffix_rules
-                .iter()
-                .any(|rule| rule.as_str() == "ending.connective-neunde")
-            && self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                rejects_background_conjunction(haystack, candidate, resolver)
-            })
         {
             return false;
         }
@@ -551,24 +490,6 @@ fn has_object_marked_adverbial_connective(
         && context::next_word_on_line(haystack, whole.end).is_some_and(|(_, next)| {
             resolver.has_exact_predicate_ending_path(&next, PredicatePos::Verb)
                 || resolver.has_predicate_adnominal_surface(&next)
-        })
-}
-
-fn rejects_background_conjunction(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let consumed = &candidate.consumed;
-    haystack.get(consumed.end) == Some(&b',')
-        && haystack[..consumed.start]
-            .iter()
-            .rev()
-            .copied()
-            .find(|byte| !matches!(byte, b' ' | b'\t'))
-            .is_none_or(|byte| matches!(byte, b'.' | b'!' | b'?' | b'\n' | b'\r'))
-        && std::str::from_utf8(&haystack[consumed.clone()]).is_ok_and(|token| {
-            resolver.has_exact_conjunctive_adverb(&token.nfc().collect::<String>())
         })
 }
 
