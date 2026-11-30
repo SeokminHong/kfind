@@ -528,24 +528,6 @@ pub(super) fn next_word(bytes: &[u8], at: usize) -> Option<Cow<'_, str>> {
     next_word_with_end(bytes, at).map(|(_, word)| word)
 }
 
-pub(super) fn previous_non_adverb_on_line<'a>(
-    bytes: &'a [u8],
-    at: usize,
-    resolver: &ConstraintResolver,
-) -> Option<Cow<'a, str>> {
-    previous_non_adverb_with_start_on_line(bytes, at, resolver).map(|(_, word)| word)
-}
-
-pub(super) fn previous_non_adverb_with_start_on_line<'a>(
-    bytes: &'a [u8],
-    at: usize,
-    resolver: &ConstraintResolver,
-) -> Option<(usize, Cow<'a, str>)> {
-    previous_matching_word_on_line(bytes, at, |_, word| {
-        !resolver.has_exact_adverb_surface(word)
-    })
-}
-
 pub(super) fn previous_matching_word_on_line(
     bytes: &[u8],
     at: usize,

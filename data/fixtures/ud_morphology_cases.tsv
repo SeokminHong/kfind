@@ -3282,6 +3282,16 @@ regression.entry-motion-component.object	들다	verb	smart-exact	10	22	상자를
 regression.entry-motion-component.spatial-head-object	들다	verb	smart-exact	10	22	상자를 들어가는 길은 좁았다.
 regression.entry-motion-component.spatial-head-unmarked-object	들다	verb	smart-exact	4	16	짐 들어가는 입구는 따로 쓰세요.
 regression.entry-motion-component.whole-lemma	들어가다	verb	smart-exact	0	12	들어가는 입구가 왼쪽에 있다.
+regression.attached-vowel-connective.entrance	들다	verb	smart-only-exact	0	12	들어가는 입구를 바꿨다.
+regression.attached-vowel-connective.past	들다	verb	smart-only-exact	10	19	교실로 들어간 통로를 기억한다.
+regression.attached-vowel-connective.coming	들다	verb	smart-only-exact	0	12	들어오는 통로를 알려 주세요.
+regression.attached-vowel-connective.object	들다	verb	smart-only-exact	7	19	짐을 들어가는 일을 맡았다.
+regression.attached-vowel-connective.unmarked	들다	verb	smart-only-exact	4	16	짐 들어가는 일을 도왔다.
+regression.attached-vowel-connective.spaced	들다	verb	smart-only-exact	10	16	서랍을 들어 나가는 사람을 불렀다.
+regression.attached-vowel-connective.spaced-go	들다	verb	smart-only-exact	10	16	상자를 들고 가는 사람을 불렀다.
+regression.attached-vowel-connective.stem	밀다	verb	smart-only-exact	7	19	문을 밀어가는 사람을 불렀다.
+regression.attached-vowel-connective.alternate	받다	verb	smart-only-exact	7	19	돈을 받아오는 사람을 불렀다.
+regression.attached-vowel-connective.whole	들어가다	verb	smart-only-exact	0	12	들어가는 입구를 바꿨다.
 regression.derived-ha.spaced-adnominal-derived	대표하다	verb	smart-only-exact	0	12	대표하는 협회는 처벌을 요구한다.
 regression.derived-ha.spaced-adnominal-independent	하다	verb	smart-only-exact	17	23	대표 업무를 하는 협회가 공문을 보냈다.
 regression.derived-ha.suffix-final	하다	verb	no-match	16	22	사건이 발생했다.

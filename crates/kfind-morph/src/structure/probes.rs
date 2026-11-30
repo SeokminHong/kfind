@@ -17,7 +17,7 @@ use crate::structure::{ConstraintResolver, ConstraintUnavailable};
 use crate::{
     LexicalAlternation, PredicatePos, PredicatePosSet, verify_copula_surface_after_nominal,
 };
-use kfind_data::{ComponentPos as StructuralPos, DataFinePos, NominalRole};
+use kfind_data::{ComponentPos as StructuralPos, DataFinePos};
 use std::ops::Range;
 
 const NON_ACCUSATIVE_PREDICATE_ANCHORS: &[&str] =
@@ -2489,114 +2489,6 @@ impl ConstraintResolver {
             has_exact_sequence(&self.resource, &text[split..], &[StructuralPos::JKB])
                 && self.has_complete_nominal_surface(&text[..split])
         })
-    }
-
-    #[must_use]
-    pub fn has_spatial_destination(&self, text: &str) -> bool {
-        text.strip_suffix("으로")
-            .or_else(|| text.strip_suffix(['로', '에']))
-            .is_some_and(|noun| self.is_spatial_nominal(noun) && self.has_nominal_oblique(text))
-    }
-
-    #[must_use]
-    pub fn has_travel_route_head(&self, text: &str) -> bool {
-        let mut aligned_route = false;
-        self.resource
-            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
-                if aligned_route || analysis.positions() != [StructuralPos::NNG] {
-                    return;
-                }
-                let (host, tail) = text.split_at(end);
-                if !matches!(host, "길" | "통로")
-                    && !analysis
-                        .components()
-                        .last()
-                        .is_some_and(|part| part.pos == "NNG" && &host[part.span] == "길")
-                {
-                    return;
-                }
-                aligned_route =
-                    tail.is_empty() || super::lexical::has_grammatical_particle_chain(host, tail);
-            });
-        aligned_route
-    }
-
-    #[must_use]
-    pub fn is_travel_destination(&self, text: &str) -> bool {
-        if self.is_spatial_nominal(text) {
-            return true;
-        }
-        let mut matched = false;
-        self.resource
-            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
-                if matched
-                    || end != text.len()
-                    || !matches!(
-                        analysis.positions(),
-                        [StructuralPos::NNP | StructuralPos::NNG]
-                    )
-                {
-                    return;
-                }
-                let mut parts = analysis.components();
-                matched = parts.next().is_some_and(|part| part.pos == "NNP")
-                    && parts.last().is_some_and(|part| {
-                        part.pos == "NNG" && self.is_spatial_nominal(&text[part.span])
-                    });
-            });
-        matched
-    }
-
-    #[must_use]
-    pub fn is_spatial_nominal(&self, noun: &str) -> bool {
-        self.resource.has_nominal_role(noun, NominalRole::Spatial)
-    }
-
-    /// Verifies the independent verb 늦다 (KRDict 61181).
-    #[must_use]
-    pub fn has_late_arrival_inflection(text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "늦다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid arrival predicate")
-            });
-        text.starts_with('늦') && matches_predicate_inflection(text, &FORMS)
-    }
-
-    /// Checks lexical entry-motion inflections of 들어가다 and 들어오다.
-    #[must_use]
-    pub fn has_enter_inflection(text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                ["들어가다", "들어오다"]
-                    .into_iter()
-                    .flat_map(|lemma| {
-                        let entry = crate::PredicateEntry::new(
-                            lemma,
-                            PredicatePos::Verb,
-                            LexicalAlternation::Regular,
-                        );
-                        crate::generate_predicate_branches(&entry).expect("valid motion predicate")
-                    })
-                    .collect()
-            });
-        text.starts_with("들어") && matches_predicate_inflection(text, &FORMS)
-    }
-
-    #[must_use]
-    pub fn has_entry_result_state(&self, motion: &str, following: Option<&str>) -> bool {
-        let has_state = |host, auxiliary| {
-            Self::has_enter_inflection(host)
-                && self.has_result_state_auxiliary_frame(host, auxiliary)
-        };
-        motion
-            .find('있')
-            .is_some_and(|split| has_state(&motion[..split], &motion[split..]))
-            || following.is_some_and(|auxiliary| has_state(motion, auxiliary))
     }
 
     #[must_use]
