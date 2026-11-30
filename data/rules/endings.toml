@@ -422,6 +422,16 @@ next = []
 terminal = true
 
 [[ending]]
+id = "ending.report-causal"
+category = "connective"
+initial = "other"
+forms = ["대서", "ㄴ대서", "는대서", "래서", "으래서", "냬서", "으냬서", "느냬서", "재서"]
+required = []
+forbidden = []
+next = []
+terminal = true
+
+[[ending]]
 id = "ending.directive-ra"
 category = "final"
 initial = "eu"

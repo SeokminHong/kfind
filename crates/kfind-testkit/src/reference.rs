@@ -1028,6 +1028,9 @@ fn reference_report_contraction(
     } else if rest.starts_with('요') {
         path.push(RuleId::from("ending.polite-yo"));
         '요'.len_utf8()
+    } else if rest.starts_with('서') {
+        path.push(RuleId::from("ending.report-causal"));
+        '서'.len_utf8()
     } else {
         0
     };

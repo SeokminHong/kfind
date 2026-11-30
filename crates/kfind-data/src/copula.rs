@@ -73,6 +73,7 @@ pub const COPULA_REPORTING_AND_RO_ENDINGS: &[EndingSurface] = &[
     suffix("랍니다", &["ending.copula-reporting-final"]),
     suffix("랍시고", &["ending.copula-reporting-connective"]),
     suffix("래", &["ending.copula-reporting-final"]),
+    suffix("래서", &["ending.copula-reporting-connective"]),
     suffix(
         "래요",
         &["ending.copula-reporting-final", "ending.polite-yo"],
