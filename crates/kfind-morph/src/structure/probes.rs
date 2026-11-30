@@ -1133,6 +1133,11 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_exact_verb_stem(&self, text: &str) -> bool {
+        has_exact_sequence(&self.resource, text, &[StructuralPos::VV])
+    }
+
+    #[must_use]
     pub fn has_exact_predicate_ending_path(&self, text: &str, pos: PredicatePos) -> bool {
         self.has_exact_predicate_ending_path_matching(
             text,
@@ -4101,8 +4106,7 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_accusative_verb_stem(&self, text: &str) -> bool {
-        has_exact_sequence(&self.resource, text, &[StructuralPos::VV])
-            && !stem_excludes_accusative(text)
+        self.has_exact_verb_stem(text) && !stem_excludes_accusative(text)
     }
 
     #[must_use]

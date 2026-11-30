@@ -817,6 +817,7 @@ fn overlaps_competing_ending(
         "만" => &["지만", "건만"],
         "마는" => &["지마는", "건마는"],
         "나" => &["으나", "거나"],
+        "서" | "서도" | "서야" | "서야만" => &[],
         _ if quotative_adnominal.is_some() || tail.starts_with("는다") => {
             std::slice::from_ref(&tail)
         }
@@ -829,6 +830,21 @@ fn overlaps_competing_ending(
     let Some(token) = context::normalized_token(haystack, whole.clone()) else {
         return false;
     };
+    if let Some(suffix) = tail.strip_prefix('서') {
+        let stem_end = token.len() - suffix.len();
+        let stem = &token[..stem_end];
+        // A compound such as 돌아서다 has a full lexical stem in the source.
+        return (resolver.has_scope_competing_connective(&token)
+            || (suffix == "도"
+                && resolver.has_nominal_focus_particle_tail(suffix)
+                && resolver.has_scope_competing_connective(stem)))
+            && !resolver.has_exact_verb_stem(stem)
+            && !resolver.has_declared_compound_predicate_component(
+                &token,
+                stem_end - '서'.len_utf8()..stem_end,
+                source_positions,
+            );
+    }
     if let Some(ending) = quotative_adnominal {
         if !ends_word
             && context::normalized_token(haystack, span.start..whole.end).as_deref() != Some(ending)

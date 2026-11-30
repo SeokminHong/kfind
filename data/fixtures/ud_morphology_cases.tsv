@@ -4334,3 +4334,23 @@ regression.cardinal-duration-sufficiency.adnominal-with-actor	하다	verb	smart-
 regression.cardinal-duration-sufficiency.other-predicate	하다	verb	smart-only-exact	17	20	공개 추첨을 한 날이면 학생들이 들떴다.
 regression.cardinal-duration-sufficiency.mixed-action	하다	verb	smart-only-exact	20	23	우리가 회의를 한 날이면 되고, 자료 정리는 한 시간이면 된다.
 regression.cardinal-duration-sufficiency.mixed-duration	하다	verb	no-match	59	62	우리가 회의를 한 날이면 되고, 자료 정리는 한 시간이면 된다.
+regression.connective-standing-tail.regular	서다	verb	no-match	20	23	밤새 옷을 널어서 말렸다.
+regression.connective-standing-tail.simultaneous	서다	verb	no-match	22	25	표지판이 보이면서 안심했다.
+regression.connective-standing-tail.coalesced	서다	verb	no-match	16	19	장비를 갖춰서 현관에 서 있었다.
+regression.connective-standing-tail.stand-after-coalesced	서다	verb	smart-only-exact	30	33	장비를 갖춰서 현관에 서 있었다.
+regression.connective-standing-tail.stand-with-simultaneous	서다	verb	smart-only-exact	27	36	경비원은 역 입구에 서면서 출입증을 확인했다.
+regression.connective-standing-tail.honorific	서다	verb	no-match	35	38	할머니께서 몸이 편찮으셔서 병원에 가셨다.
+regression.connective-standing-tail.sequential	서다	verb	no-match	16	19	일을 끝내고서 친구들을 만났다.
+regression.connective-standing-tail.auxiliary-motion	서다	verb	no-match	36	39	우리가 오랫동안 준비해 와서 마감에 맞출 수 있었다.
+regression.connective-standing-tail.independent-motion	오다	verb	smart-only-exact	27	33	그가 귀국하여 집에 와서 짐을 풀었다.
+regression.connective-standing-tail.independent-motion-ending	서다	verb	no-match	30	33	그가 귀국하여 집에 와서 짐을 풀었다.
+regression.connective-standing-tail.separate	서다	verb	smart-only-exact	24	27	그는 정류장에 와 서 있었다.
+regression.connective-standing-tail.emphasis	서다	verb	no-match	23	29	직접 장비를 갖춰서도 배울 수 있다.
+regression.connective-standing-tail.necessity	서다	verb	no-match	17	23	그 사람이 와서야 회의가 시작됐다.
+regression.connective-standing-tail.necessity-only	서다	verb	no-match	16	25	조건을 갖춰서야만 작업을 시작할 수 있다.
+regression.connective-standing-tail.stand-emphasis	서다	verb	smart-only-exact	7	13	거기 서도 사진에 나올 수 있어요.
+regression.connective-standing-tail.stand-necessity	서다	verb	smart-only-exact	11	17	이 선에 서야 문이 열린다.
+regression.connective-standing-tail.compound-reversal	서다	verb	smart-only-exact	23	26	학생은 뒤로 돌아서 한참 동안 창밖을 바라봤다.
+regression.connective-standing-tail.compound-necessity	서다	verb	smart-only-exact	19	25	이쪽으로 돌아서야 선수의 얼굴이 보인다.
+regression.connective-standing-tail.compound-emphasis	서다	verb	smart-only-exact	23	29	학생은 뒤로 돌아서도 거울을 통해 앞을 볼 수 있었다.
+regression.connective-standing-tail.compound-descent	서다	verb	smart-only-exact	29	32	그녀는 이쪽으로 내려서 우리를 보았다.
