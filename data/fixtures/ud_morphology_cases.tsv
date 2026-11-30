@@ -4307,3 +4307,17 @@ regression.demonstrative-action-permission.paired-topic	이	noun	no-match	0	6	�
 regression.demonstrative-action-permission.paired-object	이	noun	no-match	136	142	이에 관해 연구원은 “위원회 결정은 정당한 조치”라며 “야간 주차라는 용어 자체에 혼선이 있으며 이를 허용하는 것은 위험하다”고 했다.
 regression.demonstrative-action-permission.other-quote-tooth	이	noun	smart-only-exact	0	6	이에 대해 치과 의사는 "금이 간 치아"라며 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.
 regression.demonstrative-action-permission.other-quote-action	이	noun	no-match	101	107	이에 대해 치과 의사는 "금이 간 치아"라며 "흡연이라는 용어에 혼선이 있고 이를 허용하는 것은 규칙에 맞지 않는다"고 말했다.
+regression.cardinal-duration-bounds.month	하다	verb	no-match	61	64	알레르기성 비염이랑 천식으로 고생했었는데 한 달 조금 넘게 꾸준히 다녔더니 그 후 일 년 넘게 아무렇지도 않네요.
+regression.cardinal-duration-bounds.hour	하다	verb	no-match	62	65	서울 동쪽에서 춘천고속도로를 일부 이용하면 한 시간 정도에 선착장까지 갈 수 있습니다.
+regression.cardinal-duration-bounds.hour-determiner	한	determiner	smart-only-exact	62	65	서울 동쪽에서 춘천고속도로를 일부 이용하면 한 시간 정도에 선착장까지 갈 수 있습니다.
+regression.cardinal-duration-bounds.subject-minute	하다	verb	no-match	20	23	버스가 늦어서 한 분이 약간 넘게 걸렸다.
+regression.cardinal-duration-bounds.year-count	하다	verb	no-match	13	16	탐험대는 한 해 정도 만에 돌아왔다.
+regression.cardinal-duration-bounds.year-unit	하다	verb	no-match	17	20	탐험대는 한 해 정도 만에 돌아왔다.
+regression.cardinal-duration-bounds.year-noun	해	noun	smart-only-exact	17	20	탐험대는 한 해 정도 만에 돌아왔다.
+regression.cardinal-duration-bounds.adnominal	하다	verb	smart-only-exact	23	26	아버지는 회의를 한 시간 정도에 다시 전화를 걸었다.
+regression.cardinal-duration-bounds.adnominal-adverb	하다	verb	smart-only-exact	30	33	팀장은 회의를 꾸준히 한 시간이 조금 넘게 잡힌 이유를 살폈다.
+regression.cardinal-duration-bounds.action-head	하다	verb	smart-only-exact	10	13	동료가 한 일 정도에 화를 낼 이유는 없다.
+regression.cardinal-duration-bounds.mixed-action	하다	verb	smart-only-exact	10	13	수리를 한 장비는 한 시간 정도에 다시 작동했다.
+regression.cardinal-duration-bounds.mixed-count	하다	verb	no-match	24	27	수리를 한 장비는 한 시간 정도에 다시 작동했다.
+regression.cardinal-duration-bounds.completed-action	하다	verb	smart-only-exact	10	13	수리를 해 한 달 조금 넘게 장비를 쓸 수 있었다.
+regression.cardinal-duration-bounds.completed-duration	하다	verb	no-match	14	17	수리를 해 한 달 조금 넘게 장비를 쓸 수 있었다.
