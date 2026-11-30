@@ -4389,3 +4389,14 @@ regression.pronoun-reo-prefix.other-reo	푸르다	adjective	smart-only-exact	30	
 regression.pronoun-reo-prefix.other-alternation	이르다	verb	smart-only-exact	20	29	그는 선생님께 일러서 도움을 받았다.
 regression.pronoun-reo-prefix.independent-pronoun	이	pronoun	smart-only-exact	28	34	이 말을 들은 사람은 이를 기록했다.
 regression.pronoun-reo-prefix.independent-determiner	이	determiner	smart-only-exact	0	3	이 말을 들은 사람은 이를 기록했다.
+regression.capacity-particle-standing.topic-verb	서다	verb	no-match	22	28	한국 리듬체조로서는 1992년 이후 처음이다.
+regression.capacity-particle-standing.topic-noun	리듬체조	noun	smart-only-exact	7	28	한국 리듬체조로서는 1992년 이후 처음이다.
+regression.capacity-particle-standing.consonant-topic-verb	서다	verb	no-match	22	28	국악부 단원으로서는 3년 만이다.
+regression.capacity-particle-standing.consonant-topic-noun	단원	noun	smart-only-exact	10	28	국악부 단원으로서는 3년 만이다.
+regression.capacity-particle-standing.additive-verb	서다	verb	no-match	15	21	리듬체조로서도 성과를 냈다.
+regression.capacity-particle-standing.additive-noun	리듬체조	noun	smart-only-exact	0	21	리듬체조로서도 성과를 냈다.
+regression.capacity-particle-standing.bare-verb	서다	verb	no-match	12	15	전문가로서 책임 있게 판단했다.
+regression.capacity-particle-standing.bare-noun	전문가	noun	smart-only-exact	0	15	전문가로서 책임 있게 판단했다.
+regression.capacity-particle-standing.detached-adnominal	서다	verb	smart-only-exact	17	23	무대에 홀로 서는 사람이 보였다.
+regression.capacity-particle-standing.mixed-particle	서다	verb	no-match	16	22	수영 선수로서는 처음으로 시상대에 서는 날이다.
+regression.capacity-particle-standing.mixed-verb	서다	verb	smart-only-exact	49	55	수영 선수로서는 처음으로 시상대에 서는 날이다.
