@@ -28,8 +28,6 @@ const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
 static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
     include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
-const PUBLIC_OFFICE_TITLES: &[&str] =
-    include!("../../../../data/rules/attested-public-office-titles.rs");
 const BEFORE_REFERENCE_HEADS: &[&str] =
     include!("../../../../data/rules/krdict-before-reference-heads.rs");
 static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
@@ -410,21 +408,6 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_complete_connective_path(&self, text: &str) -> bool {
         complete_connective_path(&self.resource, text)
-    }
-
-    /// Verifies an independent inflection of 되다.
-    #[must_use]
-    pub fn has_doeda_inflection(text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "되다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid predicate")
-            });
-        matches_predicate_inflection(text, &FORMS)
     }
 
     #[must_use]
@@ -1151,77 +1134,6 @@ impl ConstraintResolver {
             },
             |last| last == StructuralPos::EC,
         )
-    }
-
-    #[must_use]
-    pub fn has_motion_go_inflection(text: &str) -> bool {
-        static FORMS: std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::OnceLock::new();
-        let forms = FORMS.get_or_init(|| {
-            let entry =
-                crate::PredicateEntry::new("가다", PredicatePos::Verb, LexicalAlternation::Regular);
-            crate::generate_predicate_branches(&entry).expect("valid motion predicate")
-        });
-        matches_predicate_inflection(text, forms)
-    }
-
-    #[must_use]
-    pub fn has_deictic_motion_inflection(&self, text: &str) -> bool {
-        static COME_FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "오다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid motion predicate")
-            });
-        let inflection = |stem, tail| match stem {
-            '가' => Self::has_motion_go_inflection(tail),
-            '오' => matches_predicate_inflection(tail, &COME_FORMS),
-            _ => false,
-        };
-        inflection('가', text)
-            || inflection('오', text)
-            || text.char_indices().skip(1).any(|(split, _)| {
-                ['가', '오'].into_iter().any(|stem| {
-                    inflection(stem, &text[split..])
-                        && self.has_exact_action_predicate_surface(&format!(
-                            "{}{stem}",
-                            &text[..split]
-                        ))
-                })
-            })
-    }
-
-    /// Verifies the occurrence verb 나다 (KRDict 62210).
-    #[must_use]
-    pub fn has_occurrence_inflection(text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "나다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid occurrence predicate")
-            });
-        matches_predicate_inflection(text, &FORMS)
-    }
-
-    /// Verifies the independent possession predicate 가지다 (KRDict 65234).
-    #[must_use]
-    pub fn has_possession_inflection(text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::LazyLock::new(|| {
-                let entry = crate::PredicateEntry::new(
-                    "가지다",
-                    PredicatePos::Verb,
-                    LexicalAlternation::Regular,
-                );
-                crate::generate_predicate_branches(&entry).expect("valid possession predicate")
-            });
-        matches_predicate_inflection(text, &FORMS)
     }
 
     #[must_use]
@@ -2959,34 +2871,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_quantity_expression(&self, first: &str, second: Option<&str>) -> bool {
-        // These lexicalized dates measure proximity to the time of speaking.
-        if matches!(
-            first,
-            "어제" | "어저께" | "그제" | "그저께" | "그끄제" | "그끄저께" | "엊그제" | "엊그저께"
-        ) {
-            return true;
-        }
-        let digit_end = first.bytes().take_while(u8::is_ascii_digit).count();
-        if digit_end != 0 {
-            return digit_end == first.len() || self.has_quantity_unit(&first[digit_end..]);
-        }
-        if (first == "수" || self.has_measure_count(first))
-            && second.is_some_and(|unit| self.has_quantity_unit(unit))
-        {
-            return true;
-        }
-        let mut matched = false;
-        self.resource
-            .common_prefix_positions(first.as_bytes(), |len, positions| {
-                let host = &first[..len];
-                matched |= (positions == [StructuralPos::NR] || DURATION_NOUNS.contains(&host))
-                    && self.has_quantity_nominal_tail(host, &first[len..]);
-            });
-        matched
-    }
-
-    #[must_use]
     pub fn has_attached_unspecified_count(&self, count: &str, token: &str) -> bool {
         if !UNSPECIFIED_COUNTER_QUANTITIES.contains(&count) {
             return false;
@@ -3016,24 +2900,6 @@ impl ConstraintResolver {
                     && complete_suffix(&self.resource, &token[len..], StructuralPos::is_particle);
             });
         !competing_nominal
-    }
-
-    fn has_quantity_unit(&self, text: &str) -> bool {
-        let mut matched = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |len, positions| {
-                matched |= matches!(positions, [StructuralPos::NNB | StructuralPos::NNBC])
-                    && self.has_quantity_nominal_tail(&text[..len], &text[len..]);
-            });
-        matched
-    }
-
-    fn has_quantity_nominal_tail(&self, host: &str, suffix: &str) -> bool {
-        complete_suffix(&self.resource, suffix, StructuralPos::is_particle)
-            || host
-                .chars()
-                .next_back()
-                .is_some_and(|preceding| verify_copula_surface_after_nominal(preceding, suffix))
     }
 
     #[must_use]
@@ -3184,17 +3050,6 @@ impl ConstraintResolver {
         title == "씨"
             && has_exact_sequence(&self.resource, title, &[StructuralPos::NNB])
             && self.has_exact_proper_name_surface(surname)
-    }
-
-    #[must_use]
-    pub fn has_former_office_title(&self, name: &str, title: &str) -> bool {
-        PUBLIC_OFFICE_TITLES.iter().any(|office| {
-            title.strip_prefix(office).is_some_and(|tail| {
-                tail.is_empty() || super::lexical::has_grammatical_particle_chain(office, tail)
-            })
-        }) && name.chars().nth(1).is_some()
-            && self.has_exact_proper_name_surface(name)
-            && !has_exact_sequence(&self.resource, name, &[StructuralPos::NNG])
     }
 
     #[must_use]
