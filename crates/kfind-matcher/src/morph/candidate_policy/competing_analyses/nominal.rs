@@ -415,7 +415,7 @@ fn is_occurrence_subject(noun: &str, resolver: &ConstraintResolver) -> bool {
         || resolver.has_nominal_role(noun, kfind_data::NominalRole::BodySecretion)
 }
 
-pub(super) fn has_ha_adnominal_ending_instead_of_noun(
+pub(super) fn has_ha_inflection_instead_of_noun(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -423,11 +423,15 @@ pub(super) fn has_ha_adnominal_ending_instead_of_noun(
     resolver: &ConstraintResolver,
 ) -> bool {
     let core = &candidate.verified.core;
-    if !matches!(haystack.get(core.clone()), Some(surface)
-        if surface == "한".as_bytes() || surface == "한".as_bytes())
+    let Some(surface) = haystack.get(core.clone()) else {
+        return false;
+    };
+    let is_han = surface == "한".as_bytes() || surface == "한".as_bytes();
+    let is_hande = ["한데", "한데", "한데", "한데"]
+        .iter()
+        .any(|form| surface == form.as_bytes());
+    if !(is_han || is_hande)
         || *core != candidate.consumed
-        || is_boundary_before(haystack, core.start)
-        || !is_boundary_after(haystack, core.end)
         || !matches!(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
@@ -439,14 +443,26 @@ pub(super) fn has_ha_adnominal_ending_instead_of_noun(
     {
         return false;
     }
-    let Ok(token) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    let starts_token = is_boundary_before(haystack, core.start);
+    let ends_token = is_boundary_after(haystack, core.end);
+    if (starts_token && is_han && ends_token) || (!starts_token && (!is_han || !ends_token)) {
+        return false;
+    }
+    let Ok(word) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
     else {
         return false;
     };
-    context::normalized_token(haystack, token).is_some_and(|word| {
-        word.strip_suffix('한').is_some_and(|host| {
-            resolver.has_attested_han_derivation(host) && !resolver.has_exact_nominal_surface(&word)
-        })
+    context::normalized_token(haystack, word).is_some_and(|word| {
+        if starts_token {
+            word == "한데"
+                && context::previous_word_on_line(haystack, core.start)
+                    .is_some_and(|(_, host)| resolver.has_affirmative_ha_contrast(&host))
+        } else {
+            word.strip_suffix('한').is_some_and(|host| {
+                resolver.has_attested_han_derivation(host)
+                    && !resolver.has_exact_nominal_surface(&word)
+            })
+        }
     })
 }
 

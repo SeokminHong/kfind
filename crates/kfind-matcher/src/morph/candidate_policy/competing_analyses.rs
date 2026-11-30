@@ -126,9 +126,7 @@ pub(super) fn rejects(
         || nominal::has_adnominal_instead_of_pronoun_topic(haystack, candidate, branch, resolver)
         || nominal::has_final_occurrence_nominalization(haystack, candidate, branch, resolver)
         || nominal::has_short_negation_frame(haystack, candidate, branch, atom, resolver)
-        || nominal::has_ha_adnominal_ending_instead_of_noun(
-            haystack, candidate, branch, atom, resolver,
-        )
+        || nominal::has_ha_inflection_instead_of_noun(haystack, candidate, branch, atom, resolver)
         || has_nominal_instead_of_future_adnominal(haystack, candidate, branch, resolver)
         || has_topic_before_independent_predicate(haystack, candidate, branch, resolver)
         || nominal::has_copular_topic_instead_of_adverbial(haystack, candidate, branch, resolver)
