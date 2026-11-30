@@ -4261,6 +4261,14 @@ regression.travel-route-noun-rival.side	가	noun	smart-only-exact	6	12	개울가
 regression.travel-route-noun-rival.mixed	가	noun	smart-only-exact	27	33	집으로 가는 길에 길가를 정돈했다.
 regression.travel-route-noun-rival.edge	가	noun	smart-only-exact	33	39	공원 중앙은 평평하지만 가는 비탈져 있다.
 regression.travel-route-noun-rival.route-word	가	noun	no-match	16	22	광주역으로 가는 통로가 어디에 있나요?
+regression.directional-go-condition.question	가	noun	no-match	36	42	공연장을 찾으려면 어디로 가면 돼?
+regression.directional-go-condition.verb	가다	verb	smart-only-exact	36	42	공연장을 찾으려면 어디로 가면 돼?
+regression.directional-go-condition.direction	가	noun	no-match	16	22	도서관으로 가면 돼요.
+regression.directional-go-condition.destination	가	noun	no-match	13	19	우체국에 가면 되겠지요?
+regression.directional-go-condition.grade	가	noun	smart-only-exact	23	29	재시험은 성적이 가면 돼?
+regression.directional-go-condition.permission	가	noun	smart-only-exact	14	20	동물 입장 가면 예약해도 돼요.
+regression.directional-go-condition.mask	가면	noun	smart-only-exact	16	25	박물관으로 가면을 보내 주세요.
+regression.directional-go-condition.grade-with-location	가	noun	smart-only-exact	26	32	도서관에서 등급이 가면 다시 신청할 수 있다.
 regression.attested-abbreviation.school-prefix	사무	noun	no-match	0	6	사무전이 자료를 보관하고 있다.
 regression.attested-abbreviation.school-whole	사무전	noun	smart-exact	0	12	사무전이 자료를 보관하고 있다.
 regression.attested-abbreviation.office	사무	noun	smart-exact	0	6	사무 전에는 서류를 정리한다.

@@ -2,7 +2,7 @@ use kfind_morph::{CoarsePos, ConstraintResolver};
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{
-    bounded_surrounding_token_span, is_boundary_before, is_sentence_end_after,
+    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, is_sentence_end_after,
     surrounding_token_span,
 };
 
@@ -161,6 +161,40 @@ pub(super) fn has_clause_final_go_frame(
             && context::previous_word_on_line(haystack, start).is_some_and(|(_, means)| {
                 means.ends_with('로') && context::has_direction_argument(&means, resolver)
             }))
+}
+
+pub(super) fn has_directional_go_condition(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let span = &candidate.consumed;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || !matches!(haystack.get(span.clone()), Some(word)
+        if word == "가면".as_bytes() || word == "가면".as_bytes())
+        || !matches!(candidate.suffix_rules.as_slice(), [rule]
+            if rule.as_str() == "particle.connector-myeon")
+        || !is_boundary_before(haystack, span.start)
+        || !is_boundary_after(haystack, span.end)
+    {
+        return false;
+    }
+    // 가다 takes a destination (KRDict 27500). 가 as a grade or approval can
+    // take the same conditional ending without a destination.
+    context::previous_non_adverb_on_line(haystack, span.start, resolver).is_some_and(|direction| {
+        direction
+            .strip_suffix("으로")
+            .or_else(|| direction.strip_suffix(['로', '에']))
+            .is_some_and(|place| {
+                context::is_locative_pronoun(place) || resolver.is_travel_destination(place)
+            })
+            && context::has_direction_argument(&direction, resolver)
+    }) && context::next_word_on_line(haystack, span.end).is_some_and(|(end, predicate)| {
+        is_sentence_end_after(haystack, end) && ConstraintResolver::has_doeda_inflection(&predicate)
+    })
 }
 
 pub(super) fn has_late_schedule_frame(
