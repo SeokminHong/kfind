@@ -2,11 +2,11 @@ use std::{ops::Range, sync::OnceLock};
 
 use kfind_data::DataFinePos;
 use kfind_morph::{
-    CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, LexicalAlternation, PredicateEntry,
-    PredicateFlags, PredicatePos, PredicatePosSet, RuleId, SurfaceBranchSpec,
-    generate_predicate_branches, has_rieul_final, matches_negative_auxiliary_inflection,
-    verify_copula_ending_after_nominal, verify_copula_surface_after_nominal,
-    verify_predicate_continuation,
+    CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, LexicalAlternation,
+    ParticleVerifier, PredicateEntry, PredicateFlags, PredicatePos, PredicatePosSet, RuleId,
+    SurfaceBranchSpec, generate_predicate_branches, has_rieul_final,
+    matches_negative_auxiliary_inflection, verify_copula_ending_after_nominal,
+    verify_copula_surface_after_nominal, verify_predicate_continuation,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram, Lexicons, Morphology};
 use unicode_normalization::UnicodeNormalization;
@@ -42,6 +42,7 @@ pub(super) fn rejects(
     branch: &CandidateProgram,
     atom: &AtomPlan,
     resolver: &ConstraintResolver,
+    particles: &ParticleVerifier,
 ) -> bool {
     (branch.origins.iter().any(|origin| {
         origin
@@ -119,7 +120,7 @@ pub(super) fn rejects(
         || has_object_inside_adnominal_result(haystack, candidate, branch, resolver)
         || has_nominal_head_instead_of_resultative_adnominal(haystack, candidate, resolver)
         || nominal::has_nominal_frame_for_volitional(haystack, candidate, branch, resolver)
-        || overlaps_competing_ending(haystack, candidate, branch, resolver)
+        || overlaps_competing_ending(haystack, candidate, branch, resolver, particles)
         || has_pronoun_topic_instead_of_adnominal(haystack, candidate, branch, atom, resolver)
         || nominal::has_adnominal_instead_of_pronoun_topic(haystack, candidate, branch, resolver)
         || nominal::has_final_occurrence_nominalization(haystack, candidate, branch, resolver)
@@ -782,6 +783,7 @@ fn overlaps_competing_ending(
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
     resolver: &ConstraintResolver,
+    particles: &ParticleVerifier,
 ) -> bool {
     let span = &candidate.consumed;
     let CandidateConsumption::PredicateContinuation {
@@ -817,7 +819,7 @@ fn overlaps_competing_ending(
         "만" => &["지만", "건만"],
         "마는" => &["지마는", "건마는"],
         "나" => &["으나", "거나"],
-        "서" | "서도" | "서야" | "서야만" => &[],
+        "서" | "서는" | "서도" | "서만" | "서야" | "서야만" => &[],
         _ if quotative_adnominal.is_some() || tail.starts_with("는다") => {
             std::slice::from_ref(&tail)
         }
@@ -833,11 +835,29 @@ fn overlaps_competing_ending(
     if let Some(suffix) = tail.strip_prefix('서') {
         let stem_end = token.len() - suffix.len();
         let stem = &token[..stem_end];
+        let capacity_particle = stem.strip_suffix("로서").is_some_and(|before| {
+            [before.strip_suffix('으'), Some(before)]
+                .into_iter()
+                .flatten()
+                .any(|host| {
+                    particles
+                        .verify_exact(host, &token[host.len()..])
+                        .is_some_and(|matched| {
+                            matched
+                                .rule_path
+                                .first()
+                                .is_some_and(|rule| rule.as_str() == "particle.capacity.roseo")
+                        })
+                        && resolver.has_complete_nominal_surface(host)
+                })
+        });
+        let connective = matches!(suffix, "" | "도" | "야" | "야만")
+            && (resolver.has_scope_competing_connective(&token)
+                || (suffix == "도"
+                    && resolver.has_nominal_focus_particle_tail(suffix)
+                    && resolver.has_scope_competing_connective(stem)));
         // A compound such as 돌아서다 has a full lexical stem in the source.
-        return (resolver.has_scope_competing_connective(&token)
-            || (suffix == "도"
-                && resolver.has_nominal_focus_particle_tail(suffix)
-                && resolver.has_scope_competing_connective(stem)))
+        return (capacity_particle || connective)
             && !resolver.has_exact_verb_stem(stem)
             && !resolver.has_declared_compound_predicate_component(
                 &token,
