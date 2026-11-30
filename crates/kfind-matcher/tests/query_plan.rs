@@ -990,12 +990,10 @@ fn declared_compound_predicate_tails_survive_competing_modifiers() {
         for (text, surface) in [(text, surface), (&nfd_text, &nfd_surface)] {
             let expected = text.find(surface).expect("fixture contains the tail");
             let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(matches.len(), 1, "{text}");
             assert_eq!(
-                matches
-                    .iter()
-                    .map(|matched| matched.span.clone())
-                    .collect::<Vec<_>>(),
-                [expected..expected + surface.len()],
+                matches[0].span,
+                expected..expected + surface.len(),
                 "{text}",
             );
         }
