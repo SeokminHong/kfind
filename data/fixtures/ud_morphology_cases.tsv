@@ -2436,6 +2436,9 @@ regression.indirect-question.comitative-distance	멀다	adjective	smart-only-exa
 regression.indirect-question.comitative-sweetness	달다	adjective	smart-only-exact	20	29	음료가 얼마나 단지와 관계없이 가격은 같다.
 regression.indirect-question.comitative-future	가다	verb	smart-only-exact	20	29	버스가 어디로 갈지와 관계없이 기다리자.
 regression.indirect-question.comitative-noun-reading	먼지	noun	smart-only-exact	23	32	정류장이 얼마나 먼지와 관계없이 요금은 같다.
+regression.indirect-question.unmarked-object-price	단가	noun	smart-only-exact	10	16	직원이 단가 봅니다.
+regression.indirect-question.unmarked-object-song	찬가	noun	smart-only-exact	16	22	합창단원이 찬가 봅니다.
+regression.indirect-question.auxiliary-guess	싸다	adjective	smart-only-exact	10	16	가격이 싼가 봅니다.
 regression.indirect-question.lexical-noun-particle	편지	noun	smart-only-exact	10	19	택배로 편지를 보냈다.
 regression.indirect-question.lexical-noun-no-adnominal	펴다	verb	no-match	10	19	택배로 편지를 보냈다.
 regression.indirect-question.elapsed-time-adnominal	오다	verb	smart-only-exact	10	13	친구가 온 지 사흘이 지났다.

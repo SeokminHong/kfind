@@ -1829,11 +1829,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_interrogative_auxiliary_surface(&self, text: &str) -> bool {
-        matches_interrogative_auxiliary_inflection(text)
-    }
-
-    #[must_use]
     pub fn supports_auxiliary_with_fused_prefinal(&self, text: &str, node_limit: usize) -> bool {
         self.supports_auxiliary_sequence_matching(
             text,
