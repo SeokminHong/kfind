@@ -4149,6 +4149,11 @@ regression.adnominal-particle.future-topic-substitution	하다	verb	no-match	16	
 regression.adnominal-particle.present-focus	먹다	verb	no-match	16	22	원고에는 ‘먹는도’라고 적혀 있다.
 regression.adnominal-particle.past-focus	먹다	verb	no-match	16	22	원고에는 ‘먹은도’라고 적혀 있다.
 regression.adnominal-particle.retrospective-focus	먹다	verb	no-match	16	22	원고에는 ‘먹던도’라고 적혀 있다.
+regression.adnominal-particle.attached-auxiliary-present-focus	가다	verb	no-match	19	28	원고에 ‘걸어가는도’라고 적혀 있다.
+regression.adnominal-particle.attached-auxiliary-particle-substitution	나다	verb	no-match	19	28	원고에 ‘벗어나는만’이라고 적혀 있다.
+regression.adnominal-particle.attached-auxiliary-modified-noun	가다	verb	smart-only-exact	6	12	걸어가던 이도 멈춰 섰다.
+regression.adnominal-particle.attached-auxiliary-gi	가다	verb	smart-only-exact	13	22	매일 걸어가기만 하면 힘들다.
+regression.adnominal-particle.attached-auxiliary-m	가다	verb	smart-only-exact	6	12	걸어감도 쉽지 않다.
 regression.adnominal-particle.modified-noun	가다	verb	smart-only-exact	10	16	그분이 가실 분은 아니다.
 regression.adnominal-particle.indirect-question	사다	verb	smart-only-exact	7	19	이걸 사실지는 모르겠다.
 regression.adnominal-particle.dependent-noun	오다	verb	smart-only-exact	10	16	그분이 오신 지는 꽤 됐다.

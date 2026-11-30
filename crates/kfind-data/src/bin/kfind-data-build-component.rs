@@ -68,6 +68,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         )?;
         let is_place_source = path.file_name().is_some_and(|name| name == "Place.csv");
         for mut entry in extraction.entries().iter().cloned() {
+            correct_adnominal_ending_pos(&mut entry);
             let Some(pos) = corrected_mecab_predicate_pos(&entry.surface, &entry.pos) else {
                 continue;
             };
@@ -196,6 +197,28 @@ fn attested_nominal_prefix(entry: &MecabSourceMorphologyEntry) -> Option<&str> {
     }
 }
 
+fn correct_adnominal_ending_pos(entry: &mut MecabSourceMorphologyEntry) {
+    // These adnominal endings cannot nominalize a predicate by themselves.
+    // 국립국어원 온라인가나다 333403.
+    let is_adnominal = |surface: &str| matches!(surface, "는" | "던" | "은" | "을");
+    if entry.pos == "ETN" && entry.analysis_type == "*" && is_adnominal(&entry.surface) {
+        entry.pos = "ETM".to_owned();
+        return;
+    }
+    if entry.analysis_type != "Inflect" || entry.end_pos != "ETN" {
+        return;
+    }
+    if let Some(pos_prefix) = entry.pos.strip_suffix("+ETN")
+        && let Some((host, ending)) = entry.expression.rsplit_once('+')
+        && let Some((surface, features)) = ending.split_once("/ETN/")
+        && is_adnominal(surface)
+    {
+        entry.pos = format!("{pos_prefix}+ETM");
+        entry.end_pos = "ETM".to_owned();
+        entry.expression = format!("{host}+{surface}/ETM/{features}");
+    }
+}
+
 fn apply_nominal_prefix(entry: &mut MecabSourceMorphologyEntry, prefix: &str) -> bool {
     if entry.pos != "NNG" || entry.analysis_type != "Compound" {
         return false;
@@ -275,6 +298,49 @@ fn apply_nominal_suffix(entry: &mut MecabSourceMorphologyEntry, suffix: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn corrects_adnominal_tags_in_atomic_and_inflected_analyses() {
+        let source = concat!(
+            "는,195,12,6783,ETN,*,T,는,*,*,*,*\n",
+            "던,195,12,5728,ETN,*,T,던,*,*,*,*\n",
+            "은,195,12,5308,ETN,*,T,은,*,*,*,*\n",
+            "을,195,12,5261,ETN,*,T,을,*,*,*,*\n",
+            "기,195,11,1097,ETN,*,F,기,*,*,*,*\n",
+            "음,195,12,3084,ETN,*,T,음,*,*,*,*\n",
+            "는,588,1919,1047,JX,*,T,는,*,*,*,*\n",
+            "무거운,1804,12,2711,VA+ETN,*,T,무거운,Inflect,VA,ETN,무겁/VA/*+은/ETN/*\n",
+            "읽음,0,0,0,VV+ETN,*,T,읽음,Inflect,VV,ETN,읽/VV/*+음/ETN/*\n",
+        );
+        let extracted = extract_mecab_source_morphology("source.csv", source.as_bytes()).unwrap();
+        for mut entry in extracted.entries().iter().cloned() {
+            let before = entry.clone();
+            correct_adnominal_ending_pos(&mut entry);
+            match (before.surface.as_str(), before.pos.as_str()) {
+                ("는" | "던" | "은" | "을", "ETN") => {
+                    assert_eq!(
+                        entry,
+                        MecabSourceMorphologyEntry {
+                            pos: "ETM".to_owned(),
+                            ..before
+                        }
+                    );
+                }
+                ("무거운", "VA+ETN") => {
+                    assert_eq!(
+                        entry,
+                        MecabSourceMorphologyEntry {
+                            pos: "VA+ETM".to_owned(),
+                            end_pos: "ETM".to_owned(),
+                            expression: "무겁/VA/*+은/ETM/*".to_owned(),
+                            ..before
+                        }
+                    );
+                }
+                _ => assert_eq!(entry, before),
+            }
+        }
+    }
 
     #[test]
     fn changes_only_the_source_aligned_first_noun_component() {
