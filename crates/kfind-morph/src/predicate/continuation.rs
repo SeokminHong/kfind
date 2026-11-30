@@ -1451,6 +1451,7 @@ macro_rules! nieun_questions {
         &[
             suffix(concat!($prefix, "가"), &[$($prior,)* "ending.interrogative-nga"]),
             suffix(concat!($prefix, "가를"), &[$($prior,)* "ending.interrogative-nga", "particle.object"]),
+            suffix(concat!($prefix, "가는"), &[$($prior,)* "ending.interrogative-nga", "particle.topic"]),
             suffix(concat!($prefix, "가요"), &[$($prior,)* "ending.interrogative-nga", "ending.polite-yo"]),
             suffix(concat!($prefix, "감"), &[$($prior,)* "ending.interrogative-ngam"]),
             suffix(concat!($prefix, "지"), &[$($prior,)* "ending.interrogative-nji"]),
@@ -3660,6 +3661,9 @@ fn verify_simple_continuation(
                         | "ending.colloquial-rieulramyeon"
                 )
             ) || dapsigo
+                || suffix
+                    .rules
+                    .ends_with(&["ending.interrogative-nga", "particle.topic"])
                 || suffix.surface.ends_with("든가")
                 || matches!(suffix.surface, "자나" | "자손")
                 || (suffix.rules.last() == Some(&"ending.connective-go")

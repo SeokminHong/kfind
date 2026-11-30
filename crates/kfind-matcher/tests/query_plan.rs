@@ -3084,6 +3084,54 @@ fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
 }
 
 #[test]
+fn indirect_ga_question_includes_the_topic_particle() {
+    let resource = component_resource_from_entries([
+        component_entry("학생", "NNG"),
+        component_entry("친구", "NNG"),
+        component_entry("인가", "NNG"),
+    ]);
+    for (query, input, expected) in [
+        ("adj:이다", "그가 학생인가는 모르겠다.", Some("인가는")),
+        ("adj:이다", "그가 친구인가는 모르겠다.", Some("인가는")),
+        (
+            "adj:좋다",
+            "어느 쪽이 좋은가는 아직 모른다.",
+            Some("좋은가는"),
+        ),
+        (
+            "v:읽다",
+            "그가 책을 읽는가는 아직 모른다.",
+            Some("읽는가는"),
+        ),
+        ("adj:이다", "인가는 곧 나온다.", None),
+        ("n:인가", "인가는 곧 나온다.", Some("인가는")),
+        ("adj:이다", "학생인가요?", Some("인가요")),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn bare_adnominal_keeps_its_boundary_before_particle_like_continuations() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
