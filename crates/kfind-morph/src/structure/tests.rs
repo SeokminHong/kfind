@@ -1065,6 +1065,76 @@ fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyse
 }
 
 #[test]
+fn particle_violation_does_not_require_dictionary_support() {
+    use super::{ConstraintViolation, StructuralConstraint};
+
+    let resolver = resolver_from_entries([atomic("길", "NNG"), atomic("는", "JX")]);
+    let unresolved = ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence);
+    for (host, suffix, expected) in [
+        ("제놀", "는", true),
+        ("모퀴", "은", true),
+        ("제논", "로", true),
+        ("제놀", "로", false),
+        ("모퀴", "는", false),
+        ("제놀", "를도", false),
+        ("X86", "은", false),
+    ] {
+        let text = format!("{host}{suffix}");
+        let spans = spans(0..host.len(), 0..text.len());
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans,
+            &[
+                nominal_pattern(DataFinePos::Nng, host).with_candidate_contract(
+                    CandidateTokenRelation::PrefixWithContinuation,
+                    MorphContinuation::NominalParticles,
+                    ComponentCapability::Source,
+                ),
+            ],
+            128,
+        );
+        let expected = if expected {
+            ConstraintOutcome::Violated(ConstraintViolation {
+                constraint: StructuralConstraint::ParticleAllomorph,
+                analysis: 0..text.len(),
+                evidence: host.len()..text.len(),
+            })
+        } else {
+            unresolved.clone()
+        };
+        assert_eq!(decision.outcome, expected, "{text}");
+    }
+
+    let context = BoundedTokenContext::current("길는");
+    assert!(matches!(
+        resolver.prepare_context(context, 0),
+        Err(ConstraintUnavailable::NodeLimit { .. })
+    ));
+    let nominal = nominal_pattern(DataFinePos::Nng, "길");
+    let matched = spans(0.."길".len(), 0..context.current.len());
+    let violation =
+        resolver.resolve_candidate(context, matched.clone(), std::slice::from_ref(&nominal), 0);
+    assert_eq!(
+        violation.outcome,
+        ConstraintOutcome::Violated(ConstraintViolation {
+            constraint: StructuralConstraint::ParticleAllomorph,
+            analysis: 0..6,
+            evidence: 3..6,
+        })
+    );
+    let unresolved = resolver.resolve_candidate(
+        context,
+        matched,
+        &[nominal, predicate_pattern(DataFinePos::Vv, "길")],
+        0,
+    );
+    assert!(matches!(
+        unresolved.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NodeLimit { .. })
+    ));
+}
+
+#[test]
 fn tagged_particle_does_not_prove_an_unlicensed_internal_boundary() {
     let resolver = resolver_from_entries([
         atomic("꽃", "NNG"),
