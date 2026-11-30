@@ -86,14 +86,15 @@ pub(super) fn terminal_ending_violation(
     let closes_token = |rule: &kfind_morph::RuleId| {
         matches!(
             rule.as_str(),
-            "ending.humble-wa"
+            "ending.prospective-final"
+                | "ending.humble-wa"
                 | "ending.archaic-honorific-sa"
                 | "ending.interrogative-na"
                 | "ending.connective-na"
         )
     };
     let terminal = match candidate.suffix_rules.last() {
-        Some(rule) => rule.as_str() == "ending.prospective-final" || closes_token(rule),
+        Some(rule) => closes_token(rule),
         None => {
             !branch.origins.is_empty()
                 && branch
@@ -331,6 +332,64 @@ mod tests {
             rule_path: Vec::new(),
         });
         assert!(terminal_ending_violation("하나만".as_bytes(), &candidate, &branch).is_none());
+    }
+
+    #[test]
+    fn prospective_final_checks_executed_and_generated_endings() {
+        for (token, stem, ending) in [
+            ("오리구이", "오", "오리"),
+            ("살리라고", "살", "살리라"),
+            ("먹으리라면", "먹", "먹으리라"),
+        ] {
+            let rule = RuleId::from("ending.prospective-final");
+            let mut branch = CandidateProgram {
+                anchor: Box::from(ending.as_bytes()),
+                core_mapping: CoreMapping::WholeAnchor,
+                consumption: CandidateConsumption::Anchor,
+                origins: vec![Origin {
+                    analysis_index: 0,
+                    rule_path: vec![rule.clone()],
+                }],
+                decision: CandidateDecision::Boundary(BoundaryProof {
+                    require_left: true,
+                    require_right: false,
+                    one_scalar_anchor: false,
+                }),
+            };
+            let mut candidate = ExecutedCandidate {
+                anchor: 0..ending.len(),
+                consumed: 0..ending.len(),
+                suffix_rules: vec![rule],
+                verified: VerifiedSpan {
+                    core: 0..stem.len(),
+                    token: 0..ending.len(),
+                    origins: Vec::new(),
+                },
+            };
+            let expected = Some(CompetitionViolation {
+                constraint: LocalConstraint::TerminalEndingBoundary,
+                analysis: 0..ending.len(),
+                evidence: ending.len()
+                    ..ending.len() + token[ending.len()..].chars().next().unwrap().len_utf8(),
+            });
+            assert_eq!(
+                terminal_ending_violation(token.as_bytes(), &candidate, &branch),
+                expected
+            );
+
+            candidate.suffix_rules.clear();
+            assert_eq!(
+                terminal_ending_violation(token.as_bytes(), &candidate, &branch),
+                expected
+            );
+            assert!(terminal_ending_violation(ending.as_bytes(), &candidate, &branch).is_none());
+
+            branch.origins.push(Origin {
+                analysis_index: 1,
+                rule_path: vec![RuleId::from("ending.prospective-quotative")],
+            });
+            assert!(terminal_ending_violation(token.as_bytes(), &candidate, &branch).is_none());
+        }
     }
 
     #[test]
