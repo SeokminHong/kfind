@@ -4107,6 +4107,12 @@ regression.future-adnominal-copula.competing-nominalizer	나다	verb	smart-only-
 regression.future-adnominal-copula.transitive-past	나다	verb	smart-only-exact	33	39	연구진은 화분에 새싹이 남을 조사하였다.
 regression.future-adnominal-copula.quotative	나다	verb	smart-only-exact	33	39	연구진은 화분에 새싹이 남을 증거라고 했다.
 regression.negative-auxiliary-pos.simple-action-verb	않다	verb	smart-only-exact	24	30	아이는 책을 읽지 않고 대답했다.
+regression.negative-particle-current.invalid-declarative	좋다	adjective	smart-only-exact	7	13	질이 좋지는 않는다.
+regression.negative-particle-current.invalid-adnominal	깊다	adjective	smart-only-exact	7	13	물이 깊지는 않는 곳이었다.
+regression.negative-particle-current.invalid-connective	깊다	adjective	smart-only-exact	7	13	물은 깊지는 않는데 차갑다.
+regression.negative-particle-current.state-connective	깊다	adjective	smart-only-exact	7	16	물은 깊지는 않은데 차갑다.
+regression.negative-particle-current.action-adnominal	읽다	verb	smart-only-exact	13	22	평소에는 읽지는 않는 책이다.
+regression.negative-particle-current.state-after-past	깊다	adjective	smart-only-exact	7	16	물은 깊지는 않았는데 차갑기는 했다.
 regression.present-neun-pos.negative-verb	않다	verb	smart-only-exact	7	13	걷지 않는 아이가 왔다.
 regression.present-neun-pos.negative-adjective	않다	adjective	no-match	7	13	걷지 않는 아이가 왔다.
 regression.present-neun-pos.inability-verb	못하다	verb	smart-only-exact	13	22	계산하지 못하는 학생이 왔다.

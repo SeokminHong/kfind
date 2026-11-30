@@ -701,10 +701,7 @@ fn stem_accepts_ending(
         return false;
     }
     if flags.contains(kfind_morph::PredicateFlags::NO_PLAIN_PRESENT_NEUN)
-        && (suffix == "는"
-            || ["는데", "는지", "는걸", "는군", "는구나", "는구려", "는구먼"]
-                .iter()
-                .any(|prefix| suffix.starts_with(prefix)))
+        && is_plain_present_neun_suffix(suffix)
     {
         return false;
     }
@@ -764,6 +761,13 @@ fn stem_accepts_ending(
     true
 }
 
+fn is_plain_present_neun_suffix(suffix: &str) -> bool {
+    suffix == "는"
+        || ["는데", "는지", "는걸", "는군", "는구나", "는구려", "는구먼"]
+            .iter()
+            .any(|prefix| suffix.starts_with(prefix))
+}
+
 fn normalized_consumption_text<'a>(
     anchor: &'a str,
     following: &'a str,
@@ -819,6 +823,12 @@ fn has_negative_auxiliary(
         _ => return false,
     };
     let suffix = &word[anchor.len()..];
+    if auxiliary_pos == PredicatePos::AuxiliaryAdjective
+        && state == ContinuationState::StemEnding
+        && (suffix.starts_with("는다") || is_plain_present_neun_suffix(suffix))
+    {
+        return false;
+    }
     let (anchor, suffix, state) = match (state, suffix.strip_prefix('는')) {
         (ContinuationState::StemEnding, Some(tail)) if tail.starts_with('데') => (
             &word[..anchor.len() + '는'.len_utf8()],
