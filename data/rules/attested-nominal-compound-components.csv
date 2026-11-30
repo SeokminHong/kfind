@@ -4,6 +4,13 @@
 # 역주조선왕조실록 「소론」의 脫朱子主義와 GSD test-s222의 추종자를 뜻하는 -자(者).
 탈주자주의,0,0,0,NNG,https://waks.aks.ac.kr/rsh/dir/rview.aspx?dataID=AKS-2013-CKD-1240001_DIC@00012732&rshID=AKS-2013-CKD-1240001,F,탈주자주의,Compound,XPN,NNG,탈/XPN/*+주자/NNP/*+주의/NNG/*
 탈주자주의자,0,0,0,NNG,gsd:test-s222,F,탈주자주의자,Compound,XPN,XSN,탈/XPN/*+주자/NNP/*+주의/NNG/*+자/XSN/*
+# 件數, 個數, 臺數의 첫 글자는 각 항목이 사용하는 단위 명사다.
+건수,0,0,0,NNG,https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&qna_seq=326520,F,건수,Compound,NNB,NNG,건/NNB/*+수/NNG/*
+개수,0,0,0,NNG,https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=90&qna_seq=335462,F,개수,Compound,NNB,NNG,개/NNB/*+수/NNG/*
+대수,0,0,0,NNG,krdict:41873,F,대수,Compound,NNB,NNG,대/NNB/*+수/NNG/*
+# 명시된 한자 표기는 동형 수량 명사의 성분을 제외할 근거다.
+건수(乾水),0,0,0,NNG,https://www.korean.go.kr/nkview/nklife/1993_1/3_5.html,F,건수(乾水),Preanalysis,XR,SSC,건/XR/*+수/XR/*+(/SSO/*+乾水/SH/*+)/SSC/*
+개수(改修),0,0,0,NNG,https://kli.korean.go.kr/term/trgtWord/indexTrgtWord.do?trgtWordNo=102521,F,개수(改修),Preanalysis,XR,SSC,개/XR/*+수/XR/*+(/SSO/*+改修/SH/*+)/SSC/*
 # 일왕의 분절은 PUD w01095092·w01095093, 표기는 국립국어원 새국어소식 2005년 2월호를 따른다.
 # https://www.korean.go.kr/nkview/nknews/200502/79_11.html
 일왕,0,0,0,NNG,pud:w01095093,T,일왕,Compound,NNP,NNG,일/NNP/*+왕/NNG/*

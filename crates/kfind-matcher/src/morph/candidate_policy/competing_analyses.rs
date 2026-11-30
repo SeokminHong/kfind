@@ -11,11 +11,8 @@ use crate::boundary::{
 
 use super::super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
 
-mod count_total;
 mod modifier;
 mod nominal;
-
-pub(super) use count_total::has_count_total_component;
 
 #[derive(Debug, PartialEq, Eq)]
 enum LocalConstraint {

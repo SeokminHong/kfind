@@ -659,6 +659,12 @@ regression.count-total-component.person	건	noun	smart-only-exact	14	17	건수�
 regression.count-total-component.parenthetical-head	건	noun	smart-exact	0	3	건수는 12건(미결 건 제외)으로 나타났다.
 regression.count-total-component.parenthetical-counter	건	noun	smart-exact	12	15	건수는 12건(미결 건 제외)으로 나타났다.
 regression.count-total-component.parenthetical-noun	건	noun	smart-exact	23	26	건수는 12건(미결 건 제외)으로 나타났다.
+regression.count-total-component.without-echo	건	noun	smart-only-exact	7	10	심사 건수가 늘었다.
+regression.count-total-component.other-predicate	개	noun	smart-only-exact	13	16	상자마다 개수가 다르다.
+regression.count-total-component.other-counter	대	noun	smart-only-exact	10	13	자동차 대수를 조사했다.
+regression.count-total-component.annotated-count	대	noun	smart-only-exact	10	13	자동차 대수(臺數)를 적었다.
+regression.count-total-component.annotated-water	건	noun	no-match	30	33	빗물이 땅에 스며들면 건수(乾水)가 생긴다.
+regression.count-total-component.annotated-renovation	개	noun	no-match	17	20	기존 설비의 개수(改修)는 3개월 걸렸다.
 regression.sentence-concessive.after-period	하다	verb	no-match	21	30	회의는 끝났다. 하지만 결과는 늦게 나왔다.
 regression.sentence-concessive.adverb	하지만	adverb	smart-only-exact	21	30	회의는 끝났다. 하지만 결과는 늦게 나왔다.
 regression.sentence-concessive.quote	하다	verb	no-match	3	12	“하지만 남은 표가 없다”고 답했다.
