@@ -34,10 +34,6 @@ const PUBLIC_OFFICE_TITLES: &[&str] =
     include!("../../../../data/rules/attested-public-office-titles.rs");
 const BEFORE_REFERENCE_HEADS: &[&str] =
     include!("../../../../data/rules/krdict-before-reference-heads.rs");
-const LEXICAL_PREDICATE_ADVERB_RIVALS: &[(&str, &str)] =
-    include!("../../../../data/rules/krdict-lexical-predicate-adverb-rivals.rs");
-const COLLOQUIAL_NOMINAL_HEADS: &[&str] =
-    include!("../../../../data/rules/nikl-colloquial-nominal-heads.rs");
 static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
@@ -599,35 +595,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_aligned_spaced_proper_name(&self, first: &str, next: &str) -> bool {
-        if !has_exact_sequence(&self.resource, first, &[StructuralPos::NNP]) {
-            return false;
-        }
-        let text = format!("{first} {next}");
-        let mut matched = false;
-        self.resource
-            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
-                if matched || end <= first.len() + 1 || analysis.positions() != [StructuralPos::NNP]
-                {
-                    return;
-                }
-                let mut parts = analysis.components();
-                if parts
-                    .next()
-                    .is_some_and(|part| part.span == (0..first.len()) && part.pos == "NNP")
-                    && parts.last().is_some_and(|part| {
-                        part.span == (first.len() + 1..end) && part.pos == "NNP"
-                    })
-                {
-                    let (name, tail) = text.split_at(end);
-                    matched = tail.is_empty()
-                        || super::lexical::has_grammatical_particle_chain(name, tail);
-                }
-            });
-        matched
-    }
-
-    #[must_use]
     pub fn has_aligned_nominal_prefix(&self, prefix: &str, text: &str) -> bool {
         if prefix.is_empty() || !text.starts_with(prefix) {
             return false;
@@ -656,20 +623,15 @@ impl ConstraintResolver {
                         .next_back()
                         .is_some_and(|last| verify_copula_surface_after_nominal(last, tail))
                     || (PREFIX_HA_DERIVATION_HOSTS.binary_search(&nominal).is_ok()
-                        && (self.has_inflected_derivational_suffix(tail, ['하', '해'], false)
+                        && (self.has_inflected_derivational_suffix(tail, ['하', '해'])
                             || (tail.starts_with('해')
                                 && self.has_adjective_change_of_state(text))))
-                    || (self.has_inflected_derivational_suffix(tail, ['되', '돼'], false)
+                    || (self.has_inflected_derivational_suffix(tail, ['되', '돼'])
                         && DOEDA_HOSTS.binary_search(&nominal).is_ok())
                     || tail.strip_prefix('간').is_some_and(|particles| {
                         let unit = &nominal[prefix.len()..];
                         let duration_host = self.has_duration_suffix_host(nominal, None, false)
-                            || self.has_duration_suffix_host(unit, Some(prefix), true)
-                            || (DURATION_UNITS.contains(&unit)
-                                && self.is_temporal_nominal(nominal)
-                                && has_exact_fine_pos(&self.resource, prefix, |pos| {
-                                    pos == DataFinePos::Mm
-                                }));
+                            || self.has_duration_suffix_host(unit, Some(prefix), true);
                         duration_host
                             && (particles.is_empty()
                                 || super::lexical::has_grammatical_particle_chain("간", particles))
@@ -980,51 +942,6 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_exact_adverb_surface(&self, text: &str) -> bool {
         has_exact_fine_pos(&self.resource, text, |pos| pos == DataFinePos::Mag)
-    }
-
-    #[must_use]
-    pub fn has_independent_predicate_across_adverb(prefix: &str, text: &str) -> bool {
-        static FORMS: std::sync::LazyLock<Vec<(&str, Vec<crate::SurfaceBranchSpec>)>> =
-            std::sync::LazyLock::new(|| {
-                LEXICAL_PREDICATE_ADVERB_RIVALS
-                    .iter()
-                    .map(|&(prefix, lemma)| {
-                        let entry = crate::PredicateEntry::new(
-                            lemma,
-                            PredicatePos::Verb,
-                            LexicalAlternation::Regular,
-                        );
-                        let branches =
-                            crate::generate_predicate_branches(&entry).expect("attested predicate");
-                        (prefix, branches)
-                    })
-                    .collect()
-            });
-        LEXICAL_PREDICATE_ADVERB_RIVALS
-            .iter()
-            .any(|&(adverb, _)| adverb == prefix)
-            && FORMS.iter().any(|(adverb, forms)| {
-                *adverb == prefix
-                    && forms.iter().any(|form| {
-                        matches_predicate_branch_with_ending(text, form, |ending| ending.is_some())
-                    })
-            })
-    }
-
-    #[must_use]
-    pub fn has_explicit_copular_nominal_head(&self, host: &str, suffix: &str) -> bool {
-        suffix
-            .chars()
-            .next()
-            .is_some_and(|initial| crate::drop_final(initial).unwrap_or(initial) == '이')
-            && (self.has_exact_nominal_surface(host) || COLLOQUIAL_NOMINAL_HEADS.contains(&host))
-            && host.chars().next_back().is_some_and(|last| {
-                verify_copula_surface_after_nominal(last, suffix)
-                    || suffix.strip_suffix('요').is_some_and(|base| {
-                        self.has_nominal_focus_particle_tail("요")
-                            && verify_copula_surface_after_nominal(last, base)
-                    })
-            })
     }
 
     #[must_use]
@@ -1376,11 +1293,6 @@ impl ConstraintResolver {
         self.has_exact_lost_span_copula_path(text, |pos| {
             matches!(pos, StructuralPos::EC | StructuralPos::EF)
         })
-    }
-
-    #[must_use]
-    pub fn has_exact_lost_span_copula_adnominal_path(&self, text: &str) -> bool {
-        self.has_exact_lost_span_copula_path(text, |pos| pos == StructuralPos::ETM)
     }
 
     fn has_exact_lost_span_copula_path(
@@ -2276,7 +2188,7 @@ impl ConstraintResolver {
         let Some((host, suffix)) = text.split_at_checked(anchor.start) else {
             return false;
         };
-        if !self.has_inflected_derivational_suffix(suffix, ['하', '해'], false) {
+        if !self.has_inflected_derivational_suffix(suffix, ['하', '해']) {
             return false;
         }
         let mut derived_root = false;
@@ -2318,7 +2230,7 @@ impl ConstraintResolver {
                 .strip_suffix(['도', '야'])
                 .is_some_and(ends_in_vowel_connective_surface);
         if DOEDA_HOSTS.binary_search(&host).is_err()
-            || !self.has_inflected_derivational_suffix(suffix, ['되', '돼'], false)
+            || !self.has_inflected_derivational_suffix(suffix, ['되', '돼'])
             || (licenses_independent_verb
                 && host
                     .char_indices()
@@ -2336,32 +2248,15 @@ impl ConstraintResolver {
                         .any(|component| component.span == anchor && component.pos == "VV");
             });
         !aligned_verb
+            && self.source_aligned_compound_predicate_component(
+                text,
+                anchor,
+                PredicatePosSet::one(PredicatePos::Verb),
+                crate::DEFAULT_LATTICE_NODE_LIMIT,
+            ) == Ok(false)
     }
 
-    #[must_use]
-    pub fn has_derived_ha_predicate_crossing(&self, text: &str, prefix_end: usize) -> bool {
-        let mut found = false;
-        self.resource
-            .common_prefix_positions(text.as_bytes(), |root_end, root| {
-                if found
-                    || root_end <= prefix_end
-                    || root_end == text.len()
-                    || !matches!(root, [StructuralPos::NNG | StructuralPos::XR])
-                {
-                    return;
-                }
-                found =
-                    self.has_inflected_derivational_suffix(&text[root_end..], ['하', '해'], true);
-            });
-        found
-    }
-
-    fn has_inflected_derivational_suffix(
-        &self,
-        tail: &str,
-        stem_forms: [char; 2],
-        allow_joined_head: bool,
-    ) -> bool {
+    fn has_inflected_derivational_suffix(&self, tail: &str, stem_forms: [char; 2]) -> bool {
         if !tail.chars().next().is_some_and(|initial| {
             crate::hangul::replace_final(initial, crate::hangul::JONG_NONE)
                 .is_some_and(|base| stem_forms.contains(&base))
@@ -2398,23 +2293,7 @@ impl ConstraintResolver {
                     complete_inflected_ending(&self.resource, endings, ending, |pos| {
                         pos == StructuralPos::ETN
                     }) && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
-                }) || (allow_joined_head
-                    && remaining.char_indices().any(|(split, _)| {
-                        let (predicate, noun) = tail.split_at(end + split);
-                        predicate.chars().next_back().is_some_and(|last| {
-                            crate::hangul::decompose_syllable(last).is_some_and(|syllable| {
-                                matches!(
-                                    syllable.jongseong,
-                                    crate::hangul::JONG_NIEUN | crate::hangul::JONG_RIEUL
-                                )
-                            })
-                        }) && complete_inflected_ending(
-                            &self.resource,
-                            endings,
-                            &remaining[..split],
-                            |pos| pos == StructuralPos::ETM,
-                        ) && self.has_nominal_with_optional_particles(noun)
-                    }));
+                });
             });
         found
     }
@@ -2739,16 +2618,6 @@ impl ConstraintResolver {
                 crate::generate_predicate_branches(&entry).expect("valid arrival predicate")
             });
         text.starts_with('늦') && matches_predicate_inflection(text, &FORMS)
-    }
-
-    #[must_use]
-    pub fn is_temporal_nominal(&self, noun: &str) -> bool {
-        self.resource.has_nominal_role(noun, NominalRole::Temporal)
-    }
-
-    #[must_use]
-    pub fn has_nominal_role(&self, noun: &str, role: NominalRole) -> bool {
-        self.resource.has_nominal_role(noun, role)
     }
 
     /// Checks lexical entry-motion inflections of 들어가다 and 들어오다.
