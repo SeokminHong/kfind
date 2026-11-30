@@ -4243,3 +4243,18 @@ regression.departure-doctrine.separate-caution	탈주자	noun	smart-only-exact	1
 regression.departure-doctrine.warning-compound	탈주자	noun	smart-only-exact	0	9	탈주자주의보가 발령됐다.
 regression.departure-doctrine.coordinated-doctrines	주자	noun	smart-only-exact	23	29	학설의 논쟁은 탈주자주의와 탈유교주의를 구분한다.
 regression.departure-doctrine.doctrine	탈주자	noun	no-match	10	19	소론은 탈주자주의 학풍을 견지하기도 하였다.
+regression.demonstrative-person.source-reason	이	noun	no-match	0	6	이에 따라 이들 대사의 후임에는 외교부 내에서 실무적 능력이 가장 탁월한 인물들로 채워졌다.
+regression.demonstrative-person.source-people	이	noun	no-match	14	20	이에 따라 이들 대사의 후임에는 외교부 내에서 실무적 능력이 가장 탁월한 인물들로 채워졌다.
+regression.demonstrative-person.pronoun-reason	이	pronoun	smart-exact	0	6	이에 따라 이들 대사의 후임에는 외교부 내에서 실무적 능력이 가장 탁월한 인물들로 채워졌다.
+regression.demonstrative-person.pronoun-people	이	pronoun	smart-exact	14	20	이에 따라 이들 대사의 후임에는 외교부 내에서 실무적 능력이 가장 탁월한 인물들로 채워졌다.
+regression.demonstrative-person.coordinated-reason	이	noun	no-match	34	40	이사회가 결정을 내렸다. 이에 따라, 이들 교장들의 후임자를 고른다.
+regression.demonstrative-person.plural-title	이	noun	no-match	49	55	이사회가 결정을 내렸다. 이에 따라, 이들 교장들의 후임자를 고른다.
+regression.demonstrative-person.genitive-title	이	noun	no-match	0	6	이들 교수의 연구실은 다음 주에 공개된다.
+regression.demonstrative-person.nominative-title	이	noun	no-match	0	6	이들 교수는 연구실을 공개했다.
+regression.demonstrative-person.nominative-pronoun	이	pronoun	smart-only-exact	0	6	이들 교수는 연구실을 공개했다.
+regression.demonstrative-person.dental-basis	이	noun	smart-only-exact	24	30	치과 의사는 남은 이에 따라 보철물의 수를 정했다.
+regression.demonstrative-person.plural-teeth	이	noun	smart-only-exact	34	43	치과 의사는 충치가 심한 이들을 모두 뽑았다.
+regression.demonstrative-person.mixed-reason	이	noun	no-match	21	27	검진이 끝났다. 이에 따라 이들 교수의 후임은 이 씨가 맡고, 간호사는 아픈 이에 약을 발랐다.
+regression.demonstrative-person.mixed-people	이	noun	no-match	35	41	검진이 끝났다. 이에 따라 이들 교수의 후임은 이 씨가 맡고, 간호사는 아픈 이에 약을 발랐다.
+regression.demonstrative-person.surname	이	noun	smart-exact	62	65	검진이 끝났다. 이에 따라 이들 교수의 후임은 이 씨가 맡고, 간호사는 아픈 이에 약을 발랐다.
+regression.demonstrative-person.tooth	이	noun	smart-exact	101	107	검진이 끝났다. 이에 따라 이들 교수의 후임은 이 씨가 맡고, 간호사는 아픈 이에 약을 발랐다.
