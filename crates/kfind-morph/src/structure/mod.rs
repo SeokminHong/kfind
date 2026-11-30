@@ -312,6 +312,17 @@ impl PreparedStructuralContext {
             && self.has_unaligned_nominal_prefix_before(span, "고")
     }
 
+    #[must_use]
+    pub fn has_whole_noun_with_unaligned_ge_prefix(&self, span: &Range<usize>) -> bool {
+        let token = self.token.as_ref();
+        self.has_unaligned_nominal_prefix_before(span, "게")
+            && token.evidence.units.starting_at(0).iter().any(|unit| {
+                unit.span.end == token.text.len()
+                    && unit.evidence == StructuralEvidence::Whole
+                    && unit.pos == DataFinePos::Nng
+            })
+    }
+
     fn has_unaligned_nominal_prefix_before(&self, span: &Range<usize>, ending: &str) -> bool {
         let token = self.token.as_ref();
         span.start == 0

@@ -3970,6 +3970,16 @@ regression.nominal-topic-copula.inclusive	가다	verb	no-match	0	6	가게까지 
 regression.nominal-topic-copula.nominal-genitive	가다	verb	no-match	0	6	가게마저 우리 동네의 명소예요.
 regression.nominal-topic-copula.additive-auxiliary	가다	verb	smart-only-exact	17	23	아이를 혼자 가게도 했다.
 regression.nominal-topic-copula.focus-adnominal	가다	verb	smart-only-exact	17	23	아이를 혼자 가게만 한 일이었다.
+regression.ge-noun-prefix.shop	가	noun	no-match	17	20	근처 장난감 가게 좀 알아봐 줘.
+regression.ge-noun-prefix.motion	가	noun	no-match	17	20	주로 점심에 가게 되는데 깔끔하고 좋아요.
+regression.ge-noun-prefix.shop-object	가	noun	no-match	10	13	동생은 가게를 정리했다.
+regression.ge-noun-prefix.whole-noun	가게	noun	smart-only-exact	10	19	동생은 가게를 정리했다.
+regression.ge-noun-prefix.whole-verb	가다	verb	smart-only-exact	17	23	친구는 집에 가게 됐다.
+regression.ge-noun-prefix.edge	가	noun	smart-only-exact	10	16	운동장 가에 천막이 있다.
+regression.ge-noun-prefix.aligned-noun	대	noun	smart-only-exact	16	19	바닷가에서 대게 두 마리를 샀다.
+regression.ge-noun-prefix.aligned-noun-particle	대	noun	smart-only-exact	16	19	바닷가에서 대게를 샀다.
+regression.ge-noun-prefix.final-copula	가	noun	smart-only-exact	14	17	내 성적이 가게? 맞혀 봐.
+regression.ge-noun-prefix.parallel-copula	가	noun	smart-only-exact	14	17	첫 글자가 가게 나게?
 regression.terminal-particle-boundary.genitive	우리	pronoun	no-match	0	9	우리나라의 역사입니다.
 regression.terminal-particle-boundary.comitative	우리	pronoun	no-match	0	9	우리나라와 미국이 만났다.
 regression.terminal-particle-boundary.copula	우리	pronoun	no-match	0	9	우리나라다.
