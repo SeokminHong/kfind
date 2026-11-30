@@ -2047,9 +2047,32 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_progressive_auxiliary_inflection(&self, text: &str) -> bool {
-        go_auxiliary_inflections().iter().any(|form| {
-            form.pos == PredicatePos::AuxiliaryVerb && matches_predicate_branch(text, form)
-        })
+        let forms = || {
+            go_auxiliary_inflections()
+                .iter()
+                .filter(|form| form.pos == PredicatePos::AuxiliaryVerb)
+        };
+        forms().any(|form| matches_predicate_branch(text, form))
+            || (PROGRESSIVE_OR_DESIDERATIVE_AUXILIARIES
+                .iter()
+                .any(|(lemma, pos)| {
+                    *pos == PredicatePos::AuxiliaryVerb
+                        && text.chars().next() == lemma.chars().next()
+                })
+                && text.char_indices().skip(2).any(|(split, _)| {
+                    let (inflection, particle) = text.split_at(split);
+                    super::lexical::has_grammatical_particle_chain(inflection, particle)
+                        && forms().any(|form| {
+                            matches_predicate_branch_with_ending(inflection, form, |ending| {
+                                ending.is_some_and(|rule| {
+                                    matches!(
+                                        rule.as_str(),
+                                        "ending.nominalizer" | "ending.nominalizer-gi"
+                                    )
+                                })
+                            })
+                        })
+                }))
     }
 
     #[must_use]
