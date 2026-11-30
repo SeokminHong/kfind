@@ -1889,6 +1889,45 @@ fn compound_tail_requires_a_complete_ending_after_a_prefinal() {
 }
 
 #[test]
+fn compound_tail_requires_a_particle_host_after_an_adnominal_ending() {
+    let resolver = resolver_from_entries([
+        expression(
+            "돌아오는",
+            "VV+EC+VV+ETM",
+            "돌/VV/*+아/EC/*+오/VV/*+는/ETM/*",
+        ),
+        expression("걸어", "VV+EC", "걸/VV/*+어/EC/*"),
+        atomic("가", "VV"),
+        atomic("는", "ETM"),
+        atomic("는지", "EC"),
+        atomic("기", "ETN"),
+        atomic("도", "JX"),
+        atomic("만", "JX"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    let anchor = "돌아".len().."돌아오".len();
+    for (text, complete) in [
+        ("돌아오는", true),
+        ("돌아오는도", false),
+        ("걸어가는", true),
+        ("걸어가는도", false),
+        ("걸어가는지도", true),
+        ("걸어가기만", true),
+    ] {
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                anchor.clone(),
+                verb,
+                128,
+            ),
+            complete,
+            "{text}",
+        );
+    }
+}
+
+#[test]
 fn compound_predicate_tail_requires_a_complete_typed_path() {
     let pattern = predicate_pattern(DataFinePos::Vv, "가");
     for entries in [
