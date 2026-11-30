@@ -109,7 +109,7 @@ pub(super) fn rejects(
         || quantity::has_object_before_han_and_final_copula(
             haystack, candidate, branch, atom, resolver,
         )
-        || partitive::rejects_han_or_hana(haystack, candidate, branch, atom, resolver)
+        || partitive::rejects_counting_conflict(haystack, candidate, branch, atom, resolver)
         || has_jiyo_object_frame(haystack, candidate, branch, atom, resolver)
         || has_whole_alternative_conjunction(haystack, candidate, branch, resolver)
         || nominal::has_nominal_head_after_alternating(haystack, candidate, branch, resolver)

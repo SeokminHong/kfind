@@ -10,7 +10,9 @@ use crate::boundary::{
 
 use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause};
 
-pub(super) fn rejects_han_or_hana(
+static PARTICLES: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
+
+pub(super) fn rejects_counting_conflict(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -26,7 +28,8 @@ pub(super) fn rejects_han_or_hana(
         .any(|form| surface == form.as_bytes());
     let is_han = candidate.verified.core == *span
         && (surface == "한".as_bytes() || surface == "한".as_bytes());
-    if !(is_han || is_hana) || !is_boundary_before(haystack, span.start) {
+    let is_year = surface == "해".as_bytes() || surface == "해".as_bytes();
+    if !(is_han || is_hana || is_year) || !is_boundary_before(haystack, span.start) {
         return false;
     }
     let mut analyses = branch.origins.iter().map(|origin| {
@@ -38,6 +41,16 @@ pub(super) fn rejects_han_or_hana(
     };
     if !analyses.all(|other| other == analysis) {
         return false;
+    }
+    if is_year {
+        return analysis == (CoarsePos::Verb, "하다")
+            && is_boundary_after(haystack, span.end)
+            && context::previous_word_on_line(haystack, span.start).is_some_and(
+                |(previous_start, previous)| {
+                    previous == "한"
+                        && has_duration_bound(haystack, previous_start, span.end, "해", resolver)
+                },
+            );
     }
     if is_hana {
         return analysis == (CoarsePos::Verb, "하다")
@@ -52,8 +65,6 @@ pub(super) fn rejects_han_or_hana(
                         .strip_suffix("이나")
                         .or_else(|| previous.strip_suffix(['을', '를', '나']))
                         .unwrap_or(&previous);
-                    static PARTICLES: LazyLock<ParticleVerifier> =
-                        LazyLock::new(ParticleVerifier::default);
                     let particle = &previous[noun.len()..];
                     // The focus particle can precede the count in 가게나 하나 내주다
                     // (NIKL 322608), even when the noun can also take 하다.
@@ -75,16 +86,18 @@ pub(super) fn rejects_han_or_hana(
     };
     let previous = context::previous_word_with_start(haystack, span.start);
     if analysis == (CoarsePos::Verb, "하다") {
-        if has_action_count_per_interval(
-            haystack,
-            span.start,
-            next_end,
-            &next,
-            previous
-                .as_ref()
-                .map(|(start, word)| (*start, word.as_ref())),
-            resolver,
-        ) {
+        if has_duration_bound(haystack, span.start, next_end, &next, resolver)
+            || has_action_count_per_interval(
+                haystack,
+                span.start,
+                next_end,
+                &next,
+                previous
+                    .as_ref()
+                    .map(|(start, word)| (*start, word.as_ref())),
+                resolver,
+            )
+        {
             return true;
         }
         // The approximate determiner precedes another number and its unit (KRDict 73278).
@@ -197,6 +210,53 @@ pub(super) fn rejects_han_or_hana(
         }
         _ => false,
     }
+}
+
+fn has_duration_bound(
+    haystack: &[u8],
+    start: usize,
+    unit_end: usize,
+    text: &str,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let (unit, subject_marked) = if resolver.has_duration_suffix_host(text, Some("한"), true) {
+        (text, false)
+    } else if let Some(unit) = text.strip_suffix(['이', '가']).filter(|unit| {
+        resolver.has_duration_suffix_host(unit, Some("한"), true)
+            && PARTICLES.verify_exact(unit, &text[unit.len()..]).is_some()
+    }) {
+        (unit, true)
+    } else {
+        return false;
+    };
+    let Some((end, word)) = context::next_word_on_line(haystack, unit_end) else {
+        return false;
+    };
+    // 정도 gives an approximate amount (KRDict 70876), and 넘다 takes a time
+    // bound (64524).
+    let measures_duration = (!subject_marked && word == "정도에")
+        || (matches!(word.as_ref(), "정도" | "조금" | "약간" | "좀")
+            && context::next_word_on_line(haystack, end).is_some_and(|(_, next)| {
+                (!subject_marked && word == "정도" && next == "만에")
+                    || (word != "정도"
+                        && next == "넘게"
+                        && resolver.has_connective_after_predicate("넘", "게"))
+            }));
+    if !measures_duration || resolver.is_attested_do_object(unit) {
+        return false;
+    }
+    // In 수리를 해 한 달, the object already belongs to the completed connective.
+    if context::previous_word_on_line(haystack, start).is_some_and(|(at, word)| {
+        word == "해"
+            && ConstraintResolver::has_do_inflection_with_ending(&word, &["ending.aoeo"])
+            && context::previous_non_adverb_on_line(haystack, at, resolver)
+                .is_some_and(|object| resolver.has_object_marked_nominal(&object))
+    }) {
+        return true;
+    }
+    !context::previous_non_adverb_on_line(haystack, start, resolver).is_some_and(|object| {
+        resolver.has_object_marked_nominal(&object) || resolver.is_attested_do_object(&object)
+    })
 }
 
 fn has_action_count_per_interval(
