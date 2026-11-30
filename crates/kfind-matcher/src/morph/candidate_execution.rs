@@ -700,8 +700,16 @@ fn stem_accepts_ending(
     if matches!(suffix.chars().next(), Some('이' | '인' | '일' | '임')) {
         return false;
     }
+    if flags.contains(kfind_morph::PredicateFlags::NO_PLAIN_PRESENT_NEUN)
+        && (suffix == "는"
+            || ["는데", "는지", "는걸", "는군", "는구나", "는구려", "는구먼"]
+                .iter()
+                .any(|prefix| suffix.starts_with(prefix)))
+    {
+        return false;
+    }
     if !pos.is_action()
-        && ["거라", "고자", "느냐", "너라", "려", "자"]
+        && ["거라", "고자", "느냐", "너라", "는다", "려", "자"]
             .iter()
             .any(|prefix| suffix.starts_with(prefix))
     {

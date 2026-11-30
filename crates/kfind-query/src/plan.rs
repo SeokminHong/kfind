@@ -254,17 +254,14 @@ impl CandidateConsumption {
     #[must_use]
     pub fn allows_structural_suffix(&self, suffix: &str) -> bool {
         let Self::StructuralPredicateEnding {
-            flags,
-            allowed_suffixes,
-            ..
+            allowed_suffixes, ..
         } = self
         else {
             return false;
         };
-        (suffix != "는" || !flags.contains(PredicateFlags::NO_PLAIN_PRESENT_NEUN))
-            && allowed_suffixes
-                .binary_search_by_key(&suffix, |known| known.as_ref())
-                .is_ok()
+        allowed_suffixes
+            .binary_search_by_key(&suffix, |known| known.as_ref())
+            .is_ok()
     }
 }
 

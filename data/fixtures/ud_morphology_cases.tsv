@@ -4098,6 +4098,15 @@ regression.present-neun-pos.homographic-verb	크다	verb	smart-only-exact	0	6	�
 regression.present-neun-pos.homographic-adjective	크다	adjective	no-match	0	6	크는 아이가 지나갔다.
 regression.present-neun-pos.existential-adjective	맛있다	adjective	smart-only-exact	0	9	맛있는 음식을 골랐다.
 regression.present-neun-pos.future-prefinal	높다	adjective	smart-only-exact	0	9	높겠는 것은 피한다.
+regression.neun-ending-family.declarative-quote-verb	않다	verb	smart-only-exact	0	12	않는다고 답했다.
+regression.neun-ending-family.declarative-quote-adjective	않다	adjective	no-match	0	12	않는다고 답했다.
+regression.neun-ending-family.background-verb	못하다	verb	smart-only-exact	20	32	학생이 계산을 못하는데 선생님이 도왔다.
+regression.neun-ending-family.background-adjective	못하다	adjective	no-match	20	32	학생이 계산을 못하는데 선생님이 도왔다.
+regression.neun-ending-family.question-adjective	않다	adjective	no-match	7	16	걷지 않는지 물어봤다.
+regression.neun-ending-family.explanation-adjective	않다	adjective	no-match	7	16	걷지 않는걸 어떻게 알았니?
+regression.neun-ending-family.past-prefinal	않다	adjective	smart-only-exact	14	26	길이 멀지 않았는데 차를 탔다.
+regression.neun-ending-family.existential	맛있다	adjective	smart-only-exact	7	19	빵이 맛있는지 물어봤다.
+regression.neun-ending-family.attached-auxiliary	예쁘다	adjective	smart-only-exact	10	25	색깔이 예뻐지는데 더 기다리자.
 regression.negative-auxiliary-pos.simple-action-adjective	않다	adjective	no-match	24	30	아이는 책을 읽지 않고 대답했다.
 regression.negative-auxiliary-pos.simple-state-verb	않다	verb	no-match	14	20	물이 깊지 않고 맑았다.
 regression.negative-auxiliary-pos.simple-state-adjective	않다	adjective	smart-only-exact	14	20	물이 깊지 않고 맑았다.
