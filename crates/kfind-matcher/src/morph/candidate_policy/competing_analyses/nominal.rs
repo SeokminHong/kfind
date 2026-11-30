@@ -4,7 +4,7 @@ use kfind_morph::{
     CoarsePos, ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier,
     PredicatePos, RuleId, decompose_syllable,
     hangul::{JONG_NIEUN, JONG_RIEUL},
-    verify_copula_surface_after_nominal,
+    matches_negative_auxiliary_inflection, verify_copula_surface_after_nominal,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
 use unicode_normalization::UnicodeNormalization;
@@ -413,6 +413,64 @@ fn is_occurrence_subject(noun: &str, resolver: &ConstraintResolver) -> bool {
         || OTHER_OCCURRENCE_SUBJECTS.contains(&noun)
         || resolver.has_nominal_role(noun, kfind_data::NominalRole::AudiblePhenomenon)
         || resolver.has_nominal_role(noun, kfind_data::NominalRole::BodySecretion)
+}
+
+pub(super) fn has_short_negation_frame(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let span = &candidate.consumed;
+    if !matches!(haystack.get(span.clone()), Some(surface)
+        if surface == "안".as_bytes() || surface == "안".as_bytes())
+        || candidate.verified.core != *span
+        || candidate.verified.token != *span
+        || !matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        )
+        || branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
+        })
+    {
+        return false;
+    }
+    let Some((_, next)) = context::next_word_on_line(haystack, span.end) else {
+        return false;
+    };
+    let Some((previous_start, previous)) = context::previous_word_on_line(haystack, span.start)
+    else {
+        return false;
+    };
+    if previous == "않으면" && ConstraintResolver::has_doeda_inflection(&next) {
+        // In -지 않으면 안 되다, the conditional and the negative auxiliary
+        // complete the obligation frame.
+        return matches_negative_auxiliary_inflection(&previous, PredicatePos::AuxiliaryVerb)
+            && context::previous_word_on_line(haystack, previous_start)
+                .is_some_and(|(_, host)| resolver.has_negative_connective_host(&host));
+    }
+    if !ConstraintResolver::has_occurrence_inflection(&next) {
+        return false;
+    }
+    let subject = if previous == "전혀" && resolver.has_exact_adverb_surface(&previous) {
+        let Some((_, subject)) = context::previous_word_on_line(haystack, previous_start) else {
+            return false;
+        };
+        subject
+    } else {
+        previous
+    };
+    // The marked subject fills the occurrence slot of 나다 (KRDict 62210).
+    subject
+        .strip_suffix(['이', '가', '도'])
+        .is_some_and(|noun| {
+            is_occurrence_subject(noun, resolver)
+                && (resolver.has_subject_marked_nominal(&subject)
+                    || (subject.ends_with('도') && resolver.has_nominal_focus_particle_tail("도")))
+        })
 }
 
 pub(super) fn has_final_occurrence_nominalization(

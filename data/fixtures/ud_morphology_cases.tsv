@@ -4314,6 +4314,16 @@ regression.aligned-prefix-predicate-tail.employment	재	noun	no-match	32	35	그�
 regression.aligned-prefix-predicate-tail.ash	재	noun	smart-only-exact	0	6	재가 화로에 남았다.
 regression.aligned-prefix-predicate-tail.fire	불	noun	smart-only-exact	0	6	불이 나서 마을이 잠에서 깼다.
 regression.aligned-prefix-predicate-tail.fire-component	불	noun	smart-only-exact	0	3	불길이 치솟았다.
+regression.short-negation-adverb.mixed-location	안	noun	smart-only-exact	4	7	방 안 냄새가 전혀 안 났다.
+regression.short-negation-adverb.mixed-adverb	안	adverb	smart-only-exact	25	28	방 안 냄새가 전혀 안 났다.
+regression.short-negation-adverb.occurrence-subject	안	noun	no-match	26	29	작업실에서 소리가 안 난다.
+regression.short-negation-adverb.additive-subject	안	noun	no-match	20	23	신기하게 화도 안 나는군요.
+regression.short-negation-adverb.past-obligation	안	noun	no-match	23	26	수정하지 않으면 안 되었다.
+regression.short-negation-adverb.quoted-obligation	안	noun	no-match	30	33	파일을 보내지 않으면 안 된다고 말했다.
+regression.short-negation-adverb.obligation-adverb	안	adverb	smart-only-exact	30	33	파일을 보내지 않으면 안 된다고 말했다.
+regression.short-negation-adverb.proposal	안	noun	smart-only-exact	14	20	그가 꺼낸 안은 그대로 채택됐다.
+regression.short-negation-adverb.counted-proposal	안	noun	smart-only-exact	4	7	두 안 모두 내일 제출하세요.
+regression.short-negation-adverb.occurrence-location	안	noun	smart-only-exact	7	16	창고 안에서 소리가 난다.
 regression.postnominal-hana.gloves	하다	verb	no-match	14	20	아이 장갑 하나 사려고 근처 상점에 갔다.
 regression.postnominal-hana.seat	하다	verb	no-match	30	36	학교는 연구실 자리를 하나 내줄 것이다.
 regression.postnominal-hana.alternative	하다	verb	no-match	23	29	사위에게 가게나 하나 내주는 사람이 없을까.
