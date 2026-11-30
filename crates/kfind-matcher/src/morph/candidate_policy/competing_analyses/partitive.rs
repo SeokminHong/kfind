@@ -162,7 +162,7 @@ pub(super) fn rejects_counting_conflict(
                         .is_some_and(|host| resolver.has_exact_nominal_surface(host))
                 })
         }
-        (CoarsePos::Verb, "하다") if previous == "중" => {
+        (CoarsePos::Verb, "하다") | (CoarsePos::Noun, "한") if previous == "중" => {
             let Some((group_start, group)) =
                 context::previous_word_with_start(haystack, previous_start)
             else {

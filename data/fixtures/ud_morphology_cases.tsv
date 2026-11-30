@@ -2609,6 +2609,7 @@ regression.partitive-count.animal-determiner	한	determiner	smart-only-exact	7	1
 regression.partitive-count.copular-determiner	한	determiner	smart-only-exact	11	14	친구 중 한 명이었다.
 regression.partitive-count.copular-not-verb	하다	verb	no-match	11	14	친구 중 한 명이었다.
 regression.partitive-count.relative-clause	하다	verb	smart-only-exact	20	23	우리가 연습을 한 곳은 학교 강당이었다.
+regression.partitive-count.temporal-predicate-first	하다	verb	smart-exact	20	26	우리가 주문을 하는 중에 한 말이다.
 regression.partitive-count.temporal-predicate	하다	verb	smart-exact	34	37	우리가 주문을 하는 중에 한 말이다.
 regression.partitive-count.temporal-name	하다	verb	smart-only-exact	25	28	그 실험을 수업 중 한 마리(Marie)에게 결과를 물었다.
 regression.partitive-count.song-determiner	한	determiner	smart-only-exact	11	14	공연 중 한 곡을 다시 들었다.
@@ -2620,6 +2621,15 @@ regression.partitive-count.same-unit.digits	하다	verb	smart-only-exact	66	72	�
 regression.partitive-count.same-unit.mixed-count	하다	verb	no-match	13	16	3천 명 중 한 명의 응답이 누락됐다.
 regression.partitive-count.same-unit.ratio	하다	verb	no-match	34	37	그것은 신생아 35,000명 중 한 명꼴로 발생하는 가장 흔한 신생아 종양이다.
 regression.partitive-count.same-unit.ratio-determiner	한	determiner	smart-only-exact	34	37	그것은 신생아 35,000명 중 한 명꼴로 발생하는 가장 흔한 신생아 종양이다.
+regression.partitive-count-noun.ratio	한	noun	no-match	34	37	그것은 신생아 35,000명 중 한 명꼴로 발생하는 가장 흔한 신생아 종양이다.
+regression.partitive-count-noun.place	한	noun	no-match	28	31	학교 근처 도서관 중 한 곳에서 만났다.
+regression.partitive-count-noun.place-determiner	한	determiner	smart-only-exact	28	31	학교 근처 도서관 중 한 곳에서 만났다.
+regression.partitive-count-noun.copula	한	noun	no-match	14	17	참가자 중 한 명이었다.
+regression.partitive-count-noun.copula-friend	한	noun	no-match	21	24	그녀의 친구 중 한 명이었다.
+regression.partitive-count-noun.copula-place	한	noun	no-match	25	28	카페로 쓰는 집 중 한 곳이다.
+regression.partitive-count-noun.same-unit	한	noun	no-match	15	18	두 상자 중 한 상자만 골랐다.
+regression.partitive-count-noun.mixed	한	noun	smart-only-exact	0	6	한을 품은 학생들 중 한 명이 먼저 말했다.
+regression.partitive-count-noun.temporal	한	noun	smart-only-exact	27	33	오래 이야기하는 중 한이 조금 풀렸다.
 regression.partitive-count.same-unit.approximation	하다	verb	smart-only-exact	66	72	두 권 중 한 권쯤 빌리고 내용은 직접 설명하기로 했다.
 regression.partitive-count.same-unit.approximation-particle	하다	verb	no-match	15	18	두 상자 중 한 상자가량을 옮겼다.
 regression.partitive-count.approximation.counter	권	noun	smart-only-exact	4	7	한 권쯤은 빌리자.
