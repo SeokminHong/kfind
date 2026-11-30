@@ -1,6 +1,4 @@
-use std::sync::LazyLock;
-
-use kfind_morph::{ConstraintResolver, ParticleVerifier, verify_copula_surface_after_nominal};
+use kfind_morph::ConstraintResolver;
 use kfind_query::{CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{bounded_surrounding_token_span, is_boundary_after, is_boundary_before};
@@ -9,59 +7,6 @@ use super::{
     CompetitionAssessment, CompetitionViolation, ExecutedCandidate, LocalConstraint,
     MAX_CONSUMPTION_BYTES, context,
 };
-
-const DEPARTURE_DOCTRINES: &[(&str, &str)] =
-    include!("../../../../../../data/rules/attested-departure-doctrines.rs");
-
-fn is_departure_doctrine(name: &str, tail: &str) -> bool {
-    DEPARTURE_DOCTRINES.iter().any(|(stem, basis_tail)| {
-        name == *stem
-            && tail.strip_prefix(basis_tail).is_some_and(|tail| {
-                let (host, ending) = tail
-                    .strip_prefix('자')
-                    .map_or((*basis_tail, tail), |ending| ("자", ending));
-                static PARTICLES: LazyLock<ParticleVerifier> =
-                    LazyLock::new(ParticleVerifier::default);
-                ending.is_empty()
-                    || PARTICLES.verify_exact(host, ending).is_some()
-                    || host
-                        .chars()
-                        .next_back()
-                        .is_some_and(|last| verify_copula_surface_after_nominal(last, ending))
-                    || ending
-                        .strip_prefix("들")
-                        .is_some_and(|ending| verify_copula_surface_after_nominal('들', ending))
-            })
-    })
-}
-
-pub(in crate::morph::candidate_policy) fn has_departure_doctrine_name(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-) -> bool {
-    let core = &candidate.verified.core;
-    if *core != candidate.consumed
-        || !matches!(
-            branch.consumption,
-            CandidateConsumption::NominalParticleChain { .. }
-        )
-        || !haystack.get(..core.start).is_some_and(|before| {
-            before.ends_with("탈".as_bytes()) || before.ends_with("탈".as_bytes())
-        })
-    {
-        return false;
-    }
-    let Ok(whole) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
-    else {
-        return false;
-    };
-    matches!(haystack.get(whole.start..core.start), Some(prefix)
-        if prefix == "탈".as_bytes() || prefix == "탈".as_bytes())
-        && context::normalized_token(haystack, core.clone())
-            .zip(context::normalized_token(haystack, core.end..whole.end))
-            .is_some_and(|(name, tail)| is_departure_doctrine(&name, &tail))
-}
 
 pub(super) fn assess_bound_affix(
     haystack: &[u8],

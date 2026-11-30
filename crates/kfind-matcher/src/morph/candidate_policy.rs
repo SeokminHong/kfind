@@ -269,8 +269,6 @@ impl MorphMatcher {
         }
         accepted
             || (boundary == BoundaryPolicy::Smart
-                && competing_analyses::has_departure_doctrine_name(haystack, candidate, branch))
-            || (boundary == BoundaryPolicy::Smart
                 && self.constraint_resolver.as_ref().is_some_and(|resolver| {
                     competing_analyses::has_count_total_component(
                         haystack, candidate, branch, resolver,

@@ -4492,6 +4492,8 @@ regression.conditional-motion.vowel-verb-in-direction	가다	verb	smart-only-exa
 regression.departure-doctrine.overlay	탈주자	noun	no-match	14	23	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
 regression.departure-doctrine.independent-person	탈주자	noun	smart-only-exact	77	89	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
 regression.departure-doctrine.name	주자	noun	smart-only-exact	17	23	그 학자는 탈주자주의자에게 편지를 보냈다.
+regression.departure-doctrine.derived-modifier	주자	noun	smart-only-exact	3	9	탈주자주의적인 해석이다.
+regression.departure-doctrine.other-declared-compound	권위주의	noun	smart-only-exact	14	29	이 책은 탈권위주의를 다룬다.
 regression.departure-doctrine.adherent	탈주자주의자	noun	smart-only-exact	14	38	그 학자는 탈주자주의자에게 편지를 보냈다.
 regression.departure-doctrine.copula	탈주자	noun	no-match	17	26	두 연구자는 탈주자주의자들이다.
 regression.departure-doctrine.separate-caution	탈주자	noun	smart-only-exact	10	19	경찰은 탈주자 주의 안내문을 붙였다.

@@ -16,7 +16,6 @@ mod modifier;
 mod nominal;
 
 pub(super) use count_total::has_count_total_component;
-pub(super) use nominal::has_departure_doctrine_name;
 
 #[derive(Debug, PartialEq, Eq)]
 enum LocalConstraint {
