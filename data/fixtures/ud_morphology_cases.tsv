@@ -1769,6 +1769,8 @@ regression.quotative-independent.noun-substitution	이다	adjective	smart-only-e
 regression.quotative-reporting.independent	이다	adjective	smart-only-exact	7	19	그게 가지래요.
 regression.quotative-reporting.dependent	이다	adjective	smart-only-exact	21	30	그건 네가 먹을 거래요.
 regression.quotative-reporting.connective	이다	adjective	smart-only-exact	13	25	까마귀가 새라면서 왜 또 묻니?
+regression.quotative-reporting.nominal-final-i	이다	adjective	smart-only-exact	17	29	요리 재료는 오이래요.
+regression.quotative-reporting.nominal-final-i-quotative	이다	adjective	smart-only-exact	7	19	이건 종이라고 했다.
 regression.numeric-copula.kaist-s580	이다	adjective	smart-exact	62	65	중소기업 고유업종으로 지정된 업종이 2백 37개다.
 regression.numeric-copula.vowel-unit	이다	adjective	smart-exact	22	25	오늘 목표는 37개다.
 regression.numeric-copula.vowel-unit-noun	개	noun	smart-exact	19	22	오늘 목표는 37개다.
@@ -1839,7 +1841,8 @@ regression.adnominal-particle-boundary.genitive	이다	adjective	no-match	3	6	�
 regression.adnominal-particle-boundary.particle-chain	이다	adjective	no-match	3	6	내일에도 평온이 함께하기를.
 regression.adnominal-particle-boundary.separate-head	이다	adjective	smart-only-exact	6	9	친구일 가능성이 있다.
 regression.omitted-copula.quoted-fold-command	이다	adjective	no-match	10	19	종이를 개라고 했다.	structurally-indistinguishable-homograph
-regression.omitted-copula.explicit-after-modifier	이다	adjective	smart-exact	10	19	아는 사이라고 말했다.
+regression.omitted-copula.explicit-after-modifier	이다	adjective	smart-exact	10	19	아는 사이라고 말했다.	complete-inflection-span	7	19
+regression.omitted-copula.consonant-final-after-modifier	이다	adjective	smart-only-exact	13	22	아는 사람이라고 말했다.
 regression.compound-copula.direct-quote	이다	adjective	no-match	0	24	‘코카콜라’라는 글자가 보인다.
 regression.compound-copula.command-not-copula	이다	adjective	no-match	10	25	자료를 출력하라는 지시를 받았다.
 regression.compound-copula.command-verb	출력하다	verb	smart-exact	10	25	자료를 출력하라는 지시를 받았다.

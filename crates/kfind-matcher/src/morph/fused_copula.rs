@@ -214,9 +214,6 @@ pub(super) fn accepts_omitted_copula(
                     || (suffix == "라면" && resolver.has_copula_conditional_adverbial_host(host)));
         }
         if is_quotative_copula_ending(suffix)
-            && !host
-                .strip_suffix('이')
-                .is_some_and(|prefix| resolver.has_complete_nominal_surface(prefix))
             && (resolver.has_exact_independent_nominal_surface(host)
                 || supports_counted_unit(host)
                 || supports_adnominal_dependent_noun(host))

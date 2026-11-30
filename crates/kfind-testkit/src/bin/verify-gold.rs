@@ -444,7 +444,7 @@ fn verify_span_cases(
             }
             ("smart-exact", ["complete-inflection-span", start, end]) => {
                 let reviewed = start.parse()?..end.parse()?;
-                if reviewed.start != raw.start || reviewed.end <= raw.end {
+                if reviewed.start > raw.start || reviewed.end < raw.end || reviewed == raw {
                     return Err(invalid_row().into());
                 }
                 ("smart-only-exact", reviewed, *text)

@@ -3322,6 +3322,46 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
 }
 
 #[test]
+fn copula_quotes_keep_nominal_final_i_as_part_of_the_host() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("종", "NNG"),
+            component_entry("종이", "NNG"),
+            component_entry("오", "NR"),
+            component_entry("오이", "NNG"),
+            component_entry("차", "NNG"),
+            component_entry("차이", "NNG"),
+            component_entry("연필", "NNG"),
+        ]),
+    );
+    for (input, surface) in [
+        ("요리 재료는 오이래요.", "오이래요"),
+        ("이건 종이라고 했다.", "종이라고"),
+        ("이건 차이라며 다시 확인했다.", "차이라며"),
+        ("이건 연필이래요.", "이래요"),
+    ] {
+        let input_nfd: String = input.nfd().collect();
+        let surface_nfd: String = surface.nfd().collect();
+        for (source, expected) in [(input, surface), (&input_nfd, &surface_nfd)] {
+            let start = source
+                .find(expected)
+                .expect("expected surface occurs in the text");
+            let spans: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|matched| matched.span)
+                .collect();
+            assert_eq!(spans, [start..start + expected.len()], "{source}");
+        }
+    }
+}
+
+#[test]
 fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
