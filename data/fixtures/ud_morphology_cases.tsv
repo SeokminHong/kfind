@@ -3931,6 +3931,17 @@ regression.property-adjective.verb-stay	있다	verb	smart-exact	30	36	아이는 
 regression.property-adjective.person-stay	있다	verb	smart-exact	17	23	교실에 재미 있는 동안 나는 밖에서 기다렸다.
 regression.property-adjective.verb-state-auxiliary	있다	verb	smart-exact	17	23	서버가 켜져 있고 작업이 계속된다.
 regression.property-adjective.verb-stay-imperative	있다	verb	smart-exact	13	22	도서관에 있어라.
+regression.property-clause.parallel-verb	있다	verb	no-match	7	13	재미 있는 모임도 즐기고, 수업도 재미있고 알찼다.
+regression.property-clause.parallel-adjective	있다	adjective	smart-only-exact	7	13	재미 있는 모임도 즐기고, 수업도 재미있고 알찼다.
+regression.property-clause.locative-person	있다	verb	smart-only-exact	20	26	강의실에 재미 있는 팀도 만나고, 공부도 재미있고 알찼다.
+regression.property-clause.changed-property	있다	adjective	smart-only-exact	4	10	뜻 있는 활동도 하고, 공부도 뜻있게 했다.
+regression.property-clause.named-scope-verb	있다	verb	no-match	13	22	네이버에 있어서 올해는 ‘새로운 네이버’라는 목표 아래 조직을 개편할 시기다.
+regression.property-clause.named-scope-adjective	있다	adjective	smart-only-exact	13	22	네이버에 있어서 올해는 ‘새로운 네이버’라는 목표 아래 조직을 개편할 시기다.
+regression.property-clause.scope-typographic-quote	있다	verb	no-match	13	22	네이버에 있어서 올해는 “새로운 네이버”라는 전략 아래 새로운 사업을 시작한다.
+regression.property-clause.causal-place	있다	verb	smart-only-exact	20	29	지금 네이버에 있어서 회의가 끝날 때까지 기다리겠습니다.
+regression.property-clause.causal-place-unquoted	있다	verb	smart-only-exact	13	22	네이버에 있어서 올해는 잠시 쉴 곳을 구했다.
+regression.property-clause.causal-place-file	있다	verb	smart-only-exact	13	22	네이버에 있어서 올해는 ‘새로운 네이버’라는 파일을 찾아올 수 있었다.
+regression.property-clause.causal-place-goal-object	있다	verb	smart-only-exact	13	22	네이버에 있어서 올해는 ‘새로운 네이버’라는 목표를 회의실에서 직접 확인할 수 있었다.
 regression.loanword-headword.check-in-prefix	체크	noun	no-match	0	6	체크인할 때 설명을 들었다.
 regression.loanword-headword.check-out-prefix	체크	noun	no-match	7	13	늦은 체크아웃을 요청했다.
 regression.loanword-headword.check-out-tail	아웃	noun	no-match	13	22	늦은 체크아웃을 요청했다.
