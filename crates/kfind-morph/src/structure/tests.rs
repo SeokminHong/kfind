@@ -3355,6 +3355,29 @@ fn auxiliary_sequence_requires_an_auxiliary_predicate() {
 }
 
 #[test]
+fn auxiliary_splits_require_an_ending_to_complete_the_path() {
+    let resolver = resolver_from_entries([
+        atomic("보", "VX"),
+        atomic("보기", "VX+ETN"),
+        atomic("봤", "VX+EP"),
+        atomic("봤다", "VX+EP+EF"),
+        atomic("지", "VX"),
+        atomic("지고", "VX+EC"),
+    ]);
+
+    for (text, boundaries) in [
+        ("보", vec![]),
+        ("봤", vec![]),
+        ("지", vec![]),
+        ("보기", vec!["보".len(), "보기".len()]),
+        ("봤다", vec!["봤다".len()]),
+        ("지고", vec!["지".len(), "지고".len()]),
+    ] {
+        assert_eq!(resolver.auxiliary_splits(text), boundaries, "{text}");
+    }
+}
+
+#[test]
 fn vowel_auxiliary_frame_checks_host_pos_and_complete_inflection() {
     use crate::PredicatePos::{Adjective, Verb};
 

@@ -5,7 +5,7 @@ use kfind_data::DataFinePos;
 use kfind_morph::{
     ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicateStemClass, RuleId,
     matches_negative_auxiliary_inflection, verify_copula_surface_after_nominal,
-    verify_predicate_continuation_with_prefinal_context,
+    verify_predicate_continuation, verify_predicate_continuation_with_prefinal_context,
 };
 use kfind_query::{
     AtomPlan, CandidateConsumption, CandidateLeftContext, CandidateProgram, CoreMapping, Origin,
@@ -311,6 +311,14 @@ impl MorphMatcher {
                     return None;
                 }
                 let ending_path = branch.consumption.allows_structural_suffix(suffix)
+                    && (*base_state != kfind_morph::ContinuationState::AOrEo
+                        || verify_predicate_continuation(
+                            *base_state,
+                            *pos,
+                            &normalized_anchor,
+                            suffix,
+                        )
+                        .is_some_and(|matched| matched.token_end == normalized_token.len()))
                     && stem_accepts_ending(
                         *pos,
                         *flags,
@@ -336,12 +344,14 @@ impl MorphMatcher {
                         )
                     };
                 let auxiliary_path = normalized_anchor.ends_with(['아', '어', '여'])
-                    && resolver.auxiliary_splits(suffix).into_iter().any(|split| {
+                    && (resolver.auxiliary_splits(suffix).into_iter().any(|split| {
                         split == suffix.len()
                             || suffix.get(split..).is_some_and(|ending| {
                                 branch.consumption.allows_structural_suffix(ending)
                             })
-                    });
+                    }) || source_positions
+                        .iter()
+                        .any(|host| resolver.has_vowel_auxiliary_inflection(suffix, host)));
                 if (!ending_path && !auxiliary_path)
                     || (!auxiliary_path
                         && source_positions.iter().any(|source_pos| {

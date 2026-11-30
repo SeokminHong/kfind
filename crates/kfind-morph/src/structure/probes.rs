@@ -1577,6 +1577,7 @@ impl ConstraintResolver {
         supported
     }
 
+    /// Returns a bare auxiliary boundary before a suffix, or a complete inflected path.
     #[must_use]
     pub fn auxiliary_splits(&self, text: &str) -> Vec<usize> {
         let mut splits = Vec::new();
@@ -1588,7 +1589,11 @@ impl ConstraintResolver {
                 if *first != StructuralPos::VX || !endings.iter().all(|pos| pos.is_ending()) {
                     return;
                 }
-                if length == text.len() || endings.is_empty() {
+                let complete = endings
+                    .last()
+                    .is_some_and(|last| *last != StructuralPos::EP);
+                if (length == text.len() && complete) || (length < text.len() && endings.is_empty())
+                {
                     splits.push(length);
                 }
             });
