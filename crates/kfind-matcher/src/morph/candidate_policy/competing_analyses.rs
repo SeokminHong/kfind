@@ -244,16 +244,9 @@ fn internal_connective_derivation_violation(
         return None;
     };
     let core = &candidate.verified.core;
-    let (_, initial) = next_character_with_end(haystack, core.start)?;
-    let starts_ha = initial == 'ᄒ'
-        || matches!(
-            kfind_morph::drop_final(initial).unwrap_or(initial),
-            '하' | '해'
-        );
-    let ends_doe = uses_ending(candidate, branch, |rule| {
+    if !uses_ending(candidate, branch, |rule| {
         rule.as_str() == "ending.connective-doe"
-    });
-    if !starts_ha && !ends_doe {
+    }) {
         return None;
     }
     let token =
@@ -269,26 +262,13 @@ fn internal_connective_derivation_violation(
     let core = prefix?.len()..stem?.len();
     let end = consumed?.len();
     let word = word?;
-    let constraint = if starts_ha
-        && resolver.has_conflicting_derived_ha_connective_prefix(
-            &word,
-            core.clone(),
-            end,
-            source_positions,
-        ) {
-        LocalConstraint::BoundPredicateSuffix
-    } else if ends_doe
-        && resolver.connective_splits_doeda_suffix(&word, core, end, source_positions)
-    {
-        LocalConstraint::ConnectiveDerivationBoundary
-    } else {
-        return None;
-    };
-    Some(CompetitionViolation {
-        constraint,
-        analysis: candidate.consumed.clone(),
-        evidence: token,
-    })
+    resolver
+        .connective_splits_doeda_suffix(&word, core, end, source_positions)
+        .then(|| CompetitionViolation {
+            constraint: LocalConstraint::ConnectiveDerivationBoundary,
+            analysis: candidate.consumed.clone(),
+            evidence: token,
+        })
 }
 
 fn uses_ending(

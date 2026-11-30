@@ -2303,69 +2303,6 @@ impl ConstraintResolver {
             && !(host.ends_with("하여") && complete_connective_path(&self.resource, host))
     }
 
-    /// Checks a declared derivational connective before a joined token tail.
-    #[must_use]
-    pub fn has_conflicting_derived_ha_connective_prefix(
-        &self,
-        text: &str,
-        anchor: Range<usize>,
-        candidate_end: usize,
-        source_positions: PredicatePosSet,
-    ) -> bool {
-        let Some((host, tail)) = text.split_at_checked(anchor.start) else {
-            return false;
-        };
-        if anchor.is_empty()
-            || candidate_end < anchor.end
-            || candidate_end >= text.len()
-            || !text.is_char_boundary(candidate_end)
-            || !tail.chars().next().is_some_and(|initial| {
-                matches!(crate::drop_final(initial).unwrap_or(initial), '하' | '해')
-            })
-            || !(has_exact_sequence(&self.resource, host, &[StructuralPos::NNG])
-                || has_exact_sequence(&self.resource, host, &[StructuralPos::XR]))
-            || (ends_in_vowel_connective_surface(host)
-                && self.has_exact_predicate_connective_path(
-                    host,
-                    PredicatePosSet::one(PredicatePos::Adjective),
-                ))
-            || self.has_declared_compound_predicate_component(text, anchor, source_positions)
-        {
-            return false;
-        }
-        let mut found = false;
-        self.resource
-            .common_prefix_positions(tail.as_bytes(), |length, positions| {
-                let [StructuralPos::XSV | StructuralPos::XSA, endings @ ..] = positions else {
-                    return;
-                };
-                if found || endings.is_empty() && !matches!(&tail[..length], "하" | "해") {
-                    return;
-                }
-                found = tail[length..].char_indices().any(|(remaining, _)| {
-                    let prefix_end = length + remaining;
-                    let (connective, _) = tail.split_at(prefix_end);
-                    // The vowel allomorphs can attach an auxiliary in the same token.
-                    !matches!(connective, "해" | "하여")
-                        && host.len() + prefix_end >= candidate_end
-                        && complete_inflected_ending(
-                            &self.resource,
-                            endings,
-                            &tail[length..prefix_end],
-                            |pos| pos == StructuralPos::EC,
-                        )
-                });
-            });
-        found
-            && !["해", "하여"].into_iter().any(|vowel| {
-                tail.strip_prefix(vowel).is_some_and(|auxiliary| {
-                    [PredicatePos::Verb, PredicatePos::Adjective]
-                        .into_iter()
-                        .any(|pos| self.has_vowel_auxiliary_inflection(auxiliary, pos))
-                })
-            })
-    }
-
     /// Validates the derivational suffix -되- after a nominal or a root (KRDict 74902).
     #[must_use]
     pub fn has_conflicting_doeda_suffix(&self, text: &str, anchor: Range<usize>) -> bool {

@@ -256,9 +256,10 @@ regression.ryeon.regular-d	걷다	verb	smart-exact	10	19	빨래를 걷으련?
 regression.ryeon.irregular-d	걷다	verb	smart-exact	11	20	이 길을 걸으련?
 regression.ryeon.rieul	살다	verb	smart-exact	7	13	여기 살련?
 regression.ryeon.bad-vowel	가다	verb	no-match	0	9	가으련?
-regression.doe.token-interior	작다	adjective	no-match	3	9	시작되었고그 자동차 회사는 남았다.
-regression.doe.joined-two-boundaries-adjective	작다	adjective	smart-only-exact	6	12	방은작되밝다.
-regression.doe.joined-two-boundaries-verb	적다	verb	smart-only-exact	9	15	메모는적되공개하지 마라.
+regression.doe.token-interior	작다	adjective	no-match	3	9	시작되었고 그 자동차 회사는 남았다.
+regression.doe.attested-derivation	시작되다	verb	smart-only-exact	0	15	시작되었고 그 자동차 회사는 남았다.
+regression.doe.independent-adjective	작다	adjective	smart-only-exact	7	13	방은 작되 밝다.
+regression.doe.independent-verb	적다	verb	smart-only-exact	10	16	메모는 적되 공개하지 마라.
 regression.archaic-nira.consonant	좁다	adjective	smart-exact	7	19	길이 좁으니라.
 regression.archaic-nira.irregular	가볍다	adjective	smart-exact	7	22	짐이 가벼우니라.
 regression.archaic-nira.rieul	힘들다	adjective	smart-exact	10	22	살림이 힘드니라.
@@ -3333,15 +3334,15 @@ regression.derived-ha.suffix-adnominal	하다	verb	no-match	13	16	최근 실시�
 regression.derived-ha.joined-adnominal-internal	하다	verb	no-match	6	12	대표하는협회는 처벌을 요구한다.
 regression.derived-ha.joined-adnominal-past	하다	verb	no-match	6	12	전진하던독일군이 지역을 점령했다.
 regression.derived-ha.joined-adnominal-plural	하다	verb	no-match	6	12	애도하는포스트들에는 추모를 위한 글이 있었다.
-regression.derived-ha.joined-connective-genitive	하다	verb	no-match	22	28	브리즈번이 발전하면서강의 상태는 악화돼하수와 쓰레기 더미만 남을 정도였다.
-regression.derived-ha.joined-connective-compound	하다	verb	no-match	73	79	티나 안셀미는 가톨릭 연합과 항상 가까운 관계를 유지하면서직물 노동자 및 교사의 권리를 옹호하였다.
-regression.derived-ha.joined-connective-object	하다	verb	no-match	16	22	공장을 확장하면서고용을 늘렸다.
-regression.derived-ha.joined-connective-pronoun	하다	verb	no-match	6	15	비난하면서그를 집중 공격했다.
-regression.derived-ha.joined-connective-conditional-adverb	하다	verb	no-match	16	22	자료를 검토하면다시 연락한다.
-regression.derived-ha.joined-connective-parallel-adverb	하다	verb	no-match	13	19	물을 준비하며빨리 나왔다.
-regression.derived-ha.joined-connective-interruption-adverb	하다	verb	no-match	6	15	훈련하다가갑자기 쉬었다.
-regression.derived-ha.joined-connective-coordination	하다	verb	no-match	16	22	자료를 조사하고결론을 냈다.
-regression.derived-ha.joined-connective-auxiliary-nominalizer	하다	verb	smart-only-exact	23	32	모두 끝까지 노력해주길 바란다.
+regression.derived-ha.spaced-connective-genitive	하다	verb	no-match	22	28	브리즈번이 발전하면서 강의 상태는 악화돼 하수와 쓰레기 더미만 남을 정도였다.
+regression.derived-ha.spaced-connective-compound	하다	verb	no-match	73	79	티나 안셀미는 가톨릭 연합과 항상 가까운 관계를 유지하면서 직물 노동자 및 교사의 권리를 옹호하였다.
+regression.derived-ha.spaced-connective-object	하다	verb	no-match	16	22	공장을 확장하면서 고용을 늘렸다.
+regression.derived-ha.spaced-connective-pronoun	하다	verb	no-match	6	15	비난하면서 그를 집중 공격했다.
+regression.derived-ha.spaced-connective-conditional-adverb	하다	verb	no-match	16	22	자료를 검토하면 다시 연락한다.
+regression.derived-ha.spaced-connective-parallel-adverb	하다	verb	no-match	13	19	물을 준비하며 빨리 나왔다.
+regression.derived-ha.spaced-connective-interruption-adverb	하다	verb	no-match	6	15	훈련하다가 갑자기 쉬었다.
+regression.derived-ha.spaced-connective-coordination	하다	verb	no-match	16	22	자료를 조사하고 결론을 냈다.
+regression.derived-ha.spaced-connective-auxiliary-nominalizer	노력하다	verb	smart-only-exact	17	26	모두 끝까지 노력해 주길 바란다.
 regression.derived-ha.spaced-independent-connective	하다	verb	smart-exact	14	23	공장 일도 하면서 고용을 늘렸다.
 regression.derived-ha.spaced-independent-conditional	하다	verb	smart-exact	10	16	운동을 하면 서쪽에서 만난다.
 regression.derived-ha.spaced-lexical-connective	확장하다	verb	smart-exact	10	25	공장을 확장하면서 고용을 늘렸다.

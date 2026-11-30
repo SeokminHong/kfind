@@ -3250,41 +3250,6 @@ fn internal_doe_requires_attested_derivational_host_and_suffix() {
 }
 
 #[test]
-fn joined_derived_connective_requires_an_attested_root_and_ending() {
-    let resolver = resolver_from_entries([
-        atomic("검토", "NNG"),
-        atomic("준비", "NNG"),
-        atomic("하", "XSV"),
-        atomic("면", "EC"),
-        atomic("며", "EC"),
-        atomic("서", "NNG"),
-        atomic("해", "XSV+EC"),
-    ]);
-    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
-
-    for root in ["검토", "준비", "뢀퓔"] {
-        for ending in ["하면", "하며", "하서", "해"] {
-            for tail in ["곧", "결론을", ""] {
-                let text = format!("{root}{ending}{tail}");
-                let core = root.len()..root.len() + "하".len();
-                let expected =
-                    root != "뢀퓔" && matches!(ending, "하면" | "하며") && !tail.is_empty();
-                assert_eq!(
-                    resolver.has_conflicting_derived_ha_connective_prefix(
-                        &text,
-                        core,
-                        root.len() + ending.len(),
-                        verb,
-                    ),
-                    expected,
-                    "{text}"
-                );
-            }
-        }
-    }
-}
-
-#[test]
 fn predicate_ending_particle_path_requires_endings_before_particles() {
     let resolver = resolver();
 
