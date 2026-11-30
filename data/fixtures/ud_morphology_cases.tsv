@@ -4378,3 +4378,14 @@ regression.pronoun-noun-prefix.mixed-pronoun	이	pronoun	smart-only-exact	0	6	�
 regression.pronoun-noun-prefix.mixed-noun	이	pronoun	no-match	28	31	이를 본 여성은 바로 이사 갔다.
 regression.pronoun-noun-prefix.independent-our	우리	pronoun	smart-only-exact	16	22	우리나라와 우리 집을 지킨다.
 regression.pronoun-noun-prefix.distributive	저	pronoun	smart-only-exact	0	9	저마다 다른 생각을 했다.
+regression.pronoun-reo-prefix.past-pronoun	이	pronoun	no-match	27	30	회사는 파산 지경에 이르렀다.
+regression.pronoun-reo-prefix.past-verb	이르다	verb	smart-only-exact	27	39	회사는 파산 지경에 이르렀다.
+regression.pronoun-reo-prefix.connective-pronoun	이	pronoun	no-match	16	19	산꼭대기에 이르러 잠시 쉬었다.
+regression.pronoun-reo-prefix.connective-verb	이르다	verb	smart-only-exact	16	25	산꼭대기에 이르러 잠시 쉬었다.
+regression.pronoun-reo-prefix.past-connective-pronoun	이	pronoun	no-match	13	16	목적지에 이르렀어도 이를 알리지 않았다.
+regression.pronoun-reo-prefix.past-connective-verb	이르다	verb	smart-only-exact	13	28	목적지에 이르렀어도 도착을 알리지 않았다.
+regression.pronoun-reo-prefix.following-pronoun	이	pronoun	smart-only-exact	29	35	목적지에 이르렀어도 이를 알리지 않았다.
+regression.pronoun-reo-prefix.other-reo	푸르다	adjective	smart-only-exact	30	42	숲은 한여름이라 더욱 푸르렀다.
+regression.pronoun-reo-prefix.other-alternation	이르다	verb	smart-only-exact	20	29	그는 선생님께 일러서 도움을 받았다.
+regression.pronoun-reo-prefix.independent-pronoun	이	pronoun	smart-only-exact	28	34	이 말을 들은 사람은 이를 기록했다.
+regression.pronoun-reo-prefix.independent-determiner	이	determiner	smart-only-exact	0	3	이 말을 들은 사람은 이를 기록했다.
