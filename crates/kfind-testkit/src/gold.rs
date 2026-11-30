@@ -533,6 +533,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn embedded_negative_predicate_query_recovers_inflected_spans() {
+        let harness = GoldHarness::with_component(component_fixture()).unwrap();
+        assert_eq!(
+            harness.find_all("않다", "적지 않은 비가 내렸다.").unwrap(),
+            vec![7..13]
+        );
+        assert_eq!(
+            harness
+                .find_all("않다", "꼬마가 세수를 않고 밥을 먹었다.")
+                .unwrap(),
+            vec![20..26]
+        );
+    }
+
     fn component_fixture() -> Vec<u8> {
         let entries = [
             entry("보이지", "VV+EC", 0),

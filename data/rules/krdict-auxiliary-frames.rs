@@ -87,15 +87,15 @@ const INTERROGATIVE_AUXILIARIES: &[(&str, PredicatePos, LexicalAlternation)] = &
 ];
 
 // 한국어기초사전에서 '-지'를 받는 부정 보조 용언의 품사와 활용.
-const NEGATIVE_AUXILIARIES: &[(&str, PredicatePos, LexicalAlternation)] = &[
-    ("않다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Regular),
-    ("않다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Regular),
+const NEGATIVE_AUXILIARIES: &[(&str, PredicatePos)] = &[
+    ("않다", PredicatePos::AuxiliaryVerb),
+    ("않다", PredicatePos::AuxiliaryAdjective),
     // 한국어기초사전 않다(71581, 71583)의 본말.
-    ("아니하다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Ha),
-    ("아니하다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Ha),
-    ("못하다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Ha),
-    ("못하다", PredicatePos::AuxiliaryAdjective, LexicalAlternation::Ha),
-    ("말다", PredicatePos::AuxiliaryVerb, LexicalAlternation::Regular),
+    ("아니하다", PredicatePos::AuxiliaryVerb),
+    ("아니하다", PredicatePos::AuxiliaryAdjective),
+    ("못하다", PredicatePos::AuxiliaryVerb),
+    ("못하다", PredicatePos::AuxiliaryAdjective),
+    ("말다", PredicatePos::AuxiliaryVerb),
 ];
 
 // 한국어기초사전에서 동사의 '-고'를 받는 진행·희망 보조 용언.

@@ -7,8 +7,9 @@ use kfind_data::{
 };
 use kfind_morph::{CoarsePos, FinePos, LexicalAlternation};
 use kfind_query::{
-    AnalysisSource, CandidateConsumption, CompileOptions, ExpandMode, LexiconQueryAnalyzer,
-    Lexicons, Morphology, QueryAnalyzer, QueryAtom, QueryDiagnostic, compile_query,
+    AnalysisSource, CandidateConsumption, CompileOptionOverrides, CompileOptions, ExpandMode,
+    LexiconQueryAnalyzer, Lexicons, Morphology, QueryAnalyzer, QueryAtom, QueryDiagnostic,
+    compile_query,
 };
 
 fn atom(value: &str) -> QueryAtom {
@@ -37,6 +38,57 @@ fn embedded_lexicon_preserves_multiple_predicate_analyses() {
         alternations,
         BTreeSet::from([LexicalAlternation::Regular, LexicalAlternation::DToL])
     );
+}
+
+#[test]
+fn negative_auxiliary_lexicon_retains_pos_provenance_in_query_programs() {
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    for (query, pos, expected) in [
+        (
+            "않다",
+            CoarsePos::Adjective,
+            &[FinePos::AuxiliaryAdjective][..],
+        ),
+        (
+            "않다",
+            CoarsePos::Verb,
+            &[FinePos::Verb, FinePos::AuxiliaryVerb][..],
+        ),
+        (
+            "아니하다",
+            CoarsePos::Adjective,
+            &[FinePos::AuxiliaryAdjective][..],
+        ),
+        (
+            "못하다",
+            CoarsePos::Adjective,
+            &[FinePos::Adjective, FinePos::AuxiliaryAdjective][..],
+        ),
+    ] {
+        let options = CompileOptions::resolve(CompileOptionOverrides {
+            pos: Some(pos),
+            ..CompileOptionOverrides::default()
+        })
+        .unwrap();
+        let plan = compile_query(query, &options, &analyzer).unwrap();
+        let atom = &plan.atoms[0];
+        let actual = atom
+            .analyses
+            .iter()
+            .map(|analysis| analysis.fine_pos)
+            .collect::<BTreeSet<_>>();
+        assert_eq!(actual, expected.iter().copied().collect(), "{query}");
+        for (index, analysis) in atom.analyses.iter().enumerate() {
+            assert!(
+                atom.programs.iter().any(|program| program
+                    .origins
+                    .iter()
+                    .any(|origin| usize::from(origin.analysis_index) == index)),
+                "{query} {:?}",
+                analysis.fine_pos
+            );
+        }
+    }
 }
 
 #[test]

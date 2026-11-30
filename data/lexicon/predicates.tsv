@@ -26,6 +26,10 @@ lemma	pos	alternation	flags	overrides
 말다	VV	Regular	RIEUL_DROP	
 말다	VX	Regular	RIEUL_DROP	ending.imperative-ra=마라;ending.prohibitive-short=마;ending.prohibitive-short-polite=마요
 맛있다	VA	Regular	CURATED_POS	
+못하다	VV	Ha		
+못하다	VA	Ha		
+못하다	VX	Ha		
+못하다	VX	Ha	AUXILIARY_ADJECTIVE	
 덧싣다	VV	DToL		
 먹다	VV	Regular		
 모르다	VV	ReuDoubleL		
@@ -48,9 +52,14 @@ lemma	pos	alternation	flags	overrides
 어떻다	VA	DropH		
 어쩌다	VV	Regular		ending.past=어쨌
 아니다	VCN	Regular	NO_I_EO_CONTRACTION|NO_DECLARATIVE_CONTINUATION	ending.connective-ra=아니라
+아니하다	VX	Ha		
+아니하다	VX	Ha	AUXILIARY_ADJECTIVE	
 아름답다	VA	BToWo		
 아쉽다	VA	BToWo		
 알다	VV	Regular	RIEUL_DROP	
+않다	VV	Regular		
+않다	VX	Regular		
+않다	VX	Regular	AUXILIARY_ADJECTIVE	
 앞다투다	VV	Regular		
 예쁘다	VA	Regular	EU_DROP	
 이다	VCP	Copula		
