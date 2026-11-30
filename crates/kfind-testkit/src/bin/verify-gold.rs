@@ -450,9 +450,16 @@ fn verify_span_cases(
                 ("smart-only-exact", reviewed, *text)
             }
             (
-                expectation @ ("smart-only-exact" | "only-exact"),
+                "exact" | "smart-exact" | "only-exact" | "smart-only-exact" | "no-match"
+                | "no-match-both",
                 ["orthographic-correction", start, end, corrected],
-            ) if corrected != text => (expectation, start.parse()?..end.parse()?, *corrected),
+            ) if corrected != text => {
+                let expectation = match *raw_expectation {
+                    "exact" | "only-exact" | "no-match-both" => "only-exact",
+                    _ => "smart-only-exact",
+                };
+                (expectation, start.parse()?..end.parse()?, *corrected)
+            }
             (
                 expectation @ ("smart-only-exact" | "only-exact"),
                 ["additional-source-spans", extra @ ..],
@@ -530,7 +537,7 @@ fn verify_span_cases(
                         .iter()
                         .flat_map(|matched| matched.atoms.iter().map(|atom| &atom.core))
                         .any(|span| span.start < raw.end && raw.start < span.end),
-                    "smart-exact" => original.iter().any(|matched| matched.span == raw),
+                    "exact" | "smart-exact" => original.iter().any(|matched| matched.span == raw),
                     "only-exact" | "smart-only-exact" => {
                         matches!(original, [matched] if matched.span == raw)
                     }

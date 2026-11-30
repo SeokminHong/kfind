@@ -1134,6 +1134,15 @@ FNᶜ는 0건이다. `competition-proof-causal-report-$split`에서
 · [접미사 -쯤](https://krdict.korean.go.kr/eng/dicMarinerSearch/search?mainSearchWord=%EC%AF%A4&nation=eng)
 · [국립국어원 형태소 분석 말뭉치의 수 관형사](https://www.korean.go.kr/common/download.do?c_file_name=c00b89d4-9169-4212-84b5-70506550db5a_0.pdf&file_path=reportData&o_file_name=%2821%EC%84%B8%EA%B8%B0+%EC%84%B8%EC%A2%85%EA%B3%84%ED%9A%8D%29%EA%B5%AD%EC%96%B4%EA%B8%B0%EC%B4%88%EC%9E%90%EB%A3%8C+%EA%B5%AC%EC%B6%95.pdf)
 
+수 단위 fixture에 두 교정문을 등록했다. `2천100억 원으로 나타났다`는
+`원으로` 11..20을 Smart와 Any에서 반환한다. 만 억을 조로 환산한
+`2조 원으로 적었다`에서는 Smart에서 `원으로` 5..14를 반환한다.
+의도적으로 잘못된 수 `2만억원으로 적었다`의 붙임 형태는 Smart에서
+반환하지 않는다. 이를 별도 검증하며, 공백 뒤 `원`이 나온 원문의 raw
+차이도 보존한다. 숫자 단위 fixture 161검사의 raw 차이는 1건이고
+계약 차이는 0건이다. 기존 UD 5,649검사의 지표도 그대로다.
+[한글 맞춤법 제44항의 만 단위 구획](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=97&qna_seq=336519)
+
 `세 번 만에 도전했다`는 `세 번 만에` 전체가 경과 횟수를
 나타내는 구성과, `세 번`이 시도 횟수이고 수사 `만`에
 `도전하다`의 목표를 나타내는 조사 `에`가 붙은 구성을 모두
