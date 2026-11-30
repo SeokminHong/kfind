@@ -3253,6 +3253,43 @@ fn homographic_connective_tags_do_not_create_attached_predicate_paths() {
 }
 
 #[test]
+fn the_ending_of_a_prefinal_path_does_not_supply_an_independent_stem() {
+    let resolver = resolver_from_entries([
+        expression("끝냈", "VV+EP", "끝내/VV/*+었/EP/*"),
+        atomic("찾", "VV"),
+        atomic("았", "EP"),
+        atomic("다는", "ETM"),
+        atomic("다", "VV"),
+        atomic("는", "ETM"),
+    ]);
+    let pattern = predicate_pattern(DataFinePos::Vv, "달");
+    for prefix in ["끝냈", "찾았"] {
+        let text = format!("{prefix}다는");
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(
+                prefix.len()..prefix.len() + "다".len(),
+                prefix.len()..text.len(),
+            ),
+            std::slice::from_ref(&pattern),
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+    let independent = resolver.resolve_candidate(
+        BoundedTokenContext::current("다는"),
+        spans(0.."다".len(), 0.."다는".len()),
+        &[pattern],
+        128,
+    );
+    assert_eq!(independent.outcome, ConstraintOutcome::Supported);
+}
+
+#[test]
 fn attached_auxiliary_requires_a_predicate_connective_path() {
     let resolver = resolver();
     let pattern = QueryMorphPattern::new(DataFinePos::Vx, "지").with_candidate_contract(

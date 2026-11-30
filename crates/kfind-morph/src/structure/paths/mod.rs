@@ -23,6 +23,8 @@ const AFTER_CONNECTIVE: u8 = 8;
 const LINKED_PREDICATE: u8 = 16;
 const GI_NOMINALIZER: u8 = 32;
 const COPULAR_PREDICATE: u8 = 64;
+const PREFINAL_PREDICATE: u8 = 128;
+const OPEN_PREDICATE: u8 = PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE;
 
 pub(in crate::structure) struct NominalPathFacts {
     pub(in crate::structure) particle_hosts: Box<[Range<usize>]>,
@@ -80,27 +82,28 @@ impl CommonPathFacts {
                         matches!(positions, [pos] if pos.is_nominal());
                 }
                 let state = predicate_path[start];
-                if edge.span.end < text.len()
-                    && state
-                        & (PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE)
-                        != 0
+                if state & OPEN_PREDICATE != 0
                     && let [prefinals @ .., StructuralPos::EF | StructuralPos::ETM] = positions
                     && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
                 {
-                    split_predicate_ends.push(edge.span.end);
+                    if edge.span.end < text.len() {
+                        split_predicate_ends.push(edge.span.end);
+                    } else if state & PREFINAL_PREDICATE != 0 {
+                        split_predicate_ends.push(start);
+                    }
                 }
-                predicate_path[edge.span.end] |= linked_prefix_flags(start, state, positions);
+                predicate_path[edge.span.end] |=
+                    with_prefinal(linked_prefix_flags(start, state, positions), positions);
                 if (nominal_prefix[start][1]
                     && matches!(positions, [StructuralPos::VCP, prefinals @ ..]
                             if prefinals.iter().all(|&pos| pos == StructuralPos::EP)))
                     || (state & COPULAR_PREDICATE != 0
                         && positions.iter().all(|&pos| pos == StructuralPos::EP))
                 {
-                    predicate_path[edge.span.end] |= COPULAR_PREDICATE;
+                    predicate_path[edge.span.end] |= with_prefinal(COPULAR_PREDICATE, positions);
                 }
                 if edge.span.end == text.len() || terminal_start == Some(edge.span.end) {
-                    let predicate = state
-                        & (PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE);
+                    let predicate = state & OPEN_PREDICATE;
                     let endings = match positions {
                         [head, endings @ ..]
                             if (start == 0 || state & AFTER_CONNECTIVE != 0)
@@ -224,7 +227,7 @@ impl CommonPathFacts {
                         predicate_boundaries[edge.span.end] = PredicateBoundary::Connective;
                         predicate_path[edge.span.end] |= AFTER_CONNECTIVE;
                     } else {
-                        predicate_path[edge.span.end] |= PREDICATE;
+                        predicate_path[edge.span.end] |= with_prefinal(PREDICATE, positions);
                     }
                 }
             }
@@ -250,9 +253,7 @@ impl CommonPathFacts {
         }
 
         let has_bound_go = terminal_start.is_some_and(|start| {
-            let continues = predicate_path[start]
-                & (PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE)
-                != 0;
+            let continues = predicate_path[start] & OPEN_PREDICATE != 0;
             graph.starting_at(start).iter().any(|edge| {
                 edge.span.end == text.len()
                     && ((continues && graph.positions(edge) == [StructuralPos::EC])
@@ -288,6 +289,14 @@ impl CommonPathFacts {
             particle_hosts: particle_hosts.into_boxed_slice(),
             complete_particle_host,
         }
+    }
+}
+
+fn with_prefinal(state: u8, positions: &[StructuralPos]) -> u8 {
+    if state & OPEN_PREDICATE != 0 && positions.last() == Some(&StructuralPos::EP) {
+        state | PREFINAL_PREDICATE
+    } else {
+        state
     }
 }
 

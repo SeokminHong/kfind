@@ -3762,6 +3762,8 @@ regression.quotative-overlap.present	달다	verb	no-match	19	25	점검이 시작
 regression.quotative-overlap.existential	달다	verb	no-match	10	16	물이 있다는 사실을 확인했다.
 regression.quotative-overlap.dependent-copula	달다	verb	no-match	20	26	지금도 찾고 있다는 것이다.
 regression.quotative-overlap.separate-hanging	달다	verb	smart-only-exact	41	47	일을 끝냈다는 말을 듣고 벽에 다는 표찰을 골랐다.
+regression.quotative-overlap.fused-prefinal-tail	달다	verb	no-match	6	12	보냈다는 소식을 전했다.
+regression.quotative-overlap.fused-prefinal-whole	보내다	verb	smart-only-exact	0	12	보냈다는 소식을 전했다.
 regression.quotative-overlap.lexical-hanging	매달다	verb	smart-only-exact	20	29	창가에 풍경을 매다는 기둥을 세웠다.
 regression.quotative-overlap.propositive	자다	verb	no-match	20	26	친구가 함께 걷자는 말을 건넸다.
 regression.quotative-overlap.separate-sleep	자다	verb	smart-only-exact	34	40	밖에 나가자는 말을 듣고 자는 아이를 깨웠다.
