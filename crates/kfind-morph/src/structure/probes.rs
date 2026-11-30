@@ -1970,7 +1970,7 @@ impl ConstraintResolver {
                     return;
                 };
                 if head.is_predicate()
-                    && complete_inflected_ending(&self.resource, endings, &text[length..], |last| {
+                    && complete_inflected_ending(&self.resource, text, length, endings, |last| {
                         matches!(last, StructuralPos::EC | StructuralPos::EF)
                     })
                 {
@@ -2295,7 +2295,7 @@ impl ConstraintResolver {
                     return;
                 }
                 let remaining = &tail[end..];
-                found = complete_inflected_ending(&self.resource, endings, remaining, |pos| {
+                found = complete_inflected_ending(&self.resource, tail, end, endings, |pos| {
                     matches!(
                         pos,
                         StructuralPos::EF
@@ -2304,17 +2304,25 @@ impl ConstraintResolver {
                             | StructuralPos::ETN
                     )
                 }) || remaining.char_indices().any(|(split, _)| {
-                    let (ending, particles) = remaining.split_at(split);
-                    complete_inflected_ending(&self.resource, endings, ending, |pos| {
-                        pos == StructuralPos::ETN
-                    }) && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
+                    let particles = &remaining[split..];
+                    complete_inflected_ending(
+                        &self.resource,
+                        &tail[..end + split],
+                        end,
+                        endings,
+                        |pos| pos == StructuralPos::ETN,
+                    ) && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
                 }) || (*derivation == StructuralPos::XSV
                     && remaining.char_indices().any(|(split, _)| {
-                        let (ending, auxiliary) = remaining.split_at(split);
+                        let auxiliary = &remaining[split..];
                         tail[..end + split].ends_with('고')
-                            && complete_inflected_ending(&self.resource, endings, ending, |pos| {
-                                pos == StructuralPos::EC
-                            })
+                            && complete_inflected_ending(
+                                &self.resource,
+                                &tail[..end + split],
+                                end,
+                                endings,
+                                |pos| pos == StructuralPos::EC,
+                            )
                             && self.has_progressive_auxiliary_inflection(auxiliary)
                     }));
             });
@@ -2416,12 +2424,6 @@ impl ConstraintResolver {
         has_exact_sequence(&self.resource, text, &[StructuralPos::NNB])
             && (super::lexical::complete_predicate_adnominal_path(&self.resource, previous)
                 || super::lexical::complete_derived_adnominal_path(&self.resource, previous))
-    }
-
-    #[must_use]
-    pub fn has_quotative_adnominal_dependent_noun(&self, previous: &str, text: &str) -> bool {
-        !self.has_object_marked_nominal(previous)
-            && self.has_adnominal_dependent_noun(previous, text)
     }
 
     #[must_use]
@@ -2994,22 +2996,10 @@ impl ConstraintResolver {
                         StructuralPos::MM | StructuralPos::MAG | StructuralPos::MAJ
                     );
                 }
-                if !first.is_predicate() || !endings.iter().all(|pos| pos.is_ending()) {
-                    return;
-                }
-                matched |= if length == text.len() {
-                    endings.last() == Some(&StructuralPos::ETM)
-                } else {
-                    let mut terminal_adnominal = false;
-                    self.resource.common_prefix_positions(
-                        &text.as_bytes()[length..],
-                        |suffix_len, suffix| {
-                            terminal_adnominal |=
-                                length + suffix_len == text.len() && suffix == [StructuralPos::ETM];
-                        },
-                    );
-                    terminal_adnominal
-                };
+                matched |= first.is_predicate()
+                    && complete_inflected_ending(&self.resource, text, length, endings, |last| {
+                        last == StructuralPos::ETM
+                    });
             });
         matched && !modifier
     }
@@ -3201,7 +3191,7 @@ impl ConstraintResolver {
     #[inline(never)]
     pub fn has_independent_final_predicate(&self, text: &str) -> bool {
         let has_final_ending = |length: usize, endings: &[StructuralPos]| {
-            complete_inflected_ending(&self.resource, endings, &text[length..], |pos| {
+            complete_inflected_ending(&self.resource, text, length, endings, |pos| {
                 pos == StructuralPos::EF
             })
         };

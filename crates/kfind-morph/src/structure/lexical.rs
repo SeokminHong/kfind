@@ -219,7 +219,7 @@ pub(super) fn predicate_inflected_path(
         if matched || !accepts_stem(predicate) {
             return;
         }
-        matched = complete_inflected_ending(resource, endings, &text[length..], &accepts_ending);
+        matched = complete_inflected_ending(resource, text, length, endings, &accepts_ending);
     });
     matched
 }
@@ -248,7 +248,13 @@ pub(super) fn derived_inflected_path(
 ) -> bool {
     derived_predicate_path(resource, text, |derivation, endings, tail| {
         accepts_derivation(derivation)
-            && complete_inflected_ending(resource, endings, tail, &accepts_ending)
+            && complete_inflected_ending(
+                resource,
+                text,
+                text.len() - tail.len(),
+                endings,
+                &accepts_ending,
+            )
     })
 }
 
@@ -306,10 +312,12 @@ pub(super) fn complete_modifier_prefix(resource: &ComponentResource, text: &str)
 
 pub(super) fn complete_inflected_ending(
     resource: &ComponentResource,
+    text: &str,
+    prefix_end: usize,
     endings: &[StructuralPos],
-    suffix: &str,
     accepts: impl Fn(StructuralPos) -> bool,
 ) -> bool {
+    let suffix = &text[prefix_end..];
     let is_complete = |positions: &[StructuralPos]| {
         positions.split_last().is_some_and(|(last, prefinals)| {
             accepts(*last) && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
@@ -323,12 +331,35 @@ pub(super) fn complete_inflected_ending(
             let tail = &suffix[split..];
             let mut complete = false;
             resource.common_prefix_positions(tail.as_bytes(), |length, positions| {
-                complete |= length == tail.len() && is_complete(positions);
+                complete |= length == tail.len()
+                    && is_complete(positions)
+                    && (tail != "을"
+                        || positions.last() != Some(&StructuralPos::ETM)
+                        || supports_separate_adnominal_eul(resource, &text[..prefix_end + split]));
             });
             complete
                 && (split == 0
                     || complete_suffix(resource, &suffix[..split], |pos| pos == StructuralPos::EP))
         })
+}
+
+fn supports_separate_adnominal_eul(resource: &ComponentResource, stem: &str) -> bool {
+    use crate::hangul::{
+        JONG_DIGEUT, JONG_NONE, JONG_RIEUL, JONG_SIOT, decompose_syllable, replace_last_final,
+    };
+
+    let Some(tail) = stem.chars().next_back().and_then(decompose_syllable) else {
+        return true;
+    };
+    let uninflected_final = match tail.jongseong {
+        JONG_NONE => JONG_SIOT,
+        JONG_RIEUL => JONG_DIGEUT,
+        _ => return true,
+    };
+    // A separately indexed -을 after these surfaces needs a possible irregular stem.
+    replace_last_final(stem, uninflected_final).is_some_and(|base| {
+        exact_analysis_starts_with_pos(resource, &base, StructuralPos::is_predicate_tag)
+    })
 }
 
 pub(super) fn exact_analysis_starts_with_pos(

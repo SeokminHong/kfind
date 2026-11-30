@@ -3084,6 +3084,62 @@ fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
 }
 
 #[test]
+fn copula_quotative_keeps_adnominal_host_with_an_object_analysis() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("먹을", "VV+ETM"),
+            component_entry("먹", "NNG"),
+            component_entry("접을", "VV+ETM"),
+            component_entry("접", "NNG"),
+            component_entry("찾을", "VV+ETM"),
+            component_entry("을", "JKO"),
+            component_entry("을", "ETM"),
+            component_entry("걸", "VV"),
+            component_entry("걷", "VV"),
+            component_entry("지", "VV"),
+            component_entry("짓", "VV"),
+            component_entry("일", "VV"),
+            component_entry("일", "NNG"),
+            component_entry("하", "NNB"),
+            component_entry("하", "VV"),
+            component_entry("거", "NNB"),
+            component_entry("거", "VV"),
+            component_entry("가", "VV"),
+        ]),
+    );
+    for (input, expected) in [
+        ("강아지가 먹을 거라나?", Some("거라나")),
+        ("이 종이는 나중에 접을 거라나?", Some("거라나")),
+        ("동생이 찾을 거라나?", Some("거라나")),
+        ("강아지가 먹을 거라고요?", Some("거라고요")),
+        ("강아지가 먹을 거라는 소문을 들었다.", Some("거라는")),
+        ("내일은 오래 걸을 거라나?", Some("거라나")),
+        ("여기에 집을 지을 거라나?", Some("거라나")),
+        ("보람도 없는 일을 하라고 요구했다.", None),
+        ("혼자 가라나?", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
