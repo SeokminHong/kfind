@@ -1,6 +1,6 @@
-use std::ops::Range;
+use std::{ops::Range, sync::LazyLock};
 
-use kfind_morph::{CoarsePos, ConstraintResolver};
+use kfind_morph::{CoarsePos, ConstraintResolver, ParticleVerifier};
 use kfind_query::{AtomPlan, CandidateProgram};
 
 use crate::boundary::{
@@ -10,7 +10,7 @@ use crate::boundary::{
 
 use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause};
 
-pub(super) fn rejects_han(
+pub(super) fn rejects_han_or_hana(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -18,11 +18,15 @@ pub(super) fn rejects_han(
     resolver: &ConstraintResolver,
 ) -> bool {
     let span = &candidate.consumed;
-    if candidate.verified.core != *span
-        || !matches!(haystack.get(span.clone()), Some(surface)
-            if surface == "한".as_bytes() || surface == "한".as_bytes())
-        || !is_boundary_before(haystack, span.start)
-    {
+    let Some(surface) = haystack.get(span.clone()) else {
+        return false;
+    };
+    let is_hana = ["하나", "하나", "하나", "하나"]
+        .iter()
+        .any(|form| surface == form.as_bytes());
+    let is_han = candidate.verified.core == *span
+        && (surface == "한".as_bytes() || surface == "한".as_bytes());
+    if !(is_han || is_hana) || !is_boundary_before(haystack, span.start) {
         return false;
     }
     let mut analyses = branch.origins.iter().map(|origin| {
@@ -34,6 +38,33 @@ pub(super) fn rejects_han(
     };
     if !analyses.all(|other| other == analysis) {
         return false;
+    }
+    if is_hana {
+        return analysis == (CoarsePos::Verb, "하다")
+            && is_boundary_after(haystack, span.end)
+            && context::next_word_on_line(haystack, span.end).is_some_and(|(_, next)| {
+                ConstraintResolver::has_purchase_inflection(&next)
+                    || ConstraintResolver::has_grant_inflection(&next)
+            })
+            && context::previous_word_on_line(haystack, span.start).is_some_and(
+                |(_, previous)| {
+                    let noun = previous
+                        .strip_suffix("이나")
+                        .or_else(|| previous.strip_suffix(['을', '를', '나']))
+                        .unwrap_or(&previous);
+                    static PARTICLES: LazyLock<ParticleVerifier> =
+                        LazyLock::new(ParticleVerifier::default);
+                    let particle = &previous[noun.len()..];
+                    // The focus particle can precede the count in 가게나 하나 내주다
+                    // (NIKL 322608), even when the noun can also take 하다.
+                    (matches!(particle, "나" | "이나")
+                        && resolver.has_exact_nominal_surface(noun)
+                        && PARTICLES.verify_exact(noun, particle).is_some())
+                        || (!resolver.is_attested_do_object(noun)
+                            && (resolver.has_exact_noun_with_optional_particles(&previous)
+                                || resolver.has_object_marked_nominal(&previous)))
+                },
+            );
     }
     if !is_boundary_after(haystack, span.end) {
         return analysis == (CoarsePos::Determiner, "한")

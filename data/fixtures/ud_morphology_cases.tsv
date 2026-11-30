@@ -4282,3 +4282,15 @@ regression.comparative-negated-degree.quoted-title	더	noun	smart-only-exact	7	1
 regression.comparative-negated-degree.mixed-name	더	noun	smart-only-exact	0	6	더가 더 이상 경기에 나오지 않았다.
 regression.comparative-negated-degree.mixed-degree	더	noun	no-match	7	10	더가 더 이상 경기에 나오지 않았다.
 regression.comparative-negated-degree.mixed-adverb	더	adverb	smart-only-exact	7	10	더가 더 이상 경기에 나오지 않았다.
+regression.postnominal-hana.gloves	하다	verb	no-match	14	20	아이 장갑 하나 사려고 근처 상점에 갔다.
+regression.postnominal-hana.seat	하다	verb	no-match	30	36	학교는 연구실 자리를 하나 내줄 것이다.
+regression.postnominal-hana.alternative	하다	verb	no-match	23	29	사위에게 가게나 하나 내주는 사람이 없을까.
+regression.postnominal-hana.purchased-object	하다	verb	no-match	21	27	옆집에 줄 책을 하나 샀다.
+regression.postnominal-hana.numeral	하나	numeral	smart-only-exact	21	27	옆집에 줄 책을 하나 샀다.
+regression.postnominal-hana.contracted-grant	하다	verb	no-match	21	27	그들에게 빈 방 하나 내줘야겠다.
+regression.postnominal-hana.lexical-question	하다	verb	smart-only-exact	24	30	그는 요즘 청소를 하나 궁금했다.
+regression.postnominal-hana.lexical-concessive	하다	verb	smart-exact	20	26	조카는 청소를 하나 설거지는 하지 않는다.
+regression.postnominal-hana.lexical-negation	하다	verb	smart-exact	40	46	조카는 청소를 하나 설거지는 하지 않는다.
+regression.postnominal-hana.mixed-question	하다	verb	smart-only-exact	17	23	그는 청소를 하나 궁금했고 장갑 하나 사려고 나갔다.
+regression.postnominal-hana.mixed-count	하다	verb	no-match	44	50	그는 청소를 하나 궁금했고 장갑 하나 사려고 나갔다.
+regression.postnominal-hana.pronominal-object	하다	verb	no-match	17	23	그가 무엇을 하나 사 달라고 말했다.
