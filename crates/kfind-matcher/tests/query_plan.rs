@@ -3417,6 +3417,7 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
                 component_entry("적", "VV"),
                 component_entry("적", "VA"),
                 component_entry("울지", "NNP"),
+                component_entry("울진", "NNP"),
                 component_entry("지", "EC"),
                 component_entry("지", "NNB"),
             ]),
@@ -3427,9 +3428,12 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
     for (input, surface, adj, aux_verb) in [
         ("곰탕이 끓지 않고 식었다.", "않고", false, true),
         ("곰탕은 끓지도 않았다.", "않았다", false, true),
+        ("곰탕은 끓진 않았다.", "않았다", false, true),
+        ("곰탕은 끓질 않았다.", "않았다", false, true),
         ("우물이 깊지 않고 좁다.", "않고", true, false),
         ("비가 적지 않았다.", "않았다", true, true),
         ("울지 않고 떠났다.", "않고", true, true),
+        ("울진 않고 떠났다.", "않고", true, true),
         ("음식이 익지 않았다.", "않았다", true, true),
         ("끓지. 우물이 깊지 않았다.", "않았다", true, false),
     ] {

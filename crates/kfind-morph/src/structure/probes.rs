@@ -3052,18 +3052,22 @@ impl ConstraintResolver {
         particles: &crate::ParticleVerifier,
         node_limit: usize,
     ) -> Option<crate::CoarsePos> {
-        let (at, _) = text.rmatch_indices('지').next()?;
-        let (host, tail) = text.split_at(at + '지'.len_utf8());
-        if at == 0
-            || !accepts_negative_connective_particles(particles, host, tail)
-            || !self.has_negative_connective_host(host)
-        {
-            return None;
-        }
-        // A second possible split or a whole nominal with particles may supply another reading.
-        if text[..at].contains('지')
-            || (!tail.is_empty() && self.has_nominal_with_optional_particles(text))
-        {
+        let (at, host, valid) = if let Some((at, '진' | '질')) = text.char_indices().next_back() {
+            // Prove the contraction and examine source alternatives on the original surface.
+            (
+                at,
+                text,
+                self.has_negative_connective_host_with_particles(text, particles),
+            )
+        } else {
+            let (at, _) = text.rmatch_indices('지').next()?;
+            let (host, tail) = text.split_at(at + '지'.len_utf8());
+            let valid = accepts_negative_connective_particles(particles, host, tail)
+                && self.has_negative_connective_host(host)
+                && (tail.is_empty() || !self.has_nominal_with_optional_particles(text));
+            (at, host, valid)
+        };
+        if at == 0 || !valid || text[..at].contains('지') {
             return None;
         }
         let mut result = None;
