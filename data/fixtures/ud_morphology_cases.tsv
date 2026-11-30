@@ -1082,7 +1082,10 @@ regression.indirect-quote.causal-suggestion	가다	verb	smart-only-exact	17	26	�
 regression.indirect-quote.causal-question	하다	verb	smart-only-exact	20	29	동생이 숙제를 했냬서 대답했다.
 regression.indirect-quote.causal-copula	이다	adjective	smart-only-exact	13	22	아직 학생이래서 할인을 받았다.
 regression.indirect-quote.causal-negative-copula	아니다	adjective	smart-only-exact	17	29	그가 대표가 아니래서 돌아왔다.
-regression.indirect-quote.causal-invalid-allomorph	먹다	verb	no-match	4	13	‘먹래서’는 잘못된 활용이다.
+regression.indirect-quote.causal-copula-omitted	이다	adjective	smart-only-exact	10	22	손님이 의사래서 안내했다.
+regression.indirect-quote.causal-rival-report	오다	verb	smart-only-exact	0	9	온대서 자라는 식물을 관찰했다.
+regression.indirect-quote.causal-rival-particle	온대	noun	smart-only-exact	0	9	온대서 자라는 식물을 관찰했다.
+regression.indirect-quote.causal-invalid-allomorph	먹다	verb	no-match	3	12	‘먹래서’는 잘못된 활용이다.
 regression.indirect-quote.directive-rieul	말다	verb	smart-exact	23	32	선생님이 나가지 말래요.
 regression.indirect-quote.directive-past-open	오다	verb	smart-exact	24	33	친구가 내일 일찍 오랬다.
 regression.indirect-quote.directive-past-closed	먹다	verb	smart-exact	27	39	의사 선생님이 약을 먹으랬어.
