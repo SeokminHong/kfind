@@ -1763,6 +1763,9 @@ corpus.ud-kaist.dev.MH2_0169-s704.verb.하다	하다	verb	smart-exact	34	43	그�
 corpus.ud-kaist.dev.MH2_0169-s704.not-copula	이다	adjective	no-match	34	43	그러나 보람도 없는 일을 하라고 요구할 권리는 그 누구에게도 없다.
 regression.quotative-adnominal.copula	이다	adjective	smart-exact	17	26	몸집이 작은 새라고 설명했다.
 regression.quotative-adnominal.not-verb	새다	verb	no-match	17	26	몸집이 작은 새라고 설명했다.
+regression.quotative-independent.nominal	이다	adjective	smart-only-exact	7	19	그건 가지라고 했다.
+regression.quotative-independent.predicate	가지다	verb	only-exact	7	19	그건 가지라고 했다.
+regression.quotative-independent.noun-substitution	이다	adjective	smart-only-exact	20	29	찾아낸 동물은 새라고 했다.
 regression.numeric-copula.kaist-s580	이다	adjective	smart-exact	62	65	중소기업 고유업종으로 지정된 업종이 2백 37개다.
 regression.numeric-copula.vowel-unit	이다	adjective	smart-exact	22	25	오늘 목표는 37개다.
 regression.numeric-copula.vowel-unit-noun	개	noun	smart-exact	19	22	오늘 목표는 37개다.
@@ -1832,7 +1835,7 @@ regression.adnominal-particle-boundary.mixed-copula	이다	adjective	smart-only-
 regression.adnominal-particle-boundary.genitive	이다	adjective	no-match	3	6	매일의 기록을 모았다.
 regression.adnominal-particle-boundary.particle-chain	이다	adjective	no-match	3	6	내일에도 평온이 함께하기를.
 regression.adnominal-particle-boundary.separate-head	이다	adjective	smart-only-exact	6	9	친구일 가능성이 있다.
-regression.omitted-copula.quoted-fold-command	이다	adjective	no-match	10	19	종이를 개라고 했다.
+regression.omitted-copula.quoted-fold-command	이다	adjective	no-match	10	19	종이를 개라고 했다.	structurally-indistinguishable-homograph
 regression.omitted-copula.explicit-after-modifier	이다	adjective	smart-exact	10	19	아는 사이라고 말했다.
 regression.compound-copula.direct-quote	이다	adjective	no-match	0	24	‘코카콜라’라는 글자가 보인다.
 regression.compound-copula.command-not-copula	이다	adjective	no-match	10	25	자료를 출력하라는 지시를 받았다.

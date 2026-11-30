@@ -3246,7 +3246,7 @@ fn bare_adnominal_keeps_its_boundary_before_particle_like_continuations() {
 }
 
 #[test]
-fn copula_quotative_keeps_adnominal_host_with_an_object_analysis() {
+fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
         CompileOptions {
@@ -3272,6 +3272,13 @@ fn copula_quotative_keeps_adnominal_host_with_an_object_analysis() {
             component_entry("거", "NNB"),
             component_entry("거", "VV"),
             component_entry("가", "VV"),
+            component_entry("가지", "NNG"),
+            component_entry("가지", "VV"),
+            component_entry("새", "NNG"),
+            component_entry("새", "VV"),
+            // The resource includes alternative whole-word analyses for both surfaces.
+            component_entry("가지라고", "VV+EC"),
+            component_entry("새라는", "NNG"),
         ]),
     );
     for (input, expected) in [
@@ -3282,6 +3289,10 @@ fn copula_quotative_keeps_adnominal_host_with_an_object_analysis() {
         ("강아지가 먹을 거라는 소문을 들었다.", Some("거라는")),
         ("내일은 오래 걸을 거라나?", Some("거라나")),
         ("여기에 집을 지을 거라나?", Some("거라나")),
+        ("그건 가지라고 했다.", Some("가지라고")),
+        ("그게 가지라고요?", Some("가지라고요")),
+        ("찾은 동물이 새라는 소식을 들었다.", Some("새라는")),
+        ("그 동물이 새라나?", Some("새라나")),
         ("보람도 없는 일을 하라고 요구했다.", None),
         ("혼자 가라나?", None),
     ] {
@@ -3322,14 +3333,14 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
             component_entry("노라", "EF"),
         ]),
     );
-    let text = "동생이라네 친구라네 어머니시라니. 가라니? 산책이라도 하자. 뭐라고 해도. 하노라. 라면을 먹자.";
+    let text = "동생이라네 친구라네 어머니시라니. 가라니? 산책이라도 하자. 뭐라고 해도 소용없다. 하노라. 라면을 먹자.";
     assert_eq!(
         matcher
             .find_all_with_meta(text.as_bytes())
             .iter()
             .map(|matched| &text[matched.span.clone()])
             .collect::<Vec<_>>(),
-        ["이라네", "친구라네", "어머니시라니", "이라도"],
+        ["이라네", "친구라네", "어머니시라니", "이라도", "뭐라고"],
     );
 }
 

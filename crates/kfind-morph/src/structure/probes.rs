@@ -2446,6 +2446,16 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_exact_independent_nominal_surface(&self, text: &str) -> bool {
+        has_exact_fine_pos(&self.resource, text, |pos| {
+            matches!(
+                pos,
+                DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Np | DataFinePos::Nr
+            )
+        })
+    }
+
+    #[must_use]
     pub fn has_exact_dependent_noun_surface(&self, text: &str) -> bool {
         has_exact_sequence(&self.resource, text, &[StructuralPos::NNB])
     }

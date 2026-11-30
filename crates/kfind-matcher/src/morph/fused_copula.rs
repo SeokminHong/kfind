@@ -180,6 +180,7 @@ pub(super) fn accepts_omitted_copula(
         return true;
     }
     let mut nominal_frame = false;
+    let mut attested_quotative_host = false;
     let accepted = omitted_copula_hosts(token).any(|(host, suffix)| {
         if suffix == "요" && !continues_enumeration(host) {
             return false;
@@ -205,17 +206,11 @@ pub(super) fn accepts_omitted_copula(
             && !host
                 .strip_suffix('이')
                 .is_some_and(|prefix| resolver.has_complete_nominal_surface(prefix))
-            && (supports_counted_unit(host) || supports_adnominal_dependent_noun(host))
+            && (resolver.has_exact_independent_nominal_surface(host)
+                || supports_counted_unit(host)
+                || supports_adnominal_dependent_noun(host))
         {
-            nominal_frame = true;
-            return true;
-        }
-        if matches!(suffix, "라고" | "라고요" | "라는")
-            && resolver.has_exact_nominal_surface(host)
-            && resolver.has_exact_non_copula_predicate_surface(host)
-            && follows_adnominal()
-        {
-            nominal_frame = true;
+            attested_quotative_host = true;
             return true;
         }
         if matches!(suffix, "예요" | "여요") {
@@ -277,9 +272,10 @@ pub(super) fn accepts_omitted_copula(
             }))
     });
     accepted
-        && !resolver.has_whole_modifier(token)
-        && !resolver.has_exact_nominal_surface(token)
-        && (nominal_frame || !resolver.has_exact_non_copula_predicate_surface(token))
+        && (attested_quotative_host
+            || (!resolver.has_whole_modifier(token)
+                && !resolver.has_exact_nominal_surface(token)
+                && (nominal_frame || !resolver.has_exact_non_copula_predicate_surface(token))))
 }
 
 pub(super) fn accepts_fused_explanatory(token: &str, resolver: &ConstraintResolver) -> bool {

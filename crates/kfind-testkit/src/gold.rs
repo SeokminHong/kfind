@@ -53,6 +53,13 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "산길을 천천히 걸었다.",
         spans: &[(3, 9)],
     },
+    // NIKL answer 302568 analyzes 뭐라고 해도 with the omitted copula stem 이-.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "뭐라고 해도 소용없다.",
+        spans: &[(0, 9)],
+    },
 ];
 
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {
