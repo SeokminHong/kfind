@@ -1212,6 +1212,71 @@ fn source_aligned_compound_predicate_tails_survive_competing_whole_paths() {
 }
 
 #[test]
+fn single_syllable_source_connective_needs_a_possible_fusion() {
+    let resolver = resolver_from_entries([
+        atomic("주", "VV+EC"),
+        atomic("쓰", "VV+EC"),
+        atomic("깨", "VV+EC"),
+        atomic("봐", "VV+EC"),
+        atomic("해", "VV+EC"),
+        atomic("닦", "VV"),
+        atomic("아", "EC"),
+        atomic("무", "VV"),
+        atomic("두", "VV"),
+        atomic("세요", "EP+EF"),
+    ]);
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    for (first, last, fused) in [
+        ("주", "무", false),
+        ("쓰", "두", false),
+        ("깨", "무", true),
+        ("봐", "두", true),
+        ("해", "두", true),
+        ("닦아", "두", true),
+    ] {
+        let text = format!("{first}{last}세요");
+        let anchor = first.len()..first.len() + last.len();
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(&text, anchor, verbs, 128),
+            fused,
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn crossing_predicate_requires_a_complete_path_and_preserves_aligned_components() {
+    let entries = [
+        atomic("주", "VV+EC"),
+        atomic("무", "VV"),
+        atomic("주무시", "VV"),
+        atomic("주무셨", "VV+EP"),
+        atomic("고", "EC"),
+        atomic("다", "EF"),
+    ];
+    let resolver = resolver_from_entries(entries.clone());
+    let with_aligned_component = resolver_from_entries(entries.into_iter().chain([
+        expression("주무", "VV", "주/NNG/*+무/VV/*"),
+        atomic("시", "EP"),
+    ]));
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let anchor = "주".len().."주무".len();
+    for text in ["주무시고", "주무셨다"] {
+        assert!(resolver.predicate_crosses_unfusible_connective(text, anchor.clone(), verbs, 128));
+        assert!(!resolver.predicate_crosses_unfusible_connective(text, anchor.clone(), verbs, 0));
+    }
+    assert!(!resolver.predicate_crosses_unfusible_connective("주무시", anchor.clone(), verbs, 128));
+    assert!(
+        !with_aligned_component.predicate_crosses_unfusible_connective(
+            "주무시고",
+            anchor,
+            verbs,
+            128
+        )
+    );
+}
+
+#[test]
 fn selected_nominal_particle_path_rejects_a_competing_predicate_tail() {
     let resolver = resolver_from_entries([
         atomic("문서", "NNG"),

@@ -1,5 +1,6 @@
 use crate::hangul::{JONG_NONE, replace_final};
 use crate::structure::graph::EdgeGraph;
+use crate::structure::lexical::is_unfusible_connective_syllable;
 use kfind_data::ComponentPos as StructuralPos;
 use std::ops::Range;
 
@@ -180,6 +181,19 @@ impl CommonPathFacts {
                 };
                 if let Some(ends_in_connective) = ends_in_connective {
                     if ends_in_connective {
+                        // A fused one-syllable predicate can license an internal join
+                        // through an aligned ending or a possible vowel contraction.
+                        if start == 0
+                            && edge.span.end < text.len()
+                            && matches!(
+                                positions,
+                                [StructuralPos::VV | StructuralPos::VA, StructuralPos::EC]
+                            )
+                            && is_unfusible_connective_syllable(surface)
+                            && graph.components(edge).next().is_none()
+                        {
+                            continue;
+                        }
                         predicate_boundaries[edge.span.end] = PredicateBoundary::Connective;
                         predicate_path[edge.span.end] |= AFTER_CONNECTIVE;
                     } else {

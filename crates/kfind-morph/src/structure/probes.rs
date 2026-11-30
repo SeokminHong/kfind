@@ -7,8 +7,9 @@ use crate::structure::lexical::{
     complete_predicate_ending_path, complete_suffix, derived_inflected_path,
     derived_predicate_path, ends_in_vowel_connective_surface, exact_analysis_starts_with_pos,
     has_complete_object_phrase, has_exact_fine_pos, has_exact_sequence,
-    has_grammatical_particle_chain, numeric_unit_path, numeric_unit_path_at,
-    predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
+    has_grammatical_particle_chain, is_unfusible_connective_syllable, numeric_unit_path,
+    numeric_unit_path_at, predicate_inflected_path, predicate_pos_matches,
+    structural_predicate_pos_matches,
 };
 use crate::structure::paths::predicate::{
     compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
@@ -2395,6 +2396,75 @@ impl ConstraintResolver {
                         })
             },
         )
+    }
+
+    /// Checks for a complete predicate crossing an unlicensed fused boundary.
+    #[must_use]
+    pub fn predicate_crosses_unfusible_connective(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+        source_positions: PredicatePosSet,
+        node_limit: usize,
+    ) -> bool {
+        if !text
+            .get(..anchor.start)
+            .is_some_and(is_unfusible_connective_syllable)
+            || anchor.is_empty()
+            || !text.is_char_boundary(anchor.end)
+            || source_positions == PredicatePosSet::EMPTY
+        {
+            return false;
+        }
+        let mut unaligned_connective = false;
+        let mut aligned_connective = false;
+        let mut aligned_predicate = false;
+        let mut crossing = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |length, analysis| {
+                let positions = analysis.positions();
+                if length == anchor.start
+                    && matches!(
+                        positions,
+                        [StructuralPos::VV | StructuralPos::VA, StructuralPos::EC]
+                    )
+                {
+                    if analysis.components().any(|component| component.pos == "EC") {
+                        aligned_connective = true;
+                    } else {
+                        unaligned_connective = true;
+                    }
+                }
+                if length < anchor.end {
+                    return;
+                }
+                let Some((head, endings)) = positions.split_first() else {
+                    return;
+                };
+                if head.is_predicate()
+                    && complete_inflected_ending(&self.resource, endings, &text[length..], |last| {
+                        matches!(last, StructuralPos::EC | StructuralPos::EF)
+                    })
+                {
+                    crossing = true;
+                    aligned_predicate |= analysis.components().any(|component| {
+                        component.span == anchor
+                            && source_positions
+                                .iter()
+                                .any(|pos| predicate_pos_matches(component.pos, pos))
+                    });
+                }
+            });
+        crossing
+            && unaligned_connective
+            && !aligned_connective
+            && !aligned_predicate
+            && self.source_aligned_compound_predicate_component(
+                text,
+                anchor,
+                source_positions,
+                node_limit,
+            ) == Ok(false)
     }
 
     /// Checks the POS of an aligned predicate tail in a nominal-led lexical compound.

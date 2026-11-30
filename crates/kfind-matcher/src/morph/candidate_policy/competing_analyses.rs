@@ -30,6 +30,7 @@ pub(super) use nominal::has_departure_doctrine_name;
 enum LocalConstraint {
     TerminalEndingBoundary,
     DeclaredCompoundPredicatePos,
+    UnlicensedFusedConnective,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -92,18 +93,32 @@ pub(super) fn assess(
         && let Some(stem) =
             context::normalized_token(haystack, token.start..candidate.verified.core.end)
         && let Some(word) = context::normalized_token(haystack, token.clone())
-        && resolver.conflicts_with_declared_nominal_predicate_tail(
+    {
+        let core = prefix.len()..stem.len();
+        if resolver.conflicts_with_declared_nominal_predicate_tail(
             &word,
-            prefix.len()..stem.len(),
+            core.clone(),
             source_positions,
             DEFAULT_LATTICE_NODE_LIMIT,
-        )
-    {
-        return CompetitionAssessment::Violated(CompetitionViolation {
-            constraint: LocalConstraint::DeclaredCompoundPredicatePos,
-            analysis: candidate.consumed.clone(),
-            evidence: token.start..candidate.verified.core.end,
-        });
+        ) {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::DeclaredCompoundPredicatePos,
+                analysis: candidate.consumed.clone(),
+                evidence: token.start..candidate.verified.core.end,
+            });
+        }
+        if resolver.predicate_crosses_unfusible_connective(
+            &word,
+            core,
+            source_positions,
+            DEFAULT_LATTICE_NODE_LIMIT,
+        ) {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::UnlicensedFusedConnective,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
     }
     modifier::observe_nominal_head(haystack, candidate, branch, resolver)
 }

@@ -40,6 +40,12 @@ pub(super) fn ends_in_vowel_connective_surface(text: &str) -> bool {
         })
 }
 
+pub(super) fn is_unfusible_connective_syllable(surface: &str) -> bool {
+    surface.chars().next().is_some_and(|character| {
+        surface.len() == character.len_utf8() && crate::decompose_syllable(character).is_some()
+    }) && !ends_in_vowel_connective_surface(surface)
+}
+
 pub(super) fn has_grammatical_particle_chain(host: &str, particle: &str) -> bool {
     static VERIFIER: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
     VERIFIER.verify_exact(host, particle).is_some()
