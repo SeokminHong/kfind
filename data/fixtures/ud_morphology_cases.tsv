@@ -3755,6 +3755,15 @@ regression.han-quota.dance-turn-verb	하다	verb	smart-only-exact	20	23	수빈�
 regression.han-frame.exclusive-counted-volume	하다	verb	smart-only-exact	41	47	단 한 방울의 물만 확인하기로 했다.
 regression.han-frame.relative-with-accusative	하다	verb	smart-only-exact	17	20	오직 증언을 한 목격자만 남았다.
 regression.han-frame.cardinal-after-possible	한	determiner	smart-only-exact	10	13	가능한 한 가지 방법을 검토했다.
+regression.conditional-han-noun.range	한	noun	smart-only-exact	14	17	내가 맡는 한 끝까지 돕겠다.
+regression.conditional-han-noun.pronominal-object	한	noun	smart-only-exact	21	24	내가 살아 있는 한 너를 기억하겠다.
+regression.conditional-han-noun.comma	한	noun	smart-only-exact	17	20	문제가 없는 한, 일정이 유지됩니다.
+regression.conditional-han-noun.adjective-comma	한	noun	smart-only-exact	20	23	계약이 유효한 한, 일정이 유지됩니다.
+regression.conditional-han-noun.non-derived-adjective	한	noun	smart-only-exact	17	20	파도가 높은 한, 배는 항구에 묶어 둡니다.
+regression.conditional-han-noun.derived-verb	한	noun	smart-only-exact	36	39	송신기가 언덕에 위치하는 한, 통신이 가능합니다.
+regression.conditional-han-noun.counted-unit	한	noun	no-match	14	17	내가 맡는 한 가지 업무를 마무리했다.
+regression.conditional-han-noun.cardinal	한	determiner	smart-only-exact	14	17	내가 맡는 한 가지 업무를 마무리했다.
+regression.conditional-han-noun.past-adnominal	한	noun	no-match	17	20	이미 완성한 한 구역까지 먼저 살펴보자.
 regression.han-approximate.sino-korean	하다	verb	no-match	0	3	한 이십 년 된 시설에 초저녁에 사람들이 모였다.
 regression.han-approximate.native-korean	하다	verb	no-match	0	3	한 스무 명쯤 되는 사람이 도착했다.
 regression.han-approximate.joined-digits	하다	verb	no-match	0	3	한 20년 된 시설을 고쳤다.

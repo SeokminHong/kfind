@@ -1,13 +1,14 @@
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::lexical::{
-    adnominal_suffix_is_supported, complete_ha_predicate_path, complete_nominal_host,
-    complete_nominal_particle_host, complete_nominal_particle_host_with,
+    adnominal_suffix_is_supported, attested_ha_derivation_pos, complete_ha_predicate_path,
+    complete_nominal_host, complete_nominal_particle_host, complete_nominal_particle_host_with,
     complete_predicate_adnominal_path, complete_predicate_connective_ji_path,
     complete_predicate_ending_path, complete_suffix, copular_frame, exact_analysis_ends_with_pos,
     exact_analysis_starts_with_pos, has_adnominal_result_complement, has_auxiliary_adnominal_split,
     has_complete_object_phrase, has_complete_subject_phrase, has_copular_adnominal_split,
     has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
     has_unambiguous_proper_name, has_verb_nominalization, nominal_particle_hosts,
+    predicate_inflected_path,
 };
 use crate::structure::probes::{has_longer_attached_progressive_verb, has_longer_reo_predicate};
 use crate::structure::selection::components::{
@@ -44,7 +45,7 @@ pub(in crate::structure) enum StructureSelection {
         excludes_predicate: bool,
         preserves_proper_name: bool,
         preserves_common_noun: bool,
-        preserves_elapsed_noun: bool,
+        preserves_dependent_noun: bool,
     },
     NominalWhole,
     DeterminedNominal,
@@ -370,11 +371,11 @@ impl StructureSelection {
                 excludes_predicate,
                 preserves_proper_name,
                 preserves_common_noun,
-                preserves_elapsed_noun,
+                preserves_dependent_noun,
             } => {
                 (support.evidence == StructuralEvidence::Whole
                     && (pattern.fine_pos == DataFinePos::Mm
-                        || (*preserves_elapsed_noun && pattern.fine_pos == DataFinePos::Nnb)
+                        || (*preserves_dependent_noun && pattern.fine_pos == DataFinePos::Nnb)
                         || (*preserves_proper_name && pattern.fine_pos == DataFinePos::Nnp)
                         || (*preserves_common_noun && pattern.fine_pos == DataFinePos::Nng)))
                     || (!matches!(
@@ -680,6 +681,58 @@ fn has_verbal_go_after_closed_host(
         && !evidence.has_nominal_source_component(host)
 }
 
+fn has_conditional_limit_frame(
+    resource: &ComponentResource,
+    context: BoundedTokenContext<'_>,
+) -> bool {
+    // 표준국어대사전의 조건 명사 한(限)은 용언의 현재 관형형 뒤에 온다.
+    // https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=328592
+    let adnominal = |pos| pos == StructuralPos::ETM;
+    context.previous.is_some_and(|previous| {
+        if previous.ends_with('는') {
+            complete_predicate_adnominal_path(resource, previous)
+                || previous.strip_suffix("하는").is_some_and(|host| {
+                    attested_ha_derivation_pos(host) == Some(StructuralPos::XSV)
+                        && predicate_inflected_path(
+                            resource,
+                            "하는",
+                            |pos| pos == StructuralPos::XSV,
+                            adnominal,
+                        )
+                })
+        } else {
+            !previous.ends_with('던')
+                && previous
+                    .chars()
+                    .next_back()
+                    .and_then(crate::hangul::decompose_syllable)
+                    .is_some_and(|syllable| syllable.jongseong == crate::hangul::JONG_NIEUN)
+                && (predicate_inflected_path(
+                    resource,
+                    previous,
+                    |pos| pos == StructuralPos::VA,
+                    adnominal,
+                ) || previous.strip_suffix('한').is_some_and(|host| {
+                    attested_ha_derivation_pos(host) == Some(StructuralPos::XSA)
+                        && has_exact_sequence(
+                            resource,
+                            "한",
+                            &[StructuralPos::XSA, StructuralPos::ETM],
+                        )
+                }))
+        }
+    }) && (context.next_separated_by_list_punctuation
+        || context.next.is_some_and(|next| {
+            complete_nominal_particle_host_with(resource, next, |host, particles| {
+                has_exact_sequence(resource, host, &[StructuralPos::NP])
+                    && has_grammatical_particle_chain(host, particles)
+                    || (particles == "까지"
+                        && has_exact_sequence(resource, particles, &[StructuralPos::JX]))
+            })
+            .is_some()
+        }))
+}
+
 pub(in crate::structure) fn select_structure(
     resource: &ComponentResource,
     context: BoundedTokenContext<'_>,
@@ -936,11 +989,14 @@ pub(in crate::structure) fn select_structure(
         return StructureSelection::AdjacentDeterminer {
             excludes_pronoun: demonstrative && next_starts_determiner_nominal,
             excludes_predicate,
-            preserves_elapsed_noun: context.current == "지"
-                && evidence.has_whole(DataFinePos::Nnb)
-                && context.previous.is_some_and(|previous| {
-                    super::lexical::complete_past_verbal_adnominal_path(resource, previous)
-                }),
+            preserves_dependent_noun: evidence.has_whole(DataFinePos::Nnb)
+                && match context.current {
+                    "지" => context.previous.is_some_and(|previous| {
+                        super::lexical::complete_past_verbal_adnominal_path(resource, previous)
+                    }),
+                    "한" => !next_is_counter && has_conditional_limit_frame(resource, context),
+                    _ => false,
+                },
             preserves_common_noun: !demonstrative
                 && evidence.has_whole(DataFinePos::Nng)
                 && (next_is_numeral

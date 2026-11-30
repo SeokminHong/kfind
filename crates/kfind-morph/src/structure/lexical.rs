@@ -5,6 +5,16 @@ use kfind_data::{ComponentPos as StructuralPos, ComponentResource, DataFinePos};
 use std::ops::Range;
 use std::sync::LazyLock;
 
+const HA_DERIVATION_HOSTS: &[(&str, StructuralPos)] =
+    include!("../../../../data/rules/nikl-ha-derivation-hosts.rs");
+
+pub(super) fn attested_ha_derivation_pos(host: &str) -> Option<StructuralPos> {
+    HA_DERIVATION_HOSTS
+        .binary_search_by_key(&host, |(host, _)| *host)
+        .ok()
+        .map(|index| HA_DERIVATION_HOSTS[index].1)
+}
+
 pub(super) fn ends_in_vowel_connective_surface(text: &str) -> bool {
     use crate::hangul::{
         JONG_NONE, JUNG_A, JUNG_AE, JUNG_E, JUNG_EO, JUNG_WA, JUNG_WAE, JUNG_WEO, JUNG_YE,

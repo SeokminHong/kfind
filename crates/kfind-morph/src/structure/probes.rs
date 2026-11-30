@@ -32,7 +32,6 @@ const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
 static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
     include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
-const HA_DERIVATION_HOSTS: &[&str] = include!("../../../../data/rules/nikl-ha-derivation-hosts.rs");
 const NIKL_HA_CONNECTIVE_HEADS: &[(&str, PredicatePos)] =
     include!("../../../../data/rules/nikl-ha-connective-heads.rs");
 const PUBLIC_OFFICE_TITLES: &[&str] =
@@ -2630,11 +2629,14 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_attested_han_derivation(&self, host: &str) -> bool {
-        (HA_DERIVATION_HOSTS.binary_search(&host).is_ok()
-            || PREFIX_HA_DERIVATION_HOSTS.binary_search(&host).is_ok())
+        let has_ending = |pos| has_exact_sequence(&self.resource, "한", &[pos, StructuralPos::ETM]);
+        if let Some(pos) = super::lexical::attested_ha_derivation_pos(host) {
+            return has_ending(pos);
+        }
+        PREFIX_HA_DERIVATION_HOSTS.binary_search(&host).is_ok()
             && [StructuralPos::XSV, StructuralPos::XSA]
                 .into_iter()
-                .any(|pos| has_exact_sequence(&self.resource, "한", &[pos, StructuralPos::ETM]))
+                .any(has_ending)
     }
 
     #[must_use]
