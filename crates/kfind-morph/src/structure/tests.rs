@@ -3238,6 +3238,33 @@ fn attached_resultative_requires_a_complete_inflection() {
 }
 
 #[test]
+fn attached_request_checks_ending_alignment_and_preserves_other_analyses() {
+    let resolver = resolver_from_entries([
+        atomic("먹", "VV"),
+        atomic("어", "EC"),
+        atomic("고", "EC"),
+        expression("보게", "VV+EC", "보/VV/*+게/EC/*"),
+        atomic("그려", "VV+EC"),
+        // Synthetic source alignment exercises the competing compound path.
+        expression("먹고달", "VV+EC+VV", "먹/VV/*+고/EC/*+달/VV/*"),
+    ]);
+    for (text, host, expected) in [
+        ("먹어달라", "먹어", Some(true)),
+        ("그려달라", "그려", Some(true)),
+        ("보게달라", "보게", Some(false)),
+        ("먹고달라", "먹고", None),
+        ("덧달라", "덧", None),
+    ] {
+        let core = host.len()..host.len() + "달".len();
+        assert_eq!(
+            resolver.request_auxiliary_host(text, core),
+            expected,
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn an_inflected_predicate_without_a_join_does_not_support_an_internal_predicate() {
     let resolver = resolver_from_entries([
         expression("닫았다", "VV+EP+EF", "닫/VV/*+았/EP/*+다/EF/*"),

@@ -410,11 +410,22 @@ fn decide_request_dalla(
         })
     };
     if span.start < start {
-        return ((token == "달라" || request_quote())
-            && (!is_request || candidate.consumed.end == span.end)
-            && context::normalized_token(haystack, span.start..start)
-                .is_some_and(|host| resolver.has_request_auxiliary_host(&host)))
-        .then_some(is_request);
+        if !(token == "달라" || request_quote())
+            || (is_request && candidate.consumed.end != span.end)
+            || span.len() > super::MAX_CONSUMPTION_BYTES
+        {
+            return None;
+        }
+        let whole = context::normalized_token(haystack, span.clone())?;
+        let prefix = context::normalized_token(haystack, span.start..start)?;
+        let core = context::normalized_token(haystack, candidate.verified.core.clone())?;
+        return match resolver
+            .request_auxiliary_host(&whole, prefix.len()..prefix.len() + core.len())
+        {
+            Some(true) => Some(is_request),
+            Some(false) if is_request => Some(false),
+            _ => None,
+        };
     }
     if token != "달라" {
         return (!is_request && request_quote()).then_some(false);

@@ -958,24 +958,78 @@ impl ConstraintResolver {
         )
     }
 
+    /// Verifies the vowel connective before an attached request auxiliary.
+    /// Returns `None` when the host is unresolved or has an aligned compound analysis.
     #[must_use]
-    pub fn has_request_auxiliary_host(&self, text: &str) -> bool {
-        has_exact_sequence(
-            &self.resource,
-            text,
-            &[StructuralPos::VV, StructuralPos::EC],
-        ) || text.strip_suffix(['아', '어', '여']).is_some_and(|stem| {
-            has_exact_sequence(&self.resource, stem, &[StructuralPos::VV])
-                && has_exact_sequence(&self.resource, &text[stem.len()..], &[StructuralPos::EC])
-        }) || text.strip_suffix('해').is_some_and(|root| {
-            !root.is_empty()
-                && self.has_complete_nominal_surface(root)
-                && has_exact_sequence(
-                    &self.resource,
-                    "해",
-                    &[StructuralPos::XSV, StructuralPos::EC],
-                )
-        })
+    pub fn request_auxiliary_host(&self, token: &str, core: Range<usize>) -> Option<bool> {
+        let text = token.get(..core.start)?;
+        let vowel_surface = ends_in_vowel_connective_surface(text);
+        let mut connective = false;
+        let mut incompatible = false;
+        self.resource
+            .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
+                if connective {
+                    return;
+                }
+                if end < text.len() {
+                    if analysis.positions() == [StructuralPos::VV] {
+                        let suffix = &text[end..];
+                        let is_vowel_ending = matches!(suffix, "아" | "어" | "여");
+                        let is_connective =
+                            has_exact_sequence(&self.resource, suffix, &[StructuralPos::EC]);
+                        connective = is_vowel_ending && is_connective;
+                        incompatible |= !is_vowel_ending
+                            && (is_connective
+                                || has_exact_sequence(
+                                    &self.resource,
+                                    suffix,
+                                    &[StructuralPos::EF],
+                                ));
+                    }
+                    return;
+                }
+                let [
+                    StructuralPos::VV,
+                    ending @ (StructuralPos::EC | StructuralPos::EF),
+                ] = analysis.positions()
+                else {
+                    return;
+                };
+                let is_connective = *ending == StructuralPos::EC;
+                let ending_pos = if is_connective { "EC" } else { "EF" };
+                let aligned = analysis.components().find(|part| part.pos == ending_pos);
+                if is_connective && vowel_surface {
+                    connective = aligned.is_none_or(|part| {
+                        part.span.end == end && matches!(&text[part.span], "아" | "어" | "여")
+                    });
+                    incompatible |= !connective;
+                } else {
+                    incompatible |= !vowel_surface || aligned.is_some();
+                }
+            });
+        if connective
+            || text.strip_suffix('해').is_some_and(|root| {
+                !root.is_empty()
+                    && self.has_complete_nominal_surface(root)
+                    && has_exact_sequence(
+                        &self.resource,
+                        "해",
+                        &[StructuralPos::XSV, StructuralPos::EC],
+                    )
+            })
+        {
+            Some(true)
+        } else if incompatible
+            && !self.has_declared_compound_predicate_component(
+                token,
+                core,
+                PredicatePosSet::one(PredicatePos::Verb),
+            )
+        {
+            Some(false)
+        } else {
+            None
+        }
     }
 
     #[must_use]

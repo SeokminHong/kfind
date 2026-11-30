@@ -998,6 +998,12 @@ regression.request-dalla.attached	달다	verb	smart-exact	13	19	연필을 사달
 regression.request-dalla.attached-no-adjective	다르다	adjective	no-match	13	19	연필을 사달라.
 regression.request-dalla.attached-quote	달다	verb	smart-exact	13	22	연필을 사달라고 했다.
 regression.request-dalla.attached-quote-no-adjective	다르다	adjective	no-match	13	22	연필을 사달라고 했다.
+regression.request-auxiliary-attachment.vowel-ending	달다	verb	smart-only-exact	16	22	음식을 먹어달라.
+regression.request-auxiliary-attachment.contracted-ending	달다	verb	smart-only-exact	16	25	그림을 그려달라고 했다.
+regression.request-auxiliary-attachment.separate-clause	달다	verb	smart-only-exact	17	23	음식을 먹고 달라.
+regression.request-auxiliary-attachment.terminal-connective	달다	verb	no-match	16	22	음식을 먹고달라.
+regression.request-auxiliary-attachment.conditional-connective	달다	verb	no-match	19	25	음식을 먹으면달라.
+regression.request-auxiliary-attachment.adverbial-connective	달다	verb	no-match	16	25	음식을 먹게달라고 했다.
 regression.dalla-homograph.different-adjective	다르다	adjective	smart-exact	41	47	두 책의 내용은 같은데 표지만 달라.
 regression.dalla-homograph.different-verb	달다	verb	smart-exact	41	47	두 책의 내용은 같은데 표지만 달라.
 regression.dalla-homograph.request-adjective	다르다	adjective	smart-exact	40	46	본문은 이미 받았으니 표지만 달라.
