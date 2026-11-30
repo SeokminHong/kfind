@@ -676,6 +676,70 @@ fn adverbial_ge_uses_an_ending_then_auxiliary_particle_source_path() {
 }
 
 #[test]
+fn complete_ending_particle_path_survives_a_whole_modifier_analysis() {
+    let resource = component_resource_from_entries([
+        component_entry("이렇", "VA"),
+        component_entry("먹", "VV"),
+        component_entry("게", "EC"),
+        component_entry("도", "JX"),
+        component_entry("만", "JX"),
+        component_entry("를", "JKO"),
+        // Competing whole entries exercise the same tokens as the split paths.
+        component_entry("이렇게도", "MAG"),
+        component_entry("먹게만", "MAG"),
+        component_entry("이렇게를", "MAG"),
+    ]);
+    for (query, pos, text, expected) in [
+        (
+            "이렇다",
+            CoarsePos::Adjective,
+            "또 이렇게도 바꿔 봤다.",
+            Some("이렇게"),
+        ),
+        ("먹다", CoarsePos::Verb, "아이가 먹게만 했다.", Some("먹게")),
+        (
+            "이렇다",
+            CoarsePos::Adjective,
+            "문서에 이렇게를 적었다.",
+            None,
+        ),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(pos),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for decomposed in [false, true] {
+            let text = if decomposed {
+                text.nfd().collect()
+            } else {
+                text.to_owned()
+            };
+            let expected = expected.map(|word| {
+                if decomposed {
+                    word.nfd().collect::<String>()
+                } else {
+                    word.to_owned()
+                }
+            });
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                matches
+                    .iter()
+                    .map(|matched| &text[matched.span.clone()])
+                    .collect::<Vec<_>>(),
+                expected.as_deref().into_iter().collect::<Vec<_>>(),
+                "{text}",
+            );
+        }
+    }
+}
+
+#[test]
 fn adnominal_dependent_noun_particle_uses_a_complete_source_path() {
     let matcher = compile_with_full_pos(
         "오다",

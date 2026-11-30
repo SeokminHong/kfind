@@ -589,9 +589,6 @@ impl MorphMatcher {
             .zip(ending)
             .is_some_and(|((token, core), ending)| {
                 if is_nfc(token) {
-                    if resolver.has_whole_modifier(token) && !adnominal_interrogative {
-                        return false;
-                    }
                     return if ending_auxiliary_particles {
                         source_positions.iter().any(|source_pos| {
                             resolver.supports_predicate_ending_particle_path(
@@ -630,9 +627,6 @@ impl MorphMatcher {
                 let normalized = token.nfc().collect::<String>();
                 let core_len = core.nfc().map(char::len_utf8).sum();
                 let ending_len = ending.nfc().map(char::len_utf8).sum();
-                if resolver.has_whole_modifier(&normalized) && !adnominal_interrogative {
-                    return false;
-                }
                 if ending_auxiliary_particles {
                     source_positions.iter().any(|source_pos| {
                         resolver.supports_predicate_ending_particle_path(
