@@ -84,20 +84,21 @@ fn main() -> Result<(), Box<dyn Error>> {
             ));
         }
     }
+    let mut suite_errors = Vec::new();
     if !failures.is_empty() {
-        return Err(format!(
+        suite_errors.push(format!(
             "{} of {} morphology gold cases failed:\n{}",
             failures.len(),
             cases.len(),
             failures.join("\n"),
-        )
-        .into());
+        ));
     }
 
-    verify_walk_hang_stress(&harness)?;
+    if let Err(error) = verify_walk_hang_stress(&harness) {
+        suite_errors.push(error.to_string());
+    }
     let enriched_harness =
         harness.with_enriched_predicates(ENRICHED_PREDICATES_SOURCE, ENRICHED_PREDICATES)?;
-    let mut suite_errors = Vec::new();
     for (fixture, cases) in [
         ("UD morphology", UD_MORPHOLOGY_CASES),
         ("bound si suffix", BOUND_SI_CASES),
