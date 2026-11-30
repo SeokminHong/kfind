@@ -714,7 +714,26 @@ impl ConstraintResolver {
                                 || super::lexical::has_grammatical_particle_chain("간", particles))
                     });
             });
-        matched
+        matched || (prefix == "재" && self.has_repeated_action_derivation(text, prefix.len()))
+    }
+
+    fn has_repeated_action_derivation(&self, text: &str, prefix_end: usize) -> bool {
+        let rest = &text[prefix_end..];
+        let mut derived = false;
+        self.resource
+            .common_prefix_positions(rest.as_bytes(), |end, positions| {
+                if derived || !matches!(positions, [StructuralPos::NNG | StructuralPos::XR]) {
+                    return;
+                }
+                let (root, suffix) = rest.split_at(end);
+                // 재- joins an action nominal (NIKL FAQ 5974). The suffix must
+                // be licensed by the unprefixed root and consume the rest.
+                derived = (self.is_attested_do_object(root)
+                    && self.has_inflected_derivational_suffix(suffix, ['하', '해'], false))
+                    || (DOEDA_HOSTS.binary_search(&root).is_ok()
+                        && self.has_inflected_derivational_suffix(suffix, ['되', '돼'], false));
+            });
+        derived && !self.has_exact_nominal_surface(text)
     }
 
     #[must_use]

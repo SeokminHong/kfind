@@ -148,3 +148,10 @@ artifact_sha256 = "13ea13ece690a9e6be4068d28566da197efbc331bb02bfe6ce0273892ae28
 sources = ["stdict", "opendict"]
 license = "CC-BY-SA-2.0-KR"
 generator_command = "python3 tools/nikl-lexicon/audit_doeda_hosts.py --stdict <stdict> --opendict <opendict> --cache-dir <cache>"
+
+[[artifact]]
+path = "rules/nikl-prefix-ha-derivation-hosts.rs"
+artifact_sha256 = "e87678cb98e3dba0c4f433198a782b1a15c9fc6982d41d272444d2f94c859375"
+sources = ["stdict", "opendict"]
+license = "CC-BY-SA-2.0-KR"
+generator_command = "python3 tools/nikl-lexicon/audit_prefix_ha_hosts.py --stdict <stdict> --opendict <opendict> --cache-dir <cache> --components data/rules/stdict-nominal-prefix-components.csv"

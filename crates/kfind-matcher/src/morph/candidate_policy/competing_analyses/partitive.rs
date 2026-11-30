@@ -94,16 +94,11 @@ pub(super) fn rejects_counting_conflict(
     };
     let previous = context::previous_word_with_start(haystack, span.start);
     if analysis == (CoarsePos::Verb, "하다") {
-        // In 한 번쯤, the approximation suffix selects the frequency sense
-        // of 번 (NIKL FAQ 9181). An overt object can still license a relative clause.
+        // -쯤 can modify the count without ruling out an adnominal predicate.
         let approximate_frequency = next.strip_prefix("번").is_some_and(|tail| {
             tail.starts_with("쯤")
                 && resolver.has_counted_unit_approximation("번", tail, "한")
-                && !context::previous_non_adverb_on_line(haystack, span.start, resolver)
-                    .is_some_and(|object| {
-                        resolver.has_object_marked_nominal(&object)
-                            || resolver.is_attested_do_object(&object)
-                    })
+                && !has_adnominal_do_object(haystack, span.start, resolver)
         });
         if approximate_frequency
             || has_duration_bound(haystack, span.start, next_end, &next, resolver)
@@ -230,6 +225,20 @@ pub(super) fn rejects_counting_conflict(
         }
         _ => false,
     }
+}
+
+fn has_adnominal_do_object(haystack: &[u8], start: usize, resolver: &ConstraintResolver) -> bool {
+    context::previous_matching_word_on_line(haystack, start, |_, word| {
+        !(resolver.has_subject_marked_nominal(word)
+            || (!resolver.has_complete_connective_path(word)
+                && (context::has_unmarked_adverbial_modifier(word, resolver)
+                    || resolver.has_nominal_oblique(word))))
+    })
+    .is_some_and(|(_, word)| {
+        resolver.has_object_marked_nominal(&word)
+            || (resolver.is_attested_do_object(&word)
+                && !resolver.has_complete_connective_path(&word))
+    })
 }
 
 fn has_duration_bound(

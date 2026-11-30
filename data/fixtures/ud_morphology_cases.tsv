@@ -4305,6 +4305,9 @@ regression.approximate-turn-count.bare-verb	하다	verb	no-match	0	3	한 번쯤 
 regression.approximate-turn-count.bare-unit	번	noun	smart-only-exact	4	7	한 번쯤 시도해 보자.
 regression.approximate-turn-count.mixed-verb	하다	verb	smart-only-exact	7	10	그가 한 말은 한 번쯤 곱씹어 볼 만하다.
 regression.approximate-turn-count.other-counter-relative	하다	verb	smart-only-exact	14	17	난 검사를 한 건쯤은 자세히 기억한다.
+regression.approximate-turn-count.object-subject-relative	하다	verb	smart-only-exact	18	21	그 일을 내가 한 번쯤은 회의록에 남아 있다.
+regression.approximate-turn-count.object-adjunct-relative	하다	verb	smart-only-exact	27	30	신청을 민수가 직접 한 번쯤은 기록에 남아 있다.
+regression.approximate-turn-count.previous-clause-object	하다	verb	no-match	24	27	차를 사면 누구나 한 번쯤 가게 되는 드라이브 코스에 위치한 운치 있는 카페.
 regression.currency-conversion.pound-noun	약	noun	no-match	32	35	이적료는 1,800만 파운드(약 321억 원)였다.
 regression.currency-conversion.pound-determiner	약	determiner	smart-only-exact	32	35	이적료는 1,800만 파운드(약 321억 원)였다.
 regression.currency-conversion.dollar-noun	약	noun	no-match	23	26	가격은 30만 달러(약 4억 3천만 원)이다.
@@ -4324,6 +4327,11 @@ regression.aligned-prefix-predicate-tail.employment	재	noun	no-match	32	35	그�
 regression.aligned-prefix-predicate-tail.ash	재	noun	smart-only-exact	0	6	재가 화로에 남았다.
 regression.aligned-prefix-predicate-tail.fire	불	noun	smart-only-exact	0	6	불이 나서 마을이 잠에서 깼다.
 regression.aligned-prefix-predicate-tail.fire-component	불	noun	smart-only-exact	0	3	불길이 치솟았다.
+regression.aligned-prefix-predicate-tail.catalog-redevelopment	재	noun	no-match	10	13	사업을 재개발했다.
+regression.aligned-prefix-predicate-tail.catalog-insufficient	불	noun	no-match	10	13	조건이 불충분했다.
+regression.aligned-prefix-predicate-tail.productive-process	재	noun	no-match	10	13	요청을 재처리했다.
+regression.aligned-prefix-predicate-tail.productive-passive	재	noun	no-match	10	13	요청이 재처리됐다.
+regression.aligned-prefix-predicate-tail.productive-independent	재	noun	smart-only-exact	0	6	재를 처리했다.
 regression.short-negation-adverb.mixed-location	안	noun	smart-only-exact	4	7	방 안 냄새가 전혀 안 났다.
 regression.short-negation-adverb.mixed-adverb	안	adverb	smart-only-exact	25	28	방 안 냄새가 전혀 안 났다.
 regression.short-negation-adverb.occurrence-subject	안	noun	no-match	26	29	작업실에서 소리가 안 난다.

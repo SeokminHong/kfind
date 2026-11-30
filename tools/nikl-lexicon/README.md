@@ -142,3 +142,9 @@ ZIP, `--cache-dir`에 사전 캐시를 지정하면 확인한 표제어와 식�
 [`nikl-doeda-hosts.rs`](../../data/rules/nikl-doeda-hosts.rs)에 대응하는 목록을 출력합니다.
 개보수의 결합 용례는 인천연구원 자료에서 확인합니다.
 [인천연구원 인천의 근대 체육사](https://www.ii.re.kr/base/board/read?boardManagementNo=18&boardNo=1329)
+
+`audit_prefix_ha_hosts.py`는 표준국어대사전과 우리말샘에서 `-하다` 분절이
+명시된 일반어 용언의 어기를 접두사 component CSV와 대조합니다.
+고정 ZIP 두 개, `--cache-dir`와 `--components`에 해당 CSV를 지정하면
+[`nikl-prefix-ha-derivation-hosts.rs`](../../data/rules/nikl-prefix-ha-derivation-hosts.rs)에
+대응하는 목록을 출력합니다.

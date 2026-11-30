@@ -18,15 +18,15 @@ from nikl_import import (  # noqa: E402
 )
 
 
-def hosts(entry, source):
+def hosts(entry, source, suffix="되다"):
     word_info = entry.find("word_info" if source == "stdict" else "wordInfo")
     if word_info is None:
         return
     raw = word_info.findtext("word", "")
-    if not raw.rstrip("0123456789").endswith("-되다"):
+    if not raw.rstrip("0123456789").endswith(f"-{suffix}"):
         return
     lemma, _ = normalize_headword(raw)
-    host = lemma.removesuffix("되다")
+    host = lemma.removesuffix(suffix)
     if not host:
         return
     senses = (
