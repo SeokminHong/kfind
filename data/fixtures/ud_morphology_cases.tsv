@@ -2590,6 +2590,8 @@ regression.particle.deun.consonant-without-i	책	noun	no-match	0	6	책든 고르
 regression.particle.deun.proper-name	고	noun	no-match	7	13	조셉 고든 레빗이 출연했다.
 regression.particle.deun.parenthesized-name	가	noun	no-match	17	23	예바 부에나 가든(Yerba Buena Garden)을 방문했다.
 regression.particle.deun.parenthesized-explanation	누구	pronoun	smart-exact	0	9	누구든(나이 제한 없음) 지원할 수 있다.
+regression.particle.deun.homographic-school	고	noun	smart-exact	10	16	중이든 고든 방과 후에 방문해 보세요.
+regression.particle.deun.homographic-edge	가	noun	smart-exact	17	23	그릇의 어느 가든(Outer Edge) 매끈하게 깎아 주세요.
 regression.particle.enclosed.supplement-verb	가다	verb	no-match	12	15	해(1446년)가 달랐다.
 regression.particle.enclosed.supplement-noun	가	noun	no-match	12	15	해(1446년)가 달랐다.
 regression.particle.enclosed.supplement-determiner	이	determiner	no-match	23	26	국제항공그룹(IAG)이 기여했다.
