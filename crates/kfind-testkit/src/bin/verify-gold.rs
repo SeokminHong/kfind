@@ -1,5 +1,6 @@
 use std::env;
 use std::error::Error;
+use std::fmt::Write;
 use std::io;
 use std::path::PathBuf;
 
@@ -453,30 +454,30 @@ fn verify_span_cases(
                 continue;
             }
             let matches = harness.find_lemma_matches(query, text, pos, boundary)?;
-            let spans = if exact {
+            let cores = || {
                 matches
-                    .into_iter()
-                    .map(|matched| matched.span)
-                    .collect::<Vec<_>>()
-            } else {
-                matches
-                    .into_iter()
-                    .flat_map(|matched| matched.atoms.into_iter().map(|atom| atom.core))
-                    .collect::<Vec<_>>()
+                    .iter()
+                    .flat_map(|matched| matched.atoms.iter().map(|atom| &atom.core))
             };
             let found = if only_span {
-                matches!(spans.as_slice(), [span] if *span == (start..end))
+                matches!(matches.as_slice(), [matched] if matched.span == (start..end))
             } else if exact {
-                spans.contains(&(start..end))
+                matches.iter().any(|matched| matched.span == (start..end))
             } else {
-                spans
-                    .iter()
-                    .any(|span| span.start < end && start < span.end)
+                cores().any(|span| span.start < end && start < span.end)
             };
             if found != expected {
-                failures.push(format!(
-                    "{id} {boundary:?}: target={target:?}, expected={expectation}, spans={spans:?}"
-                ));
+                let returned = matches
+                    .iter()
+                    .map(|matched| &matched.span)
+                    .collect::<Vec<_>>();
+                let mut failure = format!(
+                    "{id} {boundary:?}: target={target:?} at {start}..{end}, expected={expectation}, returned_spans={returned:?}"
+                );
+                if !exact {
+                    write!(failure, ", core_spans={:?}", cores().collect::<Vec<_>>())?;
+                }
+                failures.push(failure);
             } else if contract_positive {
                 println!(
                     "{id} {boundary:?}: raw=no-match, contract=smart-only-exact, target={target:?}, span={start}..{end}"
