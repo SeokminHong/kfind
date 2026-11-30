@@ -1766,6 +1766,9 @@ regression.quotative-adnominal.not-verb	새다	verb	no-match	17	26	몸집이 작
 regression.quotative-independent.nominal	이다	adjective	smart-only-exact	7	19	그건 가지라고 했다.
 regression.quotative-independent.predicate	가지다	verb	only-exact	7	19	그건 가지라고 했다.
 regression.quotative-independent.noun-substitution	이다	adjective	smart-only-exact	20	29	찾아낸 동물은 새라고 했다.
+regression.quotative-reporting.independent	이다	adjective	smart-only-exact	7	19	그게 가지래요.
+regression.quotative-reporting.dependent	이다	adjective	smart-only-exact	21	30	그건 네가 먹을 거래요.
+regression.quotative-reporting.connective	이다	adjective	smart-only-exact	13	25	까마귀가 새라면서 왜 또 묻니?
 regression.numeric-copula.kaist-s580	이다	adjective	smart-exact	62	65	중소기업 고유업종으로 지정된 업종이 2백 37개다.
 regression.numeric-copula.vowel-unit	이다	adjective	smart-exact	22	25	오늘 목표는 37개다.
 regression.numeric-copula.vowel-unit-noun	개	noun	smart-exact	19	22	오늘 목표는 37개다.

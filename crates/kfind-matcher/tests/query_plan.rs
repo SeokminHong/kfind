@@ -3279,6 +3279,8 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
             // The resource includes alternative whole-word analyses for both surfaces.
             component_entry("가지라고", "VV+EC"),
             component_entry("새라는", "NNG"),
+            component_entry("거래", "NNG"),
+            component_entry("정리하랍니다", "VV+EF"),
         ]),
     );
     for (input, expected) in [
@@ -3293,6 +3295,13 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
         ("그게 가지라고요?", Some("가지라고요")),
         ("찾은 동물이 새라는 소식을 들었다.", Some("새라는")),
         ("그 동물이 새라나?", Some("새라나")),
+        ("그게 가지래요.", Some("가지래요")),
+        ("그게 가지다.", Some("다")),
+        ("오늘 구조한 새라며?", Some("새라며")),
+        ("그 동물이 새라면서 왜 자꾸 물어봐?", Some("새라면서")),
+        ("이건 강아지가 먹을 거래요.", Some("거래요")),
+        ("문제는 거래요.", None),
+        ("조용히 정리하랍니다.", None),
         ("보람도 없는 일을 하라고 요구했다.", None),
         ("혼자 가라나?", None),
     ] {
@@ -3391,14 +3400,22 @@ fn copula_reporting_and_ro_endings_preserve_explicit_and_omitted_spans() {
             component_entry("미래", "NNG"),
         ]),
     );
-    let text = "모양이래? 컴퓨터래요. 작가시란다. 봄이로구나. 이야기로되. 이래? 미래요.";
+    let text = "모양이래? 컴퓨터래요. 작가시란다. 봄이로구나. 이야기로되. 이래? 성적은 미래요.";
     assert_eq!(
         matcher
             .find_all_with_meta(text.as_bytes())
             .iter()
             .map(|matched| &text[matched.span.clone()])
             .collect::<Vec<_>>(),
-        ["이래", "컴퓨터래요", "작가시란다", "이로구나", "이야기로되"],
+        [
+            "이래",
+            "컴퓨터래요",
+            "작가시란다",
+            "이로구나",
+            "이야기로되",
+            "이래",
+            "미래요"
+        ],
     );
 }
 

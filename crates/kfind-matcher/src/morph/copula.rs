@@ -61,7 +61,8 @@ impl MorphMatcher {
             return false;
         };
         let host = host.nfc().collect::<String>();
-        if branch.anchor.as_ref() == "다".as_bytes()
+        let omitted_declarative = token.get(host.len()..) == Some("다");
+        if omitted_declarative
             && host == "하"
             && context::previous_word_with_start(haystack, whole.start).is_some_and(
                 |(start, word)| {
@@ -74,7 +75,7 @@ impl MorphMatcher {
         {
             return false;
         }
-        if branch.anchor.as_ref() == "다".as_bytes()
+        if omitted_declarative
             && !resolver.has_exact_nominal_surface(&host)
             && (resolver.has_exact_non_copula_predicate_surface(&token)
                 || resolver.has_independent_final_predicate(&token)

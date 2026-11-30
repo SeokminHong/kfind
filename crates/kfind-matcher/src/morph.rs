@@ -812,7 +812,8 @@ impl MorphMatcher {
                 pos: kfind_morph::PredicatePos::Copula,
                 ..
             }
-        ) && branch.anchor.as_ref() == "다".as_bytes()
+        ) && (branch.anchor.as_ref() == "다".as_bytes()
+            || branch.anchor.as_ref() == "다".as_bytes())
             && !is_boundary_before(haystack, candidate.anchor.start)
         {
             let whole = surrounding_token_span(haystack, candidate.anchor.clone());

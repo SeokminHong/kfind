@@ -60,6 +60,20 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "뭐라고 해도 소용없다.",
         spans: &[(0, 9)],
     },
+    // KRDict 71125 attests the numeral 이 and 86535 its reporting ending -래.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "왜 이래?",
+        spans: &[(4, 10)],
+    },
+    // KRDict 15745 attests the grade 미 and 86537 the reporting ending -래요.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "제가 말한 건 미래요.",
+        spans: &[(18, 27)],
+    },
 ];
 
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {

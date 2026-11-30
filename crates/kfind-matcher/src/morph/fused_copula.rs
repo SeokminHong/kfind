@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::iter::Peekable;
 
+use kfind_data::COPULA_REPORTING_AND_RO_ENDINGS;
 use kfind_morph::hangul::{JONG_BIEUP, JONG_NIEUN, JONG_RIEUL};
 use kfind_morph::{
     ConstraintResolver, decompose_syllable, drop_final, is_omitted_copula_ending,
@@ -155,6 +156,16 @@ fn vowel_final(host: &str) -> bool {
         .is_some_and(|syllable| syllable.jongseong == 0)
 }
 
+fn is_quotative_copula_ending(suffix: &str) -> bool {
+    if let Some(tail) = suffix.strip_prefix('라') {
+        return matches!(tail, "고" | "고요" | "는" | "나" | "며" | "면서" | "느니");
+    }
+    suffix.starts_with(['란', '람', '랍', '래'])
+        && COPULA_REPORTING_AND_RO_ENDINGS
+            .iter()
+            .any(|entry| entry.surface == suffix)
+}
+
 pub(super) struct OmittedCopulaFollowing<SentenceEnd, Enumeration> {
     pub is_sentence_end: SentenceEnd,
     pub continues_enumeration: Enumeration,
@@ -202,7 +213,7 @@ pub(super) fn accepts_omitted_copula(
                 && (resolver.has_exact_nominal_surface(host)
                     || (suffix == "라면" && resolver.has_copula_conditional_adverbial_host(host)));
         }
-        if matches!(suffix, "라고" | "라고요" | "라는" | "라나")
+        if is_quotative_copula_ending(suffix)
             && !host
                 .strip_suffix('이')
                 .is_some_and(|prefix| resolver.has_complete_nominal_surface(prefix))
