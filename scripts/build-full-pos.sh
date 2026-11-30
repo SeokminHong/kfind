@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly LEXICON_SHA256="8caf44ab3dea4c155cec9cba0e31fb18961187b0edb71a7e477e528d9a3adf02"
+readonly LEXICON_SHA256="1400ed8158b09e16d7ab18641b023b81f72c493e3082e0c0ba80f4be9e8dca06"
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 source "${repo_root}/scripts/lib/full-pos-source.sh"
