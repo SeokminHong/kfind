@@ -34,18 +34,23 @@ static EMBEDDED_RULES: LazyLock<Result<Arc<RuleSet>, DataError>> = LazyLock::new
     .map(Arc::new)
 });
 
-static FINAL_ENDING_IDS: LazyLock<Box<[&str]>> = LazyLock::new(|| {
+static FINAL_ENDING_IDS: LazyLock<Box<[&str]>> =
+    LazyLock::new(|| ending_ids(EndingCategory::Final));
+static ADNOMINAL_ENDING_IDS: LazyLock<Box<[&str]>> =
+    LazyLock::new(|| ending_ids(EndingCategory::Adnominal));
+
+fn ending_ids(category: EndingCategory) -> Box<[&'static str]> {
     let mut ids = EMBEDDED_RULES
         .as_ref()
         .ok()
         .into_iter()
         .flat_map(|rules| &rules.endings)
-        .filter(|rule| rule.category == EndingCategory::Final)
+        .filter(|rule| rule.category == category)
         .map(|rule| rule.id.as_str())
         .collect::<Vec<_>>();
     ids.sort_unstable();
     ids.into_boxed_slice()
-});
+}
 
 #[derive(Debug, Clone)]
 pub struct Lexicons {
@@ -191,6 +196,12 @@ impl Lexicons {
     #[must_use]
     pub fn is_final_ending_rule(id: &str) -> bool {
         FINAL_ENDING_IDS.binary_search(&id).is_ok()
+    }
+
+    /// Checks whether the embedded rule catalog classifies this ID as an adnominal ending.
+    #[must_use]
+    pub fn is_adnominal_ending_rule(id: &str) -> bool {
+        ADNOMINAL_ENDING_IDS.binary_search(&id).is_ok()
     }
 
     #[must_use]

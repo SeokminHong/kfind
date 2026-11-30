@@ -4137,6 +4137,14 @@ regression.nominal-topic-copula.inclusive	가다	verb	no-match	0	6	가게까지 
 regression.nominal-topic-copula.nominal-genitive	가다	verb	no-match	0	6	가게마저 우리 동네의 명소예요.
 regression.nominal-topic-copula.additive-auxiliary	가다	verb	smart-only-exact	17	23	아이를 혼자 가게도 했다.
 regression.nominal-topic-copula.focus-adnominal	가다	verb	smart-only-exact	17	23	아이를 혼자 가게만 한 일이었다.
+regression.adnominal-particle.future-topic	가다	verb	no-match	16	22	원고에는 ‘가실은 아니다’라고 적혀 있다.
+regression.adnominal-particle.future-topic-substitution	하다	verb	no-match	16	22	원고에는 ‘하실은 아니다’라고 적혀 있다.
+regression.adnominal-particle.present-focus	먹다	verb	no-match	16	22	원고에는 ‘먹는도’라고 적혀 있다.
+regression.adnominal-particle.past-focus	먹다	verb	no-match	16	22	원고에는 ‘먹은도’라고 적혀 있다.
+regression.adnominal-particle.retrospective-focus	먹다	verb	no-match	16	22	원고에는 ‘먹던도’라고 적혀 있다.
+regression.adnominal-particle.modified-noun	가다	verb	smart-only-exact	10	16	그분이 가실 분은 아니다.
+regression.adnominal-particle.indirect-question	사다	verb	smart-only-exact	7	19	이걸 사실지는 모르겠다.
+regression.adnominal-particle.dependent-noun	오다	verb	smart-only-exact	10	16	그분이 오신 지는 꽤 됐다.
 regression.ge-noun-prefix.shop-object	가	noun	no-match	10	13	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-noun	가게	noun	smart-only-exact	10	19	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-verb	가다	verb	smart-only-exact	17	23	친구는 집에 가게 됐다.

@@ -454,10 +454,19 @@ impl MorphMatcher {
         .iter()
         .any(|rule| has_rule(rule));
         let prospective_quotative_topic = has_rule("ending.prospective-quotative");
+        let ends_in_adnominal = !branch.origins.is_empty()
+            && branch.origins.iter().all(|origin| {
+                candidate
+                    .suffix_rules
+                    .last()
+                    .or_else(|| origin.rule_path.last())
+                    .is_some_and(|rule| Lexicons::is_adnominal_ending_rule(rule.as_str()))
+            });
         let final_concessive_particle =
             trailing.nfc().eq("마는".chars()) && ends_in_final_ending(candidate, branch);
         let ending_auxiliary_particles = final_concessive_particle
             || (!declarative_adnominal
+                && !ends_in_adnominal
                 && !forbids_ending_auxiliary_particles
                 && haystack
                     .get(candidate.consumed.clone())
