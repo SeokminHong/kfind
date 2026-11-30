@@ -1,7 +1,7 @@
 use crate::{ContinuationState, PredicatePos, RuleId, has_final, has_rieul_final};
 use kfind_data::{
-    COPULA_RA_SUFFIXES, COPULA_REPORTING_AND_RO_ENDINGS, COPULA_STEM_ENDINGS, CopulaOmission,
-    EndingSurface as Suffix,
+    COPULA_RA_SUFFIXES, COPULA_RAN, COPULA_REPORTING_AND_RO_ENDINGS, COPULA_STEM_ENDINGS,
+    CopulaOmission, EndingSurface as Suffix,
 };
 
 mod auxiliary;
@@ -32,7 +32,6 @@ const YAJI_POLITE: Suffix = suffix("야지요", &["ending.necessity-yaji-polite"
 const YAJI_CONTRACTED: Suffix = suffix("야죠", &["ending.necessity-yaji-polite"]);
 pub(super) const YAJI_ENDINGS: &[Suffix] = &[YAJI, YAJI_POLITE, YAJI_CONTRACTED];
 // The abbreviated adnominal also participates in omission and particle competition.
-const COPULA_RAN: Suffix = suffix("란", &["ending.copula-quotative-adnominal"]);
 
 const GO_YO: Suffix = suffix("고요", &["ending.connective-go"]);
 const COLLOQUIAL_GU: Suffix = suffix("구", &["ending.connective-go"]);
@@ -1281,7 +1280,7 @@ macro_rules! all_directive_endings {
             $prefix,
             &[$($prior,)* "ending.directive-ra"],
             &[$($prior,)* "ending.directive-quotative"];
-            "거나", "거든", "거든요", "거들랑", "고", "고요", "기에", "나", "는", "는구나", "는군", "는군요", "는데", "는데요", "느니", "니", "니까", "니까는", "니까요", "니깐", "니요", "더군", "더군요", "더니", "더라", "던", "던가", "던데", "던데요", "데", "든지", "며", "면", "면서", "손", "오", "지", "죠"
+                "거나", "거든", "거든요", "거들랑", "고", "고요", "기에", "나", "네", "는", "는구나", "는군", "는군요", "는데", "는데요", "느니", "니", "니까", "니까는", "니까요", "니깐", "니요", "더군", "더군요", "더니", "더라", "던", "던가", "던데", "던데요", "데", "든지", "며", "면", "면서", "손", "오", "지", "죠"
         )
     };
 }

@@ -3328,6 +3328,9 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
             component_entry("가지", "VV"),
             component_entry("새", "NNG"),
             component_entry("새", "VV"),
+            component_entry("토끼", "NNG"),
+            component_entry("책", "NNG"),
+            component_entry("출력하", "VV"),
             // The resource includes alternative whole-word analyses for both surfaces.
             component_entry("가지라고", "VV+EC"),
             component_entry("새라는", "NNG"),
@@ -3341,6 +3344,24 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
         ("동생이 찾을 거라나?", Some("거라나")),
         ("강아지가 먹을 거라고요?", Some("거라고요")),
         ("강아지가 먹을 거라는 소문을 들었다.", Some("거라는")),
+        ("그게 먹을 거란 소문이 돌았다.", Some("거란")),
+        ("포장한 게 가지란 설명을 들었다.", Some("가지란")),
+        ("그 동물이 새란 말을 처음 들었다.", Some("새란")),
+        ("그 사람은 토끼라는군.", Some("토끼라는군")),
+        ("그 동물이 새라는군요.", Some("새라는군요")),
+        ("그게 가지라는군.", Some("가지라는군")),
+        ("그 동물이 새라네.", Some("새라네")),
+        ("그게 가지라지?", Some("가지라지")),
+        ("포장한 게 가지라오.", Some("가지라오")),
+        ("토끼라는데 귀가 짧다.", Some("토끼라는데")),
+        ("그게 먹을 거라는데요.", Some("거라는데요")),
+        ("그것이 책이라는군요.", Some("이라는군요")),
+        ("그는 자료를 출력하란 지시를 내렸다.", None),
+        ("그는 자료를 출력하라는군.", None),
+        ("그는 자료를 출력하라네.", None),
+        ("그는 자료를 출력하라지?", None),
+        ("그는 자료를 출력하라오.", None),
+        ("그는 자료를 출력하라는데요.", None),
         ("내일은 오래 걸을 거라나?", Some("거라나")),
         ("여기에 집을 지을 거라나?", Some("거라나")),
         ("그건 가지라고 했다.", Some("가지라고")),
@@ -3360,15 +3381,21 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
         let decomposed: String = input.nfd().collect();
         for source in [input, &decomposed] {
             let spans = matcher.find_all_with_meta(source.as_bytes());
-            let surfaces: Vec<String> = spans
-                .iter()
-                .map(|matched| source[matched.span.clone()].nfc().collect())
+            let ranges: Vec<_> = spans.iter().map(|matched| matched.span.clone()).collect();
+            let expected: Vec<_> = expected
+                .into_iter()
+                .map(|surface| {
+                    let decomposed: String = surface.nfd().collect();
+                    let surface = if source == input {
+                        surface
+                    } else {
+                        &decomposed
+                    };
+                    let start = source.find(surface).unwrap();
+                    start..start + surface.len()
+                })
                 .collect();
-            assert_eq!(
-                surfaces,
-                expected.into_iter().collect::<Vec<_>>(),
-                "{source}"
-            );
+            assert_eq!(ranges, expected, "{source}");
         }
     }
 }

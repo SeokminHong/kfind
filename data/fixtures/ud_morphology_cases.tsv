@@ -1770,6 +1770,13 @@ regression.quotative-reporting.independent	이다	adjective	smart-only-exact	7	1
 regression.quotative-reporting.dependent	이다	adjective	smart-only-exact	21	30	그건 네가 먹을 거래요.
 regression.quotative-reporting.connective	이다	adjective	smart-only-exact	13	25	까마귀가 새라면서 왜 또 묻니?
 regression.quotative-reporting.nominal-final-i	이다	adjective	smart-only-exact	17	29	요리 재료는 오이래요.
+regression.quotative-reporting.adnominal-homograph	이다	adjective	smart-only-exact	14	23	포장한 게 가지란 설명을 들었다.
+regression.quotative-reporting.adnominal-dependent	이다	adjective	smart-only-exact	14	20	그게 먹을 거란 소문이 돌았다.
+regression.quotative-reporting.adnominal-directive	이다	adjective	no-match-both	17	29	그는 자료를 출력하란 지시를 내렸다.
+regression.quotative-reporting.final-directive	출력하다	verb	only-exact	17	32	그는 자료를 출력하라네.
+regression.quotative-reporting.exclamative	이다	adjective	smart-only-exact	14	29	그 사람은 토끼라는군.
+regression.quotative-reporting.exclamative-polite	이다	adjective	smart-only-exact	14	29	그 동물이 새라는군요.
+regression.quotative-reporting.background-polite	이다	adjective	smart-only-exact	14	29	그게 먹을 거라는데요.
 regression.quotative-reporting.nominal-final-i-quotative	이다	adjective	smart-only-exact	7	19	이건 종이라고 했다.
 regression.numeric-copula.kaist-s580	이다	adjective	smart-exact	62	65	중소기업 고유업종으로 지정된 업종이 2백 37개다.
 regression.numeric-copula.vowel-unit	이다	adjective	smart-exact	22	25	오늘 목표는 37개다.

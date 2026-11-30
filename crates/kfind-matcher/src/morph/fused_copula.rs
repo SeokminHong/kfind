@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::iter::Peekable;
 
-use kfind_data::COPULA_REPORTING_AND_RO_ENDINGS;
+use kfind_data::{COPULA_RA_SUFFIXES, COPULA_RAN, COPULA_REPORTING_AND_RO_ENDINGS};
 use kfind_morph::hangul::{JONG_BIEUP, JONG_NIEUN, JONG_RIEUL};
 use kfind_morph::{
     ConstraintResolver, decompose_syllable, drop_final, is_omitted_copula_ending,
@@ -157,13 +157,24 @@ fn vowel_final(host: &str) -> bool {
 }
 
 fn is_quotative_copula_ending(suffix: &str) -> bool {
+    let suffix = suffix.strip_prefix('시').unwrap_or(suffix);
     if let Some(tail) = suffix.strip_prefix('라') {
-        return matches!(tail, "고" | "고요" | "는" | "나" | "며" | "면서" | "느니");
+        return matches!(tail, "나" | "네" | "며" | "면서" | "느니" | "오" | "지")
+            || COPULA_RA_SUFFIXES.iter().any(|entry| {
+                entry.surface == tail
+                    && entry.rules.iter().any(|rule| {
+                        matches!(
+                            *rule,
+                            "ending.copula-quotative-go" | "ending.copula-quotative-adnominal"
+                        )
+                    })
+            });
     }
-    suffix.starts_with(['란', '람', '랍', '래'])
-        && COPULA_REPORTING_AND_RO_ENDINGS
-            .iter()
-            .any(|entry| entry.surface == suffix)
+    suffix == COPULA_RAN.surface
+        || (suffix.starts_with(['란', '람', '랍', '래'])
+            && COPULA_REPORTING_AND_RO_ENDINGS
+                .iter()
+                .any(|entry| entry.surface == suffix))
 }
 
 pub(super) struct OmittedCopulaFollowing<SentenceEnd, Enumeration> {
