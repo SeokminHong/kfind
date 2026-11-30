@@ -30,6 +30,8 @@ const BOUND_NOMINAL_PREFIX_USAGES: &[(&str, &[&str])] =
     include!("../../../../data/rules/nikl-bound-nominal-prefix-usages.rs");
 const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
+const PREFIX_HA_DERIVATION_HOSTS: &[&str] =
+    include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
 const NIKL_HA_CONNECTIVE_HEADS: &[(&str, PredicatePos)] =
     include!("../../../../data/rules/nikl-ha-connective-heads.rs");
 const PUBLIC_OFFICE_TITLES: &[&str] =
@@ -40,7 +42,7 @@ const LEXICAL_PREDICATE_ADVERB_RIVALS: &[(&str, &str)] =
     include!("../../../../data/rules/krdict-lexical-predicate-adverb-rivals.rs");
 const COLLOQUIAL_NOMINAL_HEADS: &[&str] =
     include!("../../../../data/rules/nikl-colloquial-nominal-heads.rs");
-const DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
+static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
@@ -692,6 +694,12 @@ impl ConstraintResolver {
                         .chars()
                         .next_back()
                         .is_some_and(|last| verify_copula_surface_after_nominal(last, tail))
+                    || (PREFIX_HA_DERIVATION_HOSTS.binary_search(&nominal).is_ok()
+                        && (self.has_inflected_derivational_suffix(tail, ['하', '해'], false)
+                            || (tail.starts_with('해')
+                                && self.has_adjective_change_of_state(text))))
+                    || (self.has_inflected_derivational_suffix(tail, ['되', '돼'], false)
+                        && DOEDA_HOSTS.binary_search(&nominal).is_ok())
                     || tail.strip_prefix('간').is_some_and(|particles| {
                         let unit = &nominal[prefix.len()..];
                         let duration_host = self.has_duration_suffix_host(nominal, None, false)
