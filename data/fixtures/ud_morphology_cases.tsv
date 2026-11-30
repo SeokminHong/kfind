@@ -1830,7 +1830,7 @@ regression.omitted-copula.quoted-dependent-noun	이다	adjective	smart-exact	37	
 regression.omitted-copula.quoted-dependent-final	이다	adjective	smart-exact	4	13	갈 거라나 봐.
 regression.omitted-copula.quoted-dependent-after-object	이다	adjective	smart-exact	14	23	옷을 입을 거라나.
 regression.omitted-copula.quoted-counted-final	이다	adjective	smart-exact	11	20	전부 두 개라나.
-regression.omitted-copula.quoted-command	이다	adjective	no-match	4	13	또 가라나.
+regression.omitted-copula.quoted-command	이다	adjective	no-match	4	13	또 가라나.	structurally-indistinguishable-homograph
 regression.adnominal-particle-boundary.mixed-copula	이다	adjective	smart-only-exact	24	33	내일은 오래 걸을 거라나?
 regression.adnominal-particle-boundary.genitive	이다	adjective	no-match	3	6	매일의 기록을 모았다.
 regression.adnominal-particle-boundary.particle-chain	이다	adjective	no-match	3	6	내일에도 평온이 함께하기를.
