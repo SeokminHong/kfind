@@ -683,12 +683,7 @@ impl MorphMatcher {
             );
         }
         if branch.is_pronoun_topic_contraction() {
-            return context::accepts_pronoun_topic(
-                haystack,
-                &candidate.verified.token,
-                resolver,
-                BoundaryPolicy::Smart,
-            );
+            return context::accepts_pronoun_topic(haystack, &candidate.verified.token, resolver);
         }
         if branch.is_pronoun_object_contraction() {
             return context::accepts_pronoun_object(haystack, &candidate.verified.token, resolver);

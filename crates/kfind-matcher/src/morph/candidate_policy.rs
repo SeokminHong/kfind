@@ -69,12 +69,7 @@ impl MorphMatcher {
         }
         if boundary == BoundaryPolicy::Any && branch.is_pronoun_topic_contraction() {
             return self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                context::accepts_pronoun_topic(
-                    haystack,
-                    &candidate.verified.token,
-                    resolver,
-                    boundary,
-                )
+                context::accepts_pronoun_topic(haystack, &candidate.verified.token, resolver)
             });
         }
         if boundary == BoundaryPolicy::Any && branch.is_pronoun_object_contraction() {
