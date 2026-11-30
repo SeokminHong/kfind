@@ -1,5 +1,4 @@
 use crate::predicate::ha_aspirates_after;
-use crate::structure::ConstraintResolver;
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::graph::EdgeGraph;
 use crate::structure::lexical::{
@@ -15,6 +14,7 @@ use crate::structure::paths::predicate::{
     compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
 };
 use crate::structure::roman_numeral::{is_roman_digit, is_roman_numeral};
+use crate::structure::{ConstraintResolver, ConstraintUnavailable};
 use crate::{
     LexicalAlternation, PredicatePos, PredicatePosSet, verify_copula_surface_after_nominal,
 };
@@ -2458,15 +2458,26 @@ impl ConstraintResolver {
         source_positions: PredicatePosSet,
         node_limit: usize,
     ) -> bool {
+        self.source_aligned_compound_predicate_component(text, anchor, source_positions, node_limit)
+            .unwrap_or(false)
+    }
+
+    fn source_aligned_compound_predicate_component(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+        source_positions: PredicatePosSet,
+        node_limit: usize,
+    ) -> Result<bool, ConstraintUnavailable> {
         if anchor.is_empty()
             || anchor.start == 0
             || anchor.end > text.len()
             || !text.is_char_boundary(anchor.start)
             || !text.is_char_boundary(anchor.end)
         {
-            return false;
+            return Err(ConstraintUnavailable::InvalidSpans);
         }
-        TokenEvidence::collect(&self.resource, text, node_limit, false, false, false).is_ok_and(
+        TokenEvidence::collect(&self.resource, text, node_limit, false, false, false).map(
             |evidence| {
                 !evidence.has_whole_modifier()
                     && evidence
@@ -2482,6 +2493,69 @@ impl ConstraintResolver {
                         })
             },
         )
+    }
+
+    /// Checks the POS of an aligned predicate tail in a nominal-led lexical compound.
+    #[must_use]
+    pub fn conflicts_with_declared_nominal_predicate_tail(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+        source_positions: PredicatePosSet,
+        node_limit: usize,
+    ) -> bool {
+        let Some((stem, ending)) = text.split_at_checked(anchor.end) else {
+            return false;
+        };
+        if anchor.start == 0
+            || anchor.is_empty()
+            || ending.is_empty()
+            || source_positions == PredicatePosSet::EMPTY
+        {
+            return false;
+        }
+        let mut incompatible = false;
+        let mut compatible = false;
+        self.resource
+            .common_prefix_analysis_refs(stem.as_bytes(), |length, analysis| {
+                if length != stem.len()
+                    || !analysis.positions().iter().any(|pos| pos.is_predicate())
+                {
+                    return;
+                }
+                compatible |= analysis.positions().iter().any(|pos| {
+                    source_positions
+                        .iter()
+                        .any(|source| structural_predicate_pos_matches(*pos, source))
+                });
+                let mut components = analysis.components();
+                let Some(first) = components.next() else {
+                    return;
+                };
+                let Some(last) = components.last() else {
+                    return;
+                };
+                if first.span.start == 0
+                    && DataFinePos::parse(first.pos).is_some_and(DataFinePos::is_nominal)
+                    && last.span == anchor
+                    && DataFinePos::parse(last.pos).is_some_and(DataFinePos::is_predicate)
+                {
+                    let matches = source_positions
+                        .iter()
+                        .any(|pos| predicate_pos_matches(last.pos, pos));
+                    compatible |= matches;
+                    incompatible |= !matches;
+                }
+            });
+        incompatible
+            && !compatible
+            && complete_suffix(&self.resource, ending, StructuralPos::is_ending)
+            && self.source_aligned_compound_predicate_component(
+                text,
+                anchor,
+                source_positions,
+                node_limit,
+            ) == Ok(false)
     }
 
     #[must_use]

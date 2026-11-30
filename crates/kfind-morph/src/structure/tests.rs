@@ -777,6 +777,58 @@ fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
 }
 
 #[test]
+fn declared_nominal_predicate_tail_requires_aligned_pos_and_complete_ending() {
+    use crate::PredicatePosSet;
+
+    let verb = PredicatePosSet::one(PredicatePos::Verb);
+    let adjective = PredicatePosSet::one(PredicatePos::Adjective);
+    for (noun, predicate) in [("맛", "있"), ("멋", "있"), ("재미", "없")] {
+        let stem = format!("{noun}{predicate}");
+        let parts = format!("{noun}/NNG/*+{predicate}/VA/*");
+        let entries = [
+            expression(&stem, "VA", &parts),
+            atomic(noun, "NNG"),
+            atomic(predicate, "VA"),
+            atomic(predicate, "VV"),
+            atomic("어서", "EC"),
+            atomic("는데", "EC"),
+        ];
+        let resolver = resolver_from_entries(entries.clone());
+        let ambiguous = resolver_from_entries(entries.into_iter().chain([atomic(&stem, "VV")]));
+        let core = noun.len()..stem.len();
+        for ending in ["어서", "는데"] {
+            let text = format!("{stem}{ending}");
+            assert!(resolver.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                verb,
+                128,
+            ));
+            assert!(!resolver.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                adjective | verb,
+                128,
+            ));
+            assert!(!resolver.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                verb,
+                0,
+            ));
+            assert!(!ambiguous.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                verb,
+                128,
+            ));
+        }
+        let text = format!("{stem}모르는꼬리");
+        assert!(!resolver.conflicts_with_declared_nominal_predicate_tail(&text, core, verb, 128));
+    }
+}
+
+#[test]
 fn derived_nominal_prefix_requires_a_complete_derivational_predicate() {
     let resolver = resolver_from_entries([
         atomic("잠식", "NNG"),

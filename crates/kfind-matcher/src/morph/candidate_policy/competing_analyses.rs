@@ -36,6 +36,7 @@ const DROP_RIEUL_OBJECT_CONTRASTS: &[(&str, &str)] =
 #[derive(Debug, PartialEq, Eq)]
 enum LocalConstraint {
     TerminalEndingBoundary,
+    DeclaredCompoundPredicatePos,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -76,6 +77,39 @@ pub(super) fn assess(
             constraint: LocalConstraint::TerminalEndingBoundary,
             analysis: candidate.consumed.clone(),
             evidence: end..next_end,
+        });
+    }
+    if let CandidateConsumption::PredicateContinuation {
+        source_positions, ..
+    }
+    | CandidateConsumption::StructuralPredicateEnding {
+        source_positions, ..
+    } = branch.consumption
+        && candidate.consumed.start == candidate.verified.core.start
+        && candidate.verified.core.end < end
+        && !is_boundary_before(haystack, candidate.verified.core.start)
+        && is_boundary_after(haystack, end)
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let Some(prefix) =
+            context::normalized_token(haystack, token.start..candidate.verified.core.start)
+        && let Some(stem) =
+            context::normalized_token(haystack, token.start..candidate.verified.core.end)
+        && let Some(word) = context::normalized_token(haystack, token.clone())
+        && resolver.conflicts_with_declared_nominal_predicate_tail(
+            &word,
+            prefix.len()..stem.len(),
+            source_positions,
+            DEFAULT_LATTICE_NODE_LIMIT,
+        )
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::DeclaredCompoundPredicatePos,
+            analysis: candidate.consumed.clone(),
+            evidence: token.start..candidate.verified.core.end,
         });
     }
     modifier::observe_nominal_head(haystack, candidate, branch, resolver)
