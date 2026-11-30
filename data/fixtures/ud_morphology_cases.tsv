@@ -3297,6 +3297,8 @@ regression.attached-vowel-connective.spaced-go	들다	verb	smart-only-exact	10	1
 regression.attached-vowel-connective.stem	밀다	verb	smart-only-exact	7	19	문을 밀어가는 사람을 불렀다.
 regression.attached-vowel-connective.alternate	받다	verb	smart-only-exact	7	19	돈을 받아오는 사람을 불렀다.
 regression.attached-vowel-connective.whole	들어가다	verb	smart-only-exact	0	12	들어가는 입구를 바꿨다.
+regression.attached-vowel-connective.aspect-joined	들다	verb	smart-only-exact	43	55	작업자는 무거운 판자를 조금씩 들어가는 동작을 연습했다.
+regression.attached-vowel-connective.aspect-spaced	들다	verb	smart-only-exact	43	49	작업자는 무거운 판자를 조금씩 들어 가는 동작을 연습했다.
 regression.derived-ha.spaced-adnominal-derived	대표하다	verb	smart-only-exact	0	12	대표하는 협회는 처벌을 요구한다.
 regression.derived-ha.spaced-adnominal-independent	하다	verb	smart-only-exact	17	23	대표 업무를 하는 협회가 공문을 보냈다.
 regression.derived-ha.suffix-final	하다	verb	no-match	16	22	사건이 발생했다.
