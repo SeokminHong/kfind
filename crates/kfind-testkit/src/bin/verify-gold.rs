@@ -398,6 +398,9 @@ fn verify_span_cases(
     cases: &str,
 ) -> Result<(), Box<dyn Error>> {
     let mut failures = Vec::new();
+    let mut checks = 0;
+    let mut raw_differences = 0;
+    let mut reviewed_checks = 0;
     for (index, line) in cases.lines().enumerate().skip(1) {
         let invalid_row = || format!("invalid {fixture} fixture row {}", index + 1);
         let fields = line.split('\t').collect::<Vec<_>>();
@@ -405,7 +408,7 @@ fn verify_span_cases(
             id,
             query,
             pos,
-            expectation,
+            raw_expectation,
             start,
             end,
             text,
@@ -430,7 +433,7 @@ fn verify_span_cases(
         if text.get(raw.clone()).is_none_or(str::is_empty) {
             return Err(invalid_row().into());
         }
-        let (expectation, target_span) = match (*expectation, contract_review) {
+        let (expectation, target_span) = match (*raw_expectation, contract_review) {
             (expectation, []) => (expectation, raw.clone()),
             ("no-match", ["structurally-indistinguishable-homograph"]) => {
                 ("smart-only-exact", raw.clone())
@@ -475,10 +478,24 @@ fn verify_span_cases(
             } else {
                 cores().any(|span| span.start < end && start < span.end)
             };
-            if target_span != raw {
-                let raw_match = matches.iter().any(|matched| matched.span == raw);
+            checks += 1;
+            if contract_review.is_empty() {
+                raw_differences += usize::from(found != expected);
+            } else {
+                reviewed_checks += 1;
+                let raw_found = match *raw_expectation {
+                    "no-match" => cores().any(|span| span.start < raw.end && raw.start < span.end),
+                    "smart-exact" => matches.iter().any(|matched| matched.span == raw),
+                    _ => unreachable!("raw expectation validated with contract review"),
+                };
+                let raw_expected = *raw_expectation != "no-match";
+                raw_differences += usize::from(raw_found != raw_expected);
+                let returned = matches
+                    .iter()
+                    .map(|matched| &matched.span)
+                    .collect::<Vec<_>>();
                 println!(
-                    "{id} {boundary:?}: raw_span={raw:?}, raw_match={raw_match}, contract={expectation}, contract_span={target_span:?}, contract_match={found}"
+                    "{id} {boundary:?}: raw={raw_expectation}, raw_span={raw:?}, raw_match={raw_found}, contract={expectation}, contract_span={target_span:?}, contract_match={found}, returned_spans={returned:?}"
                 );
             }
             if found != expected {
@@ -493,16 +510,13 @@ fn verify_span_cases(
                     write!(failure, ", core_spans={:?}", cores().collect::<Vec<_>>())?;
                 }
                 failures.push(failure);
-            } else if matches!(
-                contract_review,
-                ["structurally-indistinguishable-homograph"]
-            ) {
-                println!(
-                    "{id} {boundary:?}: raw=no-match, contract=smart-only-exact, target={target:?}, span={start}..{end}"
-                );
             }
         }
     }
+    println!(
+        "{fixture}: {checks} checks, {raw_differences} raw differences, {} contract differences, {reviewed_checks} reviewed checks",
+        failures.len()
+    );
     if !failures.is_empty() {
         return Err(format!("{fixture} mismatches:\n{}", failures.join("\n")).into());
     }
