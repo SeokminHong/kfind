@@ -224,15 +224,8 @@ impl MorphMatcher {
                     };
                     let at_word_start = whole.start == core.start;
                     if at_word_start
-                        && trailing.strip_prefix("가지고").is_some_and(|particles| {
-                            particles.is_empty()
-                                || (resolver.has_nominal_focus_particle_tail(particles)
-                                    && self
-                                        .particle_verifier
-                                        .verify_non_nominal_prefix("가지고", particles)
-                                        .consumed_bytes
-                                        == particles.len())
-                        })
+                        && resolver
+                            .has_fixed_vowel_auxiliary_connective(trailing, &self.particle_verifier)
                     {
                         break 'attached true;
                     }

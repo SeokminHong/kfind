@@ -111,6 +111,8 @@ const ATTACHED_RESULTATIVE_LEMMA: &str = "지다";
 // 연결형 뒤에서 앞 동작의 뜻을 강조하는 합성 동사의 후행 성분이다.
 const VOWEL_CONNECTIVE_COMPOUND_HEADS: &[(&str, LexicalAlternation)] =
     &[("붙이다", LexicalAlternation::Regular)];
+// 한국어기초사전 61191·73401의 '-어 가지고', '-어 갖고' 구성.
+const FIXED_VOWEL_AUXILIARY_CONNECTIVES: &[&str] = &["가지고", "갖고"];
 const VOWEL_AUXILIARIES: &[(&str, LexicalAlternation, VowelAuxiliaryHost)] = &[
     ("가다", LexicalAlternation::Regular, VowelAuxiliaryHost::Verb),
     ("계시다", LexicalAlternation::Regular, VowelAuxiliaryHost::Verb),

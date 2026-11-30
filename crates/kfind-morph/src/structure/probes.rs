@@ -1532,6 +1532,25 @@ impl ConstraintResolver {
         self.has_matching_vowel_auxiliary_inflection(text, host_pos, |_| true, |_| true)
     }
 
+    /// Verifies an auxiliary restricted to a fixed connective surface and optional focus particles.
+    #[must_use]
+    pub fn has_fixed_vowel_auxiliary_connective(
+        &self,
+        text: &str,
+        particles: &crate::ParticleVerifier,
+    ) -> bool {
+        FIXED_VOWEL_AUXILIARY_CONNECTIVES.iter().any(|&connective| {
+            text.strip_prefix(connective).is_some_and(|tail| {
+                tail.is_empty()
+                    || (self.has_nominal_focus_particle_tail(tail)
+                        && particles
+                            .verify_non_nominal_prefix(connective, tail)
+                            .consumed_bytes
+                            == tail.len())
+            })
+        })
+    }
+
     #[must_use]
     pub fn has_attached_derived_vowel_auxiliary(
         &self,

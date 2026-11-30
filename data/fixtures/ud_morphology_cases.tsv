@@ -3701,6 +3701,13 @@ regression.causal-auxiliary-particle.corrected-topic	가다	verb	smart-only-exac
 regression.causal-auxiliary-particle.exclusive-topic	가다	verb	smart-only-exact	0	18	가가지고만은 해결할 수 없다.
 regression.causal-auxiliary-particle.contracted-host	쓰다	verb	smart-only-exact	0	15	써가지고는 제출할 수 없다.
 regression.causal-auxiliary-particle.spaced-host	쓰다	verb	smart-only-exact	0	3	써 가지고는 제출할 수 없다.
+regression.causal-auxiliary-particle.short-contracted-host	쓰다	verb	smart-only-exact	10	19	손으로 써갖고 제출했다.
+regression.causal-auxiliary-particle.short-additive	오다	verb	smart-only-exact	7	19	집에 와갖고도 쉬지 못했다.
+regression.causal-auxiliary-particle.short-invalid-topic	오다	verb	no-match	7	19	집에 와갖고은 쉬지 못했다.
+regression.causal-auxiliary-particle.short-topic	가다	verb	smart-only-exact	10	22	학교에 가갖고는 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.short-adjectival-host	작다	adjective	smart-only-exact	10	22	상자가 작아갖고 책이 들어가지 않았다.
+regression.causal-auxiliary-particle.short-spaced-host	가다	verb	smart-only-exact	10	13	학교에 가 갖고는 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.short-invalid-transition	가다	verb	no-match	0	15	가갖고도는 해결할 수 없다.
 regression.directional-motion-nominal.unmarked-destination-noun	가	noun	no-match	30	33	기차로 대전역 어떻게 가?
 regression.directional-motion-nominal.unmarked-destination-verb	가다	verb	smart-only-exact	30	33	기차로 대전역 어떻게 가?
 regression.directional-motion-nominal.marked-destination-noun	가	noun	no-match	30	33	저녁에 마을로 어떻게 가?
