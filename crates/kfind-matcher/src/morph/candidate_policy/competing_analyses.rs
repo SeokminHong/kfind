@@ -160,12 +160,19 @@ pub(super) fn negative_connective_violation(
     let evidence = sentence_start..start;
     let prefix = context::normalized_token(haystack, evidence.clone())?;
     let mut has_token = false;
-    let mut word_start = true;
+    let mut previous = ' ';
+    let mut space_before_previous = true;
     for character in prefix.chars() {
-        if !word_start && kfind_morph::is_negative_connective_marker(character) {
+        let starts_after_space = previous.is_whitespace();
+        if kfind_morph::is_negative_connective_marker(character)
+            && !starts_after_space
+            && !opens_group(previous)
+            && !(space_before_previous && matches!(previous, '\'' | '"'))
+        {
             return None;
         }
-        word_start = character.is_whitespace();
+        space_before_previous = starts_after_space;
+        previous = character;
         has_token = has_token || crate::boundary::is_token_character(character);
     }
     has_token.then(|| CompetitionViolation {
@@ -362,6 +369,13 @@ fn uses_ending(
     )
 }
 
+fn opens_group(character: char) -> bool {
+    matches!(
+        get_general_category(character),
+        GeneralCategory::OpenPunctuation | GeneralCategory::InitialPunctuation
+    )
+}
+
 fn copula_attachment_boundary(haystack: &[u8], start: usize, end: usize) -> Option<Range<usize>> {
     if start == 0 {
         return Some(0..0);
@@ -369,10 +383,7 @@ fn copula_attachment_boundary(haystack: &[u8], start: usize, end: usize) -> Opti
     let previous = previous_character(haystack, start)?;
     let previous_start = start - previous.len_utf8();
     (previous.is_whitespace()
-        || matches!(
-            get_general_category(previous),
-            GeneralCategory::OpenPunctuation | GeneralCategory::InitialPunctuation
-        )
+        || opens_group(previous)
         || (matches!(previous, '\'' | '"')
             && (previous_start == 0
                 || (previous_start <= crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes

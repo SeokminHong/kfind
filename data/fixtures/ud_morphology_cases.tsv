@@ -4290,6 +4290,8 @@ regression.negative-auxiliary-pos.word-initial-ji-not-adjective	않다	adjective
 regression.negative-auxiliary-pos.word-initial-ji-action	않다	verb	smart-only-exact	17	23	지금은 말을 않고 집에 갔다.
 regression.negative-auxiliary-pos.word-initial-jin-not-adjective	않다	adjective	no-match	27	33	진작 꼬마가 세수를 않고 밥을 먹었다.
 regression.negative-auxiliary-pos.word-initial-jil-not-adjective	않다	adjective	no-match	23	29	질문에는 대답을 않고 웃었다.
+regression.negative-auxiliary-pos.quoted-initial-ji-not-adjective	않다	adjective	no-match	27	33	나는 ‘지금’ 말을 않고 떠났다.
+regression.negative-auxiliary-pos.quoted-initial-ji-action	않다	verb	smart-only-exact	27	33	나는 ‘지금’ 말을 않고 떠났다.
 regression.negative-auxiliary-pos.word-initial-ji-with-connective	않다	adjective	smart-only-exact	24	33	지금은 물이 깊지 않았다.
 regression.negative-auxiliary-pos.cannot-action-verb	못하다	verb	smart-only-exact	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.cannot-action-adjective	못하다	adjective	no-match	30	39	사람들이 안내를 듣지 못하고 지나갔다.
