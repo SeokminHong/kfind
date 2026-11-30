@@ -17,7 +17,8 @@ scripts/benchmark-run.sh doctor
 ```
 
 `status`는 현재 owner의 benchmark 이름, worktree, revision, command, PID, 경과 시간과
-supervisor·자식 process의 생존 상태를 표시한다. 상태 확인 실패만으로 운영체제가 보유한 lock을
+supervisor·자식 process의 생존 상태를 표시한다. 자식 PID는 supervisor가 종료 신호를
+자식 process group에 전달할 준비를 마친 뒤 표시한다. 상태 확인 실패만으로 운영체제가 보유한 lock을
 강제로 해제하지 않는다. 기본 대기와 실행 timeout은 모두 제한 없음이다. 초 단위 제한은 다음
 환경 변수로 설정한다.
 
