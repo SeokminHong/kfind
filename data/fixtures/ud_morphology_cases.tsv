@@ -4753,6 +4753,14 @@ regression.demonstrative-before-same.acronym-topic-determiner	이	determiner	sma
 regression.demonstrative-before-same.acronym-other-pronoun	이	pronoun	no-match	0	3	이 APEC 회의의 결과는 곧 발표된다.
 regression.demonstrative-before-same.acronym-subject-pronoun	이	pronoun	no-match	0	3	이 KBO 세미나의 안내문이 공개됐다.
 regression.demonstrative-before-same.acronym-comitative	이	pronoun	smart-only-exact	0	6	이와 OECD 통계의 의미를 검토했다.
+regression.demonstrative-relative.unmarked-subject	그	pronoun	smart-only-exact	0	3	그 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.nominal-modifier	그	determiner	smart-only-exact	0	3	그 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.marked-subject	그	pronoun	smart-only-exact	0	6	그가 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.marked-not-modifier	그	determiner	no-match	0	3	그가 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.first-person-unmarked-subject	저	pronoun	smart-only-exact	7	10	어제 저 식당에서 만난 학생이 연락했어요.
+regression.demonstrative-relative.distal-nominal-modifier	저	determiner	smart-only-exact	7	10	어제 저 식당에서 만난 학생이 연락했어요.
+regression.demonstrative-relative.first-person-marked-subject	저	pronoun	smart-only-exact	0	6	제가 회사에서 만난 직원이 연락했어요.
+regression.demonstrative-relative.first-person-marked-not-modifier	저	determiner	no-match	0	3	제가 회사에서 만난 직원이 연락했어요.
 regression.adjacent-context.sentence-final-quotation	막	adverb	smart-only-exact	11	14	“몇?” 막 시작했어.
 regression.adjacent-context.fullwidth-sentence-final	막	adverb	smart-only-exact	13	16	“몇？” 막 끝났어.
 regression.adjacent-context.quoted-word-as-object	막	adverb	smart-only-exact	10	13	‘몇’ 막 입력했어.
