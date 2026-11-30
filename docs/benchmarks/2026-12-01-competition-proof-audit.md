@@ -1041,3 +1041,46 @@ FNᶜ는 0건이다. `competition-proof-causal-report-$split`에서
 음성에서 32 KiB 늘고 원문·교정 GSD에서는 각각 224 KiB,
 432 KiB 줄었다. 기본 Node WASM은 2,802,487 B로 직전 후보보다
 407 B 늘었고 기준선보다 305,594 B 작다.
+
+## 수량 표현의 띄어쓰기와 인접 수사
+
+`b2ae73a0`의 Smart에서 수량 의존 명사 앞 체언을 다룬 UD
+`postnominal-count` 27행, 경과량 7행과 자릿값 금액 3행의
+원문 전체 반환 범위를 검토했다. 기존 기대와 다른 행은 각각
+15건, 5건, 1건이다. 표기 교정은 새 입력에서 검증했고 기존 gold의
+원문과 정답 범위를 보존했다.
+
+| 원문 전체 입력 | 교정한 전체 입력 | 질의 | 원문 범위 → 교정문 범위 |
+| --- | --- | --- | --- |
+| 가지 어림잡아 서 너 개 쯤 | 가지 어림잡아 서너 개쯤 | 가다 | 0..6 → 0..6 |
+| 가지 예 닐곱 개쯤 주세요. | 가지 예닐곱 개쯤 주세요. | 가다 | 0..6 → 0..6 |
+| 복구를 위해 2조엔을 승인했다. | 복구를 위해 2조 엔을 승인했다. | 위하다 | 10..16 → 10..16 |
+| 2천100억 원)으로 나타났다. | 2천100억 원으로 나타났다. | 원 | 11..14 → 11..20 |
+| 2만억 원)으로 적었다. | 2만억 원으로 적었다. | 원 | 8..11 → 8..17 |
+
+어림 수 관형사 `서너`, `예닐곱`은 한 단어며 접미사 `-쯤`은
+단위 명사에 붙인다. KAIST의 `열석 달`은 국립국어원의 형태 분석
+자료에서 확인된 수 관형사 `열석`과 단위 명사 `달`을 보존했다.
+금액 두 문장의 짝 없는 닫는 괄호를 삭제했다. 마지막 행의
+`2만억`은 자릿값 순서 위반을 시험하기 위해 작성한 값이다.
+붙여 쓴 `2만억원`에서는 단위 후보를 만들지 않는 앞 절의 결과와,
+띄어 쓴 `원으로`의 조사 결합이 검증되는 결과를 함께 확인했다.
+`2조 원으로 적었다`의 `원`은 5..14를 반환했다.
+[한국어기초사전 서너](https://krdict.korean.go.kr/eng/dicMarinerSearch/search?mainSearchWord=%EC%84%9C%EB%84%88)
+· [예닐곱](https://krdict.korean.go.kr/eng/dicSearch/SearchView?ParaWordNo=68575)
+· [접미사 -쯤](https://krdict.korean.go.kr/eng/dicMarinerSearch/search?mainSearchWord=%EC%AF%A4&nation=eng)
+· [국립국어원 형태소 분석 말뭉치의 수 관형사](https://www.korean.go.kr/common/download.do?c_file_name=c00b89d4-9169-4212-84b5-70506550db5a_0.pdf&file_path=reportData&o_file_name=%2821%EC%84%B8%EA%B8%B0+%EC%84%B8%EC%A2%85%EA%B3%84%ED%9A%8D%29%EA%B5%AD%EC%96%B4%EA%B8%B0%EC%B4%88%EC%9E%90%EB%A3%8C+%EA%B5%AC%EC%B6%95.pdf)
+
+`세 번 만에 도전했다`는 `세 번 만에` 전체가 경과 횟수를
+나타내는 구성과, `세 번`이 시도 횟수이고 수사 `만`에
+`도전하다`의 목표를 나타내는 조사 `에`가 붙은 구성을 모두
+허용한다. 두 품사에서 8..14를 반환한다. 단위를 명시한
+`세 번 만 점에 도전했다`에서 수사의 범위는 8..11, 단위와
+수사를 교체한 `세 차례 천에 도전했다`에서 `천에`는
+11..17이다. 네 회귀를 NFC·NFD에서 각각 확인했다.
+시간·거리·횟수 구성이 성립한다는 근거만으로 수사 분석을
+배제하는 옛 분기의 반례이며, 기존 다섯 원문의 수사 반환은
+각 문장에 대한 계약 판단이 남아 있다.
+[한국어기초사전 의존 명사 만](https://krdict.korean.go.kr/eng/dicSearch/SearchView?ParaWordNo=50295)
+· [수사 만](https://krdict.korean.go.kr/kor/dicMarinerSearch/search?mainSearchWord=%EB%A7%8C)
+· [도전하다의 목표 문형](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=48145)

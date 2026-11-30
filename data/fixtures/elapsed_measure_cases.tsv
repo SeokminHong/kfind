@@ -6,3 +6,7 @@ elapsed-attempts	만	numeral	no-match	8	14	세 번 만에 성공했다.
 elapsed-distance	만	numeral	no-match	11	17	열 걸음 만에 멈췄다.
 independent-numeral	만	numeral	exact	28	34	그 값은 천이 아니라 만에 가깝습니다.
 independent-after-clause	만	numeral	exact	32	38	한 달 동안 모은 점수가 만에 달했다.
+adjacent-attempts-numeral	만	numeral	smart-only-exact	8	14	세 번 만에 도전했다.
+adjacent-attempts-elapsed	만	noun	smart-only-exact	8	14	세 번 만에 도전했다.
+adjacent-attempts-marked-unit	만	numeral	smart-only-exact	8	11	세 번 만 점에 도전했다.
+adjacent-attempts-other-magnitude	천	numeral	smart-only-exact	11	17	세 차례 천에 도전했다.
