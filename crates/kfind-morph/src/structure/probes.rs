@@ -3,11 +3,11 @@ use crate::structure::graph::EdgeGraph;
 use crate::structure::lexical::{
     complete_connective_path, complete_dependent_noun_particle_suffix, complete_ha_predicate_path,
     complete_inflected_ending, complete_nominal_host, complete_nominal_particle_host,
-    complete_predicate_ending_path, complete_suffix, derived_inflected_path,
-    ends_in_vowel_connective_surface, exact_analysis_starts_with_pos, has_complete_object_phrase,
-    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
-    is_unfusible_connective_syllable, numeric_unit_path, numeric_unit_path_at,
-    predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
+    complete_suffix, derived_inflected_path, ends_in_vowel_connective_surface,
+    exact_analysis_starts_with_pos, has_complete_object_phrase, has_exact_fine_pos,
+    has_exact_sequence, has_grammatical_particle_chain, is_unfusible_connective_syllable,
+    numeric_unit_path, numeric_unit_path_at, predicate_inflected_path, predicate_pos_matches,
+    structural_predicate_pos_matches,
 };
 use crate::structure::paths::predicate::{
     compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
@@ -956,23 +956,6 @@ impl ConstraintResolver {
             text,
             &[StructuralPos::NP, StructuralPos::JKO],
         )
-    }
-
-    #[must_use]
-    pub fn has_boi_predicate(&self, text: &str) -> bool {
-        static FORMS: std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>> =
-            std::sync::OnceLock::new();
-        let forms = FORMS.get_or_init(|| {
-            let entry = crate::PredicateEntry::new(
-                "보이다",
-                PredicatePos::Verb,
-                LexicalAlternation::Regular,
-            );
-            crate::generate_predicate_branches(&entry).expect("valid dictionary predicate")
-        });
-        matches_predicate_inflection(text, forms)
-            && (self.has_exact_predicate_ending_path(text, PredicatePos::Verb)
-                || complete_predicate_ending_path(&self.resource, text))
     }
 
     #[must_use]

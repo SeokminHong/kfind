@@ -515,8 +515,27 @@ mod tests {
         assert!(harness.evaluate(case).unwrap().matches_expectation());
     }
 
+    #[test]
+    fn request_span_is_independent_of_the_next_predicate() {
+        let harness = GoldHarness::with_component(component_fixture()).unwrap();
+        for text in [
+            "나도 하나 달라.",
+            "나도 하나 달라\n보이지 않았다.",
+            "나도 하나 달라 보이지 않게 입 모양으로 말했다.",
+        ] {
+            let matched = harness
+                .find_lemma_matches("달다", text, CoarsePos::Verb, BoundaryPolicy::Smart)
+                .unwrap()
+                .into_iter()
+                .map(|result| result.span)
+                .collect::<Vec<_>>();
+            assert_eq!(matched, vec![14..20], "{text:?}");
+        }
+    }
+
     fn component_fixture() -> Vec<u8> {
         let entries = [
+            entry("보이지", "VV+EC", 0),
             entry("사용자", "NNG", -5_000),
             entry("권한", "NNG", -5_000),
             expression_entry("사용자권한", "NNG+NNG", "사용자/NNG/*+권한/NNG/*", 5_000),

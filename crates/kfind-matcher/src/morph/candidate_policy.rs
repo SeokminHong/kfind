@@ -423,12 +423,6 @@ fn decide_request_dalla(
         return None;
     }
     let next = context::next_word(haystack, span.end);
-    if next
-        .as_deref()
-        .is_some_and(|word| resolver.has_boi_predicate(word))
-    {
-        return Some(false);
-    }
     if candidate.consumed == span
         && matches!(candidate.suffix_rules.as_slice(), [rule] if rule.as_str() == "ending.directive-ra")
         && next

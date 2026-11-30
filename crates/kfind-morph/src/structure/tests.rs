@@ -3238,25 +3238,6 @@ fn attached_resultative_requires_a_complete_inflection() {
 }
 
 #[test]
-fn appearance_predicate_checks_inflection_instead_of_surface_prefix() {
-    let resolver = resolver_from_entries(vec![
-        atomic("보인다", "VV+EF"),
-        atomic("보였지만", "VV+EP+EC"),
-        atomic("보이콧했", "VV+EP"),
-        atomic("다", "EF"),
-    ]);
-
-    assert!(resolver.has_boi_predicate("보인다"));
-    assert!(resolver.has_boi_predicate("보였지만"));
-    assert!(crate::structure::lexical::complete_predicate_ending_path(
-        resolver.resource(),
-        "보이콧했다",
-    ));
-    assert!(!resolver.has_boi_predicate("보이콧했다"));
-    assert!(!resolver.has_boi_predicate("보이"));
-}
-
-#[test]
 fn an_inflected_predicate_without_a_join_does_not_support_an_internal_predicate() {
     let resolver = resolver_from_entries([
         expression("닫았다", "VV+EP+EF", "닫/VV/*+았/EP/*+다/EF/*"),

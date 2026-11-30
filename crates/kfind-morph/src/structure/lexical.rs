@@ -353,16 +353,6 @@ pub(super) fn complete_ha_predicate_path(resource: &ComponentResource, text: &st
     })
 }
 
-pub(super) fn complete_predicate_ending_path(resource: &ComponentResource, text: &str) -> bool {
-    text.char_indices()
-        .map(|(offset, _)| offset)
-        .skip(1)
-        .any(|split| {
-            exact_analysis_starts_with_pos(resource, &text[..split], |pos| pos.is_predicate_tag())
-                && complete_suffix(resource, &text[split..], StructuralPos::is_ending)
-        })
-}
-
 pub(super) fn has_copular_adnominal_split(resource: &ComponentResource, current: &str) -> bool {
     current
         .char_indices()
