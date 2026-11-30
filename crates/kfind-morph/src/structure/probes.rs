@@ -2225,19 +2225,19 @@ impl ConstraintResolver {
         found
     }
 
-    /// Verifies a nominal-led derivation across the boundary of a partial connective.
+    /// Verifies a nominal-led derivation across the end of a partial connective or nominalization.
     #[must_use]
     pub fn has_derivational_ha_after_connective(
         &self,
         text: &str,
         core_end: usize,
-        connective_end: usize,
+        ending_end: usize,
         source_positions: PredicatePosSet,
     ) -> bool {
-        let Some((host, tail)) = text.split_at_checked(connective_end) else {
+        let Some((host, tail)) = text.split_at_checked(ending_end) else {
             return false;
         };
-        if core_end >= connective_end
+        if core_end >= ending_end
             || !has_exact_sequence(&self.resource, host, &[StructuralPos::NNG])
                 && !has_exact_sequence(&self.resource, host, &[StructuralPos::XR])
             || !self.has_inflected_derivational_suffix(tail, ['하', '해'])
@@ -2247,9 +2247,7 @@ impl ConstraintResolver {
         let mut compound = false;
         self.resource
             .common_prefix_analysis_refs(text.as_bytes(), |length, analysis| {
-                if length <= connective_end
-                    || compound_predicate_pos(analysis.positions()).is_none()
-                {
+                if length <= ending_end || compound_predicate_pos(analysis.positions()).is_none() {
                     return;
                 }
                 compound |= analysis.components().any(|part| {

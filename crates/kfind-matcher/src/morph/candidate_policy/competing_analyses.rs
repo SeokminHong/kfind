@@ -22,7 +22,7 @@ pub(super) use nominal::has_departure_doctrine_name;
 enum LocalConstraint {
     CopulaAttachment,
     TerminalEndingBoundary,
-    ConnectiveDerivationBoundary,
+    DerivationalSuffixBoundary,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
     NominalPrefixRole,
@@ -130,19 +130,22 @@ pub(super) fn assess(
             source_positions, ..
         } = branch.consumption
     {
-        let simple_connective = |rule: &kfind_morph::RuleId| {
+        let requires_word_boundary = |rule: &kfind_morph::RuleId| {
             matches!(
                 rule.as_str(),
-                "ending.connective-ji" | "ending.connective-go"
+                "ending.connective-ji"
+                    | "ending.connective-go"
+                    | "ending.conditional"
+                    | "ending.nominalizer-gi"
             )
         };
-        if uses_ending(candidate, branch, simple_connective)
+        if uses_ending(candidate, branch, requires_word_boundary)
             && let Ok(token) = bounded_surrounding_token_span(
                 haystack,
                 candidate.consumed.clone(),
                 MAX_CONSUMPTION_BYTES,
             )
-            && let [Some(core), Some(connective), Some(word)] = [
+            && let [Some(core), Some(inflection), Some(word)] = [
                 candidate.verified.core.clone(),
                 candidate.consumed.clone(),
                 token.clone(),
@@ -151,12 +154,12 @@ pub(super) fn assess(
             && resolver.has_derivational_ha_after_connective(
                 &word,
                 core.len(),
-                connective.len(),
+                inflection.len(),
                 source_positions,
             )
         {
             return CompetitionAssessment::Violated(CompetitionViolation {
-                constraint: LocalConstraint::ConnectiveDerivationBoundary,
+                constraint: LocalConstraint::DerivationalSuffixBoundary,
                 analysis: candidate.consumed.clone(),
                 evidence: end..token.end,
             });
@@ -265,7 +268,7 @@ fn internal_connective_derivation_violation(
     resolver
         .connective_splits_doeda_suffix(&word, core, end, source_positions)
         .then(|| CompetitionViolation {
-            constraint: LocalConstraint::ConnectiveDerivationBoundary,
+            constraint: LocalConstraint::DerivationalSuffixBoundary,
             analysis: candidate.consumed.clone(),
             evidence: token,
         })

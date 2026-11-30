@@ -3718,6 +3718,12 @@ regression.attached-auxiliary-boundary.compound-component	걷다	verb	smart-only
 regression.derived-host-ending.scope-nominalizer	제다	verb	no-match	36	42	위원회에서 절차의 문제를 제기했다.
 regression.derived-host-ending.scope-conditional	사다	verb	smart-only-exact	14	20	지금 빵을 사면 배달비가 무료다. 대통령은 장기 수형자를 사면했다.
 regression.derived-host-ending.whole-derived	사면하다	verb	smart-only-exact	78	90	지금 빵을 사면 배달비가 무료다. 대통령은 장기 수형자를 사면했다.
+regression.derived-host-ending.other-conditional	파다	verb	no-match	20	26	회사가 직원을 파면했다.
+regression.derived-host-ending.other-conditional-derived	파면하다	verb	smart-only-exact	20	32	회사가 직원을 파면했다.
+regression.derived-host-ending.other-conditional-independent	파다	verb	smart-only-exact	7	13	땅을 파면 흙이 나온다.
+regression.derived-host-ending.other-nominalizer	타다	verb	no-match	17	23	그는 폭력을 타기했다.
+regression.derived-host-ending.other-nominalizer-derived	타기하다	verb	smart-only-exact	17	29	그는 폭력을 타기했다.
+regression.derived-host-ending.other-nominalizer-independent	타다	verb	smart-only-exact	13	19	비행기를 타기 전에 여권을 확인했다.
 regression.quoted-name.not-degree	더	adverb	no-match	37	40	드라마 부문 여우주연상은 '더 클로저'의 카이라 세드윅에게 돌아갔다.
 regression.quoted-name.nominal-component	더	noun	smart-only-exact	10	13	영화 ‘더 클로저’를 다시 보았다.
 regression.quoted-name.degree-before-adverb	더	adverb	smart-only-exact	3	6	‘더 멀리 간다’라고 답했다.
