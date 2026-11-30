@@ -23,6 +23,7 @@ use super::super::{
 };
 
 mod argument;
+mod demonstrative;
 mod nominal;
 mod partitive;
 mod quantity;
@@ -81,7 +82,7 @@ pub(super) fn rejects(
             haystack, candidate, branch, atom, resolver,
         )
         || nominal::has_competing_whole_nominal(haystack, candidate, branch, resolver)
-        || nominal::has_demonstrative_person_frame(haystack, candidate, branch, atom, resolver)
+        || demonstrative::has_demonstrative_frame(haystack, candidate, branch, atom, resolver)
         || nominal::has_nominal_instead_of_deictic_contraction(
             haystack, candidate, branch, resolver,
         )
