@@ -40,6 +40,7 @@ pub(in crate::structure) struct CommonPathFacts {
     pub(in crate::structure) has_bound_go: bool,
     pub(in crate::structure) terminal_predicate_edge_start: Option<usize>,
     pub(in crate::structure) split_predicate_ends: Vec<usize>,
+    pub(in crate::structure) terminal_ending_interiors: Vec<usize>,
 }
 
 impl CommonPathFacts {
@@ -53,6 +54,7 @@ impl CommonPathFacts {
         let mut has_final_before_terminal = false;
         let mut terminal_predicate_edge_start = None;
         let mut split_predicate_ends = Vec::new();
+        let mut terminal_ending_interiors = Vec::new();
         for start in 0..text.len() {
             for edge in graph.starting_at(start) {
                 let positions = graph.positions(edge);
@@ -91,6 +93,21 @@ impl CommonPathFacts {
                     } else if state & PREFINAL_PREDICATE != 0 {
                         split_predicate_ends.push(start);
                     }
+                }
+                if state & OPEN_PREDICATE != 0
+                    && edge.span.end == text.len()
+                    && let [
+                        prefinals @ ..,
+                        StructuralPos::EC | StructuralPos::EF | StructuralPos::ETM,
+                    ] = positions
+                    && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
+                {
+                    terminal_ending_interiors.extend(
+                        text[edge.span.clone()]
+                            .char_indices()
+                            .skip(1)
+                            .map(|(offset, _)| start + offset),
+                    );
                 }
                 predicate_path[edge.span.end] |=
                     with_prefinal(linked_prefix_flags(start, state, positions), positions);
@@ -195,6 +212,24 @@ impl CommonPathFacts {
                 };
                 if let Some(ends_in_connective) = ends_in_connective {
                     if ends_in_connective {
+                        // An EC tag on an ending prefix does not license a fused
+                        // predicate. A vowel connective or an independently aligned
+                        // compound can still supply the join.
+                        if positions == [StructuralPos::EC]
+                            && edge.span.end < text.len()
+                            && !matches!(surface, "아" | "어" | "여" | "게")
+                            && graph.starting_at(start).iter().any(|other| {
+                                other.span.end == text.len()
+                                    && matches!(
+                                        graph.positions(other),
+                                        [StructuralPos::EC
+                                            | StructuralPos::EF
+                                            | StructuralPos::ETM]
+                                    )
+                            })
+                        {
+                            continue;
+                        }
                         // These ending analyses do not license an attached predicate.
                         // An aligned compound can still supply the join independently.
                         if positions == [StructuralPos::EC]
@@ -271,6 +306,7 @@ impl CommonPathFacts {
             has_bound_go,
             terminal_predicate_edge_start,
             split_predicate_ends,
+            terminal_ending_interiors,
         }
     }
 

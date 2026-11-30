@@ -75,13 +75,17 @@ fn internal_predicate_has_join_evidence(
     ) && matches!(pattern.continuation, MorphContinuation::Predicate { .. })
         && spans.token.start < spans.core.start
         && spans.core.start == spans.consumed.start
-        && spans.core.end < spans.consumed.end
         && spans.consumed.end == spans.token.end
         && evidence.has_complete_path
-        && evidence
-            .inflected_predicate_ends
-            .binary_search(&spans.core.start)
-            .is_ok();
+        && ((spans.core.end < spans.consumed.end
+            && evidence
+                .inflected_predicate_ends
+                .binary_search(&spans.core.start)
+                .is_ok())
+            || evidence
+                .terminal_ending_interiors
+                .binary_search(&spans.core.start)
+                .is_ok());
     !needs_join
         || compound_predicate_component_is_supported(pattern, spans, evidence)
         || attached_auxiliary_is_supported(pattern, spans, evidence)

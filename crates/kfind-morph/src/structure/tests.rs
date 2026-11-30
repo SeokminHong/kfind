@@ -338,7 +338,7 @@ fn reference_predicate_connective_boundaries(
             );
         });
     }
-    for (span, positions) in edges {
+    for (span, positions) in &edges {
         let ends_in_connective = if span.start == 0 {
             raw_predicate_path_ends_in_connective(positions)
         } else if predicate_path[span.start] {
@@ -348,7 +348,15 @@ fn reference_predicate_connective_boundaries(
         };
         if let Some(ends_in_connective) = ends_in_connective {
             if ends_in_connective {
-                connective_boundary[span.end] = true;
+                let short_surface = &text[span.clone()];
+                let is_ending_prefix = *positions == "EC"
+                    && span.end < text.len()
+                    && !matches!(short_surface, "아" | "어" | "여" | "게")
+                    && edges.iter().any(|(candidate, pos)| {
+                        *candidate == (span.start..text.len())
+                            && matches!(*pos, "EC" | "EF" | "ETM")
+                    });
+                connective_boundary[span.end] |= !is_ending_prefix;
             } else {
                 predicate_path[span.end] = true;
             }

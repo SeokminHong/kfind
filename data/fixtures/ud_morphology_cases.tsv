@@ -15,6 +15,10 @@ regression.competing-connective.eu-na	나다	verb	smart-only-exact	33	39	아픔�
 regression.competing-connective.geo-na	나다	verb	smart-only-exact	30	39	문이 열리거나 연기가 나거나 하면 즉시 신고한다.
 regression.competing-connective.conjugated-target	나다	verb	smart-only-exact	17	26	비록 피해가 났으나 인명 손실은 없었다.
 regression.competing-connective.bare-target	나다	verb	smart-only-exact	23	26	주전자에서 김이 나.
+regression.terminal-ending-interior.honorific	말다	verb	no-match	25	28	할머니가 아프시지만 힘을 내셨다.
+regression.terminal-ending-interior.whole-connective	크다	adjective	smart-only-exact	7	19	키가 컸지마는 달리기는 느렸다.
+regression.terminal-ending-interior.alternative-and-conditional	나다	verb	smart-only-exact	27	33	값이 비싸거나 흠이 나면 돌려보내세요.
+regression.terminal-ending-interior.compound	먹다	verb	smart-only-exact	10	16	늘 얻어먹는 아이도 오늘은 돈을 냈다.
 regression.competing-ending.declarative	늘다	verb	smart-only-exact	20	35	아이의 실력이 늘었으리라 믿는다.
 regression.competing-ending.quotative	늘다	verb	smart-only-exact	23	32	겨울에도 강물이 는다고 믿는다.
 regression.competing-ending.direct-target	늘다	verb	smart-only-exact	43	49	아이는 경험을 쌓으면서 실력이 는다.
