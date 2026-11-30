@@ -170,6 +170,21 @@ fn purpose_host_alternations() -> &'static [(LexicalAlternation, crate::SurfaceB
     })
 }
 
+pub(super) fn has_longer_reo_predicate(text: &str, prefix_end: usize) -> bool {
+    (text.contains("르러") || text.contains("르렀"))
+        && purpose_host_alternations()
+            .iter()
+            .any(|(alternation, form)| {
+                *alternation == LexicalAlternation::Reo
+                    && form.core_len > prefix_end
+                    && form
+                        .rule_path
+                        .iter()
+                        .any(|rule| rule.as_str() == "lexical.reo")
+                    && matches_predicate_branch(text, form)
+            })
+}
+
 fn go_auxiliary_inflections() -> &'static [crate::SurfaceBranchSpec] {
     static FORMS: std::sync::OnceLock<Vec<crate::SurfaceBranchSpec>> = std::sync::OnceLock::new();
     FORMS.get_or_init(|| {
