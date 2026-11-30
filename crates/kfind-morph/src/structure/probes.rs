@@ -2640,6 +2640,45 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_affirmative_ha_contrast(&self, host: &str) -> bool {
+        // -기는 하다의 줄임 -긴 하다와 형용사 뒤 보조 용언의 활용.
+        // https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=317682
+        let Some(stem) = host
+            .strip_suffix("기는")
+            .or_else(|| host.strip_suffix('긴'))
+        else {
+            return false;
+        };
+        if stem.is_empty()
+            || self.has_exact_nominal_surface(host)
+            || !has_exact_sequence(&self.resource, "는", &[StructuralPos::JX])
+            || !has_exact_sequence(
+                &self.resource,
+                "한데",
+                &[StructuralPos::VX, StructuralPos::EC],
+            )
+        {
+            return false;
+        }
+        let nominalized = format!("{stem}기");
+        let nominalizer = |pos| pos == StructuralPos::ETN;
+        predicate_inflected_path(
+            &self.resource,
+            &nominalized,
+            |pos| matches!(pos, StructuralPos::VA | StructuralPos::VCN),
+            nominalizer,
+        ) || stem.strip_suffix('하').is_some_and(|root| {
+            super::lexical::attested_ha_derivation_pos(root) == Some(StructuralPos::XSA)
+                && predicate_inflected_path(
+                    &self.resource,
+                    "하기",
+                    |pos| pos == StructuralPos::XSA,
+                    nominalizer,
+                )
+        })
+    }
+
+    #[must_use]
     pub fn has_derived_ha_predicate_crossing(&self, text: &str, prefix_end: usize) -> bool {
         let mut found = false;
         self.resource
