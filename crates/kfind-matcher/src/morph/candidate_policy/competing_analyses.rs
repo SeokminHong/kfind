@@ -145,7 +145,19 @@ pub(super) fn negative_connective_violation(
         .rposition(|byte| matches!(byte, b'\r' | b'\n'))
         .map(|offset| limit + offset + 1)
         .or_else(|| (limit == 0).then_some(0))?;
-    let evidence = line_start..start;
+    let line_prefix = std::str::from_utf8(haystack.get(line_start..start)?).ok()?;
+    let sentence_start = line_prefix
+        .rsplit_once(context::ends_adjacent_token_context)
+        .filter(|(before, after)| {
+            before.ends_with(
+                |character| matches!(character, '\u{ac00}'..='\u{d7a3}' | '\u{1161}'..='\u{11ff}'),
+            ) && after.starts_with(char::is_whitespace)
+                && !after.contains([
+                    ')', ']', '}', '）', '］', '｝', '〉', '》', '」', '』', '”', '’', '"', '\'',
+                ])
+        })
+        .map_or(line_start, |(_, after)| start - after.len());
+    let evidence = sentence_start..start;
     let prefix = context::normalized_token(haystack, evidence.clone())?;
     let mut has_token = false;
     for character in prefix.chars() {

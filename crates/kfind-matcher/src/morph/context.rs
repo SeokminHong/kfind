@@ -418,7 +418,7 @@ enum Direction {
     Next,
 }
 
-fn ends_adjacent_token_context(character: char) -> bool {
+pub(super) fn ends_adjacent_token_context(character: char) -> bool {
     matches!(
         character,
         '\r' | '\n' | '.' | '?' | '!' | '。' | '．' | '？' | '！'

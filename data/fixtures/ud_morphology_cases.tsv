@@ -4261,6 +4261,11 @@ regression.negative-auxiliary-pos.same-spelled-host-verb	않다	verb	smart-only-
 regression.negative-auxiliary-pos.same-spelled-host-adjective	않다	adjective	smart-only-exact	7	13	적지 않은 피해가 뒤늦게 드러났다.
 regression.negative-auxiliary-pos.standalone-action-verb	않다	verb	smart-only-exact	20	26	꼬마가 세수를 않고 밥을 먹었다.
 regression.negative-auxiliary-pos.standalone-action-not-adjective	않다	adjective	no-match	20	26	꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.previous-statement-action	않다	verb	smart-only-exact	46	52	나는 그 소식을 들었지. 그는 말을 않고 집에 갔다.
+regression.negative-auxiliary-pos.previous-statement-not-adjective	않다	adjective	no-match	46	52	나는 그 소식을 들었지. 그는 말을 않고 집에 갔다.
+regression.negative-auxiliary-pos.previous-question-action	않다	verb	smart-only-exact	45	51	그 소식을 들었지? 꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.previous-question-not-adjective	않다	adjective	no-match	45	51	그 소식을 들었지? 꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.current-sentence-adjective	않다	adjective	smart-only-exact	49	58	나는 그 소식을 들었지. 바다는 깊지 않았다.
 regression.negative-auxiliary-pos.cannot-action-verb	못하다	verb	smart-only-exact	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.cannot-action-adjective	못하다	adjective	no-match	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.mixed-clause-adjective	않다	adjective	smart-only-exact	60	66	당부가 이행되지 않고 있다는 상황과 무관치 않을 수 있다.
