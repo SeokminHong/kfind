@@ -12,10 +12,11 @@ use crate::structure::lexical::{
 use crate::structure::selection::components::{
     attached_nominal_suffix_is_supported, component_is_shadowed_by_predicate,
     compound_predicate_component_is_supported, has_grammatical_particle_component,
-    is_inside_unsegmented_nominal, modifier_led_nominal_component_is_on_preferred_path,
-    nominal_component_is_supported, nominal_prefix_is_shadowed_by_predicate,
-    proper_noun_dependent_noun_frame, runtime_nominal_component_is_supported,
-    starts_aligned_spaced_nominal, unaligned_nominal_prefix_is_inside_proper_name,
+    has_nominal_copula_tail, is_inside_unsegmented_nominal,
+    modifier_led_nominal_component_is_on_preferred_path, nominal_component_is_supported,
+    nominal_prefix_is_shadowed_by_predicate, proper_noun_dependent_noun_frame,
+    runtime_nominal_component_is_supported, starts_aligned_spaced_nominal,
+    unaligned_nominal_prefix_is_inside_proper_name,
 };
 use crate::structure::selection::runtime::{
     composed_nominal_subpath, has_complete_nominal_tail, is_predicate_nominalization,
@@ -162,18 +163,31 @@ impl StructureSelection {
             && spans.consumed == spans.core
             && spans.core.end < spans.token.end
             && !evidence.has_nominal_copula_host(&spans.core)
-            && (evidence
+        {
+            let has_longer_predicate = evidence
                 .leading_predicate_spans
                 .iter()
-                .chain(evidence.nominal_derivation_predicate_prefixes.iter())
-                .any(|part| part.end > spans.core.end)
+                .any(|part| part.end > spans.core.end);
+            if has_longer_predicate
+                && !evidence.leading_predicate_spans.contains(&spans.core)
+                && !evidence.has_whole_nominal_source_component(&spans.core, pattern.fine_pos)
+                && !has_nominal_copula_tail(text, spans, evidence)
+            {
+                return false;
+            }
+            if (has_longer_predicate
+                || evidence
+                    .nominal_derivation_predicate_prefixes
+                    .iter()
+                    .any(|part| part.end > spans.core.end)
                 || evidence
                     .adnominal_derivation_suffix_starts
                     .iter()
                     .any(|start| *start > spans.core.end))
-            && !has_complete_nominal_tail(&spans.core, &spans.token, evidence)
-        {
-            return false;
+                && !has_complete_nominal_tail(&spans.core, &spans.token, evidence)
+            {
+                return false;
+            }
         }
         if let Self::ConnectiveJiNominalFrame { fallback } = self {
             return !pattern.fine_pos.is_predicate()

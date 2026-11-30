@@ -4354,3 +4354,13 @@ regression.connective-standing-tail.compound-reversal	서다	verb	smart-only-exa
 regression.connective-standing-tail.compound-necessity	서다	verb	smart-only-exact	19	25	이쪽으로 돌아서야 선수의 얼굴이 보인다.
 regression.connective-standing-tail.compound-emphasis	서다	verb	smart-only-exact	23	29	학생은 뒤로 돌아서도 거울을 통해 앞을 볼 수 있었다.
 regression.connective-standing-tail.compound-descent	서다	verb	smart-only-exact	29	32	그녀는 이쪽으로 내려서 우리를 보았다.
+regression.pronoun-verb-prefix.finite	이	pronoun	no-match	33	36	책임자가 나서서 성과를 이룬다.
+regression.pronoun-verb-prefix.adnominal	이	pronoun	no-match	27	30	기업은 세계 기록을 이룬 선수에게 상을 줬다.
+regression.pronoun-verb-prefix.verb	이루다	verb	smart-only-exact	27	33	기업은 세계 기록을 이룬 선수에게 상을 줬다.
+regression.pronoun-verb-prefix.mixed-verb	이	pronoun	no-match	10	13	기록을 이룬 참가자가 이를 자랑했다.
+regression.pronoun-verb-prefix.mixed-pronoun	이	pronoun	smart-only-exact	30	36	기록을 이룬 참가자가 이를 자랑했다.
+regression.pronoun-verb-prefix.pronoun-copula	이	pronoun	smart-only-exact	50	53	세 표본 중 색이 가장 진한 것은 바로 이였다.
+regression.pronoun-verb-prefix.separate-determiner	이	determiner	smart-only-exact	13	16	마법사는 이 룬을 완성한 뒤 제단에 내려놓았다.
+regression.pronoun-verb-prefix.other-adnominal	저	pronoun	no-match	7	10	해가 저문 뒤 마을에 도착했다.
+regression.pronoun-verb-prefix.other-finite	그	pronoun	no-match	36	39	아이들이 창가에서 바다를 그린다.
+regression.pronoun-verb-prefix.other-pronoun	나	pronoun	smart-only-exact	27	36	회의에 모인 모두가 나보다 일찍 도착했다.
