@@ -264,6 +264,8 @@ regression.ryeon.rieul	살다	verb	smart-exact	7	13	여기 살련?
 regression.ryeon.bad-vowel	가다	verb	no-match	0	9	가으련?
 regression.doe.token-interior	작다	adjective	no-match	3	9	시작되었고 그 자동차 회사는 남았다.
 regression.doe.attested-derivation	시작되다	verb	smart-only-exact	0	15	시작되었고 그 자동차 회사는 남았다.
+regression.doe.pud-corrected-interior	작다	adjective	no-match	25	31	그 조사는 6월에 시작되었고 그 자동차 회사에 남아 있던 최고 브랜드 책임자인 헤르베리트 디스와 빈터코른에 집중되었다.
+regression.doe.pud-corrected-derivation	시작되다	verb	smart-only-exact	22	37	그 조사는 6월에 시작되었고 그 자동차 회사에 남아 있던 최고 브랜드 책임자인 헤르베리트 디스와 빈터코른에 집중되었다.
 regression.doe.independent-adjective	작다	adjective	smart-only-exact	7	13	방은 작되 밝다.
 regression.doe.independent-verb	적다	verb	smart-only-exact	10	16	메모는 적되 공개하지 마라.
 regression.archaic-nira.consonant	좁다	adjective	smart-exact	7	19	길이 좁으니라.
