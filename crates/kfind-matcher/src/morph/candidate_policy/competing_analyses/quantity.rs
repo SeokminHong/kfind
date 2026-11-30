@@ -274,7 +274,11 @@ pub(super) fn has_quantity_nominal_conflict(
         && context::normalized_token(haystack, whole.clone())
             .is_some_and(|token| resolver.has_comparative_nominal_expansion(&token, &host))
     {
-        let Some(preceding) = context::previous_word_on_line(haystack, whole.start) else {
+        let preceding = context::previous_word_on_line(haystack, whole.start);
+        if has_symbolic_measure_before(haystack, whole.start, preceding.as_ref()) {
+            return true;
+        }
+        let Some(preceding) = preceding else {
             return false;
         };
         preceding
@@ -789,6 +793,49 @@ fn measured_subject_start(
 ) -> Option<usize> {
     let host = word.strip_suffix(['이', '가'])?;
     let particle = &word[host.len()..];
+    measured_quantity_start(haystack, start, host, |unit| {
+        resolver.has_nominative_numeric_unit(unit, particle)
+    })
+}
+
+fn has_symbolic_measure_before(
+    haystack: &[u8],
+    comparison_start: usize,
+    preceding: Option<&(usize, Cow<'_, str>)>,
+) -> bool {
+    let (start, host) = if let Some((start, host)) = preceding {
+        (*start, host.as_ref())
+    } else {
+        let mut end = comparison_start;
+        while let Some(character) = previous_character(haystack, end) {
+            if matches!(character, '\r' | '\n') || comparison_start - end > MAX_CONSUMPTION_BYTES {
+                return false;
+            }
+            if !character.is_whitespace() {
+                break;
+            }
+            end -= character.len_utf8();
+        }
+        if end == comparison_start {
+            return false;
+        }
+        (end, "")
+    };
+    measured_quantity_start(
+        haystack,
+        start,
+        host,
+        ConstraintResolver::is_symbolic_numeric_unit,
+    )
+    .is_some()
+}
+
+fn measured_quantity_start(
+    haystack: &[u8],
+    start: usize,
+    host: &str,
+    accepts_unit: impl FnOnce(&str) -> bool,
+) -> Option<usize> {
     let (start, host) = if let Some(symbol) = previous_character(haystack, start).filter(|&ch| {
         (host.is_empty() && matches!(ch, '%' | '％' | '℃' | '\u{3300}'..='\u{33ff}'))
             || (host == "C" && ch == '°')
@@ -820,7 +867,7 @@ fn measured_subject_start(
     } else {
         Cow::Borrowed(unit)
     };
-    if !resolver.has_nominative_numeric_unit(&unit, particle) {
+    if !accepts_unit(&unit) {
         return None;
     }
     if digit_end != 0 {

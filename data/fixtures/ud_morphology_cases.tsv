@@ -2544,6 +2544,13 @@ regression.particle.additive-degree.mixed-cardinal	정	noun	no-match	19	25	그�
 regression.particle.additive-degree.corrected-currency-range	정	noun	no-match	71	77	일산은 마두동 백마삼환극동 중대형이 500만~1000만 원 정도 내렸다.
 regression.quantity-head.threshold-particle	미	noun	no-match	21	33	회의는 두 시간 미만으로 진행됐다.
 regression.quantity-head.threshold-noun	미만	noun	smart-only-exact	21	33	회의는 두 시간 미만으로 진행됐다.
+regression.symbolic-measure-comparison.compat-distance	정	noun	no-match	33	39	전망대는 입구에서 240㎞ 정도 떨어져 있다.
+regression.symbolic-measure-comparison.whole-approximation	정도	noun	smart-only-exact	33	39	전망대는 입구에서 240㎞ 정도 떨어져 있다.
+regression.symbolic-measure-comparison.attached-decimal	정	noun	no-match	32	38	전망대는 입구에서 2.5km 정도 떨어져 있다.
+regression.symbolic-measure-comparison.spaced-decimal	정	noun	no-match	33	39	전망대는 입구에서 2.5 km 정도 떨어져 있다.
+regression.symbolic-measure-comparison.percent	미	noun	no-match	21	33	찬성 비율이 30% 미만으로 집계됐다.
+regression.symbolic-measure-comparison.whole-threshold	미만	noun	smart-only-exact	21	33	찬성 비율이 30% 미만으로 집계됐다.
+regression.symbolic-measure-comparison.temperature	정	noun	no-match	23	29	실내 기온은 23℃ 정도 되었다.
 regression.quantity-head.independent-only-particle	미	noun	smart-only-exact	31	37	온갖 장식을 덜어 내니 미만 남았다.
 regression.quantity-head.punctuation-break	정	noun	smart-only-exact	12	18	두 시간, 정도 들 만큼 오래 이야기했다.
 regression.quantity-head.topic-particle	정	noun	no-match	11	20	두 시간 정도는 걸렸다.
