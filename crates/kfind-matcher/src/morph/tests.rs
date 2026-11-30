@@ -461,15 +461,15 @@ fn repeated_structural_contexts_preserve_each_absolute_span() {
 }
 
 #[test]
-fn structural_determiner_evidence_stops_at_punctuation() {
+fn independent_nominals_survive_adjacent_determiner_analyses() {
     let resource = Arc::new(component_resource());
     let weekday = component_matcher("수", Arc::clone(&resource));
     let count = component_matcher("두", resource);
     for (matcher, text, expected) in [
         (&weekday, "수, 목", Some(0.."수".len())),
         (&weekday, "수·목", Some(0.."수".len())),
-        (&weekday, "수 시간", None),
-        (&count, "두 사람", None),
+        (&weekday, "수 시간", Some(0.."수".len())),
+        (&count, "두 사람", Some(0.."두".len())),
     ] {
         let actual = matcher
             .find_all_with_meta(text.as_bytes())

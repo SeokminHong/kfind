@@ -614,7 +614,7 @@ mod tests {
     }
 
     #[test]
-    fn smart_context_selects_maeil_by_structural_arrangement() {
+    fn smart_context_preserves_independent_maeil_readings() {
         let engine = contextual_engine();
         let copular = "독수리가 아니라 매일 수도 있어";
         assert_eq!(matched_surfaces(&engine, "n:매", copular), ["매"]);
@@ -624,17 +624,10 @@ mod tests {
         assert_eq!(matched_surfaces(&engine, "이다", copular), ["일"]);
 
         let repeated = "매일 매일 보고 싶어";
-        for query in ["n:매", "n:매일"] {
-            assert!(matched_surfaces(&engine, query, repeated).is_empty());
+        assert!(matched_surfaces(&engine, "n:매", repeated).is_empty());
+        for query in ["매일", "n:매일", "adv:매일"] {
+            assert_eq!(matched_surfaces(&engine, query, repeated), ["매일", "매일"]);
         }
-        assert_eq!(
-            matched_surfaces(&engine, "매일", repeated),
-            ["매일", "매일"]
-        );
-        assert_eq!(
-            matched_surfaces(&engine, "adv:매일", repeated),
-            ["매일", "매일"]
-        );
 
         let object = "그는 집념으로 매일을 보내고 있었다.";
         assert_eq!(matched_surfaces(&engine, "매일", object), ["매일을"]);
@@ -667,7 +660,14 @@ mod tests {
         text.extend(std::iter::repeat_n(b' ', 300));
         text.extend_from_slice("매일 매일".as_bytes());
 
-        assert!(matcher.find_all(&text).is_empty());
+        assert_eq!(
+            matcher
+                .find_all(&text)
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect::<Vec<_>>(),
+            [301..307, 308..314]
+        );
     }
 
     #[test]

@@ -926,7 +926,7 @@ fn smart_auxiliary_query_accepts_a_split_derivational_source_path() {
 }
 
 #[test]
-fn adjacent_layout_limits_disambiguation_to_supported_pos_competitions() {
+fn adjacent_layout_preserves_competing_whole_analyses() {
     let noun = compile_with_full_pos(
         "새",
         CompileOptions {
@@ -1035,16 +1035,23 @@ fn adjacent_layout_limits_disambiguation_to_supported_pos_competitions() {
         },
     );
 
-    assert!(noun.find_at_with_meta("새 기능".as_bytes(), 0).is_none());
+    assert_eq!(
+        noun.find_at_with_meta("새 기능".as_bytes(), 0)
+            .unwrap()
+            .span,
+        0.."새".len()
+    );
     assert!(
         determiner
             .find_at_with_meta("새 기능".as_bytes(), 0)
             .is_some()
     );
-    assert!(
+    assert_eq!(
         connective
             .find_at_with_meta("주지 스님".as_bytes(), 0)
-            .is_none()
+            .unwrap()
+            .span,
+        0.."주지".len()
     );
     assert!(
         connective_any
@@ -1225,7 +1232,7 @@ fn runtime_nominal_component_remains_available_without_a_source_decomposition() 
 }
 
 #[test]
-fn standard_spacing_disambiguates_mot_homographs() {
+fn independent_mot_analyses_preserve_the_written_boundary() {
     let resource = component_resource_from_entries([
         component_entry("못", "MAG"),
         component_entry("못", "NNG"),
@@ -1250,9 +1257,9 @@ fn standard_spacing_disambiguates_mot_homographs() {
     assert!(!matches("n:못", "일을 못했다"));
     assert!(!matches("n:못", "형보다 못하다"));
     assert!(matches("adv:못", "못 하겠어요"));
-    assert!(!matches("n:못", "못 하겠어요"));
+    assert!(matches("n:못", "못 하겠어요"));
     assert!(matches("adv:못", "일을 못 했다"));
-    assert!(!matches("n:못", "일을 못 했다"));
+    assert!(matches("n:못", "일을 못 했다"));
     assert!(matches("n:못", "못 박았어요"));
 }
 
