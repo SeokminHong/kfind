@@ -124,6 +124,47 @@ pub(super) fn assess(
     let end = candidate.consumed.end;
     let ends_token = is_boundary_after(haystack, end);
     let has_separate_ending = candidate.verified.core.end < end;
+    let core = &candidate.verified.core;
+    if !ends_token
+        && core.start == candidate.consumed.start
+        && !is_boundary_before(haystack, core.start)
+        && let CandidateConsumption::PredicateContinuation {
+            source_positions, ..
+        }
+        | CandidateConsumption::StructuralPredicateEnding {
+            source_positions, ..
+        } = branch.consumption
+        && let Some((_, initial)) = next_character_with_end(haystack, core.start)
+        && (initial == 'ᄒ'
+            || matches!(
+                kfind_morph::drop_final(initial).unwrap_or(initial),
+                '하' | '해'
+            ))
+        && let Ok(token) = bounded_surrounding_token_span(
+            haystack,
+            candidate.consumed.clone(),
+            MAX_CONSUMPTION_BYTES,
+        )
+        && let [Some(prefix), Some(stem), Some(consumed), Some(word)] = [
+            token.start..core.start,
+            token.start..core.end,
+            token.start..end,
+            token.clone(),
+        ]
+        .map(|span| context::normalized_token(haystack, span))
+        && resolver.has_conflicting_derived_ha_connective_prefix(
+            &word,
+            prefix.len()..stem.len(),
+            consumed.len(),
+            source_positions,
+        )
+    {
+        return CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::BoundPredicateSuffix,
+            analysis: candidate.consumed.clone(),
+            evidence: token,
+        });
+    }
     if !ends_token
         && candidate.consumed.start == candidate.verified.core.start
         && is_boundary_before(haystack, candidate.consumed.start)

@@ -1312,9 +1312,8 @@ impl MorphMatcher {
         {
             return false;
         }
-        if (licensed_trailing.is_none()
-            && has_conflicting_whole_predicate(haystack, candidate, branch, resolver))
-            || has_joined_derived_ha_connective(haystack, candidate, branch, &whole, resolver)
+        if licensed_trailing.is_none()
+            && has_conflicting_whole_predicate(haystack, candidate, branch, resolver)
         {
             return false;
         }
@@ -2013,51 +2012,6 @@ fn has_productive_nominal_component(
             && ConstraintResolver::is_productive_nominal_head(&pattern.lexical_form)
     }) && context::normalized_token(haystack, whole.start..core.start)
         .is_some_and(|prefix| resolver.has_productive_nominal_head_prefix(&prefix))
-}
-
-fn has_joined_derived_ha_connective(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    whole: &Range<usize>,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let CandidateConsumption::PredicateContinuation {
-        source_positions, ..
-    } = branch.consumption
-    else {
-        return false;
-    };
-    let core = &candidate.verified.core;
-    if core.start <= whole.start || candidate.consumed.end >= whole.end {
-        return false;
-    }
-    let Some(core_text) = context::normalized_token(haystack, core.clone()) else {
-        return false;
-    };
-    if core_text.is_empty() || !"하면서".starts_with(core_text.as_ref()) {
-        return false;
-    }
-    let Some(suffix) = context::normalized_token(haystack, core.start..whole.end) else {
-        return false;
-    };
-    let Some(head) = suffix
-        .strip_prefix("하면서")
-        .filter(|head| !head.is_empty())
-    else {
-        return false;
-    };
-    let Some(prefix) = context::normalized_token(haystack, whole.start..core.start) else {
-        return false;
-    };
-    if !resolver.has_nominal_with_optional_particles(head) {
-        return false;
-    }
-    resolver.has_conflicting_derived_ha_suffix(
-        &format!("{prefix}하면서"),
-        prefix.len()..prefix.len() + core_text.len(),
-        source_positions,
-    )
 }
 
 fn has_conflicting_whole_predicate(

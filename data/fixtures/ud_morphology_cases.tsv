@@ -3335,6 +3335,11 @@ regression.derived-ha.joined-connective-genitive	하다	verb	no-match	22	28	브�
 regression.derived-ha.joined-connective-compound	하다	verb	no-match	73	79	티나 안셀미는 가톨릭 연합과 항상 가까운 관계를 유지하면서직물 노동자 및 교사의 권리를 옹호하였다.
 regression.derived-ha.joined-connective-object	하다	verb	no-match	16	22	공장을 확장하면서고용을 늘렸다.
 regression.derived-ha.joined-connective-pronoun	하다	verb	no-match	6	15	비난하면서그를 집중 공격했다.
+regression.derived-ha.joined-connective-conditional-adverb	하다	verb	no-match	16	22	자료를 검토하면다시 연락한다.
+regression.derived-ha.joined-connective-parallel-adverb	하다	verb	no-match	13	19	물을 준비하며빨리 나왔다.
+regression.derived-ha.joined-connective-interruption-adverb	하다	verb	no-match	6	15	훈련하다가갑자기 쉬었다.
+regression.derived-ha.joined-connective-coordination	하다	verb	no-match	16	22	자료를 조사하고결론을 냈다.
+regression.derived-ha.joined-connective-auxiliary-nominalizer	하다	verb	smart-only-exact	23	32	모두 끝까지 노력해주길 바란다.
 regression.derived-ha.spaced-independent-connective	하다	verb	smart-exact	14	23	공장 일도 하면서 고용을 늘렸다.
 regression.derived-ha.spaced-independent-conditional	하다	verb	smart-exact	10	16	운동을 하면 서쪽에서 만난다.
 regression.derived-ha.spaced-lexical-connective	확장하다	verb	smart-exact	10	25	공장을 확장하면서 고용을 늘렸다.
