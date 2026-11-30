@@ -597,8 +597,8 @@ pub(super) fn has_causal_gajida_tail(word: &str, resolver: &ConstraintResolver) 
         .is_some_and(|tail| tail.is_empty() || resolver.has_nominal_focus_particle_tail(tail))
 }
 
-pub(super) fn has_quoted_object_host(haystack: &[u8], particle_start: usize) -> bool {
-    let Some(close) = crate::boundary::previous_character(haystack, particle_start) else {
+pub(super) fn has_quoted_host(haystack: &[u8], after_quote: usize) -> bool {
+    let Some(close) = crate::boundary::previous_character(haystack, after_quote) else {
         return false;
     };
     let open = match close {
@@ -607,7 +607,7 @@ pub(super) fn has_quoted_object_host(haystack: &[u8], particle_start: usize) -> 
         '\'' | '"' => close,
         _ => return false,
     };
-    let end = particle_start - close.len_utf8();
+    let end = after_quote - close.len_utf8();
     let limit = end.saturating_sub(DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes);
     let mut before = end;
     let mut has_content = false;

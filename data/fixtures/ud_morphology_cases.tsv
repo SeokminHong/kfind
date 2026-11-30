@@ -2854,6 +2854,18 @@ regression.nominal-prefix.progressive-oblique.copula-independent	주	noun	smart-
 regression.nominal-prefix.progressive-oblique.copula-oblique	주	noun	smart-only-exact	23	26	이곳은 지도에서 주고 있던 주민은 모두 떠났다.
 regression.nominal-prefix.progressive-oblique.desire-copula	자신	noun	smart-only-exact	18	24	나는 그저 나 자신이고 싶다.
 regression.adnominal-closed-nominal.date	날	noun	smart-only-exact	7	10	어느 날, 그가 다시 찾아왔다.
+regression.calendar-day.comma-occurrence	나다	verb	no-match	7	10	어느 날, 지수가 다시 찾아왔다.
+regression.calendar-day.comma-flight	날다	verb	no-match	7	10	어느 날, 지수가 다시 찾아왔다.
+regression.calendar-day.quoted-noun	날	noun	smart-only-exact	13	16	‘과학의 날’을 기념했다.
+regression.calendar-day.quoted-occurrence	나다	verb	no-match	13	16	‘과학의 날’을 기념했다.
+regression.calendar-day.quoted-flight	날다	verb	no-match	13	16	‘과학의 날’을 기념했다.
+regression.calendar-day.scheduled-noun	날	noun	smart-only-exact	7	10	같은 날 음악회도 열렸다.
+regression.calendar-day.scheduled-occurrence	나다	verb	no-match	7	10	같은 날 음악회도 열렸다.
+regression.calendar-day.scheduled-flight	날다	verb	no-match	7	10	같은 날 음악회도 열렸다.
+regression.calendar-day.flight-time	날다	verb	smart-only-exact	20	23	철새가 하늘을 날 시간이다.
+regression.calendar-day.quoted-adnominal	날다	verb	smart-only-exact	13	16	‘하늘을 날’이라는 구절을 읽었다.
+regression.calendar-day.occurrence-time	나다	verb	smart-only-exact	10	13	통증이 날 때 병원에 가세요.
+regression.calendar-day.flight-with-additive	날다	verb	smart-only-exact	7	10	같은 날 새도 관찰했다.
 regression.adnominal-closed-nominal.comma-relative	날다	verb	smart-only-exact	4	7	그 날, 네가 설계한 비행기를 시험장으로 옮기자.
 regression.adnominal-closed-nominal.comma-sprout	나다	verb	smart-only-exact	4	7	그 난, 네가 키운 싹은 어디 갔니?
 regression.adnominal-closed-nominal.future-nada	나다	verb	smart-only-exact	7	10	불이 날 수 있다.

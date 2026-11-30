@@ -120,7 +120,7 @@ pub(super) fn rejects(
         || has_pronoun_topic_instead_of_adnominal(haystack, candidate, branch, atom, resolver)
         || nominal::has_adnominal_instead_of_pronoun_topic(haystack, candidate, branch, resolver)
         || nominal::has_final_occurrence_nominalization(haystack, candidate, branch, resolver)
-        || has_pronoun_object_instead_of_adnominal(haystack, candidate, branch, resolver)
+        || has_nominal_instead_of_future_adnominal(haystack, candidate, branch, resolver)
         || has_topic_before_independent_predicate(haystack, candidate, branch, resolver)
         || nominal::has_copular_topic_instead_of_adverbial(haystack, candidate, branch, resolver)
         || has_adverb_instead_of_inferred_nominalization(haystack, candidate, branch, resolver)
@@ -617,7 +617,7 @@ fn has_negative_connective_instead_of_future_question(
     })
 }
 
-fn has_pronoun_object_instead_of_adnominal(
+fn has_nominal_instead_of_future_adnominal(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -631,7 +631,8 @@ fn has_pronoun_object_instead_of_adnominal(
                 .or_else(|| origin.rule_path.last())
                 .is_some_and(|rule| rule.as_str() == "ending.future-adnominal")
         })
-        && context::accepts_pronoun_object(haystack, &candidate.consumed, resolver)
+        && (context::accepts_pronoun_object(haystack, &candidate.consumed, resolver)
+            || quantity::has_calendar_day_noun_frame(haystack, &candidate.consumed, resolver))
 }
 
 fn has_adverb_instead_of_inferred_nominalization(
