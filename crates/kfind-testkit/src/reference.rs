@@ -1087,7 +1087,6 @@ fn reference_simple_continuation(
     const DEON_RECOLLECTION: &[ReferenceSuffix] = &[
         reference_suffix("던가", &["ending.retrospective-question-deon"]),
         reference_suffix("던감", &["ending.retrospective-question-deon"]),
-        reference_suffix("던들", &["ending.retrospective-connective-deon"]),
         reference_suffix("던지", &["ending.retrospective-connective-deon"]),
     ];
     macro_rules! retrospective {
@@ -1127,6 +1126,7 @@ fn reference_simple_continuation(
         };
     }
     const PAST: &[ReferenceSuffix] = &[
+        reference_suffix("던들", &["ending.counterfactual-deondeul"]),
         reference_suffix("다느니", &["ending.quotative-daneuni"]),
         reference_suffix("다던데", &["ending.quotative-deonde"]),
         reference_suffix("다던데요", &["ending.quotative-deonde", "ending.polite-yo"]),
@@ -3474,7 +3474,6 @@ fn reference_simple_continuation(
                 reference_suffix("던", &["ending.retrospective-adnominal"]),
                 reference_suffix("던가", &["ending.retrospective-question-deon"]),
                 reference_suffix("던감", &["ending.retrospective-question-deon"]),
-                reference_suffix("던들", &["ending.retrospective-connective-deon"]),
                 reference_suffix("던지", &["ending.retrospective-connective-deon"]),
             ]
         }
@@ -3776,6 +3775,7 @@ fn reference_simple_continuation(
                             | "ending.archaic-interrogative-nyo"
                             | "ending.final-gu-exclamative"
                             | "ending.concessive-nama"
+                            | "ending.counterfactual-deondeul"
                             | "ending.concessive-ryamaneun"
                             | "ending.alternating-rak"
                             | "ending.causal-nimankeum"
@@ -4372,6 +4372,7 @@ mod tests {
         "꽃이 예뻐지이다. 꽃이 예뻐지기를 바란다.\n",
         "계단을 걷다가도 잠시 쉰다. 꽃이 예뻤다가도 곧 시들었다.\n",
         "밥을 먹고서는 바로 출근했다.\n",
+        "한 번만 먹었던들 달라졌을 것이다.\n",
     );
 
     #[test]

@@ -100,6 +100,20 @@ goseoneun-negative-copula	아니다	adjective	only-exact	20	35	내가 책임자�
 goseoneun-nominal-homograph	고서	noun	only-exact	4	13	이 고서는 수장고에 넣었다.
 goseoneun-report-verb	보다	verb	only-exact	0	12	보고서는 결과를 바꿨다.
 goseoneun-report-noun	보고서	noun	only-exact	0	12	보고서는 결과를 바꿨다.
+counterfactual-past	먹다	verb	only-exact	11	23	한 번만 먹었던들 달라졌을 것이다.
+counterfactual-bare-invalid	먹다	verb	no-match	11	20	한 번만 먹던들 달라졌을 것이다.
+counterfactual-future-stops-before-invalid-ending	먹다	verb	smart-only-exact	11	17	한 번만 먹겠던들 달라졌을 것이다.
+counterfactual-adjective-past	좋다	adjective	only-exact	11	23	몸이 더 좋았던들 떠났을 텐데.
+counterfactual-adjective-bare-invalid	좋다	adjective	no-match	11	20	몸이 더 좋던들 떠났을 텐데.
+counterfactual-copula-past	이다	adjective	smart-only-exact	13	25	그때 학생이었던들 나도 거기 있었겠지.
+counterfactual-copula-bare-invalid	이다	adjective	no-match	13	22	그때 학생이던들 나도 거기 있었겠지.
+counterfactual-honorific-past	앉다	verb	only-exact	24	39	선생님이 조금 더 앉으셨던들 이야기를 들으셨을 텐데.
+counterfactual-honorific-bare-invalid	앉다	verb	no-match	24	39	선생님이 조금 더 앉으시던들 이야기를 들으셨을 텐데.
+counterfactual-double-past	먹다	verb	only-exact	7	22	계속 먹었었던들 배가 아팠을 것이다.
+counterfactual-future-after-past-stops-before-invalid-ending	먹다	verb	smart-only-exact	7	13	계속 먹었겠던들 배가 아팠을 것이다.
+counterfactual-attached-auxiliary-past	먹다	verb	only-exact	11	26	한 번만 먹어봤던들 달라졌을 것이다.
+retrospective-adnominal-control	먹다	verb	only-exact	14	20	조금 전에 먹던 것을 가져왔다.
+retrospective-question-control	먹다	verb	only-exact	10	19	무엇을 먹던지 기억이 나지 않는다.
 formal-dap-rieul	살다	verb	exact	0	12	산답니다.
 formal-dap-closed	읽다	verb	exact	0	15	읽는답니까?
 formal-dap-adjective	춥다	adjective	exact	0	12	춥답니까?

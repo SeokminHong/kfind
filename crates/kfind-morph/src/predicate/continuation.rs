@@ -318,14 +318,12 @@ fn starts_with_daga_particle(following: &str) -> bool {
 const DEON_RECOLLECTION: &[Suffix] = &[
     suffix("던가", &["ending.retrospective-question-deon"]),
     suffix("던감", &["ending.retrospective-question-deon"]),
-    suffix("던들", &["ending.retrospective-connective-deon"]),
     suffix("던지", &["ending.retrospective-connective-deon"]),
 ];
 const COPULA_DEON: &[Suffix] = &[
     suffix("던", &["ending.retrospective-adnominal"]),
     suffix("던가", &["ending.retrospective-question-deon"]),
     suffix("던감", &["ending.retrospective-question-deon"]),
-    suffix("던들", &["ending.retrospective-connective-deon"]),
     suffix("던지", &["ending.retrospective-connective-deon"]),
 ];
 

@@ -701,6 +701,10 @@ fn stem_accepts_ending(
     if suffix.is_empty() {
         return false;
     }
+    // The dictionary suffix path must retain the past prefinal required by this ending.
+    if suffix == "던들" && base_state != kfind_morph::ContinuationState::Past {
+        return false;
+    }
     let Some(first) = suffix.chars().next() else {
         return false;
     };
