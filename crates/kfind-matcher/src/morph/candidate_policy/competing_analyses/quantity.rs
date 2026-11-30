@@ -124,16 +124,14 @@ pub(in crate::morph::candidate_policy) fn has_count_total_component(
         })
 }
 
-pub(super) fn has_currency_conversion_determiner(
+pub(super) fn has_parenthesized_currency_modifier(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
     resolver: &ConstraintResolver,
 ) -> bool {
     let core = &candidate.verified.core;
-    if !matches!(haystack.get(core.clone()), Some(text)
-        if text == "약".as_bytes() || text == "약".as_bytes())
-        || candidate.consumed != *core
+    if candidate.consumed != *core
         || !matches!(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
@@ -144,6 +142,11 @@ pub(super) fn has_currency_conversion_determiner(
     let Some(opener @ ('(' | '（')) = previous_character(haystack, core.start) else {
         return false;
     };
+    if !context::normalized_token(haystack, core.clone())
+        .is_some_and(|word| ConstraintResolver::is_quantity_modifier(&word))
+    {
+        return false;
+    }
     let opener_start = core.start - opener.len_utf8();
     let closer = if opener == '(' { ')' } else { '）' };
     let Some(right) = haystack.get(core.end..) else {
@@ -194,6 +197,27 @@ pub(super) fn has_currency_conversion_determiner(
                 .is_some_and(|count| is_currency_count(count.trim_end()))
         })
     })
+}
+
+pub(super) fn has_counted_quantity_after(
+    haystack: &[u8],
+    first_end: usize,
+    first: &str,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let accepts_unit = |count: &str, unit: &str| {
+        resolver.has_inflected_counted_unit(count, unit)
+            || resolver.has_duration_suffix_host(unit, Some(count), true)
+            || unit.char_indices().skip(1).any(|(split, _)| {
+                resolver.has_counted_unit_approximation(&unit[..split], &unit[split..], count)
+            })
+    };
+    let digit_end = first.bytes().take_while(u8::is_ascii_digit).count();
+    (digit_end != 0
+        && digit_end < first.len()
+        && accepts_unit(&first[..digit_end], &first[digit_end..]))
+        || context::next_word_on_line(haystack, first_end)
+            .is_some_and(|(_, unit)| accepts_unit(first, &unit))
 }
 
 fn is_currency_count(text: &str) -> bool {

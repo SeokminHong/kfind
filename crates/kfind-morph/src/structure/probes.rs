@@ -2640,7 +2640,7 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_affirmative_ha_contrast(&self, host: &str) -> bool {
-        // -기는 하다의 줄임 -긴 하다와 형용사 뒤 보조 용언의 활용.
+        // -기는 하다의 줄임 -긴 하다와 보조 용언의 활용.
         // https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?qna_seq=317682
         let Some(stem) = host
             .strip_suffix("기는")
@@ -2659,22 +2659,7 @@ impl ConstraintResolver {
         {
             return false;
         }
-        let nominalized = format!("{stem}기");
-        let nominalizer = |pos| pos == StructuralPos::ETN;
-        predicate_inflected_path(
-            &self.resource,
-            &nominalized,
-            |pos| matches!(pos, StructuralPos::VA | StructuralPos::VCN),
-            nominalizer,
-        ) || stem.strip_suffix('하').is_some_and(|root| {
-            super::lexical::attested_ha_derivation_pos(root) == Some(StructuralPos::XSA)
-                && predicate_inflected_path(
-                    &self.resource,
-                    "하기",
-                    |pos| pos == StructuralPos::XSA,
-                    nominalizer,
-                )
-        })
+        self.has_ki_nominalization(&format!("{stem}기"))
     }
 
     #[must_use]
@@ -3679,6 +3664,16 @@ impl ConstraintResolver {
         DURATION_UNITS.iter().any(|unit| {
             text.strip_suffix(unit).is_some_and(|count| {
                 !count.is_empty() && self.has_duration_suffix_host(unit, Some(count), true)
+            })
+        })
+    }
+
+    #[must_use]
+    pub fn has_duration_relation_head(&self, text: &str) -> bool {
+        DURATION_RELATION_NOUNS.iter().any(|&head| {
+            text.strip_prefix(head).is_some_and(|particles| {
+                self.has_exact_nominal_surface(head)
+                    && has_grammatical_particle_chain(head, particles)
             })
         })
     }

@@ -36,12 +36,21 @@ pub(super) struct ShadowLatticeEvidence {
     target: Span,
     window: Option<ShadowWindowEvidence>,
     decision: Option<&'static str>,
+    pub(super) path_presence: Option<ShadowPathPresence>,
     include_cost: Option<i64>,
     exclude_cost: Option<i64>,
     cost_margin: Option<i64>,
     node_count: Option<usize>,
     paths: Vec<ShadowPathEvidence>,
     error: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(super) enum ShadowPathPresence {
+    IncludesQuery,
+    ExcludesQuery,
+    Both,
 }
 
 #[derive(Debug, Eq, PartialEq, Serialize)]
@@ -145,6 +154,7 @@ fn diagnose_candidate(
                 normalized: window.normalized().to_owned(),
             }),
         decision: None,
+        path_presence: None,
         include_cost: None,
         exclude_cost: None,
         cost_margin: None,
@@ -208,6 +218,12 @@ fn lattice_evidence(
     });
     evidence.include_cost = report.include_cost;
     evidence.exclude_cost = report.exclude_cost;
+    evidence.path_presence = match (report.include_cost, report.exclude_cost) {
+        (Some(_), Some(_)) => Some(ShadowPathPresence::Both),
+        (Some(_), None) => Some(ShadowPathPresence::IncludesQuery),
+        (None, Some(_)) => Some(ShadowPathPresence::ExcludesQuery),
+        (None, None) => None,
+    };
     evidence.cost_margin = report.cost_margin;
     evidence.node_count = Some(report.node_count);
     evidence.paths = report

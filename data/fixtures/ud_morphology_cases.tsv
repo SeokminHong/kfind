@@ -3788,9 +3788,14 @@ regression.affirmative-ha-noun-boundary.derived-adjective	한	noun	no-match	23	2
 regression.affirmative-ha-noun-boundary.locative	한데	noun	smart-only-exact	14	26	해가 지면 한데에서 자기가 어렵다.
 regression.affirmative-ha-noun-boundary.length-modifier	한데	noun	smart-only-exact	4	10	긴 한데 생활 끝에 드디어 방을 얻었다.
 regression.affirmative-ha-noun-boundary.mixed-noun	한	noun	smart-only-exact	28	34	방이 좁긴 한데 그는 한을 풀고 웃었다.
+regression.affirmative-ha-noun-boundary.derived-verb	한	noun	no-match	23	26	매일 연습하기는 한데, 시간이 부족하다.
+regression.affirmative-ha-noun-boundary.copula	한데	noun	no-match	20	26	그는 학생이긴 한데, 이미 연구를 시작했다.
 regression.han-approximate.sino-korean	하다	verb	no-match	0	3	한 이십 년 된 시설에 초저녁에 사람들이 모였다.
 regression.han-approximate.native-korean	하다	verb	no-match	0	3	한 스무 명쯤 되는 사람이 도착했다.
 regression.han-approximate.joined-digits	하다	verb	no-match	0	3	한 20년 된 시설을 고쳤다.
+regression.han-approximate.counted-years	하다	verb	no-match	11	14	한 스무 해 전에 여기에 왔다.
+regression.han-approximate.counted-years-after	하다	verb	no-match	8	11	한 세 해 뒤에 다시 오겠다.
+regression.han-approximate.counted-years-object	하다	verb	smart-only-exact	7	10	일을 한 스무 해 동안의 기록을 정리했다.
 regression.han-approximate.determiner	한	determiner	smart-only-exact	0	3	한 스무 명쯤 되는 사람이 도착했다.
 regression.han-approximate.object	하다	verb	smart-only-exact	10	13	무역을 한 이십 년 동안 여러 나라를 다녔다.
 regression.han-approximate.subject	하다	verb	smart-only-exact	7	10	그가 한 스무 번의 실험을 모두 기록했다.
@@ -4236,21 +4241,23 @@ regression.competition-suffix.preceding-round	전	noun	smart-exact	5	14	2차 전
 regression.competition-suffix.preceding-match	전	noun	smart-exact	16	25	플레이오프 전부터 비가 내렸다.
 regression.competition-suffix.currency	전	noun	smart-exact	11	17	잔액에 1전을 더했다.
 regression.competition-suffix.food	전	noun	smart-exact	0	6	전과 떡을 먹었다.
-regression.motion-route.direction	갈다	verb	no-match	10	16	집으로 가는 길을 알려 줘.
+regression.motion-route.direction	갈다	verb	smart-only-exact	10	16	집으로 가는 길을 알려 줘.
 regression.motion-route.motion-positive	가다	verb	smart-exact	10	16	집으로 가는 길을 알려 줘.
-regression.motion-route.compound-route	갈다	verb	no-match	10	16	전망대 가는 산길은 그늘이 많다.
-regression.motion-route.bare-destination	갈다	verb	no-match	20	26	버스로 백화점 가는 길을 알려 줘.
-regression.motion-route.locative-destination	갈다	verb	no-match	13	19	우체국에 가는 길에 편지를 부쳤다.
-regression.motion-route.bound-destination	갈다	verb	no-match	16	19	기차역까지 갈 길이 멀었다.
-regression.motion-route.intervening-adverb	갈다	verb	no-match	34	40	저 문에서 공항으로 바로 가는 통로가 있다.
-regression.motion-route.named-destination	갈다	verb	no-match	23	29	기차로 대전역에 가는 길을 알려 줘.
-regression.motion-route.named-destination-with-particle	갈다	verb	no-match	16	22	광주역으로 가는 통로가 어디에 있나요?
+regression.motion-route.compound-route	갈다	verb	smart-only-exact	10	16	전망대 가는 산길은 그늘이 많다.
+regression.motion-route.bare-destination	갈다	verb	smart-only-exact	20	26	버스로 백화점 가는 길을 알려 줘.
+regression.motion-route.locative-destination	갈다	verb	smart-only-exact	13	19	우체국에 가는 길에 편지를 부쳤다.
+regression.motion-route.bound-destination	갈다	verb	smart-only-exact	16	19	기차역까지 갈 길이 멀었다.
+regression.motion-route.intervening-adverb	갈다	verb	smart-only-exact	34	40	저 문에서 공항으로 바로 가는 통로가 있다.
+regression.motion-route.named-destination	갈다	verb	smart-only-exact	23	29	기차로 대전역에 가는 길을 알려 줘.
+regression.motion-route.named-destination-with-particle	갈다	verb	smart-only-exact	16	22	광주역으로 가는 통로가 어디에 있나요?
 regression.motion-route.replace-object	갈다	verb	smart-exact	27	33	낡은 시설을 집으로 가는 길을 모색했다.
 regression.motion-route.replace-modifier	갈다	verb	smart-exact	31	37	낡은 시설을 새 집으로 가는 길을 모색했다.
 regression.motion-route.replace-alternative	갈다	verb	smart-exact	34	40	낡은 오두막 대신 집으로 가는 길을 모색했다.
 regression.motion-route.grind-with-tool	갈다	verb	smart-exact	10	16	맷돌로 가는 길을 궁리했다.
 regression.motion-route.grind-with-focus	갈다	verb	smart-exact	10	16	쌀까지 가는 길을 찾아야 한다.
-regression.motion-route.next-clause-grind	갈다	verb	smart-only-exact	34	43	집으로 가는 길에 사과를 갈았다.
+regression.motion-route.next-clause-grind	갈다	verb	smart-exact	34	43	집으로 가는 길에 사과를 갈았다.
+regression.motion-route.next-clause-adnominal	갈다	verb	smart-exact	10	16	집으로 가는 길에 사과를 갈았다.
+regression.motion-route.omitted-object	갈다	verb	smart-only-exact	48	54	낡은 관사를 어떻게 할까요? 집으로 가는 길도 검토해 주세요.
 regression.travel-route-noun-rival.purpose-verb	가다	verb	smart-exact	14	20	빵을 사러 가는 사람이 있었다.
 regression.travel-route-noun-rival.purpose-edge	가	noun	smart-only-exact	14	20	빵을 사러 가는 피하고 길 가운데로 걸어갔다.
 regression.travel-route-noun-rival.come-verb	오다	verb	smart-exact	10	16	역으로 오는 통로는 미끄러웠다.
@@ -4304,6 +4311,11 @@ regression.conditional-motion.verb-main	가다	verb	smart-exact	40	49	시청 가
 regression.conditional-motion.place-name	가실	noun	smart-only-exact	0	9	가실은 안내 지도에 표시되어 있다.
 regression.conditional-motion.nominal-copula	가실	noun	smart-only-exact	13	19	목적지가 가실이라면 작은 길로 가세요.
 regression.conditional-motion.product-name	열라면	noun	smart-only-exact	0	9	열라면 포장지를 들고 주방으로 가세요.
+regression.conditional-motion.nonmotion-main	가실	noun	no-match	10	16	시청에 가실라면 미리 예약하세요.
+regression.conditional-motion.nonmotion-verb	이기다	verb	smart-only-exact	13	25	경기에서 이길라면 끝까지 뛰어.
+regression.conditional-motion.vowel-noun	가	noun	smart-only-exact	10	16	성적이 가면 돼요.
+regression.conditional-motion.vowel-noun-in-direction	가	noun	smart-only-exact	16	22	도서관으로 가면 돼요.
+regression.conditional-motion.vowel-verb-in-direction	가다	verb	smart-only-exact	16	22	도서관으로 가면 돼요.
 regression.departure-doctrine.overlay	탈주자	noun	no-match	14	23	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
 regression.departure-doctrine.independent-person	탈주자	noun	smart-only-exact	77	89	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
 regression.departure-doctrine.name	주자	noun	smart-only-exact	17	23	그 학자는 탈주자주의자에게 편지를 보냈다.
@@ -4371,6 +4383,8 @@ regression.currency-conversion.decimal-charge	약	noun	no-match	25	28	판매가�
 regression.currency-conversion.medicine-extra-charge	약	noun	smart-only-exact	22	25	진료비는 1만 원(약 2만 원은 별도)이다.
 regression.currency-conversion.medicine-with-amount	약	noun	smart-only-exact	13	16	처방받은 약 1만 원어치를 건넸다.
 regression.currency-conversion.mixed	약	noun	smart-only-exact	0	6	약을 먼저 사고 10달러(약 1만 원)를 지불했다.
+regression.currency-conversion.other-modifier	대략	noun	no-match	19	25	비용은 20달러(대략 3만 원)로 잡았다.
+regression.currency-conversion.description	대략	noun	smart-only-exact	26	35	회의에서는 계획의 대략을 설명했다.
 regression.aligned-prefix-predicate-tail.adnominal	불	noun	no-match	14	17	두 기록이 불일치하는 이유를 찾았다.
 regression.aligned-prefix-predicate-tail.whole-adnominal	불일치하다	verb	smart-only-exact	14	29	두 기록이 불일치하는 이유를 찾았다.
 regression.aligned-prefix-predicate-tail.state-change	불	noun	no-match	17	20	실험 조건이 불안정해질 때 정지한다.

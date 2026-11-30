@@ -37,15 +37,81 @@ const DROP_RIEUL_OBJECT_CONTRASTS: &[(&str, &str)] =
     include!("../../../../../data/rules/krdict-drop-rieul-object-contrasts.rs");
 const PLANNING_HEADS: &[&str] = include!("../../../../../data/rules/krdict-planning-heads.rs");
 
-pub(super) fn rejects(
+pub(super) enum CandidateRejection {
+    ConditionalAllomorph,
+    PredicateArguments,
+    NominalHead,
+    QuantityConstruction,
+    AdverbialModifier,
+    NegativeConstruction,
+    AuxiliaryConstruction,
+    WordBoundary,
+}
+
+pub(super) fn rejection_reason(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
     atom: &AtomPlan,
     resolver: &ConstraintResolver,
     particles: &ParticleVerifier,
-) -> bool {
-    (branch.origins.iter().any(|origin| {
+) -> Option<CandidateRejection> {
+    if argument::has_invalid_conditional_copula(haystack, candidate, branch, atom, resolver) {
+        Some(CandidateRejection::ConditionalAllomorph)
+    } else if lacks_purpose_clause_host(haystack, candidate, branch, atom, resolver)
+        || argument::has_independent_entry_frame(haystack, candidate, branch, atom, resolver)
+        || argument::has_clause_final_go_frame(haystack, candidate, branch, resolver)
+        || argument::has_counted_circuit_frame(haystack, candidate, branch, atom, resolver)
+        || argument::has_late_schedule_frame(haystack, candidate, branch, atom, resolver)
+        || selection::has_incompatible_argument(haystack, candidate, branch, atom, resolver)
+        || argument::has_directive_with_origin_and_direction(haystack, candidate, branch, resolver)
+        || argument::has_volitional_clause(haystack, candidate, branch, atom, resolver)
+    {
+        Some(CandidateRejection::PredicateArguments)
+    } else if modifier::missing_nominal_head(haystack, candidate, branch, resolver).is_some()
+        || nominal::has_nominal_head_after_alternating(haystack, candidate, branch, resolver)
+        || has_nominal_head_instead_of_resultative_adnominal(haystack, candidate, resolver)
+    {
+        Some(CandidateRejection::NominalHead)
+    } else if quantity::has_counted_unit_copula(haystack, candidate, branch, resolver)
+        || quantity::has_spaced_dictionary_numeric_unit(haystack, candidate, branch, resolver)
+        || quantity::has_elapsed_measure_frame(haystack, candidate, branch, atom, resolver)
+        || quantity::has_quantifying_adverb_frame(haystack, candidate, branch, atom, resolver)
+        || quantity::has_quantity_nominal_conflict(haystack, candidate, branch, resolver)
+        || quantity::has_parenthesized_currency_modifier(haystack, candidate, branch, resolver)
+        || quantity::has_comparative_adverb_frame(haystack, candidate, branch, atom, resolver)
+        || quantity::has_quoted_name_instead_of_degree(haystack, candidate, branch, atom, resolver)
+        || quantity::has_object_before_han_and_final_copula(
+            haystack, candidate, branch, atom, resolver,
+        )
+        || partitive::rejects_counting_conflict(haystack, candidate, branch, atom, resolver)
+        || quantity::has_postnominal_count_frame(haystack, candidate, branch, resolver)
+        || quantity::has_concessive_particle_frame(haystack, candidate, branch, resolver)
+    {
+        Some(CandidateRejection::QuantityConstruction)
+    } else if nominal::has_adverb_between_argument_and_predicate(
+        haystack, candidate, branch, atom, resolver,
+    ) || nominal::has_degree_adverb_in_predicate_frame(
+        haystack, candidate, branch, resolver,
+    ) || has_adverb_instead_of_inferred_nominalization(
+        haystack, candidate, branch, resolver,
+    ) {
+        Some(CandidateRejection::AdverbialModifier)
+    } else if has_negative_connective_instead_of_future_question(
+        haystack, candidate, branch, resolver,
+    ) || nominal::has_short_negation_frame(haystack, candidate, branch, atom, resolver)
+        || has_incompatible_negative_auxiliary_host(haystack, candidate, branch, atom, resolver)
+    {
+        Some(CandidateRejection::NegativeConstruction)
+    } else if nominal::has_ha_inflection_instead_of_noun(
+        haystack, candidate, branch, atom, resolver,
+    ) || has_competing_state_auxiliary(haystack, candidate, branch, atom, resolver)
+        || nominal::has_completion_auxiliary_instead_of_pronoun(
+            haystack, candidate, branch, atom, resolver,
+        )
+    {
+        Some(CandidateRejection::AuxiliaryConstruction)
+    } else if (branch.origins.iter().any(|origin| {
         origin
             .rule_path
             .iter()
@@ -67,22 +133,9 @@ pub(super) fn rejects(
         || has_topic_instead_of_propositive_adnominal(haystack, candidate, resolver)
         || has_adverb_instead_of_hao_final_u(haystack, candidate, resolver)
         || has_competing_hao_connective(haystack, candidate, branch, resolver)
-        || has_motion_go_frame(haystack, candidate, branch, atom, resolver)
-        || argument::has_independent_entry_frame(haystack, candidate, branch, atom, resolver)
-        || argument::has_clause_final_go_frame(haystack, candidate, branch, resolver)
-        || argument::has_counted_circuit_frame(haystack, candidate, branch, atom, resolver)
-        || argument::has_late_schedule_frame(haystack, candidate, branch, atom, resolver)
-        || selection::has_incompatible_argument(haystack, candidate, branch, atom, resolver)
-        || argument::has_directive_with_origin_and_direction(haystack, candidate, branch, resolver)
-        || argument::has_volitional_clause(haystack, candidate, branch, atom, resolver)
         || nominal::has_competing_nominal_with_gu(haystack, candidate, resolver)
-        || has_prohibitive_negation(haystack, candidate, branch, atom, resolver)
-        || has_negative_connective_instead_of_future_question(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
-        || argument::has_conditional_motion_instead_of_nominal(
-            haystack, candidate, branch, atom, resolver,
-        )
         || nominal::has_competing_whole_nominal(haystack, candidate, branch, resolver)
         || demonstrative::has_demonstrative_frame(haystack, candidate, branch, atom, resolver)
         || nominal::has_nominal_instead_of_deictic_contraction(
@@ -97,62 +150,38 @@ pub(super) fn rejects(
         || nominal::has_predicate_instead_of_inner_adverb(
             haystack, candidate, branch, atom, resolver,
         )
-        || modifier::missing_nominal_head(haystack, candidate, branch, resolver).is_some()
-        || nominal::has_adverb_between_argument_and_predicate(
-            haystack, candidate, branch, atom, resolver,
-        )
-        || nominal::has_degree_adverb_in_predicate_frame(haystack, candidate, branch, resolver)
         || has_nominal_quotative_frame(haystack, candidate, branch, resolver)
-        || quantity::has_counted_unit_copula(haystack, candidate, branch, resolver)
-        || quantity::has_spaced_dictionary_numeric_unit(haystack, candidate, branch, resolver)
-        || quantity::has_elapsed_measure_frame(haystack, candidate, branch, atom, resolver)
-        || quantity::has_quantifying_adverb_frame(haystack, candidate, branch, atom, resolver)
-        || quantity::has_quantity_nominal_conflict(haystack, candidate, branch, resolver)
-        || quantity::has_currency_conversion_determiner(haystack, candidate, branch, resolver)
-        || quantity::has_comparative_adverb_frame(haystack, candidate, branch, atom, resolver)
-        || quantity::has_quoted_name_instead_of_degree(haystack, candidate, branch, atom, resolver)
-        || quantity::has_object_before_han_and_final_copula(
-            haystack, candidate, branch, atom, resolver,
-        )
-        || partitive::rejects_counting_conflict(haystack, candidate, branch, atom, resolver)
         || has_jiyo_object_frame(haystack, candidate, branch, atom, resolver)
         || has_whole_alternative_conjunction(haystack, candidate, branch, resolver)
-        || nominal::has_nominal_head_after_alternating(haystack, candidate, branch, resolver)
         || nominal::has_nama_proper_name_frame(haystack, candidate, branch, resolver)
         || has_conflicting_honorific(haystack, candidate, branch, atom, resolver)
         || has_humble_transitive_frame(haystack, candidate, branch, atom, resolver)
         || has_object_inside_adnominal_result(haystack, candidate, branch, resolver)
-        || has_nominal_head_instead_of_resultative_adnominal(haystack, candidate, resolver)
         || nominal::has_nominal_frame_for_volitional(haystack, candidate, branch, resolver)
         || overlaps_competing_ending(haystack, candidate, branch, resolver, particles)
         || has_pronoun_topic_instead_of_adnominal(haystack, candidate, branch, atom, resolver)
         || nominal::has_adnominal_instead_of_pronoun_topic(haystack, candidate, branch, resolver)
         || nominal::has_final_occurrence_nominalization(haystack, candidate, branch, resolver)
-        || nominal::has_short_negation_frame(haystack, candidate, branch, atom, resolver)
-        || nominal::has_ha_inflection_instead_of_noun(haystack, candidate, branch, atom, resolver)
         || has_nominal_instead_of_future_adnominal(haystack, candidate, branch, resolver)
         || has_topic_before_independent_predicate(haystack, candidate, branch, resolver)
         || nominal::has_copular_topic_instead_of_adverbial(haystack, candidate, branch, resolver)
-        || has_adverb_instead_of_inferred_nominalization(haystack, candidate, branch, resolver)
         || has_future_adnominal_instead_of_accusative(haystack, candidate, branch, resolver)
-        || quantity::has_postnominal_count_frame(haystack, candidate, branch, resolver)
-        || quantity::has_concessive_particle_frame(haystack, candidate, branch, resolver)
         || nominal::has_nominal_interrogative_frame(haystack, candidate, branch, resolver)
         || nominal::has_nonpredicate_report_frame(haystack, candidate, branch, resolver)
         || nominal::has_comparative_nominal_frame(haystack, candidate, branch, resolver)
         || has_nominal_quotative_rera(haystack, candidate, resolver)
         || has_competing_wa_analysis(haystack, candidate, branch, resolver)
-        || has_competing_state_auxiliary(haystack, candidate, branch, atom, resolver)
-        || nominal::has_completion_auxiliary_instead_of_pronoun(
-            haystack, candidate, branch, atom, resolver,
-        )
         || has_competing_property_adjective(haystack, candidate, branch, atom, resolver)
-        || has_incompatible_negative_auxiliary_host(haystack, candidate, branch, atom, resolver)
         || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
         )
         || has_sentence_initial_concessive_adverb(haystack, candidate, branch, resolver)
         || has_competing_derived_predicate(haystack, candidate, branch, resolver)
+    {
+        Some(CandidateRejection::WordBoundary)
+    } else {
+        None
+    }
 }
 
 fn has_incompatible_negative_auxiliary_host(
@@ -475,7 +504,7 @@ fn has_parallel_property_adjective(
         })
 }
 
-fn has_motion_go_frame(
+fn lacks_purpose_clause_host(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -484,7 +513,7 @@ fn has_motion_go_frame(
 ) -> bool {
     if branch.origins.is_empty()
         || !branch.origins.iter().all(|origin| {
-            // KRDict 갈다 (59937, 62334) takes a replaced or ground object.
+            // The replacement and grinding senses of 갈다 do not license -(으)러.
             atom.analyses[usize::from(origin.analysis_index)]
                 .lemma
                 .as_ref()
@@ -497,89 +526,17 @@ fn has_motion_go_frame(
     if !is_boundary_before(haystack, span.start) {
         return false;
     }
-    let Some((previous_start, previous)) =
-        context::previous_non_adverb_with_start_on_line(haystack, span.start, resolver)
-    else {
+    if !context::previous_non_adverb_on_line(haystack, span.start, resolver)
+        .is_some_and(|host| resolver.has_purpose_connective_host(&host))
+    {
         return false;
-    };
+    }
     let Ok(whole) = bounded_surrounding_token_span(haystack, span.clone(), MAX_CONSUMPTION_BYTES)
     else {
         return false;
     };
-    let has_motion_inflection = || {
-        context::normalized_token(haystack, whole.clone())
-            .is_some_and(|text| ConstraintResolver::has_motion_go_inflection(&text))
-    };
-    if resolver.has_purpose_connective_host(&previous) {
-        return has_motion_inflection();
-    }
-    let destination = previous
-        .strip_suffix("으로")
-        .or_else(|| previous.strip_suffix("까지는"))
-        .or_else(|| previous.strip_suffix("까지"))
-        .or_else(|| previous.strip_suffix(['로', '에']));
-    let spatial = if let Some(place) = destination {
-        resolver.is_travel_destination(place)
-            && resolver.has_nominal_with_optional_particles(&previous)
-    } else {
-        resolver.is_travel_destination(&previous)
-    };
-    spatial
-        && context::next_word_on_line(haystack, whole.end)
-            .is_some_and(|(_, head)| resolver.has_travel_route_head(&head))
-        && has_motion_inflection()
-        && !context::previous_non_adverb_on_line(haystack, previous_start, resolver).is_some_and(
-            |prior| {
-                resolver.has_object_marked_nominal(&prior)
-                    || resolver.has_whole_determiner(&prior)
-                    || resolver.has_predicate_adnominal_surface(&prior)
-                    || resolver.has_nominal_genitive_surface(&prior)
-                    || (previous.ends_with('로') && resolver.has_exact_nominal_surface(&prior))
-            },
-        )
-}
-
-fn has_prohibitive_negation(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    atom: &AtomPlan,
-    resolver: &ConstraintResolver,
-) -> bool {
-    if branch.anchor.as_ref() != "안".as_bytes() && branch.anchor.as_ref() != "안".as_bytes()
-    {
-        return false;
-    }
-    let span = &candidate.consumed;
-    let competes = match branch.consumption {
-        CandidateConsumption::NominalParticleChain { .. } => {
-            *span == candidate.verified.core
-                && branch.origins.iter().all(|origin| {
-                    atom.analyses[usize::from(origin.analysis_index)].coarse_pos
-                        == kfind_morph::CoarsePos::Noun
-                })
-        }
-        CandidateConsumption::PredicateContinuation { .. } => {
-            *span == candidate.anchor
-                && is_boundary_after(haystack, span.end)
-                && !branch.origins.is_empty()
-                && branch.origins.iter().all(|origin| {
-                    origin
-                        .rule_path
-                        .last()
-                        .is_some_and(|rule| rule.as_str() == "ending.past-adnominal")
-                })
-        }
-        _ => false,
-    };
-    competes
-        && is_boundary_before(haystack, span.start)
-        && context::previous_word(haystack, span.start).is_some_and(|previous| {
-            previous.ends_with("서는")
-                && context::next_word_on_line(haystack, span.end).is_some_and(|(_, next)| {
-                    resolver.has_prohibitive_negation_frame(&previous, &next)
-                })
-        })
+    context::normalized_token(haystack, whole)
+        .is_some_and(|text| ConstraintResolver::has_motion_go_inflection(&text))
 }
 
 fn has_negative_connective_instead_of_future_question(

@@ -506,6 +506,9 @@ pub(super) fn has_short_negation_frame(
     else {
         return false;
     };
+    if resolver.has_prohibitive_negation_frame(&previous, &next) {
+        return true;
+    }
     if previous == "않으면" && ConstraintResolver::has_doeda_inflection(&next) {
         // In -지 않으면 안 되다, the conditional and the negative auxiliary
         // complete the obligation frame.
