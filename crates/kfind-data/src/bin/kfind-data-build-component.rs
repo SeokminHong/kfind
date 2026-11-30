@@ -5,18 +5,11 @@ use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
 use kfind_data::{
-    MecabSourceMorphologyEntry, MorphologyExpressionAlignmentKind, NominalRole,
-    align_morphology_expression, corrected_mecab_predicate_pos, decode_component_resource,
-    encode_component_resource_with_nominal_roles, extract_mecab_source_morphology, parse_sha256,
+    MecabSourceMorphologyEntry, MorphologyExpressionAlignmentKind, align_morphology_expression,
+    corrected_mecab_predicate_pos, decode_component_resource, encode_component_resource,
+    extract_mecab_source_morphology, parse_sha256,
 };
 
-const ROLE_SOURCES: &[(NominalRole, &str)] = &[
-    (NominalRole::Spatial, "krdict-spatial-destinations.tsv"),
-    (NominalRole::Person, "krdict-person-nouns.tsv"),
-    (NominalRole::Scheduled, "krdict-scheduled-nouns.tsv"),
-    (NominalRole::Temporal, "krdict-temporal-nouns.tsv"),
-    (NominalRole::DoObject, "krdict-ha-objects.tsv"),
-];
 const COMPOUND_COMPONENT_CORRECTIONS: &[(&str, &str, &str)] =
     include!("../../../../data/rules/mecab-compound-component-corrections.rs");
 const HAN_PREFIX_COMPOUNDS: &[&str] =
@@ -26,7 +19,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
     if arguments.len() < 4 {
         return Err(
-            "usage: kfind-data-build-component OUTPUT SOURCE_SHA256 ROLE_SOURCE_DIRECTORY CSV..."
+            "usage: kfind-data-build-component OUTPUT SOURCE_SHA256 RULE_SOURCE_DIRECTORY CSV..."
                 .into(),
         );
     }
@@ -35,51 +28,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         .to_str()
         .ok_or("SOURCE_SHA256 must be valid UTF-8")?;
     let source_digest = parse_sha256(source_sha256)?;
-    let role_source_dir = Path::new(&arguments[2]);
-    let sources = ROLE_SOURCES
-        .iter()
-        .map(|&(role, file)| {
-            fs::read_to_string(role_source_dir.join(file)).map(|source| (role, source))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut roles = Vec::new();
-    for (role, source) in &sources {
-        for line in source.lines().filter(|line| !line.starts_with('#')) {
-            let (noun, _) = line
-                .split_once('\t')
-                .ok_or("invalid nominal role source row")?;
-            roles.push((noun, *role));
-        }
-    }
-    let frame_nouns = fs::read_to_string(role_source_dir.join("krdict-frame-nouns.tsv"))?;
-    for line in frame_nouns.lines().filter(|line| !line.starts_with('#')) {
-        let mut columns = line.split('\t');
-        let (Some(role), Some(noun), Some(_)) = (columns.next(), columns.next(), columns.next())
-        else {
-            return Err("invalid frame noun source row".into());
-        };
-        let role = match role {
-            "display-surface" => NominalRole::DisplaySurface,
-            "household-article" => NominalRole::HouseholdArticle,
-            "food" => NominalRole::Food,
-            "body-secretion" => NominalRole::BodySecretion,
-            "orthographic-unit" => NominalRole::OrthographicUnit,
-            "emptyable" => NominalRole::Emptyable,
-            "content-unit" => NominalRole::ContentUnit,
-            "audible-phenomenon" => NominalRole::AudiblePhenomenon,
-            "ownership-asset" => NominalRole::OwnershipAsset,
-            "animal" => NominalRole::Animal,
-            _ => return Err("unknown frame noun role".into()),
-        };
-        roles.push((noun, role));
-    }
+    let rule_source_dir = Path::new(&arguments[2]);
     let suffix_source =
-        fs::read_to_string(role_source_dir.join("stdict-nominal-suffix-components.tsv"))?;
+        fs::read_to_string(rule_source_dir.join("stdict-nominal-suffix-components.tsv"))?;
     let suffixes = read_nominal_suffixes(&suffix_source)?;
     let mut entries = Vec::new();
     let mut refined_compounds: HashMap<String, HashSet<String>> = HashMap::new();
     let mut refined_noun_suffixes = HashMap::new();
-    let mut attested_people = HashSet::new();
     for csv in &arguments[3..] {
         let path = Path::new(csv);
         let extraction = extract_mecab_source_morphology(
@@ -122,14 +77,6 @@ fn main() -> Result<(), Box<dyn Error>> {
                     .entry(entry.surface.clone())
                     .or_default()
                     .insert(entry.pos.clone());
-                if entry.pos == "NNP"
-                    && entry
-                        .expression
-                        .split('+')
-                        .all(|part| part.ends_with("/NNP/인명"))
-                {
-                    attested_people.insert(entry.surface.clone());
-                }
                 if entry.pos == "NNG"
                     && let Some(suffix) = alignment.components.last()
                     && suffix.pos == "XSN"
@@ -182,12 +129,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     entries.sort_unstable();
     entries.dedup();
-    roles.extend(
-        attested_people
-            .iter()
-            .map(|name| (name.as_str(), NominalRole::Person)),
-    );
-    let resource = encode_component_resource_with_nominal_roles(source_digest, &entries, &roles)?;
+    let resource = encode_component_resource(source_digest, &entries)?;
     let decoded =
         decode_component_resource(&output.display().to_string(), resource, &source_digest)?;
     let stats = decoded.stats().clone();
