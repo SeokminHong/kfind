@@ -15,11 +15,17 @@ pub(in crate::structure) struct PredicateComponent {
 #[repr(usize)]
 enum CompoundTailState {
     Predicate,
+    Prefinal,
     Ending,
     Particle,
 }
 
-const COMPOUND_TAIL_STATE_COUNT: usize = 3;
+const COMPOUND_TAIL_STATE_COUNT: usize = 4;
+const COMPOUND_TAIL_CONTINUATIONS: [CompoundTailState; 3] = [
+    CompoundTailState::Predicate,
+    CompoundTailState::Ending,
+    CompoundTailState::Particle,
+];
 
 pub(in crate::structure) fn compound_predicate_components(
     text_len: usize,
@@ -30,18 +36,20 @@ pub(in crate::structure) fn compound_predicate_components(
     let edges = graph.edges();
 
     let mut suffix = vec![[false; COMPOUND_TAIL_STATE_COUNT]; text_len + 1];
-    for state in compound_tail_states() {
-        suffix[text_len][state as usize] = true;
-    }
+    suffix[text_len] = [true; COMPOUND_TAIL_STATE_COUNT];
+    suffix[text_len][CompoundTailState::Prefinal as usize] = false;
     for start in (0..text_len).rev() {
         for edge in graph.starting_at(start) {
-            for state in compound_tail_states() {
+            for state in COMPOUND_TAIL_CONTINUATIONS {
                 let Some(next) = advance_compound_tail_suffix(state, graph.positions(edge)) else {
                     continue;
                 };
                 suffix[start][state as usize] |= suffix[edge.span.end][next as usize];
             }
         }
+        // Both states require an ending next. Only the bare-predicate state may stop.
+        suffix[start][CompoundTailState::Prefinal as usize] =
+            suffix[start][CompoundTailState::Predicate as usize];
     }
 
     let mut components = Vec::new();
@@ -154,14 +162,6 @@ fn compound_tail_inside_analysis(
     None
 }
 
-const fn compound_tail_states() -> [CompoundTailState; COMPOUND_TAIL_STATE_COUNT] {
-    [
-        CompoundTailState::Predicate,
-        CompoundTailState::Ending,
-        CompoundTailState::Particle,
-    ]
-}
-
 fn advance_compound_tail_suffix(
     mut state: CompoundTailState,
     positions: &[StructuralPos],
@@ -177,9 +177,14 @@ fn advance_compound_tail_position(
     pos: StructuralPos,
 ) -> Option<CompoundTailState> {
     match (state, pos) {
-        (CompoundTailState::Predicate | CompoundTailState::Ending, pos) if pos.is_ending() => {
-            Some(CompoundTailState::Ending)
-        }
+        (
+            CompoundTailState::Predicate | CompoundTailState::Prefinal | CompoundTailState::Ending,
+            StructuralPos::EP,
+        ) => Some(CompoundTailState::Prefinal),
+        (
+            CompoundTailState::Predicate | CompoundTailState::Prefinal | CompoundTailState::Ending,
+            pos,
+        ) if pos.is_ending() => Some(CompoundTailState::Ending),
         (CompoundTailState::Ending | CompoundTailState::Particle, pos) if pos.is_particle() => {
             Some(CompoundTailState::Particle)
         }

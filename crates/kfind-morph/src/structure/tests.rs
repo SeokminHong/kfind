@@ -1848,6 +1848,47 @@ fn compound_tail_with_a_declared_boundary_survives_a_whole_modifier() {
 }
 
 #[test]
+fn compound_tail_requires_a_complete_ending_after_a_prefinal() {
+    let resolver = resolver_from_entries([
+        expression("돌아오시", "VV+EC+VV+EP", "돌/VV/*+아/EC/*+오/VV/*+시/EP/*"),
+        expression("걸어", "VV+EC", "걸/VV/*+어/EC/*"),
+        atomic("가", "VV"),
+        atomic("시", "EP"),
+        atomic("겠", "EP"),
+        atomic("고", "EC"),
+        atomic("더니", "EC"),
+        atomic("다", "EF"),
+        atomic("도", "JX"),
+    ]);
+    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let anchor = "돌아".len().."돌아오".len();
+    for (text, complete) in [
+        ("돌아오시", false),
+        ("돌아오시도", false),
+        ("돌아오시겠다", true),
+        ("돌아오시더니", true),
+        ("돌아오시고도", true),
+        ("걸어가", true),
+        ("걸어가시", false),
+        ("걸어가시도", false),
+        ("걸어가시겠다", true),
+        ("걸어가시더니", true),
+        ("걸어가시고도", true),
+    ] {
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                anchor.clone(),
+                verb,
+                128,
+            ),
+            complete,
+            "{text}",
+        );
+    }
+}
+
+#[test]
 fn compound_predicate_tail_requires_a_complete_typed_path() {
     let pattern = predicate_pattern(DataFinePos::Vv, "가");
     for entries in [
