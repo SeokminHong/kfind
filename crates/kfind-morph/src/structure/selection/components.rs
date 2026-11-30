@@ -181,7 +181,11 @@ pub(super) fn nominal_prefix_is_shadowed_by_predicate(
         && !has_nominal_copula_tail(text, spans, evidence)
 }
 
-fn has_nominal_copula_tail(text: &str, spans: &CandidateSpans, evidence: &TokenEvidence) -> bool {
+pub(super) fn has_nominal_copula_tail(
+    text: &str,
+    spans: &CandidateSpans,
+    evidence: &TokenEvidence,
+) -> bool {
     let tail = &text[spans.core.end..spans.token.end];
     let Some(last) = text[spans.core.clone()].chars().next_back() else {
         return false;
