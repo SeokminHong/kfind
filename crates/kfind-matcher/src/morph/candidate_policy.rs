@@ -148,6 +148,9 @@ impl MorphMatcher {
             return false;
         }
         if boundary == BoundaryPolicy::Smart
+            && let CandidateConsumption::PredicateContinuation {
+                source_positions, ..
+            } = branch.consumption
             && !branch.origins.is_empty()
             && branch.origins.iter().all(|origin| {
                 origin.rule_path.last().is_some_and(|rule| {
@@ -158,7 +161,10 @@ impl MorphMatcher {
                 })
             })
         {
-            return self.accepts_token_boundary(haystack, &candidate.verified, branch)
+            if !self.accepts_token_boundary(haystack, &candidate.verified, branch) {
+                return false;
+            }
+            if source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb)
                 && context::previous_word(haystack, candidate.verified.core.start).is_some_and(
                     |previous| {
                         self.constraint_resolver.as_ref().is_some_and(|resolver| {
@@ -168,7 +174,18 @@ impl MorphMatcher {
                             )
                         })
                     },
-                );
+                )
+            {
+                return true;
+            }
+            candidate.verified.origins.retain(|origin| {
+                matches!(
+                    &atom.analyses[usize::from(origin.analysis_index)].morphology,
+                    kfind_query::Morphology::Predicate(predicate)
+                        if predicate.pos == kfind_morph::PredicatePos::Verb
+                )
+            });
+            return source_positions.contains(kfind_morph::PredicatePos::Verb);
         }
         if boundary == BoundaryPolicy::Smart
             && let Some(resolver) = self.constraint_resolver.as_ref()

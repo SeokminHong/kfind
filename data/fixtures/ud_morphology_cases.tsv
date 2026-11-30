@@ -2241,6 +2241,11 @@ corpus.ud-gsd.test.test-s140.verb.polite-honorific	말다	verb	smart-exact	60	69
 corpus.ud-gsd.test.test-s680.verb.polite-honorific	말다	verb	smart-exact	33	42	그런데 거기서 포장하지 마세요.
 regression.prohibitive-short.plain	말다	verb	exact	13	16	걱정하지 마.
 regression.prohibitive-short.polite	말다	verb	exact	17	23	그렇게 하지 마요.
+regression.prohibitive-short.independent	말다	verb	smart-only-exact	7	10	걱정 마.
+regression.prohibitive-short.independent-polite	말다	verb	smart-only-exact	7	13	걱정 마요.
+regression.prohibitive-short.independent-omitted-object	말다	verb	smart-only-exact	7	10	꼼짝 마.
+regression.prohibitive-short.independent-prior-clause	말다	verb	smart-only-exact	14	17	연락할까? 마.
+regression.prohibitive-short.longer-noun	말다	verb	no-match	7	13	이건 마요네즈다.
 regression.prohibitive-short.uncontracted	말다	verb	exact	13	22	걱정하지 말아라.
 regression.prohibitive-short.noun	말다	verb	no-match	24	27	이 뿌리의 이름은 마.
 regression.prohibitive-short.other-sentence	말다	verb	no-match	11	14	손대지. 마.

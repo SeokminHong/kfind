@@ -23,7 +23,7 @@ lemma	pos	alternation	flags	overrides
 달다	VX	Suppletive		lexical.suppletive=다오
 만들다	VV	Regular	RIEUL_DROP	
 만하다	VX	Ha	AUXILIARY_ADJECTIVE|CURATED_POS	
-말다	VV	Regular	RIEUL_DROP	
+말다	VV	Regular	RIEUL_DROP	ending.prohibitive-short=마;ending.prohibitive-short-polite=마요
 말다	VX	Regular	RIEUL_DROP	ending.imperative-ra=마라;ending.prohibitive-short=마;ending.prohibitive-short-polite=마요
 맛있다	VA	Regular	CURATED_POS	
 못하다	VV	Ha		
