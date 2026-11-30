@@ -4147,6 +4147,10 @@ regression.adnominal-particle.indirect-question	사다	verb	smart-only-exact	7	1
 regression.adnominal-particle.dependent-noun	오다	verb	smart-only-exact	10	16	그분이 오신 지는 꽤 됐다.
 regression.adnominal-particle.honorific-topic	서다	verb	no-match	0	6	서신은 왕이 보냈다.
 regression.adnominal-particle.homographic-noun	서신	noun	smart-only-exact	0	9	서신은 왕이 보냈다.
+regression.progressive-derivation.attached-suffix	하다	verb	no-match	3	9	일하고있는 중이다.
+regression.progressive-derivation.spaced-suffix	하다	verb	no-match	3	9	일하고 있는 중이다.
+regression.progressive-derivation.standalone-verb	하다	verb	smart-only-exact	7	13	일을 하고 있는 중이다.
+regression.progressive-derivation.derived-verb	일하다	verb	smart-only-exact	0	9	일하고 있는 중이다.
 regression.ge-noun-prefix.shop-object	가	noun	no-match	10	13	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-noun	가게	noun	smart-only-exact	10	19	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-verb	가다	verb	smart-only-exact	17	23	친구는 집에 가게 됐다.

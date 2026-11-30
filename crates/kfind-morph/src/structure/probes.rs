@@ -2374,7 +2374,11 @@ impl ConstraintResolver {
         let mut found = false;
         self.resource
             .common_prefix_positions(tail.as_bytes(), |end, positions| {
-                let [StructuralPos::XSV | StructuralPos::XSA, endings @ ..] = positions else {
+                let [
+                    derivation @ (StructuralPos::XSV | StructuralPos::XSA),
+                    endings @ ..,
+                ] = positions
+                else {
                     return;
                 };
                 if endings.is_empty()
@@ -2401,7 +2405,15 @@ impl ConstraintResolver {
                     complete_inflected_ending(&self.resource, endings, ending, |pos| {
                         pos == StructuralPos::ETN
                     }) && complete_suffix(&self.resource, particles, StructuralPos::is_particle)
-                });
+                }) || (*derivation == StructuralPos::XSV
+                    && remaining.char_indices().any(|(split, _)| {
+                        let (ending, auxiliary) = remaining.split_at(split);
+                        tail[..end + split].ends_with('고')
+                            && complete_inflected_ending(&self.resource, endings, ending, |pos| {
+                                pos == StructuralPos::EC
+                            })
+                            && self.has_progressive_auxiliary_inflection(auxiliary)
+                    }));
             });
         found
     }

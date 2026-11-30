@@ -3275,6 +3275,34 @@ fn structural_ending_paths_need_an_ending_after_prefinals() {
 }
 
 #[test]
+fn derived_action_predicate_can_continue_through_attached_progressive() {
+    let resolver = resolver_from_entries([
+        atomic("일", "NNG"),
+        atomic("연구", "NNG"),
+        atomic("하", "XSV"),
+        atomic("고", "EC"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (host, tail, supported) in [
+        ("일", "하고있는", true),
+        ("연구", "하고있었다", true),
+        ("일", "하고있", false),
+        ("일", "하며있는", false),
+    ] {
+        let text = format!("{host}{tail}");
+        assert_eq!(
+            resolver.has_conflicting_derived_ha_suffix(
+                &text,
+                host.len()..host.len() + "하".len(),
+                verb,
+            ),
+            supported,
+            "{text}",
+        );
+    }
+}
+
+#[test]
 fn internal_doe_requires_attested_derivational_host_and_suffix() {
     let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
     let resolver =
