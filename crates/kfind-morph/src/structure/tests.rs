@@ -1623,6 +1623,7 @@ fn split_ending_does_not_license_an_internal_predicate() {
         atomic("나", "VV+EF"),
         atomic("어", "EC"),
         atomic("어나", "EC"),
+        atomic("묻어나", "VV"),
     ];
     let resolver = resolver_from_entries(entries);
     let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);

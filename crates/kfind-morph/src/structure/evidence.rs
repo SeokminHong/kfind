@@ -171,8 +171,12 @@ impl TokenEvidence {
             &path_facts.ending_suffix,
             attached_head.filter(|_| has_modifier_prefix),
         );
-        let compound_predicate_components =
-            compound_predicate_components(text.len(), &graph, &path_facts.predicate_boundaries);
+        let compound_predicate_components = compound_predicate_components(
+            text.len(),
+            &graph,
+            &path_facts.predicate_boundaries,
+            &path_facts.terminal_connective_positions,
+        );
         let runtime_nominal_derivation_spans =
             runtime_nominal_derivation_spans(&graph, &complete, &path_facts.ending_suffix);
         let nominal_derivation_predicate_prefixes = if include_nominal_derivation_predicate {

@@ -4570,6 +4570,9 @@ regression.connective-standing-tail.stand-necessity	서다	verb	smart-only-exact
 regression.connective-standing-tail.compound-reversal	서다	verb	smart-only-exact	23	26	학생은 뒤로 돌아서 한참 동안 창밖을 바라봤다.
 regression.connective-standing-tail.compound-necessity	서다	verb	smart-only-exact	19	25	이쪽으로 돌아서야 선수의 얼굴이 보인다.
 regression.connective-standing-tail.compound-emphasis	서다	verb	smart-only-exact	23	29	학생은 뒤로 돌아서도 거울을 통해 앞을 볼 수 있었다.
+regression.connective-standing-tail.sequential-and-compound	서다	verb	smart-only-exact	29	35	준비를 끝내고서 돌아서도 된다.
+regression.connective-standing-tail.derived-simultaneous	서다	verb	no-match	25	28	아이들이 살펴보면서 하나씩 적었다.
+regression.connective-standing-tail.attested-approach	서다	verb	smart-only-exact	33	36	비가 그치면 앞으로 다가서 보자.
 regression.connective-standing-tail.compound-descent	서다	verb	smart-only-exact	29	32	그녀는 이쪽으로 내려서 우리를 보았다.
 regression.pronoun-verb-prefix.finite	이	pronoun	no-match	33	36	책임자가 나서서 성과를 이룬다.
 regression.pronoun-verb-prefix.adnominal	이	pronoun	no-match	27	30	기업은 세계 기록을 이룬 선수에게 상을 줬다.

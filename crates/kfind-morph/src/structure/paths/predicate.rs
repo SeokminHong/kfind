@@ -24,6 +24,7 @@ pub(in crate::structure) fn compound_predicate_components(
     text_len: usize,
     graph: &EdgeGraph<'_>,
     predicate_boundaries: &[PredicateBoundary],
+    terminal_connective_positions: &[usize],
 ) -> Box<[PredicateComponent]> {
     let edges = graph.edges();
 
@@ -76,6 +77,18 @@ pub(in crate::structure) fn compound_predicate_components(
         let Some(pos) = first.fine_pos().filter(|pos| pos.is_predicate()) else {
             continue;
         };
+        // A vowel connective before a free predicate cannot by itself explain
+        // the spelling inside a verified ending. Require a lexical compound.
+        if matches!(first, StructuralPos::VV | StructuralPos::VA)
+            && terminal_connective_positions.contains(&edge.span.start)
+            && !graph.starting_at(0).iter().any(|head| {
+                head.span.end >= edge.span.end
+                    && graph.positions(head) == [first]
+                    && suffix[head.span.end][CompoundTailState::Predicate as usize]
+            })
+        {
+            continue;
+        }
         let Some(state) =
             advance_compound_tail_suffix(CompoundTailState::Predicate, suffix_positions)
         else {
