@@ -957,6 +957,52 @@ fn forced_verb_query_keeps_source_aligned_compound_tails() {
 }
 
 #[test]
+fn declared_compound_predicate_tails_survive_competing_modifiers() {
+    let resource = component_resource_from_entries([
+        component_entry("돌아오는", "MAG"),
+        component_expression_entry(
+            "돌아오는",
+            "VV+EC+VV+ETM",
+            "돌/VV/*+아/EC/*+오/VV/*+는/ETM/*",
+        ),
+        component_entry("걸어가는", "MAJ"),
+        component_expression_entry(
+            "걸어가는",
+            "VV+EC+VV+ETM",
+            "걸/VV/*+어/EC/*+가/VV/*+는/ETM/*",
+        ),
+    ]);
+    for (query, text, surface) in [
+        ("오다", "돌아오는 학생을 만났다.", "오는"),
+        ("가다", "걸어가는 사람을 불렀다.", "가는"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let nfd_text = text.nfd().collect::<String>();
+        let nfd_surface = surface.nfd().collect::<String>();
+        for (text, surface) in [(text, surface), (&nfd_text, &nfd_surface)] {
+            let expected = text.find(surface).expect("fixture contains the tail");
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                matches
+                    .iter()
+                    .map(|matched| matched.span.clone())
+                    .collect::<Vec<_>>(),
+                [expected..expected + surface.len()],
+                "{text}",
+            );
+        }
+    }
+}
+
+#[test]
 fn compound_predicate_tail_rejects_a_terminal_adnominal_prefix() {
     let resource = component_resource_from_entries([
         component_entry("친", "VV+ETM"),

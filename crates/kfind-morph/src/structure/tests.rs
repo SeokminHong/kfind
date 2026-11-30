@@ -1817,6 +1817,37 @@ fn selected_nominal_particle_path_rejects_a_competing_predicate_tail() {
 }
 
 #[test]
+fn compound_tail_with_a_declared_boundary_survives_a_whole_modifier() {
+    let resolver = resolver_from_entries([
+        atomic("돌아오는", "MAG"),
+        expression(
+            "돌아오는",
+            "VV+EC+VV+ETM",
+            "돌/VV/*+아/EC/*+오/VV/*+는/ETM/*",
+        ),
+        atomic("걸어가는", "MAJ"),
+        expression(
+            "걸어가는",
+            "VV+EC+VV+ETM",
+            "걸/VV/*+어/EC/*+가/VV/*+는/ETM/*",
+        ),
+    ]);
+    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
+    for text in ["돌아오는", "걸어가는"] {
+        assert!(resolver.has_whole_modifier(text), "{text}");
+        assert!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                "돌아".len().."돌아오".len(),
+                verb,
+                128,
+            ),
+            "{text}",
+        );
+    }
+}
+
+#[test]
 fn compound_predicate_tail_requires_a_complete_typed_path() {
     let pattern = predicate_pattern(DataFinePos::Vv, "가");
     for entries in [

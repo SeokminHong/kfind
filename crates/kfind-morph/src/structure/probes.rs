@@ -2007,18 +2007,11 @@ impl ConstraintResolver {
         }
         TokenEvidence::collect(&self.resource, text, node_limit, false, false, false).map(
             |evidence| {
-                !evidence.has_whole_modifier()
-                    && evidence
-                        .compound_predicate_components
+                evidence.supports_compound_predicate_component(&anchor, |component_pos| {
+                    source_positions
                         .iter()
-                        .filter(|component| {
-                            component.start == anchor.start && component.end == anchor.end
-                        })
-                        .any(|component| {
-                            source_positions
-                                .iter()
-                                .any(|pos| predicate_pos_matches(component.pos.as_str(), pos))
-                        })
+                        .any(|pos| predicate_pos_matches(component_pos.as_str(), pos))
+                })
             },
         )
     }

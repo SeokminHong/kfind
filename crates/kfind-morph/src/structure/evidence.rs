@@ -38,7 +38,7 @@ pub(super) struct TokenEvidence {
     pub(super) has_whole_nominal_source_components: bool,
     pub(super) runtime_spans: Vec<Range<usize>>,
     pub(super) grammatical_nominal_suffixes: Box<[Range<usize>]>,
-    pub(super) compound_predicate_components: Box<[PredicateComponent]>,
+    compound_predicate_components: Box<[PredicateComponent]>,
     pub(super) attached_auxiliary_spans: Box<[Range<usize>]>,
     pub(super) nominal_copula_hosts: Box<[Range<usize>]>,
     pub(super) adnominal_ends: Vec<usize>,
@@ -496,6 +496,22 @@ impl TokenEvidence {
         [DataFinePos::Mm, DataFinePos::Mag, DataFinePos::Maj]
             .into_iter()
             .any(|pos| self.has_whole(pos))
+    }
+
+    pub(super) fn supports_compound_predicate_component(
+        &self,
+        span: &Range<usize>,
+        accepts_pos: impl Fn(DataFinePos) -> bool,
+    ) -> bool {
+        let start = self
+            .compound_predicate_components
+            .partition_point(|component| (component.start, component.end) < (span.start, span.end));
+        self.compound_predicate_components[start..]
+            .iter()
+            .take_while(|component| component.start == span.start && component.end == span.end)
+            .any(|component| {
+                accepts_pos(component.pos) && (component.declared || !self.has_whole_modifier())
+            })
     }
 
     pub(super) fn has_whole_predicate(&self) -> bool {

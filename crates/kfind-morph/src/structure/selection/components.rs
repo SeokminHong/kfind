@@ -2,7 +2,6 @@ use crate::structure::StructuralEvidence;
 use crate::structure::evidence::{TokenEvidence, minimum_unit_path};
 use crate::structure::graph::Unit;
 use crate::structure::lexical::has_grammatical_particle_chain;
-use crate::structure::paths::predicate::PredicateComponent;
 use crate::{CandidateSpans, MorphContinuation, QueryMorphPattern};
 use kfind_data::DataFinePos;
 use std::ops::Range;
@@ -46,18 +45,11 @@ pub(in crate::structure) fn compound_predicate_component_is_supported(
     evidence: &TokenEvidence,
 ) -> bool {
     matches!(pattern.continuation, MorphContinuation::Predicate { .. })
-        && !evidence.has_whole_modifier()
         && spans.core.start > spans.token.start
         && spans.consumed.start == spans.core.start
         && spans.consumed.end == spans.token.end
         && evidence
-            .compound_predicate_components
-            .binary_search(&PredicateComponent {
-                start: spans.core.start,
-                end: spans.core.end,
-                pos: pattern.fine_pos,
-            })
-            .is_ok()
+            .supports_compound_predicate_component(&spans.core, |pos| pos == pattern.fine_pos)
 }
 
 pub(in crate::structure) fn component_is_shadowed_by_predicate(

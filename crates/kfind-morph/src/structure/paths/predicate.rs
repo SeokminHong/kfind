@@ -8,6 +8,7 @@ pub(in crate::structure) struct PredicateComponent {
     pub(in crate::structure) start: usize,
     pub(in crate::structure) end: usize,
     pub(in crate::structure) pos: DataFinePos,
+    pub(in crate::structure) declared: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -59,6 +60,7 @@ pub(in crate::structure) fn compound_predicate_components(
                     start: edge.span.start + component.span.start,
                     end: edge.span.start + component.span.end,
                     pos,
+                    declared: true,
                 }),
         );
     }
@@ -103,6 +105,7 @@ pub(in crate::structure) fn compound_predicate_components(
             start: edge.span.start,
             end: edge.span.end,
             pos,
+            declared: false,
         });
         components.extend(
             graph
@@ -112,6 +115,7 @@ pub(in crate::structure) fn compound_predicate_components(
                     start: edge.span.start + component.span.start,
                     end: edge.span.start + component.span.end,
                     pos,
+                    declared: false,
                 }),
         );
     }
