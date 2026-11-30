@@ -1188,6 +1188,10 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_negative_connective_host(&self, text: &str) -> bool {
+        if let Some(base) = text.strip_suffix('치') {
+            return crate::predicate::ha_aspirates_after(base)
+                && self.has_negative_connective_host(&format!("{base}하지"));
+        }
         let Some(stem) = text.strip_suffix('지') else {
             return false;
         };
@@ -1207,6 +1211,35 @@ impl ConstraintResolver {
                 |_| true,
                 |pos| pos == StructuralPos::EC,
             )
+    }
+
+    /// Verifies a negative connective with an optional post-ending particle.
+    #[must_use]
+    pub fn has_negative_connective_host_with_particles(
+        &self,
+        text: &str,
+        verifier: &crate::ParticleVerifier,
+    ) -> bool {
+        if text.rmatch_indices(['지', '치']).any(|(start, ending)| {
+            let (host, tail) = text.split_at(start + ending.len());
+            (tail.is_empty()
+                || verifier.verify_auxiliary_exact(host, tail).is_some()
+                || verifier.verify_exact(host, tail).is_some_and(|matched| {
+                    matches!(matched.rule_path.as_slice(), [rule] if rule.as_str() == "particle.object")
+                }))
+                && self.has_negative_connective_host(host)
+        }) {
+            return true;
+        }
+        let Some((ending, stem)) = text
+            .chars()
+            .next_back()
+            .zip(text.strip_suffix(['진', '질', '친', '칠']))
+        else {
+            return false;
+        };
+        crate::drop_final(ending)
+            .is_some_and(|ending| self.has_negative_connective_host(&format!("{stem}{ending}")))
     }
 
     #[must_use]

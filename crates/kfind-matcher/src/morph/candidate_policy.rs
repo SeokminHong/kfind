@@ -195,10 +195,12 @@ impl MorphMatcher {
             return self.accepts_token_boundary(haystack, &candidate.verified, branch)
                 && context::previous_word(haystack, candidate.verified.core.start).is_some_and(
                     |previous| {
-                        previous.ends_with('지')
-                            && self.constraint_resolver.as_ref().is_some_and(|resolver| {
-                                resolver.has_negative_connective_host(&previous)
-                            })
+                        self.constraint_resolver.as_ref().is_some_and(|resolver| {
+                            resolver.has_negative_connective_host_with_particles(
+                                &previous,
+                                &self.particle_verifier,
+                            )
+                        })
                     },
                 );
         }

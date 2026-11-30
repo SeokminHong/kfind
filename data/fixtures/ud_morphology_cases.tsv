@@ -2222,6 +2222,14 @@ regression.prohibitive-short.polite	말다	verb	exact	17	23	그렇게 하지 마
 regression.prohibitive-short.uncontracted	말다	verb	exact	13	22	걱정하지 말아라.
 regression.prohibitive-short.noun	말다	verb	no-match	24	27	이 뿌리의 이름은 마.
 regression.prohibitive-short.other-sentence	말다	verb	no-match	11	14	손대지. 마.
+regression.prohibitive-short.topic	말다	verb	smart-only-exact	13	16	손대지는 마.
+regression.prohibitive-short.contracted-topic	말다	verb	smart-only-exact	10	13	손대진 마.
+regression.prohibitive-short.additive-polite	말다	verb	smart-only-exact	20	26	그렇게 걷지도 마요.
+regression.prohibitive-short.object	말다	verb	smart-only-exact	16	19	계속하지를 마.
+regression.prohibitive-short.contracted-object	말다	verb	smart-only-exact	13	16	계속하질 마.
+regression.prohibitive-short.restrictive	말다	verb	smart-only-exact	10	13	듣지만 마.
+regression.prohibitive-short.contracted-ha-additive	말다	verb	smart-only-exact	10	13	원치도 마.
+regression.prohibitive-short.nominal-locative	말다	verb	no-match	10	13	잡지에 마 사진이 있다.
 regression.prohibitive-particle.honorific-connective	떠들다	verb	only-exact	0	12	떠들지도 마시고 자리를 뜨지도 마시오.
 regression.prohibitive-particle.honorific-quotative	떠들다	verb	only-exact	0	12	떠들지도 마시라고 부탁드렸다.
 regression.polite-nominal.after-demonstrative-year	해	noun	smart-only-exact	18	21	작년에 본 그 해요.
