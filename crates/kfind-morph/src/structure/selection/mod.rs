@@ -36,9 +36,6 @@ pub(in crate::structure) enum StructureSelection {
     DeterminedNominal,
     NominalOrContinuedPredicate,
     NominalOrAdverbWhole,
-    BeforeHonorificSsi {
-        preserves_anonymous_pronoun: bool,
-    },
     NominalSpan {
         selected: Range<usize>,
         allow_components: bool,
@@ -344,18 +341,6 @@ impl StructureSelection {
                         && spans.anchor.end < spans.consumed.end
                         && spans.consumed == spans.token)
             }
-            Self::BeforeHonorificSsi {
-                preserves_anonymous_pronoun,
-            } => {
-                support.evidence == StructuralEvidence::Whole
-                    && (pattern.fine_pos == DataFinePos::Nnp
-                        || pattern.fine_pos
-                            == if *preserves_anonymous_pronoun {
-                                DataFinePos::Np
-                            } else {
-                                DataFinePos::Mm
-                            })
-            }
             Self::NominalSpan {
                 selected,
                 allow_components,
@@ -602,19 +587,6 @@ pub(in crate::structure) fn select_structure(
     context: BoundedTokenContext<'_>,
     evidence: &TokenEvidence,
 ) -> StructureSelection {
-    if let Some(tail) = context.next.and_then(|next| next.strip_prefix('씨'))
-        && context.current.chars().count() == 1
-        && evidence.has_whole(DataFinePos::Nnp)
-        && has_exact_sequence(resource, "씨", &[StructuralPos::NNB])
-        && (tail.is_empty() || complete_suffix(resource, tail, StructuralPos::is_particle))
-    {
-        return StructureSelection::BeforeHonorificSsi {
-            preserves_anonymous_pronoun: context.current == "모"
-                && context.previous.is_some_and(|previous| {
-                    has_exact_fine_pos(resource, previous, |pos| pos == DataFinePos::Nnp)
-                }),
-        };
-    }
     let demonstrative = matches!(context.current, "이" | "그" | "저");
     // The Standard Korean Dictionary licenses nominal modifiers for 때문 (NIKL 313417).
     if demonstrative

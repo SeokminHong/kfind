@@ -1049,6 +1049,46 @@ fn contextual_adverb_reading_preserves_independent_nominals() {
 }
 
 #[test]
+fn a_following_honorific_reading_preserves_independent_nominal_entries() {
+    let resolver = resolver_from_entries([
+        atomic("박", "NNP"),
+        atomic("박", "NNG"),
+        atomic("배", "NNP"),
+        atomic("배", "NNG"),
+        atomic("씨", "NNB"),
+        atomic("씨", "NNG"),
+        atomic("를", "JKO"),
+        atomic("가", "JKS"),
+    ]);
+    for current in ["박", "배"] {
+        for next in ["씨", "씨가", "씨를"] {
+            let context = BoundedTokenContext {
+                previous: None,
+                current,
+                next: Some(next),
+                next_separated_by_list_punctuation: false,
+            };
+            let range = 0..current.len();
+            let decision = resolver.resolve_candidate(
+                context,
+                spans(range.clone(), range),
+                &[
+                    whole_pattern(DataFinePos::Nnp, current),
+                    whole_pattern(DataFinePos::Nng, current),
+                ],
+                128,
+            );
+            assert_eq!(
+                decision.outcome,
+                ConstraintOutcome::Ambiguous,
+                "{context:?}"
+            );
+            assert_eq!(decision.supported.len(), 2, "{context:?}");
+        }
+    }
+}
+
+#[test]
 fn following_nominal_preserves_complete_predicate_and_nominal_paths() {
     let resolver = resolver_from_entries([
         atomic("가진", "NNP"),
