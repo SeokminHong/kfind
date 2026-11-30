@@ -1894,42 +1894,6 @@ fn follows_predicate_adnominal(haystack: &[u8], at: usize, resolver: &Constraint
     })
 }
 
-fn has_quotative_adnominal_head(
-    haystack: &[u8],
-    end: usize,
-    resolver: &ConstraintResolver,
-) -> bool {
-    context::next_word_with_end(haystack, end).is_some_and(|(next_end, next)| {
-        // Enumerative (이)며 takes a nominal coordinate, not a clause starting with an adverb.
-        if next
-            .strip_suffix("이며")
-            .is_some_and(|host| resolver.has_complete_nominal_surface(host))
-            && context::next_word(haystack, next_end)
-                .is_some_and(|following| resolver.has_exact_adverb_surface(&following))
-        {
-            return false;
-        }
-        if is_sentence_end_after(haystack, next_end)
-            && (resolver.has_independent_final_predicate(&next)
-                || resolver.has_final_copula_after_nominal(&next))
-        {
-            return false;
-        }
-        (!resolver.has_exact_adverb_surface(&next)
-            && !resolver.has_nominal_genitive_surface(&next)
-            && !next.strip_suffix(['과', '와']).is_some_and(|host| {
-                resolver.has_complete_nominal_surface(host)
-                    && context::next_word(haystack, next_end).is_some_and(|coordinate| {
-                        resolver.has_nominal_with_optional_particles(&coordinate)
-                    })
-            })
-            && resolver.has_nominal_with_optional_particles(&next))
-            || (resolver.has_predicate_adnominal_surface(&next)
-                && context::next_word(haystack, next_end)
-                    .is_some_and(|head| resolver.has_nominal_with_optional_particles(&head)))
-    })
-}
-
 fn has_counted_unit_copula_ending(haystack: &[u8], suffix: Range<usize>) -> bool {
     has_jiyo_suffix(haystack, suffix.clone())
         || matches!(haystack.get(suffix), Some(bytes) if bytes == "냐".as_bytes() || bytes == "냐".as_bytes())

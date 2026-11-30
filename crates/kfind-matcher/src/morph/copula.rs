@@ -8,10 +8,7 @@ use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::boundary::{is_sentence_end_after, surrounding_token_span};
 
-use super::{
-    ExecutedCandidate, MorphMatcher, context, follows_predicate_adnominal, fused_copula,
-    has_quotative_adnominal_head,
-};
+use super::{ExecutedCandidate, MorphMatcher, context, follows_predicate_adnominal, fused_copula};
 
 impl MorphMatcher {
     pub(super) fn accepts_product_copula_frame(
@@ -395,13 +392,6 @@ impl MorphMatcher {
                         fused_copula::OmittedCopulaFollowing {
                             is_sentence_end: || {
                                 is_sentence_end_after(haystack, candidate.verified.token.end)
-                            },
-                            has_quotative_head: || {
-                                has_quotative_adnominal_head(
-                                    haystack,
-                                    candidate.consumed.end,
-                                    resolver,
-                                )
                             },
                             continues_enumeration,
                         },

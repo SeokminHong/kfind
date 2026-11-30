@@ -155,23 +155,21 @@ fn vowel_final(host: &str) -> bool {
         .is_some_and(|syllable| syllable.jongseong == 0)
 }
 
-pub(super) struct OmittedCopulaFollowing<SentenceEnd, QuotationHead, Enumeration> {
+pub(super) struct OmittedCopulaFollowing<SentenceEnd, Enumeration> {
     pub is_sentence_end: SentenceEnd,
-    pub has_quotative_head: QuotationHead,
     pub continues_enumeration: Enumeration,
 }
 
 pub(super) fn accepts_omitted_copula(
     token: &str,
     resolver: &ConstraintResolver,
-    following: OmittedCopulaFollowing<impl Fn() -> bool, impl Fn() -> bool, impl Fn(&str) -> bool>,
+    following: OmittedCopulaFollowing<impl Fn() -> bool, impl Fn(&str) -> bool>,
     follows_adnominal: impl Fn() -> bool,
     supports_counted_unit: impl Fn(&str) -> bool,
     supports_adnominal_dependent_noun: impl Fn(&str) -> bool,
 ) -> bool {
     let OmittedCopulaFollowing {
         is_sentence_end,
-        has_quotative_head,
         continues_enumeration,
     } = following;
     if let Some(host) = token.strip_suffix("면")
@@ -187,9 +185,6 @@ pub(super) fn accepts_omitted_copula(
             return false;
         }
         if suffix == "시던고" && !is_sentence_end() {
-            return false;
-        }
-        if suffix == "란" && !has_quotative_head() {
             return false;
         }
         if (matches!(suffix, "죠" | "지요" | "냐") && supports_counted_unit(host))
