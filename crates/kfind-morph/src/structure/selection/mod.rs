@@ -2,10 +2,8 @@ use crate::structure::evidence::TokenEvidence;
 use crate::structure::lexical::{
     adnominal_suffix_is_supported, complete_nominal_host, complete_nominal_particle_host,
     complete_predicate_adnominal_path, complete_suffix, copular_frame,
-    exact_analysis_ends_with_pos, exact_analysis_starts_with_pos, has_auxiliary_adnominal_split,
-    has_copular_adnominal_split, has_exact_fine_pos, has_exact_sequence,
-    has_grammatical_particle_chain, has_unambiguous_proper_name, has_verb_nominalization,
-    nominal_particle_hosts,
+    exact_analysis_ends_with_pos, exact_analysis_starts_with_pos, has_copular_adnominal_split,
+    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain, nominal_particle_hosts,
 };
 use crate::structure::probes::{has_longer_attached_progressive_verb, has_longer_reo_predicate};
 use crate::structure::selection::components::{
@@ -34,8 +32,6 @@ pub(in crate::structure) enum StructureSelection {
     Whole,
     NominalWhole,
     DeterminedNominal,
-    NominalOrContinuedPredicate,
-    NominalOrAdverbWhole,
     NominalSpan {
         selected: Range<usize>,
         allow_components: bool,
@@ -318,11 +314,8 @@ impl StructureSelection {
         }
         match self {
             Self::Whole => support.evidence == StructuralEvidence::Whole,
-            Self::NominalWhole | Self::DeterminedNominal | Self::NominalOrAdverbWhole => {
-                (support.evidence == StructuralEvidence::Whole
-                    && (pattern.fine_pos.is_nominal()
-                        || (matches!(self, Self::NominalOrAdverbWhole)
-                            && pattern.fine_pos == DataFinePos::Mag)))
+            Self::NominalWhole | Self::DeterminedNominal => {
+                (support.evidence == StructuralEvidence::Whole && pattern.fine_pos.is_nominal())
                     || (matches!(self, Self::DeterminedNominal)
                         && support.evidence == StructuralEvidence::SourceComponent
                         && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
@@ -332,14 +325,6 @@ impl StructureSelection {
                             &spans.core,
                             pattern.fine_pos,
                         ))
-            }
-            Self::NominalOrContinuedPredicate => {
-                (support.evidence == StructuralEvidence::Whole && pattern.fine_pos.is_nominal())
-                    || (matches!(pattern.continuation, MorphContinuation::Predicate { .. })
-                        && spans.core.start == spans.token.start
-                        && spans.core.end < spans.anchor.end
-                        && spans.anchor.end < spans.consumed.end
-                        && spans.consumed == spans.token)
             }
             Self::NominalSpan {
                 selected,
@@ -660,83 +645,7 @@ pub(in crate::structure) fn select_structure(
                 matches!(pos, DataFinePos::Mag | DataFinePos::Maj)
             })
     });
-    if context.current.ends_with('건')
-        && evidence.has_whole(DataFinePos::Nng)
-        && (next_starts_nominal
-            || context.previous.is_some_and(|previous| {
-                exact_analysis_ends_with_pos(resource, previous, |pos| pos == StructuralPos::ETM)
-            }))
-        && !context
-            .next
-            .and_then(|next| next.strip_suffix('건'))
-            .is_some_and(|stem| has_exact_fine_pos(resource, stem, DataFinePos::is_predicate))
-        && !evidence.has_whole_predicate()
-    {
-        return if previous_is_determiner {
-            StructureSelection::NominalWhole
-        } else {
-            StructureSelection::NominalOrAdverbWhole
-        };
-    }
-    if has_whole_nominal
-        && context.previous.is_some_and(|previous| {
-            has_exact_fine_pos(resource, previous, |pos| pos == DataFinePos::Mm)
-        })
-        && exact_analysis_ends_with_pos(resource, context.current, |pos| pos == StructuralPos::NNBC)
-        && !context.next.is_some_and(|next| {
-            let (anchor, state) = if next.starts_with("있었") {
-                ("있었", crate::ContinuationState::Past)
-            } else {
-                ("있", crate::ContinuationState::Eu)
-            };
-            next.strip_prefix(anchor).is_some_and(|tail| {
-                (tail == "다"
-                    || crate::verify_predicate_continuation(
-                        state,
-                        crate::PredicatePos::AuxiliaryVerb,
-                        anchor,
-                        tail,
-                    )
-                    .is_some_and(|matched| matched.consumed_bytes == tail.len()))
-                    && has_exact_sequence(
-                        resource,
-                        context.current,
-                        &[StructuralPos::VV, StructuralPos::EC],
-                    )
-                    && has_exact_sequence(resource, "있", &[StructuralPos::VX])
-            })
-        })
-    {
-        return StructureSelection::NominalWhole;
-    }
     let current_modifies_next_nominal = next_starts_nominal && !evidence.adnominal_ends.is_empty();
-    if has_whole_nominal
-        && evidence.adnominal_ends.contains(&context.current.len())
-        && let Some(next) = context.next
-    {
-        if evidence.has_whole(DataFinePos::Nng)
-            && context
-                .previous
-                .is_some_and(|previous| has_unambiguous_proper_name(resource, previous))
-            && has_verb_nominalization(resource, next)
-        {
-            return StructureSelection::NominalWhole;
-        }
-        if !evidence.has_whole_predicate()
-            && has_exact_fine_pos(resource, next, |pos| {
-                matches!(pos, DataFinePos::Mag | DataFinePos::Maj)
-            })
-            && has_auxiliary_adnominal_split(resource, context.current)
-        {
-            return if has_exact_fine_pos(resource, next, |pos| {
-                pos.is_nominal() || pos == DataFinePos::Mm
-            }) {
-                StructureSelection::NominalOrContinuedPredicate
-            } else {
-                StructureSelection::NominalWhole
-            };
-        }
-    }
     if previous_is_determiner
         && has_whole_nominal
         && !current_modifies_next_nominal

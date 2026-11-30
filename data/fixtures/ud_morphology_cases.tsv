@@ -2058,6 +2058,11 @@ regression.interrogative-gam.irregular	덥다	adjective	smart-exact	27	36	무슨
 regression.interrogative-gam.consonant	넓다	adjective	smart-exact	17	26	방이 얼마나 넓은감.
 regression.interrogative-gam.future	가다	verb	smart-exact	55	67	어릴 때부터 천재 소리 듣던 사람이 어디 가겠는감?
 regression.interrogative-gam.honorific-copula	이다	adjective	smart-exact	16	25	이건 선생님이신감?
+regression.copula-attachment.sentence-start	이다	adjective	smart-only-exact	16	28	이건 선생님이신가요?
+regression.copula-attachment.separated	이다	adjective	no-match	7	13	그건 이건 둘 다 놓아 두세요.
+regression.copula-attachment.attached	이다	adjective	smart-only-exact	9	15	보호자이건 먼저 오세요.
+regression.copula-attachment.quoted	이다	adjective	smart-only-exact	19	28	그건 “학교”입니다.
+regression.copula-attachment.compound	이다	adjective	smart-only-exact	0	18	봉건시대라고 하니까 아주 먼 옛날 일 같다.
 regression.interrogative-gam.retrospective-honorific	읽다	verb	smart-exact	7	22	어제 읽으시던감?
 regression.interrogative-gam.nominal	자다	verb	no-match	0	9	장난감이 사라졌다.
 regression.connective-dapsigo.vowel	쉬다	verb	smart-exact	7	19	그는 쉰답시고 누웠다.

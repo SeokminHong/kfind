@@ -7,12 +7,10 @@ use kfind_query::{
     AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateDecision, CandidateProgram,
     QueryComposition,
 };
-use unicode_general_category::{GeneralCategory, get_general_category};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::boundary::{
-    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, previous_character,
-    surrounding_token_span,
+    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, surrounding_token_span,
 };
 
 use super::{
@@ -133,32 +131,8 @@ impl MorphMatcher {
             return false;
         }
         if boundary == BoundaryPolicy::Smart
-            && matches!(
-                branch.consumption,
-                CandidateConsumption::PredicateContinuation {
-                    pos: kfind_morph::PredicatePos::Copula,
-                    ..
-                }
-            )
-            && (branch.anchor.as_ref() == "다".as_bytes()
-                || candidate.suffix_rules.windows(2).any(|pair| {
-                    matches!(pair, [ending, particle]
-                        if ending.as_str() == "ending.interrogative-nga"
-                            && particle.as_str() == "particle.object")
-                }))
-            && previous_character(haystack, candidate.anchor.start).is_none_or(|previous| {
-                previous.is_whitespace()
-                    || matches!(
-                        get_general_category(previous),
-                        GeneralCategory::OpenPunctuation | GeneralCategory::InitialPunctuation
-                    )
-                    || (matches!(previous, '\'' | '"')
-                        && previous_character(
-                            haystack,
-                            candidate.anchor.start - previous.len_utf8(),
-                        )
-                        .is_none_or(char::is_whitespace))
-            })
+            && competing_analyses::copula_attachment_violation(haystack, candidate, branch)
+                .is_some()
         {
             return false;
         }
