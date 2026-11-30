@@ -481,34 +481,19 @@ fn has_motion_go_frame(
     atom: &AtomPlan,
     resolver: &ConstraintResolver,
 ) -> bool {
-    let span = &candidate.consumed;
-    let nominal_topic = matches!(
-        branch.consumption,
-        CandidateConsumption::NominalParticleChain { .. }
-    );
-    if nominal_topic
-        && (!matches!(candidate.suffix_rules.as_slice(), [rule] if rule.as_str() == "particle.topic")
-            || !matches!(haystack.get(span.clone()), Some(word)
-                if word == "가는".as_bytes() || word == "가는".as_bytes()))
-    {
-        return false;
-    }
     if branch.origins.is_empty()
         || !branch.origins.iter().all(|origin| {
-            let analysis = &atom.analyses[usize::from(origin.analysis_index)];
-            if nominal_topic {
-                analysis.coarse_pos == CoarsePos::Noun && analysis.lemma.as_ref() == "가"
-            } else {
-                // KRDict 갈다 (59937, 62334) takes a replaced or ground object.
-                analysis.lemma.as_ref() == "갈다"
-            }
+            // KRDict 갈다 (59937, 62334) takes a replaced or ground object.
+            atom.analyses[usize::from(origin.analysis_index)]
+                .lemma
+                .as_ref()
+                == "갈다"
         })
     {
         return false;
     }
-    if !is_boundary_before(haystack, span.start)
-        || (nominal_topic && !is_boundary_after(haystack, span.end))
-    {
+    let span = &candidate.consumed;
+    if !is_boundary_before(haystack, span.start) {
         return false;
     }
     let Some((previous_start, previous)) =

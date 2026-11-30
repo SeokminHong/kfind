@@ -304,12 +304,6 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
         })
     }
 
-    pub(super) fn has_whole_noun_with_unaligned_ge_prefix(&self, span: Range<usize>) -> bool {
-        self.current
-            .normalized_span(span)
-            .is_some_and(|span| self.prepared.has_whole_noun_with_unaligned_ge_prefix(&span))
-    }
-
     pub(super) fn has_compound_nominal_prefix(
         &self,
         span: Range<usize>,
