@@ -35,7 +35,7 @@ class ContractContrastTests(unittest.TestCase):
             reviewed_spans,
             [
                 (
-                    case["query"], case["pos"], "no-match", case["gold_byte_start"],
+                    case["query"], case["pos"], case.get("raw_expectation", "no-match"), case["gold_byte_start"],
                     case["gold_byte_end"], case["text"], case["contract_reason"],
                 )
                 for case in cases

@@ -438,6 +438,9 @@ fn verify_span_cases(
             ("no-match", ["structurally-indistinguishable-homograph"]) => {
                 ("smart-only-exact", raw.clone())
             }
+            ("no-match-both", ["structurally-indistinguishable-homograph"]) => {
+                ("only-exact", raw.clone())
+            }
             ("smart-exact", ["complete-inflection-span", start, end]) => {
                 let reviewed = start.parse()?..end.parse()?;
                 if reviewed.start != raw.start || reviewed.end <= raw.end {
@@ -484,11 +487,13 @@ fn verify_span_cases(
             } else {
                 reviewed_checks += 1;
                 let raw_found = match *raw_expectation {
-                    "no-match" => cores().any(|span| span.start < raw.end && raw.start < span.end),
+                    "no-match" | "no-match-both" => {
+                        cores().any(|span| span.start < raw.end && raw.start < span.end)
+                    }
                     "smart-exact" => matches.iter().any(|matched| matched.span == raw),
                     _ => unreachable!("raw expectation validated with contract review"),
                 };
-                let raw_expected = *raw_expectation != "no-match";
+                let raw_expected = !matches!(*raw_expectation, "no-match" | "no-match-both");
                 raw_differences += usize::from(raw_found != raw_expected);
                 let returned = matches
                     .iter()

@@ -3193,7 +3193,7 @@ regression.pronoun-topic.jeo	저	pronoun	only-exact	0	3	전 마니아입니다.
 regression.pronoun-topic.na	나	pronoun	only-exact	0	3	난 간다.
 regression.pronoun-topic.neo	너	pronoun	only-exact	0	3	넌 누구야?
 regression.pronoun-topic.genitive-head	나	pronoun	no-match	10	13	이괄의 난 때
-regression.pronoun-topic.title-modifier	저	pronoun	no-match-both	10	13	박근혜 전 대표.
+regression.pronoun-topic.title-modifier	저	pronoun	no-match-both	10	13	박근혜 전 대표.	structurally-indistinguishable-homograph
 regression.pronoun-topic.token-interior	저	pronoun	no-match-both	3	6	운전 중입니다.
 regression.pronoun-topic.vocative-name	저	pronoun	only-exact	7	10	윤아 전 서류를 냈어요.
 regression.pronoun-topic.vocative-comma	저	pronoun	only-exact	8	11	윤아, 전 서류를 냈어요.

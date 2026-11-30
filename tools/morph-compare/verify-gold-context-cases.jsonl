@@ -22,3 +22,5 @@
 {"id":"jyo-class-time:contrast","query":"늦다","pos":"adjective","text":"시계는 수업 시간에 자주 늦죠.","expected":true,"gold_byte_start":34,"gold_byte_end":40,"paired_case_id":"jyo-class-time:source"}
 {"id":"retrospective-proper-name:source","query":"이다","pos":"adjective","text":"동생이 꽃에 물을 주더군요.","expected":false,"gold_byte_start":24,"gold_byte_end":36,"paired_case_id":"retrospective-proper-name:contrast"}
 {"id":"retrospective-proper-name:contrast","query":"이다","pos":"adjective","text":"사진 속 인물은 주더군요.","expected":true,"gold_byte_start":21,"gold_byte_end":33,"paired_case_id":"retrospective-proper-name:source"}
+{"id":"pronoun-topic-role:source","query":"저","pos":"pronoun","text":"박근혜 전 대표.","expected":false,"raw_expectation":"no-match-both","gold_byte_start":10,"gold_byte_end":13,"paired_case_id":"pronoun-topic-role:contrast"}
+{"id":"pronoun-topic-role:contrast","query":"저","pos":"pronoun","text":"팀장님, 전 대표입니다.","expected":true,"gold_byte_start":11,"gold_byte_end":14,"paired_case_id":"pronoun-topic-role:source"}
