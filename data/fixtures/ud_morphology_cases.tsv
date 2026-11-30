@@ -4629,3 +4629,5 @@ regression.adjacent-context.quoted-word-as-object	막	adverb	smart-only-exact	10
 regression.adjacent-context.stacked-adnominal-adverb	참	adverb	smart-only-exact	20	23	내가 좋아하던 참 예쁜 신발이다.
 regression.adjacent-context.adverb-before-relative-verb	척	adverb	smart-only-exact	14	17	내가 고른 척 달라붙는 옷이다.
 regression.adjacent-context.adverb-before-negative-relative	통	adverb	smart-only-exact	7	10	찾던 통 보이지 않는 반지는 저쪽에 있다.
+regression.adjacent-context.determiner-before-choice-relative	모든	determiner	smart-only-exact	10	16	점검을 모든 찢든 접든 하는 기계에 실시했다.
+regression.adjacent-context.determiner-with-fronted-object	모든	determiner	smart-only-exact	10	16	서류를 모든 찢든 구기든 하는 기계에서 꺼냈다.
