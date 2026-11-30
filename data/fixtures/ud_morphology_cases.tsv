@@ -2570,6 +2570,14 @@ regression.adverb-inside-object-frame.additional-adverb	정	noun	no-match	11	14	
 regression.adverb-inside-object-frame.other-manner-adverb	못	noun	no-match	13	16	그분을 잘못 이해했다.
 regression.adverb-inside-object-frame.nominal-derivation	통	noun	smart-only-exact	10	13	상자를 통째 들었다.
 regression.adverb-inside-object-frame.adverb-derivation	소홀	noun	smart-only-exact	17	23	가계 대출을 소홀히 했다.
+regression.adverb-after-subject.predicate-ending	정	noun	no-match	47	50	시원한 국과 통통한 고등어 구이가 정말 맛있네요.
+regression.adverb-after-subject.derived-predicate	정	noun	no-match	42	45	서비스와 음식, 환경 모든 것이 정말 실망스러웠습니다.
+regression.adverb-after-subject.whole-adverb	정말	adverb	smart-only-exact	10	16	파닭이 정말 맛있어요.
+regression.adverb-after-subject.compound-prefix	정	noun	no-match	10	13	파닭이 정말 맛있어요.
+regression.adverb-after-subject.parallel-compound	참	noun	no-match	11	14	이 국이 참말 맛나다.
+regression.adverb-after-subject.nominal-component	참	noun	smart-only-exact	11	14	그 말이 참말이라고 밝혔다.
+regression.adverb-after-subject.whole-noun	정말	noun	smart-only-exact	14	23	그 말에서 정말을 찾아냈다.
+regression.adverb-after-subject.mixed-noun	정	noun	smart-only-exact	45	51	이 국이 정말 맛있어서 그 가게에 정이 들었다.
 regression.predicate-terminal-component.quoted-adjective	고	noun	no-match	9	12	그렇다고 말했다.
 regression.predicate-terminal-component.derived-verb	고	noun	no-match	22	25	시설이 확장되었고 주민이 늘었다.
 regression.predicate-terminal-component.quoted-copula	고	noun	no-match	15	18	사건이었다고 주장했다.

@@ -879,10 +879,11 @@ pub(super) fn has_adverb_instead_of_genitive(
         })
 }
 
-pub(super) fn has_adverb_between_object_and_predicate(
+pub(super) fn has_adverb_between_argument_and_predicate(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
+    atom: &AtomPlan,
     resolver: &ConstraintResolver,
 ) -> bool {
     let core = &candidate.verified.core;
@@ -897,14 +898,19 @@ pub(super) fn has_adverb_between_object_and_predicate(
     let whole = surrounding_token_span(haystack, core.clone());
     if !context::normalized_token(haystack, whole.clone()).is_some_and(|word| {
         resolver.has_exact_adverb_surface(&word) && resolver.has_exact_nominal_surface(&word)
-    }) || !context::previous_word_with_start(haystack, whole.start).is_some_and(
-        |(start, word)| {
-            !haystack[start..whole.start]
-                .iter()
-                .any(|byte| matches!(byte, b'\r' | b'\n'))
-                && resolver.has_object_marked_nominal(&word)
-        },
-    ) {
+    }) {
+        return false;
+    }
+    let Some((_, previous)) = context::previous_word_on_line(haystack, whole.start) else {
+        return false;
+    };
+    let has_object = resolver.has_object_marked_nominal(&previous);
+    let has_subject = resolver.has_subject_marked_nominal(&previous)
+        && !branch.origins.is_empty()
+        && branch.origins.iter().all(|origin| {
+            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
+        });
+    if !has_object && !has_subject {
         return false;
     }
     if core.start == whole.start
@@ -928,8 +934,15 @@ pub(super) fn has_adverb_between_object_and_predicate(
     } else {
         following
     };
-    resolver.has_final_verb_after_object(&predicate)
-        || resolver.has_accusative_verb_connective(&predicate)
+    (has_object
+        && (resolver.has_final_verb_after_object(&predicate)
+            || resolver.has_accusative_verb_connective(&predicate)))
+        || (has_subject
+            && (resolver.has_independent_final_adjective(&predicate)
+                || resolver.has_exact_predicate_ending_path(&predicate, PredicatePos::Adjective))
+            && !resolver.has_exact_predicate_ending_path(&predicate, PredicatePos::Verb)
+            && !resolver.has_accusative_verb_connective(&predicate)
+            && !resolver.has_exact_nominal_surface(&predicate))
 }
 
 pub(super) fn has_degree_adverb_in_predicate_frame(
