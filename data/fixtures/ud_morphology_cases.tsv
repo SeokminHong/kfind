@@ -3763,6 +3763,17 @@ regression.result-state-pos.past-verb	있다	verb	smart-only-exact	31	40	나중�
 regression.result-state-pos.past-not-adjective	있다	adjective	no-match	31	40	나중에 보니 불이 꺼져 있었다.
 regression.result-state-pos.nominalized-verb	있다	verb	smart-only-exact	30	39	대표단이 이미 들어와 있음을 알렸다.
 regression.result-state-pos.nominalized-not-adjective	있다	adjective	no-match	30	39	대표단이 이미 들어와 있음을 알렸다.
+regression.progressive-nominalization.object-adjective	있다	adjective	no-match	34	43	동료가 자기 역할을 하고 있음을 확인했다.
+regression.progressive-nominalization.object-verb	있다	verb	smart-only-exact	34	43	동료가 자기 역할을 하고 있음을 확인했다.
+regression.progressive-nominalization.gi-adjective	있다	adjective	no-match	21	30	한 걸음 내딛고 있기가 어렵다.
+regression.progressive-nominalization.gi-verb	있다	verb	smart-only-exact	21	30	한 걸음 내딛고 있기가 어렵다.
+regression.progressive-nominalization.past-adjective	있다	adjective	no-match	33	45	경비원은 무전기를 차고 있었음도 확인했다.
+regression.progressive-nominalization.past-verb	있다	verb	smart-only-exact	33	45	경비원은 무전기를 차고 있었음도 확인했다.
+regression.progressive-nominalization.topic-adjective	있다	adjective	no-match	36	45	기술자들이 장비를 고치고 있음은 분명하다.
+regression.progressive-nominalization.topic-verb	있다	verb	smart-only-exact	36	45	기술자들이 장비를 고치고 있음은 분명하다.
+regression.progressive-nominalization.nominal-host	있다	adjective	smart-only-exact	17	26	창고에 차고 있음을 확인했다.
+regression.progressive-nominalization.capacity	있다	adjective	smart-only-exact	21	30	계속 참여할 수 있음을 알렸다.
+regression.progressive-nominalization.reject-accusative-allomorph	있다	adjective	no-match	34	43	동료가 자기 역할을 하고 있음를 확인했다.
 regression.result-state-pos.mixed-adjective	있다	adjective	smart-only-exact	49	55	대표단이 들어와 있다. 더 기다릴 수 있다.
 regression.result-state-pos.mixed-verb	있다	verb	smart-only-exact	23	29	대표단이 들어와 있다. 더 기다릴 수 있다.
 regression.result-state-pos.nominal-host	있다	adjective	smart-only-exact	17	23	마을에 차고 있다.
