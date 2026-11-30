@@ -1048,6 +1048,7 @@ corpus.ud-kaist.dev.MH2_0069-s34.determiner.첫	첫	determiner	exact	10	13	이�
 corpus.ud-kaist.dev.MH2_0069-s34.not-numeral	첫	numeral	no-match	10	13	이것은 첫번째에서 논의한 언론상품의 사용가치의 핵심이 정보나 오락 등 비실체적인 것과도 직접적인 관련이 있다.
 corpus.ud-kaist.dev.MH2_0069-s112.numeral.수천	수천	numeral	exact	20	26	책의 소비자가 수천 가지가 넘는 상품 중에서 어떤 책을 집어 들 것인가는 표지에 의하여 결정이 난다.
 corpus.ud-kaist.dev.MH2_0069-s112.이-ㄴ가-topic	이다	adjective	smart-only-exact	89	98	책의 소비자가 수천 가지가 넘는 상품 중에서 어떤 책을 집어 들 것인가는 표지에 의하여 결정이 난다.
+corpus.ud-pud.test.w01057041.corrected-interrogative-locative	이다	adjective	smart-only-exact	125	134	특별한 일 없이 노년까지 살다가 죽든가, 아니면 전장에서 요절하여 시를 통해 영생을 얻을 것인가에 대해 이야기했다.
 corpus.ud-kaist.dev.MH2_0169-s336.pronoun.뭐	뭐	pronoun	exact	166	169	그곳에서 연설을 하려다 보니 도대체 안양 시민들에게 안양 지역에서 활동한 민중 진영이 제대로 도움이 되었던 활동이라고 뭐 하나 자랑할 만한 게 없었다.
 corpus.ud-kaist.dev.MH2_0169-s328.pronoun.무어	무어	pronoun	exact	71	77	이러한 활동 때문에 국민을 대상으로 한 우리 활동은 뭔가 어색했다.
 corpus.ud-kaist.dev.MH2_0069-s271.determiner.주	주	determiner	exact	10	13	상품의 주 가치로 하는 상품이기 때문에 다른 여타의 일반 상품과는 다른 특성을 지니기도 한다.

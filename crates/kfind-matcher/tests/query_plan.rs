@@ -3084,11 +3084,13 @@ fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
 }
 
 #[test]
-fn indirect_ga_question_includes_the_topic_particle() {
+fn indirect_ga_question_includes_its_particles() {
     let resource = component_resource_from_entries([
         component_entry("학생", "NNG"),
         component_entry("친구", "NNG"),
         component_entry("인가", "NNG"),
+        component_entry("성공", "NNG"),
+        component_entry("오해", "NNG"),
     ]);
     for (query, input, expected) in [
         ("adj:이다", "그가 학생인가는 모르겠다.", Some("인가는")),
@@ -3106,6 +3108,28 @@ fn indirect_ga_question_includes_the_topic_particle() {
         ("adj:이다", "인가는 곧 나온다.", None),
         ("n:인가", "인가는 곧 나온다.", Some("인가는")),
         ("adj:이다", "학생인가요?", Some("인가요")),
+        (
+            "adj:이다",
+            "이 일이 성공인가에 따라 달라진다.",
+            Some("인가에"),
+        ),
+        (
+            "adj:이다",
+            "그 결과가 성공인가에도 의문이 남았다.",
+            Some("인가에도"),
+        ),
+        (
+            "adj:좋다",
+            "어느 쪽이 좋은가에는 이견이 있다.",
+            Some("좋은가에는"),
+        ),
+        ("v:읽다", "책을 읽는가에도 관심이 있다.", Some("읽는가에도")),
+        ("adj:이다", "그 판단이 오해인가도 모르겠다.", Some("인가도")),
+        (
+            "adj:공평하다",
+            "공평한가와 공정한가를 따져 보자.",
+            Some("공평한가와"),
+        ),
     ] {
         let matcher = compile_embedded_with_resource(
             query,
