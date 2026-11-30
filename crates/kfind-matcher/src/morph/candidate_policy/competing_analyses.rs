@@ -1,22 +1,18 @@
 use std::ops::Range;
 
 use kfind_morph::{
-    CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicateFlags,
-    PredicatePos, PredicatePosSet, RuleId, has_rieul_final, matches_negative_auxiliary_inflection,
+    CoarsePos, ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, PredicatePosSet,
+    RuleId, has_rieul_final, matches_negative_auxiliary_inflection,
     verify_copula_ending_after_nominal,
 };
-use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram, Lexicons, Morphology};
-use unicode_normalization::UnicodeNormalization;
+use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram, Lexicons};
 
 use crate::boundary::{
     bounded_surrounding_token_span, is_boundary_after, is_boundary_before, is_sentence_end_after,
-    next_character_with_end, previous_character, surrounding_token_span,
+    next_character_with_end, surrounding_token_span,
 };
 
-use super::super::{
-    ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context,
-    follows_predicate_adnominal, has_quotative_adnominal_head,
-};
+use super::super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
 
 mod count_total;
 mod modifier;
@@ -59,11 +55,22 @@ pub(super) fn assess(
     resolver: &ConstraintResolver,
 ) -> CompetitionAssessment {
     let end = candidate.consumed.end;
-    if candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.prospective-final")
-        && !is_boundary_after(haystack, end)
+    if !is_boundary_after(haystack, end)
+        && match candidate.suffix_rules.last() {
+            Some(rule) => matches!(
+                rule.as_str(),
+                "ending.prospective-final" | "ending.humble-wa"
+            ),
+            None => {
+                !branch.origins.is_empty()
+                    && branch.origins.iter().all(|origin| {
+                        origin
+                            .rule_path
+                            .last()
+                            .is_some_and(|rule| rule.as_str() == "ending.humble-wa")
+                    })
+            }
+        }
         && let Some((next_end, _)) = next_character_with_end(haystack, end)
     {
         return CompetitionAssessment::Violated(CompetitionViolation {
@@ -128,7 +135,6 @@ pub(super) fn rejects_other_boundary(
     branch: &CandidateProgram,
     atom: &AtomPlan,
     resolver: &ConstraintResolver,
-    particles: &ParticleVerifier,
 ) -> bool {
     has_negative_connective_instead_of_future_question(haystack, candidate, branch, resolver)
         || nominal::has_short_negation_frame(haystack, candidate, branch, atom, resolver)
@@ -138,15 +144,6 @@ pub(super) fn rejects_other_boundary(
         || nominal::has_completion_auxiliary_instead_of_pronoun(
             haystack, candidate, branch, atom, resolver,
         )
-        || (candidate
-            .suffix_rules
-            .iter()
-            .any(|rule| rule.as_str() == "particle.comitative.hago")
-            && has_hago_predicate_frame(haystack, &candidate.verified.token, resolver))
-        || has_competing_iran_particle_analysis(haystack, candidate, resolver)
-        || has_topic_instead_of_propositive_adnominal(haystack, candidate, resolver)
-        || has_adverb_instead_of_hao_final_u(haystack, candidate, resolver)
-        || has_competing_hao_connective(haystack, candidate, branch, resolver)
         || nominal::has_competing_nominal_with_gu(haystack, candidate, resolver)
         || nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
@@ -161,16 +158,11 @@ pub(super) fn rejects_other_boundary(
         || nominal::has_predicate_instead_of_inner_adverb(
             haystack, candidate, branch, atom, resolver,
         )
-        || has_nominal_quotative_frame(haystack, candidate, branch, resolver)
         || nominal::has_nama_proper_name_frame(haystack, candidate, branch, resolver)
-        || overlaps_competing_ending(haystack, candidate, branch, resolver, particles)
-        || has_pronoun_topic_instead_of_adnominal(haystack, candidate, branch, atom, resolver)
         || nominal::has_copular_topic_instead_of_adverbial(haystack, candidate, branch, resolver)
         || has_future_adnominal_instead_of_accusative(haystack, candidate, branch, resolver)
         || nominal::has_nominal_interrogative_frame(haystack, candidate, branch, resolver)
         || nominal::has_comparative_nominal_frame(haystack, candidate, branch, resolver)
-        || has_nominal_quotative_rera(haystack, candidate, resolver)
-        || has_competing_wa_analysis(haystack, candidate, branch, resolver)
         || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
         )
@@ -446,196 +438,6 @@ fn has_future_adnominal_instead_of_accusative(
             }))
 }
 
-fn overlaps_competing_ending(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-    particles: &ParticleVerifier,
-) -> bool {
-    let span = &candidate.consumed;
-    let CandidateConsumption::PredicateContinuation {
-        source_positions, ..
-    } = branch.consumption
-    else {
-        return false;
-    };
-    if is_boundary_before(haystack, span.start) {
-        return false;
-    }
-    let ends_word = is_boundary_after(haystack, span.end);
-    if !ends_word
-        && !haystack.get(span.end..).is_some_and(|rest| {
-            rest.starts_with("는".as_bytes()) || rest.starts_with("는".as_bytes())
-        })
-    {
-        return false;
-    }
-    let Some(tail) = context::normalized_token(haystack, span.start..span.end) else {
-        return false;
-    };
-    let tail = tail.as_ref();
-    let quotative_adnominal = match (tail, ends_word) {
-        ("다는", true) | ("다", false) => Some("다는"),
-        ("자는", true) | ("자", false) => Some("자는"),
-        _ => None,
-    };
-    if !ends_word && quotative_adnominal.is_none() {
-        return false;
-    }
-    let endings: &[&str] = match tail {
-        "만" => &["지만", "건만"],
-        "마는" => &["지마는", "건마는"],
-        "나" => &["으나", "거나"],
-        "서" | "서는" | "서도" | "서만" | "서야" | "서야만" => &[],
-        _ if quotative_adnominal.is_some() || tail.starts_with("는다") => {
-            std::slice::from_ref(&tail)
-        }
-        _ => return false,
-    };
-    let Ok(whole) = bounded_surrounding_token_span(haystack, span.clone(), MAX_CONSUMPTION_BYTES)
-    else {
-        return false;
-    };
-    let Some(token) = context::normalized_token(haystack, whole.clone()) else {
-        return false;
-    };
-    if let Some(suffix) = tail.strip_prefix('서') {
-        let stem_end = token.len() - suffix.len();
-        let stem = &token[..stem_end];
-        let capacity_particle = stem.strip_suffix("로서").is_some_and(|before| {
-            [before.strip_suffix('으'), Some(before)]
-                .into_iter()
-                .flatten()
-                .any(|host| {
-                    particles
-                        .verify_exact(host, &token[host.len()..])
-                        .is_some_and(|matched| {
-                            matched
-                                .rule_path
-                                .first()
-                                .is_some_and(|rule| rule.as_str() == "particle.capacity.roseo")
-                        })
-                        && resolver.has_complete_nominal_surface(host)
-                })
-        });
-        let connective = matches!(suffix, "" | "도" | "야" | "야만")
-            && (resolver.has_scope_competing_connective(&token)
-                || (suffix == "도"
-                    && resolver.has_nominal_focus_particle_tail(suffix)
-                    && resolver.has_scope_competing_connective(stem)));
-        // A compound such as 돌아서다 has a full lexical stem in the source.
-        return (capacity_particle || connective)
-            && !resolver.has_exact_verb_stem(stem)
-            && !resolver.has_declared_compound_predicate_component(
-                &token,
-                stem_end - '서'.len_utf8()..stem_end,
-                source_positions,
-            );
-    }
-    if let Some(ending) = quotative_adnominal {
-        if !ends_word
-            && context::normalized_token(haystack, span.start..whole.end).as_deref() != Some(ending)
-        {
-            return false;
-        }
-        return token.strip_suffix(ending).is_some_and(|host| {
-            if !(has_quotative_adnominal_head(haystack, whole.end, resolver)
-                || context::next_word_on_line(haystack, whole.end)
-                    .is_some_and(|(_, next)| resolver.has_final_copula_after_dependent_noun(&next)))
-            {
-                return false;
-            }
-            let clause = &token[..token.len() - '는'.len_utf8()];
-            let marker = host.len()..clause.len();
-            (match ending {
-                "다는" => {
-                    resolver.has_independent_final_predicate(clause)
-                        || resolver.has_existential_final_predicate(clause)
-                        || resolver.has_final_copula_after_nominal(clause)
-                        || resolver.has_attached_auxiliary_final_predicate(
-                            clause,
-                            DEFAULT_LATTICE_NODE_LIMIT,
-                        )
-                }
-                _ => resolver.has_complete_connective_path(clause),
-            }) && !resolver.has_declared_compound_predicate_component(
-                &token,
-                marker,
-                source_positions,
-            )
-        });
-    }
-    // The candidate covers a competing ending or its final syllables.
-    endings
-        .iter()
-        .find_map(|ending| token.strip_suffix(ending).map(|host| (host, *ending)))
-        .is_some_and(|(host, ending)| {
-            resolver.has_scope_competing_connective(&token)
-                || resolver.has_connective_after_predicate(host, ending)
-        })
-}
-
-fn has_pronoun_topic_instead_of_adnominal(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    atom: &AtomPlan,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let span = &candidate.consumed;
-    let core = &candidate.verified.core;
-    if !matches!(
-        branch.consumption,
-        CandidateConsumption::PredicateContinuation { .. }
-            | CandidateConsumption::StructuralPredicateEnding { .. }
-    ) || core.start != span.start
-        || core.end >= span.end
-        || !is_boundary_before(haystack, span.start)
-        || !is_boundary_after(haystack, span.end)
-        || !context::normalized_token(haystack, core.end..span.end)
-            .is_some_and(|suffix| suffix == "는")
-        || !context::normalized_token(haystack, core.clone())
-            .is_some_and(|host| resolver.has_exact_pronoun_surface(&host))
-    {
-        return false;
-    }
-    let independent_predicate = |end, word: &str| {
-        is_sentence_end_after(haystack, end)
-            && !resolver.has_exact_noun_with_optional_particles(word)
-            && !resolver.has_whole_modifier(word)
-            && (resolver.has_independent_final_predicate(word)
-                || resolver
-                    .has_attached_auxiliary_final_predicate(word, DEFAULT_LATTICE_NODE_LIMIT))
-            && !resolver.has_explicit_copula_after_nominal(word)
-    };
-    if context::next_word_on_line(haystack, span.end).is_some_and(|(end, next)| {
-        (resolver.has_exact_conjunctive_adverb(&next)
-            && !resolver.has_exact_noun_with_optional_particles(&next))
-            || independent_predicate(end, &next)
-            || (resolver.has_exact_adverb_surface(&next)
-                && !resolver.has_exact_noun_with_optional_particles(&next)
-                && context::next_word_on_line(haystack, end)
-                    .is_some_and(|(end, word)| independent_predicate(end, &word)))
-    }) {
-        return true;
-    }
-    !branch.origins.is_empty()
-        && branch.origins.iter().all(|origin| {
-            atom.analyses
-                .get(usize::from(origin.analysis_index))
-                .is_some_and(|analysis| {
-                    matches!(&analysis.morphology, Morphology::Predicate(predicate)
-                    if predicate.flags.contains(PredicateFlags::FORCED_INFLECTED_ALIAS))
-                })
-        })
-        && context::normalized_token(haystack, span.clone()).is_some_and(|token| {
-            resolver.has_topic_marked_nominal(&token)
-                && !resolver.has_exact_predicate_ending_path(&token, PredicatePos::Verb)
-                && !resolver.has_exact_predicate_ending_path(&token, PredicatePos::AuxiliaryVerb)
-        })
-}
-
 fn has_competing_derived_predicate(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
@@ -666,335 +468,4 @@ fn has_competing_derived_predicate(
         context::normalized_token(haystack, core.clone())
             .is_some_and(|prefix| resolver.has_derived_ha_predicate_crossing(&token, prefix.len()))
     })
-}
-
-fn has_competing_wa_analysis(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    if !candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.humble-wa")
-        && !branch.origins.iter().any(|origin| {
-            origin
-                .rule_path
-                .last()
-                .is_some_and(|rule| rule.as_str() == "ending.humble-wa")
-        })
-    {
-        return false;
-    }
-    if !is_boundary_after(haystack, candidate.consumed.end) {
-        return true;
-    }
-    let whole = surrounding_token_span(haystack, candidate.consumed.clone());
-    let inside_token = candidate.consumed.start > whole.start;
-    let start = whole.start;
-    context::normalized_token(haystack, whole).is_some_and(|token| {
-        token.strip_suffix('와').is_some_and(|host| {
-            let derived_stem = !inside_token
-                && host
-                    .strip_suffix('하')
-                    .is_some_and(|root| resolver.has_complete_nominal_surface(root));
-            if derived_stem {
-                return false;
-            }
-            (resolver.has_complete_nominal_surface(host)
-                && !context::previous_word(haystack, start)
-                    .is_some_and(|previous| resolver.has_object_marked_nominal(&previous)))
-                || ((inside_token || resolver.has_vowel_connective_host(&token))
-                    && !resolver.has_exact_non_copula_predicate_surface(host))
-        })
-    })
-}
-
-fn has_nominal_quotative_rera(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    if !candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.conjecture-rieulrera")
-    {
-        return false;
-    }
-    context::normalized_token(haystack, candidate.consumed.clone()).is_some_and(|token| {
-        token.strip_suffix('라').is_some_and(|host| {
-            resolver.has_exact_nominal_surface(host)
-                && context::next_word(haystack, candidate.consumed.end)
-                    .is_some_and(|next| resolver.has_predicate_adnominal_surface(&next))
-        })
-    })
-}
-
-fn has_topic_instead_of_propositive_adnominal(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.propositive-quotative-adnominal")
-        && context::normalized_token(haystack, candidate.consumed.clone()).is_some_and(|word| {
-            word.strip_suffix('는').is_some_and(|host| {
-                let latin_prefix = host.bytes().take_while(u8::is_ascii_alphabetic).count();
-                resolver.has_complete_nominal_surface(host)
-                    || (latin_prefix > 0
-                        && latin_prefix < host.len()
-                        && resolver.has_complete_nominal_surface(&host[latin_prefix..]))
-            })
-        })
-        && (!context::normalized_token(haystack, candidate.verified.core.clone())
-            .is_some_and(|stem| resolver.has_exact_action_predicate_surface(&stem))
-            || context::previous_word(haystack, candidate.consumed.start)
-                .is_some_and(|previous| resolver.has_whole_determiner(&previous))
-            || !has_quotative_adnominal_head(haystack, candidate.consumed.end, resolver))
-}
-
-fn has_competing_iran_particle_analysis(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    if !candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "particle.topic.iran-ran")
-    {
-        return false;
-    }
-    let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
-    let before = &haystack[..whole.start];
-    if whole.start == candidate.verified.core.start
-        && (before.ends_with(b"\"") || before.ends_with("”".as_bytes()))
-    {
-        return true;
-    }
-    context::normalized_token(haystack, whole.clone()).is_some_and(|token| {
-        (resolver.has_exact_nominal_surface(&token)
-            && context::next_word(haystack, whole.end)
-                .is_some_and(|next| resolver.has_nominal_genitive_surface(&next)))
-            || (!token.ends_with("이란")
-                && resolver.has_predicate_adnominal_surface(&token)
-                && has_quotative_adnominal_head(haystack, whole.end, resolver)
-                && context::previous_word(haystack, whole.start).is_some_and(|previous| {
-                    resolver.has_nominal_oblique(&previous)
-                        || resolver.has_object_marked_nominal(&previous)
-                }))
-    })
-}
-
-fn has_nominal_quotative_frame(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let (CandidateConsumption::PredicateContinuation { pos, .. }
-    | CandidateConsumption::StructuralPredicateEnding { pos, .. }) = branch.consumption
-    else {
-        return false;
-    };
-    let core = &candidate.verified.core;
-    if pos == kfind_morph::PredicatePos::Copula {
-        return false;
-    }
-    let Some(suffix) = haystack
-        .get(core.end..candidate.consumed.end)
-        .and_then(|bytes| std::str::from_utf8(bytes).ok())
-    else {
-        return false;
-    };
-    if !suffix.starts_with(['라', 'ᄅ'])
-        || !["라고", "라고요", "라는"]
-            .iter()
-            .any(|ending| suffix.nfc().eq(ending.chars()))
-        || !is_boundary_before(haystack, core.start)
-    {
-        return false;
-    }
-    haystack
-        .get(core.clone())
-        .and_then(|bytes| std::str::from_utf8(bytes).ok())
-        .is_some_and(|nominal| {
-            resolver.has_exact_nominal_surface(&nominal.nfc().collect::<String>())
-        })
-        && follows_predicate_adnominal(haystack, core.start, resolver)
-}
-
-fn has_adverb_instead_of_hao_final_u(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let span = &candidate.consumed;
-    if !candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.hao-final-u")
-        || !is_boundary_before(haystack, span.start)
-        || !context::normalized_token(haystack, span.clone())
-            .is_some_and(|word| resolver.has_exact_adverb_surface(&word))
-    {
-        return false;
-    }
-    let previous = context::previous_word(haystack, span.start);
-    if previous
-        .as_deref()
-        .is_some_and(|word| resolver.has_object_marked_nominal(word))
-    {
-        return false;
-    }
-    context::next_word_on_line(haystack, span.end).is_some_and(|(end, next)| {
-        (next.ends_with("이다")
-            && is_sentence_end_after(haystack, end)
-            && resolver.has_final_copula_after_nominal(&next))
-            || resolver.has_independent_final_predicate(&next)
-            || (resolver.has_adjective_adnominal_surface(&next)
-                && has_adnominal_argument_on_line(haystack, end, resolver))
-            || (previous.as_deref().is_some_and(|word| {
-                context::next_word_on_line(haystack, end).is_some_and(|(_, noun)| {
-                    resolver.has_copular_adnominal_frame(word, &next, &noun)
-                })
-            }))
-            || (resolver.has_exact_predicate_connective_path(
-                &next,
-                kfind_morph::PredicatePosSet::one(PredicatePos::Adjective),
-            ) && context::next_word_on_line(haystack, end).is_some())
-            || (has_direct_quote_with_irago(haystack, span.start, end)
-                && resolver.has_jeok_nominal_derivation(&next))
-    })
-}
-
-fn has_adnominal_argument_on_line(
-    haystack: &[u8],
-    end: usize,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let Some((end, nominal)) = context::next_word_on_line(haystack, end) else {
-        return false;
-    };
-    let is_argument = |end, head: &str| {
-        resolver.has_subject_marked_nominal(head)
-            || (resolver.has_object_marked_nominal(head)
-                && context::next_word_on_line(haystack, end).is_some_and(|(_, predicate)| {
-                    resolver.has_independent_final_predicate(&predicate)
-                        || resolver.has_complete_connective_path(&predicate)
-                }))
-    };
-    is_argument(end, &nominal)
-        || ((resolver.has_whole_determiner(&nominal)
-            || resolver.has_exact_nominal_surface(&nominal))
-            && context::next_word_on_line(haystack, end)
-                .is_some_and(|(end, head)| is_argument(end, &head)))
-}
-
-fn has_direct_quote_with_irago(haystack: &[u8], start: usize, end: usize) -> bool {
-    next_character_with_end(haystack, end).is_some_and(|(after_quote, close)| {
-        matches!(
-            (previous_character(haystack, start), close),
-            (Some('"'), '"') | (Some('\''), '\'') | (Some('“'), '”') | (Some('‘'), '’')
-        ) && bounded_surrounding_token_span(
-            haystack,
-            after_quote..after_quote,
-            MAX_CONSUMPTION_BYTES,
-        )
-        .ok()
-        .and_then(|span| context::normalized_token(haystack, span))
-        .is_some_and(|word| word.starts_with("이라고"))
-    })
-}
-
-fn has_competing_hao_connective(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let CandidateConsumption::PredicateContinuation {
-        continuation,
-        pos,
-        source_positions,
-        ..
-    } = branch.consumption
-    else {
-        return false;
-    };
-    let respectful = candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.hao-respectful-connective");
-    let contracted_aoeo = continuation == kfind_morph::ContinuationState::AOrEo
-        && candidate.consumed == candidate.verified.core
-        && ["오", "ᄋ"]
-            .iter()
-            .any(|syllable| haystack[candidate.consumed.end..].starts_with(syllable.as_bytes()));
-    if !respectful && !contracted_aoeo {
-        return false;
-    }
-    let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
-    if candidate.verified.core.start != whole.start {
-        return false;
-    }
-    if !respectful
-        && !haystack
-            .get(candidate.consumed.end..whole.end)
-            .and_then(|bytes| std::str::from_utf8(bytes).ok())
-            .is_some_and(|tail| tail.nfc().eq("오면".chars()) || tail.nfc().eq("오니".chars()))
-    {
-        return false;
-    }
-    let Some(token) = haystack
-        .get(whole)
-        .and_then(|bytes| std::str::from_utf8(bytes).ok())
-    else {
-        return false;
-    };
-    let normalized = token.nfc().collect::<String>();
-    let core_len = token[..candidate.verified.core.len()]
-        .nfc()
-        .map(char::len_utf8)
-        .sum();
-    resolver.has_extended_predicate_prefix_path(
-        &normalized,
-        core_len,
-        source_positions | kfind_morph::PredicatePosSet::one(pos),
-        DEFAULT_LATTICE_NODE_LIMIT,
-    )
-}
-
-fn has_hago_predicate_frame(
-    haystack: &[u8],
-    token: &Range<usize>,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let Some(surface) = context::normalized_token(haystack, token.clone()) else {
-        return false;
-    };
-    let Some(stem) = surface
-        .strip_suffix("고요")
-        .or_else(|| surface.strip_suffix('고'))
-    else {
-        return false;
-    };
-    let previous = context::previous_word(haystack, token.start);
-    let next = context::next_word(haystack, token.end);
-    (previous.as_deref().is_some_and(|word| {
-        resolver.has_object_marked_nominal(word) || resolver.has_negative_connective_host(word)
-    }) || next.as_deref().is_some_and(|word| {
-        word.starts_with('있') && resolver.has_exact_non_copula_predicate_surface("있")
-    })) && resolver.has_exact_action_predicate_surface(stem)
-        || (previous
-            .as_deref()
-            .is_some_and(|word| resolver.has_subject_marked_nominal(word))
-            || next
-                .as_deref()
-                .is_some_and(|word| resolver.has_subject_marked_nominal(word)))
-            && resolver.has_exact_adjective_surface(stem)
 }

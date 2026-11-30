@@ -215,7 +215,7 @@ pub fn compile_query(
         let mut effective = normalized.clone();
         effective.forced_pos = effective.forced_pos.or(options.global_pos);
         let analyses = analyzer
-            .analyze_atom(&effective, options.expand == ExpandMode::Literal)
+            .analyze_atom(&effective, options)
             .map_err(|error| {
                 CompileError::new(Some(atom_index), CompileErrorKind::Analyze(error))
             })?;

@@ -2973,11 +2973,6 @@ impl ConstraintResolver {
         self.has_final_copula_after(text, |host| self.has_complete_nominal_surface(host))
     }
 
-    #[must_use]
-    pub fn has_final_copula_after_dependent_noun(&self, text: &str) -> bool {
-        self.has_final_copula_after(text, |host| self.has_exact_dependent_noun_surface(host))
-    }
-
     fn has_final_copula_after(&self, text: &str, accepts_host: impl Fn(&str) -> bool) -> bool {
         text.char_indices().skip(1).any(|(split, initial)| {
             (initial == '이' || crate::drop_final(initial) == Some('이'))
@@ -3297,13 +3292,6 @@ impl ConstraintResolver {
                 });
                 complete
         })
-    }
-
-    #[must_use]
-    pub fn has_connective_after_predicate(&self, host: &str, ending: &str) -> bool {
-        has_exact_sequence(&self.resource, ending, &[StructuralPos::EC])
-            && (exact_analysis_starts_with_pos(&self.resource, host, |pos| pos.is_predicate_tag())
-                || complete_predicate_ending_path(&self.resource, host))
     }
 
     #[must_use]
@@ -3662,15 +3650,6 @@ impl ConstraintResolver {
             && (super::lexical::complete_predicate_adnominal_path(&self.resource, previous)
                 || super::lexical::complete_derived_adnominal_path(&self.resource, previous))
             && self.has_independent_nominal_head(head)
-    }
-
-    #[must_use]
-    pub fn has_jeok_nominal_derivation(&self, text: &str) -> bool {
-        // 한국어기초사전 88966의 명사 파생 접미사.
-        text.strip_suffix('적').is_some_and(|host| {
-            self.has_complete_nominal_surface(host)
-                && has_exact_sequence(&self.resource, "적", &[StructuralPos::XSN])
-        })
     }
 
     #[must_use]

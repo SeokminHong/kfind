@@ -9,11 +9,11 @@ use kfind_data::{
 };
 use kfind_morph::{
     CoarsePos, FinalCondition, FinePos, ParticleAllomorph, ParticleKind, ParticleRole,
-    ParticleTransition, PredicateEntry, PredicateFlags, PredicatePos, QueryMorphPattern, RuleId,
+    ParticleTransition, PredicateEntry, PredicatePos, QueryMorphPattern, RuleId,
 };
 
 use crate::lexicons::predicate_shape_alternation;
-use crate::{Lexicons, QueryAtom};
+use crate::{BoundaryPolicy, CompileOptions, ExpandMode, Lexicons, QueryAtom};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnalysisSource {
@@ -231,7 +231,7 @@ fn collect_particle_rules(
 
 impl QueryAnalyzer for LexiconQueryAnalyzer {
     fn analyze(&self, atom: &QueryAtom) -> Result<Vec<Analysis>, AnalyzeError> {
-        self.analyze_atom(atom, false)
+        self.analyze_atom(atom, &CompileOptions::default())
     }
 }
 
@@ -239,7 +239,7 @@ impl LexiconQueryAnalyzer {
     pub(crate) fn analyze_atom(
         &self,
         atom: &QueryAtom,
-        literal_expansion: bool,
+        options: &CompileOptions,
     ) -> Result<Vec<Analysis>, AnalyzeError> {
         if atom.quoted_literal {
             return Ok(vec![exact_analysis(
@@ -250,7 +250,7 @@ impl LexiconQueryAnalyzer {
         }
 
         if let Some(forced_pos) = atom.forced_pos {
-            return self.analyze_forced(&atom.raw, forced_pos, literal_expansion);
+            return self.analyze_forced(&atom.raw, forced_pos, options);
         }
 
         let exact = self.lexicons.lookup_with_surface_fallback(&atom.raw);
@@ -293,7 +293,7 @@ impl LexiconQueryAnalyzer {
         &self,
         lemma: &str,
         forced_pos: CoarsePos,
-        literal_expansion: bool,
+        options: &CompileOptions,
     ) -> Result<Vec<Analysis>, AnalyzeError> {
         let candidates = self.lexicons.lookup_with_surface_fallback(lemma);
         let mut matching = Vec::new();
@@ -316,7 +316,7 @@ impl LexiconQueryAnalyzer {
             }
             return Ok(matching);
         }
-        if !literal_expansion
+        if options.expand != ExpandMode::Literal
             && forced_pos != CoarsePos::Literal
             && self.lexicons.has_curated_pos(lemma)
         {
@@ -345,17 +345,23 @@ impl LexiconQueryAnalyzer {
             } else {
                 PredicatePos::Adjective
             };
-            let mut predicate = PredicateEntry::new(
+            let source_pos = if predicate_pos == PredicatePos::Verb {
+                DataFinePos::Vv
+            } else {
+                DataFinePos::Va
+            };
+            if options.boundary == BoundaryPolicy::Smart
+                && options.expand != ExpandMode::Literal
+                && is_mecab_inflected_predicate_alias(stem, source_pos)
+            {
+                return Ok(Vec::new());
+            }
+            let predicate = PredicateEntry::new(
                 lemma,
                 predicate_pos,
                 predicate_shape_alternation(lemma, forced_pos)
                     .unwrap_or(kfind_morph::LexicalAlternation::Regular),
             );
-            if predicate_pos == PredicatePos::Verb
-                && is_mecab_inflected_predicate_alias(stem, DataFinePos::Vv)
-            {
-                predicate.flags |= PredicateFlags::FORCED_INFLECTED_ALIAS;
-            }
             let mut analyses = vec![Analysis {
                 lemma: lemma.into(),
                 coarse_pos: forced_pos,

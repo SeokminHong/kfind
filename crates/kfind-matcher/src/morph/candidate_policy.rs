@@ -385,12 +385,7 @@ impl MorphMatcher {
                         competing_analyses::CompetitionAssessment::Violated(_)
                     )
                     || competing_analyses::rejects_other_boundary(
-                        haystack,
-                        candidate,
-                        branch,
-                        atom,
-                        resolver,
-                        &self.particle_verifier,
+                        haystack, candidate, branch, atom, resolver,
                     )
             })
         {

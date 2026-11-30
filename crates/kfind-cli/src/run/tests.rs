@@ -694,13 +694,24 @@ fn explicit_verb_keeps_a_user_lemma_in_a_pronoun_topic_surface() {
         "user.toml",
         "[[predicate]]\nlemma = \"그다\"\npos = \"verb\"\nalternation = \"Regular\"\n",
     );
-    for (user_lexicon, expected) in [(None, ExitStatus::NoMatch), (Some(user), ExitStatus::Match)] {
-        let mut args =
-            Args::try_parse_from(["kfind", "--data-dir", temp.0.to_str().unwrap(), "v:그다"])
-                .unwrap();
+    for (boundary, user_lexicon, expected) in [
+        ("smart", None, ExitStatus::NoMatch),
+        ("smart", Some(user), ExitStatus::Match),
+        ("token", None, ExitStatus::Match),
+        ("any", None, ExitStatus::Match),
+    ] {
+        let mut args = Args::try_parse_from([
+            "kfind",
+            "--data-dir",
+            temp.0.to_str().unwrap(),
+            "--boundary",
+            boundary,
+            "v:그다",
+        ])
+        .unwrap();
         args.user_lexicon = user_lexicon;
         let (status, _, stderr) = run(args, "그는 새 책을 읽었다.\n".as_bytes(), false);
-        assert_eq!(status, expected);
+        assert_eq!(status, expected, "{boundary}");
         assert!(stderr.is_empty());
     }
 }
