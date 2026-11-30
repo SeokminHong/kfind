@@ -4154,6 +4154,10 @@ regression.adnominal-particle.attached-auxiliary-particle-substitution	나다	ve
 regression.adnominal-particle.attached-auxiliary-modified-noun	가다	verb	smart-only-exact	6	12	걸어가던 이도 멈춰 섰다.
 regression.adnominal-particle.attached-auxiliary-gi	가다	verb	smart-only-exact	13	22	매일 걸어가기만 하면 힘들다.
 regression.adnominal-particle.attached-auxiliary-m	가다	verb	smart-only-exact	6	12	걸어감도 쉽지 않다.
+regression.adnominal-particle.attached-retrospective-direct-focus	가다	verb	no-match	19	28	원고에 ‘뛰어가던도’라고 적혀 있다.
+regression.adnominal-particle.attached-retrospective-direct-only	나다	verb	no-match	19	28	원고에 ‘일어나던만’이라고 적혀 있다.
+regression.adnominal-particle.attached-retrospective-modified-noun	가다	verb	smart-only-exact	13	19	그는 뛰어가던 길도 지나쳤다.
+regression.adnominal-particle.attached-retrospective-complete-question	가다	verb	smart-only-exact	23	32	그가 어디로 걸어가던가?
 regression.adnominal-particle.modified-noun	가다	verb	smart-only-exact	10	16	그분이 가실 분은 아니다.
 regression.adnominal-particle.indirect-question	사다	verb	smart-only-exact	7	19	이걸 사실지는 모르겠다.
 regression.adnominal-particle.dependent-noun	오다	verb	smart-only-exact	10	16	그분이 오신 지는 꽤 됐다.
