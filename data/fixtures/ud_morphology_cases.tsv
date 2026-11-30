@@ -2886,6 +2886,18 @@ corpus.ud-gsd.test.test-s308.pronoun.어디	어디	pronoun	smart-exact	10	16	커
 regression.nominal-before-numeral.topic	일	noun	smart-exact	0	3	일 하나는 똑소리 나데요
 regression.nominal-before-numeral.counter	한	noun	no-match	0	3	한 번만 확인했다.
 regression.nominal-before-numeral.genitive	한	noun	no-match	0	3	한 아이의 학부모로서 참석했다.
+regression.water-treatment.purification-component	수	noun	no-match	3	6	정수 및 폐수 처리에도 활용할 수 있는 흡착 소재를 개발했다.
+regression.water-treatment.wastewater-component	수	noun	no-match	14	17	정수 및 폐수 처리에도 활용할 수 있는 흡착 소재를 개발했다.
+regression.water-treatment.possibility	수	noun	smart-only-exact	41	44	정수 및 폐수 처리에도 활용할 수 있는 흡착 소재를 개발했다.
+regression.water-treatment.whole-purification	정수	noun	smart-only-exact	0	6	정수 및 폐수 처리에도 활용할 수 있는 흡착 소재를 개발했다.
+regression.water-treatment.whole-wastewater	폐수	noun	smart-only-exact	11	17	정수 및 폐수 처리에도 활용할 수 있는 흡착 소재를 개발했다.
+regression.water-treatment.industrial-wastewater	수	noun	no-match	3	6	정수 및 산업 폐수 처리에 쓰일 수 있는 흡착제를 개발했다.
+regression.water-treatment.industrial-possibility	수	noun	smart-only-exact	42	45	정수 및 산업 폐수 처리에 쓰일 수 있는 흡착제를 개발했다.
+regression.water-treatment.coordinated-sewage	수	noun	smart-only-exact	50	53	개발팀은 정수와 하수 처리에 사용할 수 있는 여과재를 개발했다.
+regression.water-treatment.integer-component	수	noun	smart-exact	3	6	정수 및 실수를 정렬할 수 있는 방법을 찾았다.
+regression.water-treatment.integer-possibility	수	noun	smart-exact	31	34	정수 및 실수를 정렬할 수 있는 방법을 찾았다.
+regression.water-treatment.algorithm-component	수	noun	smart-exact	3	6	정수 및 폐수 처리에 활용할 수 있는 연산 알고리즘을 개발했다.
+regression.water-treatment.algorithm-possibility	수	noun	smart-exact	38	41	정수 및 폐수 처리에 활용할 수 있는 연산 알고리즘을 개발했다.
 regression.nominal-before-numeral.subject	별	noun	smart-exact	10	13	밤하늘 별 하나가 반짝였다.
 regression.nominal-subject.bare-quote	살	noun	smart-exact	0	3	살 빠졌냐고 물었다.
 regression.nominal-subject.marked	살	noun	smart-exact	0	6	살이 빠졌다고 말했다.
