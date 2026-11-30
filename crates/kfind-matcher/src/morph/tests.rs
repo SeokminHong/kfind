@@ -144,6 +144,43 @@ fn nominal_particle_verifier_consumes_chain_and_checks_allomorphs() {
 }
 
 #[test]
+fn backtick_particle_checks_whether_the_clipped_line_prefix_contains_a_delimiter() {
+    let mut query = atom(
+        BoundaryPolicy::Smart,
+        vec![nominal_branch("이", rules(&[]))],
+    );
+    query.analyses.push(nominal_analysis("이"));
+    let matcher = matcher(vec![query], 24);
+    let prose = "자료를 차례로 확인했다. ".repeat(20);
+    let label = "`기록(記錄)`";
+    let with_particle = format!("{prose}{label}이 표시됐다.");
+    let offset = prose.len() + label.len();
+    assert!(offset > MAX_CONSUMPTION_BYTES);
+    assert!(
+        matcher
+            .find_at_with_meta(with_particle.as_bytes(), offset)
+            .is_none()
+    );
+
+    let with_earlier_opener = format!("`{with_particle}");
+    assert_eq!(
+        matcher
+            .find_at_with_meta(with_earlier_opener.as_bytes(), offset + 1)
+            .expect("the clipped opener can change the pairing")
+            .atoms[0]
+            .token,
+        (offset + 1)..(offset + 1 + "이".len()),
+    );
+    let separate_line = "`다른 줄\r\n";
+    let with_separate_line = format!("{separate_line}{with_particle}");
+    assert!(
+        matcher
+            .find_at_with_meta(with_separate_line.as_bytes(), separate_line.len() + offset)
+            .is_none()
+    );
+}
+
+#[test]
 fn source_attached_auxiliary_requires_visible_or_unambiguous_connective_evidence() {
     let entries = [
         component_entry("가", "VV+EC", 0),

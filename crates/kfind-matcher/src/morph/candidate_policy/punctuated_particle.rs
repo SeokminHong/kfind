@@ -95,9 +95,17 @@ pub(super) fn rejects(
     let line = left.rsplit(['\r', '\n']).next().unwrap_or_default();
     let line_start_visible = line.len() < left.len() || left.len() == end;
     let enclosure = if backtick {
-        line_start_visible
-            .then(|| paired_backtick_contents(line))
-            .flatten()
+        paired_backtick_contents(line)
+            .filter(|_| {
+                if line_start_visible {
+                    return true;
+                }
+                let prefix = &haystack[..end - left.len()];
+                // The missing bytes cannot start or escape a delimiter in the retained line.
+                !prefix.ends_with(b"\\")
+                    && memchr::memrchr3(b'`', b'\r', b'\n', prefix)
+                        .is_none_or(|index| prefix[index] != b'`')
+            })
             .map(|enclosed| ("", enclosed))
     } else {
         let opener = if open == '"' && line_start_visible {
