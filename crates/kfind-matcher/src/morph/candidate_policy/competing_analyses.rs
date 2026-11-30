@@ -123,6 +123,7 @@ pub(super) fn assess(
 ) -> CompetitionAssessment {
     let end = candidate.consumed.end;
     let ends_token = is_boundary_after(haystack, end);
+    let has_separate_ending = candidate.verified.core.end < end;
     if !ends_token
         && candidate.consumed.start == candidate.verified.core.start
         && is_boundary_before(haystack, candidate.consumed.start)
@@ -179,9 +180,8 @@ pub(super) fn assess(
         source_positions, ..
     } = branch.consumption
         && candidate.consumed.start == candidate.verified.core.start
-        && candidate.verified.core.end < end
         && !is_boundary_before(haystack, candidate.verified.core.start)
-        && (ends_token || is_independent_doeda(branch, atom))
+        && (has_separate_ending && ends_token || is_independent_doeda(branch, atom))
         && let Ok(token) = bounded_surrounding_token_span(
             haystack,
             candidate.consumed.clone(),
@@ -203,7 +203,8 @@ pub(super) fn assess(
                 evidence: token,
             });
         }
-        if ends_token
+        if has_separate_ending
+            && ends_token
             && resolver.conflicts_with_declared_nominal_predicate_tail(
                 &word,
                 core.clone(),
@@ -217,7 +218,8 @@ pub(super) fn assess(
                 evidence: token.start..candidate.verified.core.end,
             });
         }
-        if ends_token
+        if has_separate_ending
+            && ends_token
             && resolver.predicate_crosses_unfusible_connective(
                 &word,
                 core,

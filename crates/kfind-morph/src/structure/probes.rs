@@ -2322,22 +2322,11 @@ impl ConstraintResolver {
         {
             return false;
         }
-        let mut aligned_verb = false;
-        self.resource
-            .common_prefix_analysis_refs(text.as_bytes(), |length, analysis| {
-                aligned_verb |= length == text.len()
-                    && compound_predicate_pos(analysis.positions()) == Some(DataFinePos::Vv)
-                    && analysis
-                        .components()
-                        .any(|component| component.span == anchor && component.pos == "VV");
-            });
-        !aligned_verb
-            && self.source_aligned_compound_predicate_component(
-                text,
-                anchor,
-                PredicatePosSet::one(PredicatePos::Verb),
-                crate::DEFAULT_LATTICE_NODE_LIMIT,
-            ) == Ok(false)
+        !self.has_declared_compound_predicate_component(
+            text,
+            anchor,
+            PredicatePosSet::one(PredicatePos::Verb),
+        )
     }
 
     fn has_inflected_derivational_suffix(&self, tail: &str, stem_forms: [char; 2]) -> bool {
