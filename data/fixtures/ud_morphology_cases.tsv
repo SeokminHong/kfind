@@ -75,6 +75,10 @@ regression.military-service-component.other-component	복무	noun	smart-only-exa
 regression.military-service-component.whole	군복무	noun	smart-only-exact	0	12	군복무를 마친 뒤 복학했다.
 regression.military-service-component.roasted	군	noun	no-match	0	3	군고구마가 아직 뜨거웠다.
 regression.native-bound-prefix.wasp	말	noun	no-match	10	13	창문에 말벌이 붙었다.
+regression.native-bound-prefix.ant	말	noun	no-match	0	3	말개미는 움직이지 않았다.
+regression.native-bound-prefix.raw-kimchi	날	noun	no-match	0	3	날김치를 조금 먹었다.
+regression.native-bound-prefix.double-blanket	겹	noun	no-match	0	3	겹이불을 정리했다.
+regression.native-bound-prefix.whole-wasp	말벌	noun	smart-only-exact	7	16	벌이 말벌을 쫓았다.
 regression.native-bound-prefix.wasp-whole	말벌	noun	smart-only-exact	10	19	창문에 말벌이 붙었다.
 regression.native-bound-prefix.horse-and-wasp	말	noun	smart-only-exact	0	6	말은 말벌을 보고 뒤로 물러났다.
 regression.native-bound-prefix.midwinter	한	noun	no-match	0	3	한겨울에 강이 얼었다.

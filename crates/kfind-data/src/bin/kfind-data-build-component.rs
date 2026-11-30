@@ -32,11 +32,36 @@ fn main() -> Result<(), Box<dyn Error>> {
     let suffix_source =
         fs::read_to_string(rule_source_dir.join("stdict-nominal-suffix-components.tsv"))?;
     let suffixes = read_nominal_suffixes(&suffix_source)?;
+    let source_paths = arguments[3..].iter().map(Path::new).collect::<Vec<_>>();
+    let mut prefixes: HashMap<String, Option<String>> = HashMap::new();
+    for path in &source_paths {
+        if path.file_name().is_some_and(|name| {
+            name == "stdict-nominal-prefix-components.csv"
+                || name == "attested-nominal-compound-components.csv"
+        }) {
+            let extraction = extract_mecab_source_morphology(
+                &path.display().to_string(),
+                BufReader::new(File::open(path)?),
+            )?;
+            for entry in extraction.entries() {
+                if let Some(prefix) = attested_nominal_prefix(entry) {
+                    prefixes
+                        .entry(entry.surface.clone())
+                        .and_modify(|current| {
+                            if current.as_deref() != Some(prefix) {
+                                *current = None;
+                            }
+                        })
+                        .or_insert_with(|| Some(prefix.to_owned()));
+                }
+            }
+        }
+    }
     let mut entries = Vec::new();
     let mut refined_compounds: HashMap<String, HashSet<String>> = HashMap::new();
     let mut refined_noun_suffixes = HashMap::new();
-    for csv in &arguments[3..] {
-        let path = Path::new(csv);
+    let mut refined_noun_prefix_count = 0;
+    for path in source_paths {
         let extraction = extract_mecab_source_morphology(
             &path.display().to_string(),
             BufReader::new(File::open(path)?),
@@ -92,6 +117,12 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
                 entry.analysis_type = "Compound".to_owned();
             }
+            if path.file_name().is_some_and(|name| name == "NNG.csv")
+                && let Some(Some(prefix)) = prefixes.get(&entry.surface)
+                && apply_nominal_prefix(&mut entry, prefix)
+            {
+                refined_noun_prefix_count += 1;
+            }
             if let Some(&suffix) = suffixes.get(entry.surface.as_str()) {
                 apply_nominal_suffix(&mut entry, suffix);
             }
@@ -144,7 +175,49 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("surfaces={}", stats.surface_count);
     println!("analyses={}", stats.analysis_count);
     println!("components={}", stats.component_count);
+    println!("refined_noun_prefixes={refined_noun_prefix_count}");
     Ok(())
+}
+
+fn attested_nominal_prefix(entry: &MecabSourceMorphologyEntry) -> Option<&str> {
+    if entry.pos != "XPN+XR" || entry.analysis_type != "Compound" {
+        return None;
+    }
+    let alignment = align_morphology_expression(&entry.surface, &entry.expression);
+    match alignment.components.as_slice() {
+        [head, tail]
+            if alignment.kind == MorphologyExpressionAlignmentKind::SpanAligned
+                && head.pos == "XPN"
+                && tail.pos == "XR" =>
+        {
+            Some(head.surface)
+        }
+        _ => None,
+    }
+}
+
+fn apply_nominal_prefix(entry: &mut MecabSourceMorphologyEntry, prefix: &str) -> bool {
+    if entry.pos != "NNG" || entry.analysis_type != "Compound" {
+        return false;
+    }
+    let alignment = align_morphology_expression(&entry.surface, &entry.expression);
+    if alignment.kind != MorphologyExpressionAlignmentKind::SpanAligned
+        || !matches!(alignment.components.as_slice(), [head, tail]
+            if head.surface == prefix && head.pos == "NNG" && tail.pos == "NNG")
+    {
+        return false;
+    }
+    let Some((head, tail)) = entry.expression.split_once('+') else {
+        return false;
+    };
+    let Some((surface, feature)) = head.split_once("/NNG/") else {
+        return false;
+    };
+    entry.expression = format!("{surface}/XPN/{feature}+{tail}");
+    if entry.start_pos == "NNG" {
+        entry.start_pos = "XPN".to_owned();
+    }
+    true
 }
 
 fn read_nominal_suffixes(source: &str) -> Result<HashMap<&str, &str>, Box<dyn Error>> {
@@ -202,6 +275,44 @@ fn apply_nominal_suffix(entry: &mut MecabSourceMorphologyEntry, suffix: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changes_only_the_source_aligned_first_noun_component() {
+        let noun = MecabSourceMorphologyEntry {
+            surface: "대법원".to_owned(),
+            pos: "NNG".to_owned(),
+            left_id: 0,
+            right_id: 0,
+            word_cost: 0,
+            analysis_type: "Compound".to_owned(),
+            start_pos: "NNG".to_owned(),
+            end_pos: "NNG".to_owned(),
+            expression: "대/NNG/*+법원/NNG/기관".to_owned(),
+        };
+        let mut corrected = noun.clone();
+        assert!(apply_nominal_prefix(&mut corrected, "대"));
+        assert_eq!(corrected.expression, "대/XPN/*+법원/NNG/기관");
+        assert_eq!(corrected.start_pos, "XPN");
+        assert_eq!(corrected.end_pos, "NNG");
+        for mut entry in [
+            MecabSourceMorphologyEntry {
+                pos: "NNP".to_owned(),
+                ..noun.clone()
+            },
+            MecabSourceMorphologyEntry {
+                expression: "대법/NNG/*+원/NNG/*".to_owned(),
+                ..noun.clone()
+            },
+            MecabSourceMorphologyEntry {
+                expression: "대/NNG/*+법/NNG/*+원/NNG/*".to_owned(),
+                ..noun
+            },
+        ] {
+            let before = entry.clone();
+            assert!(!apply_nominal_prefix(&mut entry, "대"));
+            assert_eq!(entry, before);
+        }
+    }
 
     #[test]
     fn changes_only_the_attested_aligned_final_component() {
