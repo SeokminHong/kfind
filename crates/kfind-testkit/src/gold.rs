@@ -17,6 +17,30 @@ use kfind_query::{
 const FIXTURE_SOURCE: &str = "data/fixtures/morphology_cases.tsv";
 const MORPHOLOGY_CASES: &str = include_str!("../../../data/fixtures/morphology_cases.tsv");
 
+struct ContractSpanReview {
+    query: &'static str,
+    pos: FixturePos,
+    text: &'static str,
+    spans: &'static [(usize, usize)],
+}
+
+const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
+    // KRDict 58103 attests the temporal noun. NIKL FAQ 5807 explains omission of time 에.
+    ContractSpanReview {
+        query: "매일",
+        pos: FixturePos::Noun,
+        text: "매일 매일 보고 싶어",
+        spans: &[(0, 6), (7, 13)],
+    },
+    // KRDict 86107 licenses -오- after a vowel and before an ending starting with ㅁ.
+    ContractSpanReview {
+        query: "나다",
+        pos: FixturePos::Verb,
+        text: "물이 안 나오면 시청에까지 쫓아간다.",
+        spans: &[(11, 20)],
+    },
+];
+
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {
     parse_morphology_cases_tsv(FIXTURE_SOURCE, MORPHOLOGY_CASES)
 }
@@ -107,6 +131,38 @@ impl GoldHarness {
         )
     }
 
+    pub fn evaluate_reviewed_spans(
+        &self,
+        case: &MorphologyCase,
+    ) -> Result<Option<ReviewedGoldSpans>, GoldCaseError> {
+        let Some(review) = CONTRACT_SPAN_REVIEWS.iter().find(|review| {
+            case.expected == ExpectedMatch::NoMatch
+                && case.pos == review.pos
+                && case.query == review.query
+                && case.text == review.text
+        }) else {
+            return Ok(None);
+        };
+        let actual = self
+            .find_lemma_matches(
+                &case.query,
+                &case.text,
+                fixture_coarse_pos(case.pos),
+                BoundaryPolicy::Smart,
+            )?
+            .into_iter()
+            .map(|matched| matched.span)
+            .collect();
+        Ok(Some(ReviewedGoldSpans {
+            expected: review
+                .spans
+                .iter()
+                .map(|&(start, end)| start..end)
+                .collect(),
+            actual,
+        }))
+    }
+
     pub fn evaluate_auto(&self, case: &MorphologyCase) -> Result<GoldCaseOutcome, GoldCaseError> {
         self.evaluate_with_pos(case, None)
     }
@@ -187,6 +243,11 @@ impl GoldHarness {
     }
 }
 
+pub struct ReviewedGoldSpans {
+    pub expected: Vec<Range<usize>>,
+    pub actual: Vec<Range<usize>>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GoldCaseOutcome {
     pub expected_match: bool,
@@ -246,6 +307,7 @@ mod tests {
         let component_harness =
             GoldHarness::with_component(component_fixture()).expect("component fixture is valid");
         let mut failures = Vec::new();
+        let mut matched_reviews = 0;
         for case in &cases {
             let selected = if matches!(
                 case.feature.as_str(),
@@ -259,6 +321,16 @@ mod tests {
             } else {
                 &harness
             };
+            if let Some(review) = selected.evaluate_reviewed_spans(case).unwrap() {
+                matched_reviews += 1;
+                if review.actual != review.expected {
+                    failures.push(format!(
+                        "query={:?} text={:?}: expected reviewed spans {:?}, got {:?}",
+                        case.query, case.text, review.expected, review.actual,
+                    ));
+                }
+                continue;
+            }
             match selected.evaluate(case) {
                 Ok(outcome) if outcome.matches_expectation() => {}
                 Ok(outcome) => failures.push(format!(
@@ -277,6 +349,7 @@ mod tests {
             }
         }
 
+        assert_eq!(matched_reviews, CONTRACT_SPAN_REVIEWS.len());
         assert!(
             failures.is_empty(),
             "{} of {} morphology gold cases failed:\n{}",

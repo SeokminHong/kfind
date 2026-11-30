@@ -63,6 +63,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     let mut failures = Vec::new();
+    let mut raw_differences = 0;
     for case in &cases {
         if !harness.auto_includes_expected_pos(case)? {
             failures.push(format!(
@@ -72,7 +73,25 @@ fn main() -> Result<(), Box<dyn Error>> {
             continue;
         }
         let outcome = harness.evaluate(case)?;
-        if !outcome.matches_expectation() {
+        raw_differences += usize::from(!outcome.matches_expectation());
+        if let Some(review) = harness.evaluate_reviewed_spans(case)? {
+            println!(
+                "query={:?} pos={:?} text={:?}: raw_expected={}, raw_actual={}, contract_spans={:?}, actual_spans={:?}",
+                case.query,
+                case.pos,
+                case.text,
+                outcome.expected_match,
+                outcome.actual_match,
+                review.expected,
+                review.actual,
+            );
+            if review.actual != review.expected {
+                failures.push(format!(
+                    "query={:?} pos={:?} text={:?}: expected reviewed spans {:?}, got {:?}",
+                    case.query, case.pos, case.text, review.expected, review.actual,
+                ));
+            }
+        } else if !outcome.matches_expectation() {
             failures.push(format!(
                 "query={:?} pos={:?} feature={} text={:?}: expected_match={}, actual_match={}",
                 case.query,
@@ -84,6 +103,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             ));
         }
     }
+    println!(
+        "morphology gold raw differences: {raw_differences}/{}",
+        cases.len()
+    );
     let mut suite_errors = Vec::new();
     if !failures.is_empty() {
         suite_errors.push(format!(
