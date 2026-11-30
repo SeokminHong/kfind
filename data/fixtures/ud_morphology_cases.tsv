@@ -4421,3 +4421,16 @@ regression.enclosed-copula-prefix.bracket-pronoun	이	pronoun	no-match	14	17	계
 regression.enclosed-copula-prefix.bracket-copula	이다	verb	smart-only-exact	14	20	계획[잠정]이며 자세한 내용은 추후 안내한다.
 regression.enclosed-copula-prefix.detached-topic	이	pronoun	smart-only-exact	26	32	(상자를 확인한 뒤) 이는 진품이라고 말했다.
 regression.enclosed-copula-prefix.detached-object	이	pronoun	smart-only-exact	25	31	상자(목재)를 열고 이를 확인했다.
+regression.demonstrative-before-same.determiner	이	determiner	smart-only-exact	0	3	이 같은 질문을 여러 차례 받았다.
+regression.demonstrative-before-same.pronoun	이	pronoun	no-match	0	3	이 같은 질문을 여러 차례 받았다.
+regression.demonstrative-before-same.comitative	이	pronoun	smart-only-exact	0	6	이와 같은 질문을 여러 차례 받았다.
+regression.demonstrative-before-same.mixed-determiner	이	pronoun	no-match	13	16	담당자는 이 같은 조건에서 이를 먼저 확인했다.
+regression.demonstrative-before-same.mixed-pronoun	이	pronoun	smart-only-exact	37	43	담당자는 이 같은 조건에서 이를 먼저 확인했다.
+regression.demonstrative-before-same.dependent-head	이	pronoun	no-match	13	16	연구자는 이 같은 것을 한 번 더 측정했다.
+regression.demonstrative-before-same.comparison	이	pronoun	smart-only-exact	0	9	이보다 좋은 방법을 찾았다.
+regression.demonstrative-before-same.first-person	저	pronoun	smart-only-exact	0	3	저 같은 사람도 지원할 수 있나요?
+regression.demonstrative-before-same.acronym-topic-pronoun	이	pronoun	no-match	0	3	이 CRTC 청문회의 목적은 공개 토론이다.
+regression.demonstrative-before-same.acronym-topic-determiner	이	determiner	smart-only-exact	0	3	이 CRTC 청문회의 목적은 공개 토론이다.
+regression.demonstrative-before-same.acronym-other-pronoun	이	pronoun	no-match	0	3	이 APEC 회의의 결과는 곧 발표된다.
+regression.demonstrative-before-same.acronym-subject-pronoun	이	pronoun	no-match	0	3	이 KBO 세미나의 안내문이 공개됐다.
+regression.demonstrative-before-same.acronym-comitative	이	pronoun	smart-only-exact	0	6	이와 OECD 통계의 의미를 검토했다.

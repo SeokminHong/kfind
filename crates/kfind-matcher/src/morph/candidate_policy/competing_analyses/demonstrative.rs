@@ -28,6 +28,7 @@ pub(super) fn has_demonstrative_frame(
             branch.consumption,
             CandidateConsumption::NominalParticleChain { .. }
         )
+        || branch.origins.is_empty()
         || !is_boundary_before(haystack, span.start)
         || !is_boundary_after(haystack, span.end)
     {
@@ -36,8 +37,12 @@ pub(super) fn has_demonstrative_frame(
     let Some(word) = context::normalized_token(haystack, span.clone()) else {
         return false;
     };
+    if word == "이" {
+        return branch.origins.iter().all(|origin| {
+            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Pronoun
+        }) && has_demonstrative_nominal_group(haystack, span.end, resolver);
+    }
     if !matches!(word.as_ref(), "이들" | "이에" | "이를")
-        || branch.origins.is_empty()
         || !branch.origins.iter().all(|origin| {
             atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
         })
@@ -70,6 +75,31 @@ pub(super) fn has_demonstrative_frame(
         && (has_successor_frame(haystack, span.end, resolver)
             || has_directive_frame(haystack, span.end, resolver)
             || permission::has_reported_action_topic(haystack, span.end, resolver))
+}
+
+fn has_demonstrative_nominal_group(
+    haystack: &[u8],
+    at: usize,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let Some((end, modifier)) = context::next_word_on_line(haystack, at) else {
+        return false;
+    };
+    // In 이 같은 상황, 이 modifies the noun phrase (NIKL 320908).
+    if modifier == "같은" {
+        return resolver.has_adjective_adnominal_surface(&modifier)
+            && context::next_word_on_line(haystack, end)
+                .is_some_and(|(_, noun)| resolver.has_nominal_with_optional_particles(&noun));
+    }
+    modifier.len() >= 2
+        && modifier.bytes().all(|byte| byte.is_ascii_uppercase())
+        && context::next_word_on_line(haystack, end).is_some_and(|(end, nominal)| {
+            resolver.has_nominal_genitive_surface(&nominal)
+                && context::next_word_on_line(haystack, end).is_some_and(|(_, head)| {
+                    resolver.has_subject_marked_nominal(&head)
+                        || resolver.has_topic_marked_nominal(&head)
+                })
+        })
 }
 
 fn previous_word_before_optional_comma(
