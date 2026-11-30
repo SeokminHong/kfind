@@ -102,3 +102,4 @@ polite-2	하다	verb	exact	11	26	어떤 일 하시는지요?
 polite-3	가다	verb	exact	7	22	다들 가셨는가요?
 polite-4	좋다	adjective	exact	10	31	얼마나 좋으시겠는지요.
 kaist.MH2_0110-s264	어떻다	adjective	exact	17	26	반면 미국은 어떤가.
+regression.embedded-question-object.copula-quoted-host	이다	adjective	smart-only-exact	19	28	그가 “학생”인가를 물었다.

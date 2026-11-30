@@ -140,7 +140,12 @@ impl MorphMatcher {
                     ..
                 }
             )
-            && branch.anchor.as_ref() == "다".as_bytes()
+            && (branch.anchor.as_ref() == "다".as_bytes()
+                || candidate.suffix_rules.windows(2).any(|pair| {
+                    matches!(pair, [ending, particle]
+                        if ending.as_str() == "ending.interrogative-nga"
+                            && particle.as_str() == "particle.object")
+                }))
             && previous_character(haystack, candidate.anchor.start).is_none_or(|previous| {
                 previous.is_whitespace()
                     || matches!(

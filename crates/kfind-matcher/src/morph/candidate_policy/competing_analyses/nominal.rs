@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 
 use kfind_morph::{
-    CoarsePos, ConstraintResolver, ContinuationState, ParticleVerifier, PredicatePos, RuleId,
+    CoarsePos, ConstraintResolver, ParticleVerifier, PredicatePos, RuleId,
     matches_negative_auxiliary_inflection, verify_copula_surface_after_nominal,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateProgram};
@@ -14,9 +14,8 @@ use crate::{
     },
 };
 
-use super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
+use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
 
-const SINCE_HEADS: &[&str] = include!("../../../../../../data/rules/krdict-since-heads.rs");
 const DEPARTURE_DOCTRINES: &[(&str, &str)] =
     include!("../../../../../../data/rules/attested-departure-doctrines.rs");
 
@@ -68,64 +67,6 @@ pub(in crate::morph::candidate_policy) fn has_departure_doctrine_name(
         && context::normalized_token(haystack, core.clone())
             .zip(context::normalized_token(haystack, core.end..whole.end))
             .is_some_and(|(name, tail)| is_departure_doctrine(&name, &tail))
-}
-
-pub(super) fn has_nominal_instead_of_deictic_contraction(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    if !matches!(
-        branch.consumption,
-        CandidateConsumption::PredicateContinuation {
-            pos: PredicatePos::Verb | PredicatePos::Adjective,
-            continuation: ContinuationState::AOrEo | ContinuationState::Terminal,
-            ..
-        } | CandidateConsumption::StructuralPredicateEnding {
-            pos: PredicatePos::Verb | PredicatePos::Adjective,
-            base_state: ContinuationState::AOrEo | ContinuationState::Terminal,
-            ..
-        }
-    ) {
-        return false;
-    }
-    let core = &candidate.verified.core;
-    let nominal = match haystack.get(core.clone()) {
-        Some(surface) if surface == "이래".as_bytes() || surface == "이래".as_bytes() => {
-            "이래"
-        }
-        Some(surface) if surface == "고래".as_bytes() || surface == "고래".as_bytes() => {
-            "고래"
-        }
-        _ => return false,
-    };
-    if !is_boundary_before(haystack, core.start)
-        || !is_boundary_after(haystack, candidate.consumed.end)
-        || !context::normalized_token(haystack, candidate.consumed.clone())
-            .is_some_and(|whole| resolver.has_exact_noun_with_optional_particles(&whole))
-    {
-        return false;
-    }
-    context::previous_word_on_line(haystack, core.start).is_some_and(
-        |(previous_start, previous)| {
-            if nominal == "고래" {
-                return resolver.has_adjective_adnominal_surface(&previous)
-                    || resolver.has_nominal_genitive_surface(&previous)
-                    || resolver.has_pronominal_genitive_surface(&previous);
-            }
-            // The bound noun 以來 requires an earlier time or event (KRDict 71135).
-            resolver.has_adnominal_dependent_noun(&previous, nominal)
-                || (previous.ends_with(['년', '월', '일', '기'])
-                    && resolver.has_elapsed_measure(
-                        &previous,
-                        context::previous_word_on_line(haystack, previous_start)
-                            .as_ref()
-                            .map(|(_, count)| count.as_ref()),
-                    ))
-                || SINCE_HEADS.contains(&previous.as_ref())
-        },
-    )
 }
 
 pub(super) fn has_predicate_instead_of_inner_nominal(
@@ -413,164 +354,6 @@ pub(super) fn has_copular_topic_instead_of_adverbial(
         after = end;
     }
     false
-}
-
-pub(super) fn has_competing_nominal_with_gu(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let span = &candidate.consumed;
-    candidate
-        .suffix_rules
-        .last()
-        .is_some_and(|rule| rule.as_str() == "ending.connective-go")
-        && *span == candidate.verified.token
-        && haystack
-            .get(span.clone())
-            .is_some_and(|text| text.ends_with("구".as_bytes()) || text.ends_with("구".as_bytes()))
-        && context::normalized_token(haystack, span.clone()).is_some_and(|token| {
-            resolver.has_exact_nominal_surface(&token)
-                && !context::previous_word(haystack, span.start).is_some_and(|previous| {
-                    resolver.has_object_marked_nominal(&previous)
-                        || (resolver.has_exact_adverb_surface(&previous)
-                            && !resolver.has_exact_proper_name_surface(&token))
-                })
-        })
-}
-
-pub(super) fn has_nominal_interrogative_frame(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let span = &candidate.consumed;
-    if let [.., ending, object] = candidate.suffix_rules.as_slice()
-        && ending.as_str() == "ending.interrogative-nga"
-        && object.as_str() == "particle.object"
-        && matches!(
-            branch.consumption,
-            CandidateConsumption::PredicateContinuation {
-                pos: kfind_morph::PredicatePos::Copula,
-                ..
-            }
-        )
-        && is_boundary_before(haystack, span.start)
-        && is_boundary_after(haystack, span.end)
-    {
-        return context::normalized_token(haystack, span.clone())
-            .is_some_and(|word| resolver.has_object_marked_nominal(&word));
-    }
-    let rule = candidate.suffix_rules.last().or_else(|| {
-        let (first, rest) = branch.origins.split_first()?;
-        let rule = first.rule_path.last()?;
-        rest.iter()
-            .all(|origin| origin.rule_path.last() == Some(rule))
-            .then_some(rule)
-    });
-    let Some(rule) = rule.map(RuleId::as_str) else {
-        return false;
-    };
-    let end = if rule == "ending.interrogative-nga" {
-        span.end
-    } else if ADNOMINAL_RULE_IDS.contains(&rule) {
-        if !haystack.get(span.end..).is_some_and(|tail| {
-            tail.starts_with("가".as_bytes()) || tail.starts_with("ᄀ".as_bytes())
-        }) {
-            return false;
-        }
-        let token = surrounding_token_span(haystack, span.clone());
-        if !context::normalized_token(haystack, span.end..token.end)
-            .is_some_and(|suffix| suffix == "가")
-        {
-            return false;
-        }
-        token.end
-    } else {
-        return false;
-    };
-    if !is_boundary_before(haystack, span.start)
-        || !is_boundary_after(haystack, end)
-        || !context::normalized_token(haystack, span.start..end)
-            .is_some_and(|token| resolver.has_exact_nominal_surface(&token))
-    {
-        return false;
-    }
-    let Some((next_end, next)) = context::next_word_with_end(haystack, end) else {
-        return false;
-    };
-    (context::previous_word(haystack, span.start)
-        .is_some_and(|previous| resolver.has_nominal_genitive_surface(&previous))
-        && resolver.has_complete_nominal_surface(&next))
-        || context::next_word(haystack, next_end).is_some_and(|counter| {
-            counter.strip_suffix(['을', '를']).is_some_and(|unit| {
-                resolver.has_counted_unit_frame(&next, unit)
-                    && resolver.has_object_marked_nominal(&counter)
-            })
-        })
-}
-
-pub(super) fn has_comparative_nominal_frame(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let span = &candidate.consumed;
-    if !candidate.suffix_rules.is_empty()
-        || !matches!(
-            branch.consumption,
-            CandidateConsumption::PredicateContinuation {
-                continuation: kfind_morph::ContinuationState::AOrEo,
-                ..
-            }
-        )
-        || !is_boundary_before(haystack, span.start)
-        || !is_boundary_after(haystack, span.end)
-    {
-        return false;
-    }
-    context::next_word(haystack, span.end)
-        .is_some_and(|next| resolver.has_comparative_nominal_surface(&next))
-        && context::normalized_token(haystack, span.clone())
-            .is_some_and(|token| resolver.has_exact_nominal_surface(&token))
-        && !context::previous_word(haystack, span.start).is_some_and(|previous| {
-            resolver.has_nominal_oblique(&previous) || resolver.has_object_marked_nominal(&previous)
-        })
-}
-
-pub(super) fn has_nama_proper_name_frame(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let whole = &candidate.verified.token;
-    let surface = &haystack[whole.clone()];
-    if candidate.consumed.start != whole.start
-        || !(surface.ends_with("나마".as_bytes()) || surface.ends_with("나마".as_bytes()))
-        || !branch.origins.iter().any(|origin| {
-            origin
-                .rule_path
-                .last()
-                .is_some_and(|rule| rule.as_str() == "ending.concessive-nama")
-        }) && !matches!(
-            branch.consumption,
-            CandidateConsumption::PredicateContinuation {
-                continuation: kfind_morph::ContinuationState::AOrEo,
-                ..
-            }
-        )
-    {
-        return false;
-    }
-    context::normalized_token(haystack, whole.clone())
-        .is_some_and(|name| name.ends_with("나마") && resolver.has_exact_proper_name_surface(&name))
-        && context::next_word(haystack, whole.end)
-            .is_some_and(|head| resolver.has_nominal_with_optional_particles(&head))
-        && !context::previous_word(haystack, whole.start)
-            .is_some_and(|object| resolver.has_object_marked_nominal(&object))
 }
 
 pub(super) fn has_bound_nominal_prefix(

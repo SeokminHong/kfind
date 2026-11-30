@@ -144,13 +144,9 @@ pub(super) fn rejects_other_boundary(
         || nominal::has_completion_auxiliary_instead_of_pronoun(
             haystack, candidate, branch, atom, resolver,
         )
-        || nominal::has_competing_nominal_with_gu(haystack, candidate, resolver)
         || nominal::has_bound_nominal_prefix(haystack, candidate, branch, resolver)
         || nominal::has_bound_nominal_suffix(haystack, candidate, branch, resolver)
         || nominal::has_competing_whole_nominal(haystack, candidate, branch, resolver)
-        || nominal::has_nominal_instead_of_deictic_contraction(
-            haystack, candidate, branch, resolver,
-        )
         || nominal::has_fused_nominal_in_question(haystack, candidate, branch, resolver)
         || nominal::has_predicate_instead_of_inner_nominal(
             haystack, candidate, branch, atom, resolver,
@@ -158,11 +154,8 @@ pub(super) fn rejects_other_boundary(
         || nominal::has_predicate_instead_of_inner_adverb(
             haystack, candidate, branch, atom, resolver,
         )
-        || nominal::has_nama_proper_name_frame(haystack, candidate, branch, resolver)
         || nominal::has_copular_topic_instead_of_adverbial(haystack, candidate, branch, resolver)
         || has_future_adnominal_instead_of_accusative(haystack, candidate, branch, resolver)
-        || nominal::has_nominal_interrogative_frame(haystack, candidate, branch, resolver)
-        || nominal::has_comparative_nominal_frame(haystack, candidate, branch, resolver)
         || has_derived_doeda_instead_of_independent_verb(
             haystack, candidate, branch, atom, resolver,
         )

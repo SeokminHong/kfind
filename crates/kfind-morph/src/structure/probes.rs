@@ -2987,19 +2987,6 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_comparative_nominal_surface(&self, text: &str) -> bool {
-        COMPARATIVE_NOMINALS.iter().any(|&noun| {
-            text.strip_prefix(noun).is_some_and(|tail| {
-                has_exact_sequence(&self.resource, noun, &[StructuralPos::NNG])
-                    && noun
-                        .chars()
-                        .next_back()
-                        .is_some_and(|last| verify_copula_surface_after_nominal(last, tail))
-            })
-        })
-    }
-
-    #[must_use]
     pub fn has_nominal_oblique(&self, text: &str) -> bool {
         text.char_indices().skip(1).any(|(split, _)| {
             has_exact_sequence(&self.resource, &text[split..], &[StructuralPos::JKB])
@@ -3502,37 +3489,6 @@ impl ConstraintResolver {
                 })
             })
         })
-    }
-
-    #[must_use]
-    pub fn has_elapsed_measure(&self, measure: &str, previous: Option<&str>) -> bool {
-        const OTHER_MEASURES: &[&str] = &[
-            "번",
-            "차례",
-            "밀리미터",
-            "센티미터",
-            "킬로미터",
-            "미터",
-            "마일",
-            "해리",
-            "리",
-            "걸음",
-        ];
-        DURATION_NOUNS.contains(&measure)
-            || DURATION_UNITS
-                .iter()
-                .chain(OTHER_MEASURES)
-                .chain(COUNTABLE_PERIODS)
-                .any(|unit| {
-                    measure.strip_suffix(unit).is_some_and(|attached| {
-                        let count = if attached.is_empty() {
-                            previous.unwrap_or_default()
-                        } else {
-                            attached
-                        };
-                        self.has_measure_count(count)
-                    })
-                })
     }
 
     fn has_measure_count(&self, text: &str) -> bool {
