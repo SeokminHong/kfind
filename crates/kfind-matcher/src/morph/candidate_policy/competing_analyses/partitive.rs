@@ -1,11 +1,13 @@
 use std::{ops::Range, sync::LazyLock};
 
-use kfind_morph::{CoarsePos, ConstraintResolver, ParticleVerifier};
+use kfind_morph::{
+    CoarsePos, ConstraintResolver, ParticleVerifier, verify_copula_surface_after_nominal,
+};
 use kfind_query::{AtomPlan, CandidateProgram};
 
 use crate::boundary::{
-    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, next_character_with_end,
-    previous_character,
+    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, is_sentence_end_after,
+    next_character_with_end, previous_character,
 };
 
 use super::{ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause};
@@ -28,7 +30,11 @@ pub(super) fn rejects_counting_conflict(
         .any(|form| surface == form.as_bytes());
     let is_han = candidate.verified.core == *span
         && (surface == "한".as_bytes() || surface == "한".as_bytes());
-    let is_year = surface == "해".as_bytes() || surface == "해".as_bytes();
+    let is_year = ["해", "해"].iter().any(|year| {
+        surface.strip_prefix(year.as_bytes()).is_some_and(|tail| {
+            tail.is_empty() || tail == "면".as_bytes() || tail == "면".as_bytes()
+        })
+    });
     if !(is_han || is_hana || is_year) || !is_boundary_before(haystack, span.start) {
         return false;
     }
@@ -48,7 +54,9 @@ pub(super) fn rejects_counting_conflict(
             && context::previous_word_on_line(haystack, span.start).is_some_and(
                 |(previous_start, previous)| {
                     previous == "한"
-                        && has_duration_bound(haystack, previous_start, span.end, "해", resolver)
+                        && context::normalized_token(haystack, span.clone()).is_some_and(|unit| {
+                            has_duration_bound(haystack, previous_start, span.end, &unit, resolver)
+                        })
                 },
             );
     }
@@ -219,29 +227,40 @@ fn has_duration_bound(
     text: &str,
     resolver: &ConstraintResolver,
 ) -> bool {
-    let (unit, subject_marked) = if resolver.has_duration_suffix_host(text, Some("한"), true) {
-        (text, false)
-    } else if let Some(unit) = text.strip_suffix(['이', '가']).filter(|unit| {
-        resolver.has_duration_suffix_host(unit, Some("한"), true)
-            && PARTICLES.verify_exact(unit, &text[unit.len()..]).is_some()
-    }) {
-        (unit, true)
-    } else {
+    let unit = text
+        .strip_suffix("이면")
+        .or_else(|| text.strip_suffix(['면', '이', '가']))
+        .unwrap_or(text);
+    if !resolver.has_duration_suffix_host(unit, Some("한"), true) {
         return false;
-    };
+    }
+    let ending = &text[unit.len()..];
     let Some((end, word)) = context::next_word_on_line(haystack, unit_end) else {
         return false;
     };
     // 정도 gives an approximate amount (KRDict 70876), and 넘다 takes a time
     // bound (64524).
-    let measures_duration = (!subject_marked && word == "정도에")
-        || (matches!(word.as_ref(), "정도" | "조금" | "약간" | "좀")
-            && context::next_word_on_line(haystack, end).is_some_and(|(_, next)| {
-                (!subject_marked && word == "정도" && next == "만에")
-                    || (word != "정도"
-                        && next == "넘게"
-                        && resolver.has_connective_after_predicate("넘", "게"))
-            }));
+    let measures_duration = match (ending, word.as_ref()) {
+        ("", "정도에") => true,
+        ("", "정도") => {
+            context::next_word_on_line(haystack, end).is_some_and(|(_, next)| next == "만에")
+        }
+        ("" | "이" | "가", "조금" | "약간" | "좀") => {
+            (ending.is_empty() || PARTICLES.verify_exact(unit, ending).is_some())
+                && context::next_word_on_line(haystack, end).is_some_and(|(_, next)| next == "넘게")
+                && resolver.has_connective_after_predicate("넘", "게")
+        }
+        // The sufficiency construction uses a conditional amount (KRDict 89858).
+        ("이면" | "면", _) => {
+            (is_sentence_end_after(haystack, end) || haystack.get(end) == Some(&b'\''))
+                && unit
+                    .chars()
+                    .last()
+                    .is_some_and(|last| verify_copula_surface_after_nominal(last, ending))
+                && ConstraintResolver::has_doeda_inflection(&word)
+        }
+        _ => false,
+    };
     if !measures_duration || resolver.is_attested_do_object(unit) {
         return false;
     }

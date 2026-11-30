@@ -377,6 +377,12 @@ impl ConstraintResolver {
         if !self.has_complete_connective_path(connective) {
             return false;
         }
+        Self::has_doeda_inflection(next)
+    }
+
+    /// Verifies an independent inflection of 되다.
+    #[must_use]
+    pub fn has_doeda_inflection(text: &str) -> bool {
         static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
             std::sync::LazyLock::new(|| {
                 let entry = crate::PredicateEntry::new(
@@ -384,9 +390,9 @@ impl ConstraintResolver {
                     PredicatePos::Verb,
                     LexicalAlternation::Regular,
                 );
-                crate::generate_predicate_branches(&entry).expect("valid permission predicate")
+                crate::generate_predicate_branches(&entry).expect("valid predicate")
             });
-        matches_predicate_inflection(next, &FORMS)
+        matches_predicate_inflection(text, &FORMS)
     }
 
     #[must_use]

@@ -4321,3 +4321,16 @@ regression.cardinal-duration-bounds.mixed-action	하다	verb	smart-only-exact	10
 regression.cardinal-duration-bounds.mixed-count	하다	verb	no-match	24	27	수리를 한 장비는 한 시간 정도에 다시 작동했다.
 regression.cardinal-duration-bounds.completed-action	하다	verb	smart-only-exact	10	13	수리를 해 한 달 조금 넘게 장비를 쓸 수 있었다.
 regression.cardinal-duration-bounds.completed-duration	하다	verb	no-match	14	17	수리를 해 한 달 조금 넘게 장비를 쓸 수 있었다.
+regression.cardinal-duration-sufficiency.month	하다	verb	no-match	1	4	'한 달이면 되겠지'라는 생각으로 투쟁을 시작했다는 그는 어느덧 천막 안에서 네 해째 겨울을 맞이하고 있다.
+regression.cardinal-duration-sufficiency.hour	하다	verb	no-match	27	30	서류를 정리하는 데 한 시간이면 돼요.
+regression.cardinal-duration-sufficiency.hour-determiner	한	determiner	smart-only-exact	27	30	서류를 정리하는 데 한 시간이면 돼요.
+regression.cardinal-duration-sufficiency.sufficient-predicate	되다	verb	smart-only-exact	44	50	서류를 정리하는 데 한 시간이면 돼요.
+regression.cardinal-duration-sufficiency.year-count	하다	verb	no-match	23	26	연구를 마치려면 한 해면 된다.
+regression.cardinal-duration-sufficiency.year-unit	하다	verb	no-match	27	33	연구를 마치려면 한 해면 된다.
+regression.cardinal-duration-sufficiency.year-noun	해	noun	smart-only-exact	27	33	연구를 마치려면 한 해면 된다.
+regression.cardinal-duration-sufficiency.quote	하다	verb	no-match	10	13	그는 “한 주면 돼”라고 말했다.
+regression.cardinal-duration-sufficiency.adnominal	하다	verb	smart-only-exact	23	26	지난번에 회의를 한 시간이면 된다.
+regression.cardinal-duration-sufficiency.adnominal-with-actor	하다	verb	smart-only-exact	24	27	동생이 첫 실험을 한 날이면 되겠지.
+regression.cardinal-duration-sufficiency.other-predicate	하다	verb	smart-only-exact	17	20	공개 추첨을 한 날이면 학생들이 들떴다.
+regression.cardinal-duration-sufficiency.mixed-action	하다	verb	smart-only-exact	20	23	우리가 회의를 한 날이면 되고, 자료 정리는 한 시간이면 된다.
+regression.cardinal-duration-sufficiency.mixed-duration	하다	verb	no-match	59	62	우리가 회의를 한 날이면 되고, 자료 정리는 한 시간이면 된다.
