@@ -404,8 +404,8 @@ corpus.ud-gsd.test.test-s33.quotative-ran	이다	adjective	smart-exact	45	51	지
 corpus.ud-gsd.test.test-s33.nominal-before-quotative-ran	것	noun	smart-exact	42	45	지난달 2일 RBA는 금리를 동결할 것이란 시장 예상과 달리 6개월 만에 기준금리를 4.75%로 0.25%p 인상했다.
 corpus.ud-gsd.test.test-s742.topic-ran	이다	adjective	no-match	12	18	입체음향이란 방향과 거리, 공간감각을 느낄 수 있는 소리를 말한다.
 regression.quotative-ran.nominal-after-coordination	만남	noun	smart-exact	10	22	이별과 만남이란 주제로 전시회를 열었다.
-corpus.ud-pud.test.n01024010.adnominal-ran	자	noun	no-match	20	26	지구 씨앗에서 자란 식물이 17일 후 살아있을 확률은 70%를 약간 넘고 우주 씨앗에서 자란 식물이 생존할확률은 이보다 약간 낮은 66% 정도였다.
-corpus.ud-pud.test.w01060040.proper-name-ran	거	noun	no-match	22	28	그는 1075년 여름 거란 요나라의 특사로서 파견된이후 법정에서 자신의 명성을 다시 한 번 떨쳤다.
+corpus.ud-pud.test.n01024010.adnominal-ran	자	noun	no-match	20	26	지구 씨앗에서 자란 식물이 17일 후 살아있을 확률은 70%를 약간 넘고 우주 씨앗에서 자란 식물이 생존할 확률은 이보다 약간 낮은 66% 정도였다.
+corpus.ud-pud.test.w01060040.proper-name-ran	거	noun	no-match	22	28	그는 1075년 여름 거란 요나라의 특사로서 파견된 이후 법정에서 자신의 명성을 다시 한 번 떨쳤다.
 regression.nominal-chigo.bare	경차	noun	smart-exact	0	12	경차치고 실내가 넓다.
 regression.nominal-chigo.topic	겨울	noun	smart-exact	0	15	겨울치고는 따뜻하다.
 regression.nominal-chigo.invalid-chain	겨울	noun	no-match	0	15	겨울치고를 따뜻하다.
@@ -3577,8 +3577,8 @@ regression.resultative-negative.actual-noun	전해	noun	smart-only-exact	0	9	전
 regression.resultative-negative.other-nominal-component	권	noun	no-match	33	36	그 영화는 초등학생에게 권해지지 않았다.
 regression.resultative-negative.other-verb	권하다	verb	smart-only-exact	33	45	그 영화는 초등학생에게 권해지지 않았다.
 regression.resultative-negative.actual-homograph-compound	전	noun	smart-only-exact	7	10	낡은 전화로를 치웠다.
-regression.han-final-copula.original-determiner	한	determiner	no-match	138	141	감독의 관점에서 볼 때 그 영화는 유쾌한가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
-regression.han-final-copula.original-verb	하다	verb	smart-only-exact	138	141	감독의 관점에서 볼 때 그 영화는 유쾌한가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
+regression.han-final-copula.original-determiner	한	determiner	no-match	139	142	감독의 관점에서 볼 때 그 영화는 유쾌한 가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
+regression.han-final-copula.original-verb	하다	verb	smart-only-exact	139	142	감독의 관점에서 볼 때 그 영화는 유쾌한 가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
 regression.han-final-copula.polite-determiner	한	determiner	no-match	23	26	수리공이 수선을 한 시계입니다.
 regression.han-final-copula.polite-verb	하다	verb	smart-only-exact	23	26	수리공이 수선을 한 시계입니다.
 regression.han-final-copula.ordinary-determiner	한	determiner	smart-only-exact	10	13	그것은 한 작품이다.
