@@ -1,6 +1,8 @@
 use std::ops::Range;
 
-use kfind_morph::{CoarsePos, ConstraintResolver, FinePos, ParticleVerifier};
+use kfind_morph::{
+    CoarsePos, ConstraintResolver, FinePos, ParticleVerifier, verify_copula_surface_after_nominal,
+};
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateDecision, CandidateProgram};
 use unicode_general_category::{GeneralCategory, get_general_category};
 
@@ -31,7 +33,8 @@ pub(super) fn rejects(
             None => return false,
         },
     };
-    if !is_boundary_after(haystack, span.end)
+    let ends_word = is_boundary_after(haystack, span.end);
+    if (!ends_word && !enclosure.is_some_and(|(_, supplement)| supplement))
         || (matches!(branch.consumption, CandidateConsumption::Anchor)
             && matches!(branch.decision, CandidateDecision::Boundary(_)))
         || !branch.origins.iter().all(|origin| {
@@ -51,7 +54,19 @@ pub(super) fn rejects(
     {
         return false;
     }
-    let Some(suffix) = context::normalized_token(haystack, span.clone()) else {
+    let suffix_span = if ends_word {
+        span.clone()
+    } else {
+        let Ok(whole) = bounded_surrounding_token_span(
+            haystack,
+            span.clone(),
+            crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes,
+        ) else {
+            return false;
+        };
+        whole
+    };
+    let Some(suffix) = context::normalized_token(haystack, suffix_span) else {
         return false;
     };
     let Some((open, supplement)) = enclosure else {
@@ -61,13 +76,14 @@ pub(super) fn rejects(
     };
     let backtick = close == '`';
     let quotative = !supplement && !backtick && suffix == "고";
-    if !quotative
-        && !particles
+    let explicit_copula = !ends_word && supplement && suffix.starts_with('이');
+    let possible_particle = ends_word
+        && particles
             .model()
             .allomorphs
             .iter()
-            .any(|form| suffix.starts_with(form.surface.as_ref()))
-    {
+            .any(|form| suffix.starts_with(form.surface.as_ref()));
+    if !(quotative || explicit_copula || possible_particle) {
         return false;
     }
     let end = if backtick {
@@ -102,14 +118,20 @@ pub(super) fn rejects(
     if !enclosed.chars().any(is_token_character) {
         return false;
     }
-    if quotative {
+    if quotative
+        || (explicit_copula
+            && before.chars().next_back().is_some_and(|last| {
+                is_token_character(last) && verify_copula_surface_after_nominal(last, &suffix)
+            }))
+    {
         return true;
     }
     let tail = enclosed.trim_end_matches([')', ']']);
-    (supplement && verifies_after(before, &suffix, particles))
-        || verifies_after(tail, &suffix, particles)
-        || before_trailing_supplement(enclosed)
-            .is_some_and(|host| verifies_after(host, &suffix, particles))
+    possible_particle
+        && ((supplement && verifies_after(before, &suffix, particles))
+            || verifies_after(tail, &suffix, particles)
+            || before_trailing_supplement(enclosed)
+                .is_some_and(|host| verifies_after(host, &suffix, particles)))
 }
 
 pub(super) fn rejects_quoted_determiner_prefix(

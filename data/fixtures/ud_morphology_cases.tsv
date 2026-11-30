@@ -4411,3 +4411,13 @@ regression.pronoun-progressive-prefix.mixed-pronoun	이	pronoun	smart-only-exact
 regression.pronoun-progressive-prefix.other-drop-s	짓다	verb	smart-only-exact	23	35	현장에서는 집을 지어가고 있었다.
 regression.pronoun-progressive-prefix.present-verb	잇다	verb	smart-only-exact	10	22	연구를 이어가는 것이 목표다.
 regression.pronoun-progressive-prefix.present-pronoun	이	pronoun	no-match	10	13	연구를 이어가는 것이 목표다.
+regression.enclosed-copula-prefix.hanja-pronoun	이	pronoun	no-match	34	37	옛 이름은 간진림(竿蓁林)이며 모초간이 자라던 곳이다.
+regression.enclosed-copula-prefix.hanja-copula	이다	verb	smart-only-exact	34	40	옛 이름은 간진림(竿蓁林)이며 모초간이 자라던 곳이다.
+regression.enclosed-copula-prefix.gloss-pronoun	이	pronoun	no-match	41	44	이 나무의 별칭은 굴참(참나무)이며 봄에 꽃이 핀다.
+regression.enclosed-copula-prefix.gloss-determiner	이	determiner	smart-only-exact	0	3	이 나무의 별칭은 굴참(참나무)이며 봄에 꽃이 핀다.
+regression.enclosed-copula-prefix.past-pronoun	이	pronoun	no-match	31	34	첫 시안은 모형(연습용)이었다.
+regression.enclosed-copula-prefix.past-copula	이다	verb	smart-only-exact	31	40	첫 시안은 모형(연습용)이었다.
+regression.enclosed-copula-prefix.bracket-pronoun	이	pronoun	no-match	14	17	계획[잠정]이며 자세한 내용은 추후 안내한다.
+regression.enclosed-copula-prefix.bracket-copula	이다	verb	smart-only-exact	14	20	계획[잠정]이며 자세한 내용은 추후 안내한다.
+regression.enclosed-copula-prefix.detached-topic	이	pronoun	smart-only-exact	26	32	(상자를 확인한 뒤) 이는 진품이라고 말했다.
+regression.enclosed-copula-prefix.detached-object	이	pronoun	smart-only-exact	25	31	상자(목재)를 열고 이를 확인했다.
