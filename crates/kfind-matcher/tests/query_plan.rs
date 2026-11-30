@@ -3084,6 +3084,52 @@ fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
 }
 
 #[test]
+fn negative_auxiliary_requires_a_possible_preceding_connective() {
+    let resource = component_resource_from_entries([
+        component_entry("세수", "NNG"),
+        component_entry("깊", "VA"),
+        component_entry("같", "VA"),
+        component_entry("지", "EC"),
+        component_entry("는", "JX"),
+    ]);
+    // A long prefix places the start of the line outside the analysis window.
+    let outside_window =
+        "기록 ".repeat(kfind_matcher::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes);
+    let incomplete = format!("{outside_window}꼬마가 세수를 않고 밥을 먹었다.");
+    for (query, input, expected) in [
+        ("adj:않다", "꼬마가 세수를 않고 밥을 먹었다.", None),
+        ("v:않다", "꼬마가 세수를 않고 밥을 먹었다.", Some("않고")),
+        ("adj:않다", "물이 깊지 않았다.", Some("않았다")),
+        ("adj:않다", "예전과 같진 결코 않다.", Some("않다")),
+        ("adj:아니하다", "물이 깊지 아니하다.", Some("아니하다")),
+        ("adj:못하다", "성적은 예전만 못하다.", Some("못하다")),
+        ("adj:않다", incomplete.as_str(), Some("않고")),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn indirect_ga_question_includes_its_particles() {
     let resource = component_resource_from_entries([
         component_entry("학생", "NNG"),

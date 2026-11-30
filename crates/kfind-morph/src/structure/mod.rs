@@ -18,7 +18,10 @@ mod selection;
 mod support;
 
 pub(crate) use probes::matches_interrogative_auxiliary_inflection;
-pub use probes::matches_negative_auxiliary_inflection;
+pub use probes::{
+    matches_negative_auxiliary_inflection, may_contain_negative_connective,
+    requires_negative_connective,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct BoundedTokenContext<'a> {

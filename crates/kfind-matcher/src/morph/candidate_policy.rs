@@ -191,6 +191,33 @@ impl MorphMatcher {
             return source_positions.contains(kfind_morph::PredicatePos::Verb);
         }
         if boundary == BoundaryPolicy::Smart
+            && let CandidateConsumption::PredicateContinuation {
+                source_positions, ..
+            }
+            | CandidateConsumption::StructuralPredicateEnding {
+                source_positions, ..
+            } = branch.consumption
+            && (source_positions.contains(kfind_morph::PredicatePos::AuxiliaryVerb)
+                || source_positions.contains(kfind_morph::PredicatePos::AuxiliaryAdjective))
+        {
+            let requires_connective = |origin: &kfind_query::Origin| {
+                let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+                matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)
+                    if kfind_morph::requires_negative_connective(&analysis.lemma, predicate.pos))
+            };
+            if branch.origins.iter().any(requires_connective)
+                && competing_analyses::negative_connective_violation(haystack, candidate).is_some()
+            {
+                if branch.origins.iter().all(requires_connective) {
+                    return false;
+                }
+                candidate
+                    .verified
+                    .origins
+                    .retain(|origin| !requires_connective(origin));
+            }
+        }
+        if boundary == BoundaryPolicy::Smart
             && let Some(resolver) = self.constraint_resolver.as_ref()
             && let Some(accepts) = decide_request_dalla(haystack, candidate, branch, atom, resolver)
         {

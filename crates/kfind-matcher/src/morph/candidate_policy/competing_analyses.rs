@@ -19,6 +19,7 @@ enum LocalConstraint {
     CopulaAttachment,
     TerminalEndingBoundary,
     AdnominalParticleAttachment,
+    MissingNegativeConnective,
     DerivationalSuffixBoundary,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
@@ -124,6 +125,32 @@ pub(super) fn adnominal_particle_violation(
     particles.verify_exact(&host, &suffix)?;
     Some(CompetitionViolation {
         constraint: LocalConstraint::AdnominalParticleAttachment,
+        analysis: candidate.consumed.clone(),
+        evidence,
+    })
+}
+
+pub(super) fn negative_connective_violation(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+) -> Option<CompetitionViolation> {
+    let start = candidate.consumed.start;
+    if !previous_character(haystack, start).is_some_and(char::is_whitespace) {
+        return None;
+    }
+    let limit = start.saturating_sub(crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes);
+    let line_start = haystack
+        .get(limit..start)?
+        .iter()
+        .rposition(|byte| matches!(byte, b'\r' | b'\n'))
+        .map(|offset| limit + offset + 1)
+        .or_else(|| (limit == 0).then_some(0))?;
+    let evidence = line_start..start;
+    let prefix = context::normalized_token(haystack, evidence.clone())?;
+    (prefix.chars().any(crate::boundary::is_token_character)
+        && !kfind_morph::may_contain_negative_connective(&prefix))
+    .then(|| CompetitionViolation {
+        constraint: LocalConstraint::MissingNegativeConnective,
         analysis: candidate.consumed.clone(),
         evidence,
     })

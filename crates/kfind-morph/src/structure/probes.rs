@@ -36,6 +36,21 @@ include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
 include!("../../../../data/rules/si-unit-names.rs");
 
+const NEGATIVE_CONNECTIVE_ENDINGS: [char; 2] = ['지', '치'];
+const CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS: [char; 4] = ['진', '질', '친', '칠'];
+
+#[must_use]
+pub fn requires_negative_connective(lemma: &str, pos: PredicatePos) -> bool {
+    NEGATIVE_AUXILIARIES.contains(&(lemma, pos))
+}
+
+/// An overt negative connective can carry a following particle or a contracted coda.
+#[must_use]
+pub fn may_contain_negative_connective(text: &str) -> bool {
+    text.contains(NEGATIVE_CONNECTIVE_ENDINGS)
+        || text.contains(CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS)
+}
+
 struct AuxiliaryInflections {
     future: Vec<crate::SurfaceBranchSpec>,
     present_or_past: Vec<crate::SurfaceBranchSpec>,
@@ -1170,7 +1185,7 @@ impl ConstraintResolver {
         text: &str,
         verifier: &crate::ParticleVerifier,
     ) -> bool {
-        if text.rmatch_indices(['지', '치']).any(|(start, ending)| {
+        if text.rmatch_indices(NEGATIVE_CONNECTIVE_ENDINGS).any(|(start, ending)| {
             let (host, tail) = text.split_at(start + ending.len());
             (tail.is_empty()
                 || verifier.verify_auxiliary_exact(host, tail).is_some()
@@ -1184,7 +1199,7 @@ impl ConstraintResolver {
         let Some((ending, stem)) = text
             .chars()
             .next_back()
-            .zip(text.strip_suffix(['진', '질', '친', '칠']))
+            .zip(text.strip_suffix(CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS))
         else {
             return false;
         };
