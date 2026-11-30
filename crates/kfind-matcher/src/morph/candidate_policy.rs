@@ -206,15 +206,23 @@ impl MorphMatcher {
                     if kfind_morph::requires_negative_connective(&analysis.lemma, predicate.pos))
             };
             if branch.origins.iter().any(requires_connective)
-                && competing_analyses::negative_connective_violation(haystack, candidate).is_some()
+                && let Some(evidence) =
+                    competing_analyses::negative_connective_violation(haystack, candidate)
             {
-                if branch.origins.iter().all(requires_connective) {
+                let allows_daga = |origin: &kfind_query::Origin| {
+                    let analysis = &atom.analyses[usize::from(origin.analysis_index)];
+                    matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)
+                        if kfind_morph::allows_daga_auxiliary_host(&analysis.lemma, predicate.pos))
+                };
+                let has_daga = branch.origins.iter().any(allows_daga)
+                    && evidence.has_possible_daga_host(haystack);
+                let rejects = |origin: &kfind_query::Origin| {
+                    requires_connective(origin) && !(has_daga && allows_daga(origin))
+                };
+                if branch.origins.iter().all(rejects) {
                     return false;
                 }
-                candidate
-                    .verified
-                    .origins
-                    .retain(|origin| !requires_connective(origin));
+                candidate.verified.origins.retain(|origin| !rejects(origin));
             }
         }
         if boundary == BoundaryPolicy::Smart

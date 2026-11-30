@@ -50,6 +50,20 @@ pub(super) struct CompetitionViolation {
     evidence: Range<usize>,
 }
 
+impl CompetitionViolation {
+    pub(super) fn has_possible_daga_host(&self, haystack: &[u8]) -> bool {
+        context::normalized_token(haystack, self.evidence.clone()).is_none_or(|prefix| {
+            prefix
+                .split(|ch: char| !crate::boundary::is_token_character(ch))
+                .any(|word| {
+                    word.strip_suffix("다가")
+                        .or_else(|| word.strip_suffix('다'))
+                        .is_some_and(|stem| !stem.is_empty())
+                })
+        })
+    }
+}
+
 pub(super) fn copula_attachment_violation(
     haystack: &[u8],
     candidate: &ExecutedCandidate,

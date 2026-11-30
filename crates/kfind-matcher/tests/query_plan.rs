@@ -3401,6 +3401,46 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
 }
 
 #[test]
+fn negative_auxiliary_preserves_its_daga_construction() {
+    let matcher = compile_embedded_with_resource(
+        "adj:못하다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([component_entry("붉", "VA")]),
+    );
+    for (input, surface, auxiliary) in [
+        ("피는 붉다 못해 검은빛을 띠었다.", "못해", true),
+        ("견디다 못한 그는 결국 사실을 털어놓았다.", "못한", true),
+        ("더위에 참다가 못해 창문을 열었다.", "못해", true),
+        ("사람이 성실하지 못하다.", "못하다", true),
+        ("실력이 예전만 못하다.", "못하다", false),
+        ("다 먹었다. 실력이 예전만 못하다.", "못하다", false),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let matches = matcher.find_all_with_meta(source.as_bytes());
+            assert_eq!(matches.len(), 1, "{source}");
+            let matched = &matches[0];
+            assert_eq!(
+                source[matched.span.clone()].nfc().collect::<String>(),
+                surface
+            );
+            assert_eq!(
+                matched.atoms[0].origins.iter().any(|origin| matches!(
+                    matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
+                    kfind_query::Morphology::Predicate(ref predicate)
+                        if predicate.pos == kfind_morph::PredicatePos::AuxiliaryAdjective
+                )),
+                auxiliary,
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn directive_quotation_requires_a_head_for_the_preceding_adnominal() {
     let matcher = compile_embedded_with_resource(
         "v:가지다",

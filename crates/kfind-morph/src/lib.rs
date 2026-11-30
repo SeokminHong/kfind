@@ -43,6 +43,6 @@ pub use structure::{
     BoundedTokenContext, ConstraintDecision, ConstraintOutcome, ConstraintResolver,
     ConstraintUnavailable, ConstraintViolation, PartialConstraintViolation,
     PreparedStructuralContext, PreparedTokenGraph, ProductPolicy, StructuralConstraint,
-    StructuralEvidence, is_negative_connective_marker, matches_negative_auxiliary_inflection,
-    requires_negative_connective,
+    StructuralEvidence, allows_daga_auxiliary_host, is_negative_connective_marker,
+    matches_negative_auxiliary_inflection, requires_negative_connective,
 };

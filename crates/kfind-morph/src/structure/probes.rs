@@ -45,6 +45,12 @@ pub fn requires_negative_connective(lemma: &str, pos: PredicatePos) -> bool {
     NEGATIVE_AUXILIARIES.contains(&(lemma, pos))
 }
 
+/// Whether this auxiliary also accepts a preceding predicate in `-다(가)`.
+#[must_use]
+pub fn allows_daga_auxiliary_host(lemma: &str, pos: PredicatePos) -> bool {
+    DAGA_AUXILIARIES.contains(&(lemma, pos))
+}
+
 /// An overt negative connective can carry a following particle or a contracted coda.
 #[must_use]
 pub fn is_negative_connective_marker(character: char) -> bool {
