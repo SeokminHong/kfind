@@ -4082,6 +4082,14 @@ regression.future-adnominal-copula.competing-nominalizer	나다	verb	smart-only-
 regression.future-adnominal-copula.transitive-past	나다	verb	smart-only-exact	33	39	연구진은 화분에 새싹이 남을 조사하였다.
 regression.future-adnominal-copula.quotative	나다	verb	smart-only-exact	33	39	연구진은 화분에 새싹이 남을 증거라고 했다.
 regression.negative-auxiliary-pos.simple-action-verb	않다	verb	smart-only-exact	24	30	아이는 책을 읽지 않고 대답했다.
+regression.present-neun-pos.negative-verb	않다	verb	smart-only-exact	7	13	걷지 않는 아이가 왔다.
+regression.present-neun-pos.negative-adjective	않다	adjective	no-match	7	13	걷지 않는 아이가 왔다.
+regression.present-neun-pos.inability-verb	못하다	verb	smart-only-exact	13	22	계산하지 못하는 학생이 왔다.
+regression.present-neun-pos.inability-adjective	못하다	adjective	no-match	13	22	계산하지 못하는 학생이 왔다.
+regression.present-neun-pos.homographic-verb	크다	verb	smart-only-exact	0	6	크는 아이가 지나갔다.
+regression.present-neun-pos.homographic-adjective	크다	adjective	no-match	0	6	크는 아이가 지나갔다.
+regression.present-neun-pos.existential-adjective	맛있다	adjective	smart-only-exact	0	9	맛있는 음식을 골랐다.
+regression.present-neun-pos.future-prefinal	높다	adjective	smart-only-exact	0	9	높겠는 것은 피한다.
 regression.negative-auxiliary-pos.simple-action-adjective	않다	adjective	no-match	24	30	아이는 책을 읽지 않고 대답했다.
 regression.negative-auxiliary-pos.simple-state-verb	않다	verb	no-match	14	20	물이 깊지 않고 맑았다.
 regression.negative-auxiliary-pos.simple-state-adjective	않다	adjective	smart-only-exact	14	20	물이 깊지 않고 맑았다.

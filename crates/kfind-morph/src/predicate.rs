@@ -488,7 +488,7 @@ fn compile_productive(
     branches: &mut Vec<SurfaceBranchSpec>,
 ) -> Result<(), GenerateError> {
     let uses_neunya = entry.pos.is_action() || stem.ends_with(['있', '없']);
-    let uses_neun = uses_neunya || takes_present_neun(entry, stem);
+    let uses_neun = allows_present_adnominal_neun(entry, stem);
     push_branch(
         branches,
         entry,
@@ -849,8 +849,13 @@ fn compile_productive(
 // State predicates with a plain -다 quotative even in a verbal analysis.
 const STATE_PREDICATES_WITH_DA_QUOTATIVE: &[&str] = &["있다", "없다", "계시다"];
 
-fn takes_present_neun(entry: &PredicateEntry, stem: &str) -> bool {
+/// Checks whether a bare predicate stem licenses the present adnominal ending `-는`.
+#[must_use]
+pub fn allows_present_adnominal_neun(entry: &PredicateEntry, stem: &str) -> bool {
     static DICTIONARY_FORMS: OnceLock<BTreeSet<String>> = OnceLock::new();
+    if entry.pos.is_action() || stem.ends_with(['있', '없']) {
+        return true;
+    }
     if entry.pos != PredicatePos::Adjective {
         return false;
     }

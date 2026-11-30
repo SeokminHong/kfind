@@ -1030,6 +1030,9 @@ fn compile_predicate_with_generated(
         });
     }
     if structural_fallback {
+        let takes_present_neun = predicate.lemma.strip_suffix('다').is_some_and(|stem| {
+            kfind_morph::predicate::allows_present_adnominal_neun(predicate, stem)
+        });
         let owned_stems;
         let fallback_stems = if let Some(stems) = generated_fallback_stems {
             stems
@@ -1094,7 +1097,14 @@ fn compile_predicate_with_generated(
                 consumption: CandidateConsumption::StructuralPredicateEnding {
                     pos: predicate.pos.execution(),
                     source_positions: PredicatePosSet::one(predicate.pos),
-                    flags: predicate.flags,
+                    flags: if !takes_present_neun
+                        && (validate_anchor
+                            || base_state == kfind_morph::ContinuationState::StemEnding)
+                    {
+                        predicate.flags | kfind_morph::PredicateFlags::NO_PLAIN_PRESENT_NEUN
+                    } else {
+                        predicate.flags
+                    },
                     base_state,
                     validate_anchor,
                     stem_class,
