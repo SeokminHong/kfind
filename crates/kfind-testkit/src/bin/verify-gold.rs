@@ -424,15 +424,25 @@ fn verify_span_cases(
             "adverb" => CoarsePos::Adverb,
             _ => return Err(invalid_row().into()),
         };
-        let contract_positive = match (*expectation, contract_review) {
-            (_, []) => false,
-            ("no-match", ["structurally-indistinguishable-homograph"]) => true,
+        let raw_start: usize = start.parse()?;
+        let raw_end: usize = end.parse()?;
+        let raw = raw_start..raw_end;
+        if text.get(raw.clone()).is_none_or(str::is_empty) {
+            return Err(invalid_row().into());
+        }
+        let (expectation, target_span) = match (*expectation, contract_review) {
+            (expectation, []) => (expectation, raw.clone()),
+            ("no-match", ["structurally-indistinguishable-homograph"]) => {
+                ("smart-only-exact", raw.clone())
+            }
+            ("smart-exact", ["complete-inflection-span", start, end]) => {
+                let reviewed = start.parse()?..end.parse()?;
+                if reviewed.start != raw.start || reviewed.end <= raw.end {
+                    return Err(invalid_row().into());
+                }
+                ("smart-only-exact", reviewed)
+            }
             _ => return Err(invalid_row().into()),
-        };
-        let expectation = if contract_positive {
-            "smart-only-exact"
-        } else {
-            *expectation
         };
         let only_span = matches!(expectation, "only-exact" | "smart-only-exact");
         let exact = only_span || matches!(expectation, "exact" | "smart-exact");
@@ -441,8 +451,7 @@ fn verify_span_cases(
             "no-match" | "no-match-both" => false,
             _ => return Err(invalid_row().into()),
         };
-        let start: usize = start.parse()?;
-        let end: usize = end.parse()?;
+        let (start, end) = (target_span.start, target_span.end);
         let target = text.get(start..end).ok_or_else(invalid_row)?;
         if target.is_empty() {
             return Err(invalid_row().into());
@@ -466,6 +475,12 @@ fn verify_span_cases(
             } else {
                 cores().any(|span| span.start < end && start < span.end)
             };
+            if target_span != raw {
+                let raw_match = matches.iter().any(|matched| matched.span == raw);
+                println!(
+                    "{id} {boundary:?}: raw_span={raw:?}, raw_match={raw_match}, contract={expectation}, contract_span={target_span:?}, contract_match={found}"
+                );
+            }
             if found != expected {
                 let returned = matches
                     .iter()
@@ -478,7 +493,10 @@ fn verify_span_cases(
                     write!(failure, ", core_spans={:?}", cores().collect::<Vec<_>>())?;
                 }
                 failures.push(failure);
-            } else if contract_positive {
+            } else if matches!(
+                contract_review,
+                ["structurally-indistinguishable-homograph"]
+            ) {
                 println!(
                     "{id} {boundary:?}: raw=no-match, contract=smart-only-exact, target={target:?}, span={start}..{end}"
                 );

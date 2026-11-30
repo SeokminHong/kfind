@@ -3336,9 +3336,9 @@ regression.party-nominal-component.creation	당	noun	smart-exact	3	9	창당에 �
 regression.party-nominal-component.abbreviation	당	noun	smart-exact	6	12	한민당의 대표가 참석했다.
 regression.party-nominal-component.membership	당	noun	smart-exact	0	3	당적을 옮겼다.
 regression.party-nominal-component.unrelated	당	noun	no-match	0	3	당근을 볶았다.
-regression.entry-motion-component.entrance	들다	verb	smart-exact	0	6	들어가는 입구가 왼쪽에 있다.
-regression.entry-motion-component.passage	들다	verb	smart-exact	0	6	들어오는 통로를 새로 열었다.
-regression.entry-motion-component.past	들다	verb	smart-exact	10	16	교실로 들어간 통로는 폭이 좁았다.
+regression.entry-motion-component.entrance	들다	verb	smart-exact	0	6	들어가는 입구가 왼쪽에 있다.	complete-inflection-span	0	12
+regression.entry-motion-component.passage	들다	verb	smart-exact	0	6	들어오는 통로를 새로 열었다.	complete-inflection-span	0	12
+regression.entry-motion-component.past	들다	verb	smart-exact	10	16	교실로 들어간 통로는 폭이 좁았다.	complete-inflection-span	10	19
 regression.entry-motion-component.object	들다	verb	smart-exact	10	22	상자를 들어가는 일을 교대로 했다.
 regression.entry-motion-component.spatial-head-object	들다	verb	smart-exact	10	22	상자를 들어가는 길은 좁았다.
 regression.entry-motion-component.spatial-head-unmarked-object	들다	verb	smart-exact	4	16	짐 들어가는 입구는 따로 쓰세요.
