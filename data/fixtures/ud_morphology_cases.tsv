@@ -1162,7 +1162,7 @@ regression.exclamative.report-declarative	떠나다	verb	smart-exact	14	32	그�
 regression.exclamative.report-directive	달다	verb	smart-exact	20	35	아이가 용돈을 달라는군요.
 regression.exclamative.report-copula	이다	adjective	smart-exact	10	28	그분은 의사라는군요.
 regression.exclamative.retrospective-action	주다	verb	smart-exact	24	36	동생이 꽃에 물을 주더군요.
-regression.exclamative.retrospective-action-not-copula	이다	adjective	no-match	24	36	동생이 꽃에 물을 주더군요.
+regression.exclamative.retrospective-action-not-copula	이다	adjective	no-match	24	36	동생이 꽃에 물을 주더군요.	structurally-indistinguishable-homograph
 regression.exclamative.action-rieul-guna	살다	verb	smart-exact	10	22	여기에 사는구나.
 regression.exclamative.action-honorific-plain	읽다	verb	smart-exact	20	35	선생님이 책을 읽으시는군.
 regression.honorific-deon.adnominal	읽다	verb	smart-exact	16	28	선생님께서 읽으시던 책이다.
