@@ -210,7 +210,7 @@ impl TokenEvidence {
         let mut runtime_spans = Vec::new();
         let mut grammatical_nominal_suffixes = Vec::new();
         let mut adnominal_ends = Vec::new();
-        let mut inflected_predicate_ends = Vec::new();
+        let mut inflected_predicate_ends = path_facts.split_predicate_ends;
         let mut whole_lexical_nominal = None;
         for (index, edge) in edges.iter().enumerate() {
             let eligible = if has_complete_path {

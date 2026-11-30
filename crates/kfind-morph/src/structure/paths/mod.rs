@@ -37,6 +37,7 @@ pub(in crate::structure) struct CommonPathFacts {
     pub(in crate::structure) exact_nominal_end: Vec<bool>,
     pub(in crate::structure) has_bound_go: bool,
     pub(in crate::structure) terminal_predicate_edge_start: Option<usize>,
+    pub(in crate::structure) split_predicate_ends: Vec<usize>,
 }
 
 impl CommonPathFacts {
@@ -49,6 +50,7 @@ impl CommonPathFacts {
         let terminal_start = text.strip_suffix('고').map(str::len);
         let mut has_final_before_terminal = false;
         let mut terminal_predicate_edge_start = None;
+        let mut split_predicate_ends = Vec::new();
         for start in 0..text.len() {
             for edge in graph.starting_at(start) {
                 let positions = graph.positions(edge);
@@ -78,6 +80,15 @@ impl CommonPathFacts {
                         matches!(positions, [pos] if pos.is_nominal());
                 }
                 let state = predicate_path[start];
+                if edge.span.end < text.len()
+                    && state
+                        & (PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE)
+                        != 0
+                    && let [prefinals @ .., StructuralPos::EF | StructuralPos::ETM] = positions
+                    && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
+                {
+                    split_predicate_ends.push(edge.span.end);
+                }
                 predicate_path[edge.span.end] |= linked_prefix_flags(start, state, positions);
                 if (nominal_prefix[start][1]
                     && matches!(positions, [StructuralPos::VCP, prefinals @ ..]
@@ -242,6 +253,7 @@ impl CommonPathFacts {
             exact_nominal_end,
             has_bound_go,
             terminal_predicate_edge_start,
+            split_predicate_ends,
         }
     }
 

@@ -3193,6 +3193,36 @@ fn an_inflected_predicate_without_a_join_does_not_support_an_internal_predicate(
 }
 
 #[test]
+fn a_separate_ending_after_a_predicate_also_requires_join_evidence() {
+    let resolver = resolver_from_entries([
+        atomic("찾", "VV"),
+        atomic("았", "EP"),
+        atomic("다", "EF"),
+        atomic("는", "ETM"),
+        atomic("달렸", "VV"),
+        atomic("달렸", "VX"),
+    ]);
+    for prefix in ["찾았다", "찾는"] {
+        let text = format!("{prefix}달렸다");
+        let core = prefix.len()..prefix.len() + "달렸".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(core, prefix.len()..text.len()),
+            &[
+                predicate_pattern(DataFinePos::Vv, "달리"),
+                predicate_pattern(DataFinePos::Vx, "달리"),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+}
+
+#[test]
 fn attached_auxiliary_requires_a_predicate_connective_path() {
     let resolver = resolver();
     let pattern = QueryMorphPattern::new(DataFinePos::Vx, "지").with_candidate_contract(
