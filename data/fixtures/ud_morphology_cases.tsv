@@ -2931,6 +2931,12 @@ regression.han-compound.noun-independent	한	noun	smart-only-exact	24	30	노래�
 regression.han-compound.surname-before-honorific	한	noun	smart-only-exact	0	3	한길 씨가 도착했다.
 regression.han-compound.second-surname-before-honorific	한	noun	smart-only-exact	0	3	한구석 씨가 도착했다.
 regression.han-compound.name-whole	김한길	noun	smart-only-exact	0	9	김한길 전 대표가 성명을 냈다.
+regression.derived-adnominal-han.mixed-noun	한	noun	smart-only-exact	41	47	그 예술을 극찬한 사람은 오랜 한을 풀었다.
+regression.derived-adnominal-han.praise-verb	극찬하다	verb	smart-only-exact	14	23	그 예술을 극찬한 사람은 오랜 한을 풀었다.
+regression.derived-adnominal-han.relative-time	한	noun	no-match	36	39	원장은 학생의 발표를 극찬한 이후, 직접 후속 모임을 열었다.
+regression.derived-adnominal-han.location-noun	한	noun	no-match	19	22	바닷가에 위치한 카페를 찾았다.
+regression.derived-adnominal-han.location-verb	위치하다	verb	smart-only-exact	13	22	바닷가에 위치한 카페를 찾았다.
+regression.derived-adnominal-han.determiner	한	determiner	smart-only-exact	0	3	한 명이 언덕에 위치한 병원을 찾아왔다.
 regression.nominal-before-numeral.subject	별	noun	smart-exact	10	13	밤하늘 별 하나가 반짝였다.
 regression.nominal-subject.bare-quote	살	noun	smart-exact	0	3	살 빠졌냐고 물었다.
 regression.nominal-subject.marked	살	noun	smart-exact	0	6	살이 빠졌다고 말했다.

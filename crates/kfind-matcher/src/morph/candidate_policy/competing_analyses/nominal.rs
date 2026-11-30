@@ -415,6 +415,41 @@ fn is_occurrence_subject(noun: &str, resolver: &ConstraintResolver) -> bool {
         || resolver.has_nominal_role(noun, kfind_data::NominalRole::BodySecretion)
 }
 
+pub(super) fn has_ha_adnominal_ending_instead_of_noun(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    atom: &AtomPlan,
+    resolver: &ConstraintResolver,
+) -> bool {
+    let core = &candidate.verified.core;
+    if !matches!(haystack.get(core.clone()), Some(surface)
+        if surface == "한".as_bytes() || surface == "한".as_bytes())
+        || *core != candidate.consumed
+        || is_boundary_before(haystack, core.start)
+        || !is_boundary_after(haystack, core.end)
+        || !matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        )
+        || branch.origins.is_empty()
+        || !branch.origins.iter().all(|origin| {
+            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
+        })
+    {
+        return false;
+    }
+    let Ok(token) = bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES)
+    else {
+        return false;
+    };
+    context::normalized_token(haystack, token).is_some_and(|word| {
+        word.strip_suffix('한').is_some_and(|host| {
+            resolver.has_attested_han_derivation(host) && !resolver.has_exact_nominal_surface(&word)
+        })
+    })
+}
+
 pub(super) fn has_short_negation_frame(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
