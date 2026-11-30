@@ -418,6 +418,13 @@ enum Direction {
     Next,
 }
 
+fn ends_adjacent_token_context(character: char) -> bool {
+    matches!(
+        character,
+        '\r' | '\n' | '.' | '?' | '!' | '。' | '．' | '？' | '！'
+    )
+}
+
 fn adjacent_token_span(
     bytes: &[u8],
     at: usize,
@@ -428,7 +435,9 @@ fn adjacent_token_span(
         Direction::Previous => {
             let mut end = at;
             while let Some((start, character)) = previous_character(bytes, end)? {
-                if matches!(character, '\r' | '\n') || at.saturating_sub(start) > max_raw_bytes {
+                if ends_adjacent_token_context(character)
+                    || at.saturating_sub(start) > max_raw_bytes
+                {
                     return Ok(None);
                 }
                 if is_token_character(character) {
@@ -451,7 +460,8 @@ fn adjacent_token_span(
         Direction::Next => {
             let mut start = at;
             while let Some((end, character)) = next_character(bytes, start)? {
-                if matches!(character, '\r' | '\n') || end.saturating_sub(at) > max_raw_bytes {
+                if ends_adjacent_token_context(character) || end.saturating_sub(at) > max_raw_bytes
+                {
                     return Ok(None);
                 }
                 if is_token_character(character) {
@@ -900,4 +910,31 @@ fn utf8_width(first: u8) -> Option<usize> {
 
 fn is_utf8_continuation(byte: u8) -> bool {
     byte & 0b1100_0000 == 0b1000_0000
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Direction, adjacent_token_span};
+
+    #[test]
+    fn only_same_sentence_tokens_enter_structural_context() {
+        for (separator, expected) in [
+            (" ", true),
+            (", ", true),
+            ("?” ", false),
+            (". ", false),
+            ("！ ", false),
+            ("\n", false),
+        ] {
+            let text = format!("안{separator}잠");
+            let first_end = "안".len();
+            let last_start = first_end + separator.len();
+            let previous =
+                adjacent_token_span(text.as_bytes(), last_start, Direction::Previous, 64).unwrap();
+            let next =
+                adjacent_token_span(text.as_bytes(), first_end, Direction::Next, 64).unwrap();
+            assert_eq!(previous, expected.then_some(0..first_end), "{text}");
+            assert_eq!(next, expected.then_some(last_start..text.len()), "{text}");
+        }
+    }
 }

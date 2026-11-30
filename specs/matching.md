@@ -22,6 +22,8 @@
 - corpus 쪽은 candidate를 포함한 bounded Unicode token과 바로 인접한 token만
   `BoundedTokenGraph`로 만든다. source whole/component와 runtime node를 구분하고
   원문 byte span과 source provenance를 보존한다.
+  인접 token 탐색은 줄바꿈과 문장 종결 부호에서 멈춘다. 인용부호가 종결 부호와
+  token 사이에 있더라도 종결 부호를 넘어 문법 결합의 근거를 수집하지 않는다.
 - 현재 token graph의 여러 구조 기능이 함께 사용하는 nominal prefix, ending suffix와
   predicate-connective 경계는 token 준비 단계에서 한 번 계산한다. Attached auxiliary,
   compound predicate, nominal derivation과 copula 판정은 같은 도달성 사실을 공유하며 기능마다
