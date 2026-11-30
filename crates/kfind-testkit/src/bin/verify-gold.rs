@@ -491,6 +491,35 @@ fn verify_span_cases(
 }
 
 fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> {
+    let hang_raw_spans = [
+        280..292,
+        293..302,
+        616..634,
+        649..658,
+        847..853,
+        1325..1334,
+        1350..1359,
+        1669..1684,
+        1846..1858,
+        1860..1872,
+        1891..1906,
+        1907..1919,
+        1961..1970,
+        2360..2372,
+        2694..2700,
+        2708..2714,
+        2725..2731,
+        2739..2745,
+        2810..2813,
+        2960..2966,
+        3047..3056,
+    ];
+    let hang_contract_additions = [
+        // 걸- + -(으)ㄹ can modify the noun 보고, with the subject particle omitted.
+        (1042..1045, "걸"),
+        // The object of 했다 can remain outside the purpose clause of 걸- + -려.
+        (2769..2775, "걸려"),
+    ];
     let expectations = [
         (
             "v:걷다",
@@ -503,15 +532,11 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
                 "걸읍시다",
                 "걷도록",
             ][..],
-            None,
         ),
         (
             "v:걸다",
-            21,
+            hang_raw_spans.len(),
             &["걸었다며", "걸었잖소", "걸어온", "걸어가십니까", "걸고"][..],
-            // KRDict 80301 licenses 걸- + -려. The object of 했다 can remain
-            // outside the purpose clause, whose own object may be omitted.
-            Some(2769..2775),
         ),
     ];
     let forbidden = [
@@ -523,25 +548,37 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
         "걸신들린",
     ];
 
-    for (query, raw_count, required, reviewed) in expectations {
+    for (query, raw_count, required) in expectations {
         let ranges = harness.find_all(query, WALK_HANG_STRESS)?;
-        if let Some(span) = &reviewed {
-            if WALK_HANG_STRESS.get(span.clone()) != Some("걸려") || !ranges.contains(span) {
+        let reviewed = if query == "v:걸다" {
+            let reviewed = &hang_contract_additions[..];
+            let mut expected = hang_raw_spans.to_vec();
+            for (span, surface) in reviewed {
+                if WALK_HANG_STRESS.get(span.clone()) != Some(*surface) {
+                    return Err(format!("invalid walk/hang contract span {span:?}").into());
+                }
+                expected.push(span.clone());
+            }
+            expected.sort_unstable_by_key(|span| span.start);
+            println!(
+                "walk/hang stress query={query:?}: raw_expected_count={raw_count}, actual_count={}, contract_additions={reviewed:?}",
+                ranges.len()
+            );
+            if ranges != expected {
                 return Err(format!(
-                    "walk/hang stress query={query:?}: reviewed span {span:?} was omitted"
+                    "walk/hang stress query={query:?}: expected contract spans {expected:?}, got {ranges:?}"
                 )
                 .into());
             }
-            println!(
-                "walk/hang stress query={query:?}: raw_expected_count={raw_count}, actual_count={}, contract_addition={span:?}",
-                ranges.len()
-            );
-        }
-        let contract_count = raw_count + usize::from(reviewed.is_some());
+            reviewed
+        } else {
+            &[]
+        };
+        let contract_count = raw_count + reviewed.len();
         if ranges.len() != contract_count {
             return Err(format!(
-                "walk/hang stress query={query:?}: expected {contract_count} contract spans, got {}",
-                ranges.len()
+                "walk/hang stress query={query:?}: expected {contract_count} contract spans, got {}: {ranges:?}",
+                ranges.len(),
             )
             .into());
         }
@@ -567,7 +604,8 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
                 .map(|(start, _)| start)
                 .collect::<Vec<_>>();
             if ranges.iter().any(|range| {
-                forbidden_starts.contains(&range.start) && reviewed.as_ref() != Some(range)
+                forbidden_starts.contains(&range.start)
+                    && !reviewed.iter().any(|(span, _)| span == range)
             }) {
                 return Err(format!(
                     "walk/hang stress query={query:?}: derived lemma {forbidden_prefix:?} was matched"
