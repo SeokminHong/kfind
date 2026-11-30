@@ -286,6 +286,16 @@ fn has_required_terminal_ending(
     })
 }
 
+fn can_append_ending(endings: &[StructuralPos]) -> bool {
+    endings.iter().all(|pos| {
+        pos.is_ending()
+            && !matches!(
+                *pos,
+                StructuralPos::EC | StructuralPos::EF | StructuralPos::ETM | StructuralPos::ETN
+            )
+    })
+}
+
 fn matches_predicate_branch_with_ending(
     text: &str,
     form: &crate::SurfaceBranchSpec,
@@ -1527,15 +1537,18 @@ impl ConstraintResolver {
                         return;
                     }
                     nodes += 1;
-                    if !endings.is_empty() && endings.iter().all(|pos| pos.is_ending()) {
-                        let end = position + length;
-                        if !visited[end]
-                            && (end != text.len()
-                                || has_required_terminal_ending(endings, required_terminal))
-                        {
-                            visited[end] = true;
-                            pending.push(end);
+                    let end = position + length;
+                    if !visited[end]
+                        && !endings.is_empty()
+                        && if end == text.len() {
+                            endings.iter().all(|pos| pos.is_ending())
+                                && has_required_terminal_ending(endings, required_terminal)
+                        } else {
+                            can_append_ending(endings)
                         }
+                    {
+                        visited[end] = true;
+                        pending.push(end);
                     }
                 },
             );

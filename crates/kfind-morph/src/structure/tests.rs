@@ -3386,6 +3386,57 @@ fn structural_ending_paths_need_an_ending_after_prefinals() {
 }
 
 #[test]
+fn structural_ending_paths_do_not_join_independent_word_final_endings() {
+    use crate::PredicatePos::Verb;
+
+    let resolver = resolver_from_entries([
+        atomic("가", "VV"),
+        atomic("읽", "VV"),
+        atomic("갔", "VV+EP"),
+        atomic("갔", "VV+EF"),
+        atomic("던", "ETM"),
+        atomic("던", "EF"),
+        atomic("던", "EC"),
+        atomic("는", "ETM"),
+        atomic("고", "EC"),
+        atomic("도", "EC"),
+        atomic("도", "JX"),
+        atomic("다", "EF"),
+        atomic("었", "EP"),
+        atomic("더", "EP"),
+        atomic("니", "EC"),
+        atomic("다고", "EF+EC"),
+        atomic("던고", "EF"),
+    ]);
+    for (stem, tail, supported) in [
+        ("가", "는도", false),
+        ("읽", "다도", false),
+        ("읽", "고도", false),
+        ("가", "던도", false),
+        ("읽", "다고", true),
+        ("읽", "던고", true),
+        ("읽", "었더니", true),
+        ("읽", "었다", true),
+        ("갔", "다", true),
+    ] {
+        let text = format!("{stem}{tail}");
+        assert_eq!(
+            resolver.supports_predicate_ending_path(&text, stem.len(), Verb, 128),
+            supported,
+            "{text}"
+        );
+    }
+    assert!(!resolver.supports_ending_suffix_path("가는도", "가".len(), 128));
+    assert!(resolver.supports_predicate_ending_particle_path(
+        "읽고도",
+        "읽".len(),
+        "읽고".len(),
+        Verb,
+        128
+    ));
+}
+
+#[test]
 fn derived_action_predicate_can_continue_through_attached_progressive() {
     let resolver = resolver_from_entries([
         atomic("일", "NNG"),
