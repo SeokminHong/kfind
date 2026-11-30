@@ -22,6 +22,10 @@ regression.terminal-ending-interior.compound	먹다	verb	smart-only-exact	10	16	
 regression.competing-ending.declarative	늘다	verb	smart-only-exact	20	35	아이의 실력이 늘었으리라 믿는다.
 regression.competing-ending.quotative	늘다	verb	smart-only-exact	23	32	겨울에도 강물이 는다고 믿는다.
 regression.competing-ending.direct-target	늘다	verb	smart-only-exact	43	49	아이는 경험을 쌓으면서 실력이 는다.
+regression.competing-ending.same-surface-separated	늘다	verb	smart-only-exact	20	26	해마다 회원이 는다. 서로 이름을 묻는다.
+regression.competing-ending.whole-predicate	묻다	verb	smart-only-exact	45	54	해마다 회원이 는다. 서로 이름을 묻는다.
+regression.competing-ending.adjective-quotative	달다	verb	no-match	13	19	온도가 높다는 사실을 알렸다.
+regression.competing-ending.propositive-and-verb	자다	verb	smart-only-exact	7	13	일찍 자는 아이와 더 걷자는 말을 나눴다.
 regression.any-attached-auxiliary.contracted	알리다	verb	only-exact	0	9	알려줘.
 regression.any-attached-auxiliary.homograph-prefinal	하다	verb	only-exact	7	19	일을 해줬으면 좋겠다.
 regression.any-attached-auxiliary.homograph-intention	보이다	verb	only-exact	11	23	이걸 좀 보여줄래?

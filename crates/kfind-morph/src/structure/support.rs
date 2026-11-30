@@ -83,7 +83,7 @@ fn internal_predicate_has_join_evidence(
                 .binary_search(&spans.core.start)
                 .is_ok())
             || evidence
-                .terminal_ending_interiors
+                .terminal_ending_positions
                 .binary_search(&spans.core.start)
                 .is_ok());
     !needs_join

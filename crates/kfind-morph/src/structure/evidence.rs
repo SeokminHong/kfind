@@ -43,7 +43,7 @@ pub(super) struct TokenEvidence {
     pub(super) nominal_copula_hosts: Box<[Range<usize>]>,
     pub(super) adnominal_ends: Vec<usize>,
     pub(super) inflected_predicate_ends: Box<[usize]>,
-    pub(super) terminal_ending_interiors: Box<[usize]>,
+    pub(super) terminal_ending_positions: Box<[usize]>,
     pub(super) has_complete_path: bool,
     pub(super) has_bound_go: bool,
     pub(super) terminal_predicate_edge_start: Option<usize>,
@@ -70,7 +70,7 @@ impl TokenEvidence {
             + self.nominal_copula_hosts.len() * std::mem::size_of::<Range<usize>>()
             + self.adnominal_ends.capacity() * std::mem::size_of::<usize>()
             + self.inflected_predicate_ends.len() * std::mem::size_of::<usize>()
-            + self.terminal_ending_interiors.len() * std::mem::size_of::<usize>()
+            + self.terminal_ending_positions.len() * std::mem::size_of::<usize>()
             + self.leading_predicate_spans.len() * std::mem::size_of::<Range<usize>>()
             + self.runtime_nominal_derivation_spans.len() * std::mem::size_of::<Range<usize>>()
             + self.nominal_derivation_predicate_prefixes.len() * std::mem::size_of::<Range<usize>>()
@@ -422,9 +422,9 @@ impl TokenEvidence {
         adnominal_ends.dedup();
         inflected_predicate_ends.sort_unstable();
         inflected_predicate_ends.dedup();
-        let mut terminal_ending_interiors = path_facts.terminal_ending_interiors;
-        terminal_ending_interiors.sort_unstable();
-        terminal_ending_interiors.dedup();
+        let mut terminal_ending_positions = path_facts.terminal_ending_positions;
+        terminal_ending_positions.sort_unstable();
+        terminal_ending_positions.dedup();
         atomic_nominal_analyses.sort_unstable();
         atomic_nominal_analyses.dedup();
         let mut unambiguous_nominal_source_components = nominal_source_component_candidates
@@ -460,7 +460,7 @@ impl TokenEvidence {
             nominal_copula_hosts,
             adnominal_ends,
             inflected_predicate_ends: inflected_predicate_ends.into_boxed_slice(),
-            terminal_ending_interiors: terminal_ending_interiors.into_boxed_slice(),
+            terminal_ending_positions: terminal_ending_positions.into_boxed_slice(),
             has_complete_path,
             has_bound_go: path_facts.has_bound_go,
             terminal_predicate_edge_start: path_facts.terminal_predicate_edge_start,
