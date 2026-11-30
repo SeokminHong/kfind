@@ -575,6 +575,7 @@ impl ConstraintResolver {
         aligned_suffix && !aligned_nominal
     }
 
+    /// Checks explicit non-nominal alignment in the matching Hanja annotation.
     #[must_use]
     pub fn has_annotated_nominal_without_component(
         &self,
@@ -583,19 +584,26 @@ impl ConstraintResolver {
         annotation: &str,
     ) -> bool {
         let text = format!("{host}({annotation})");
-        let mut nominal = false;
-        let mut aligned = false;
+        let mut non_nominal = false;
+        let mut compatible_or_unknown = false;
         self.resource
             .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
-                if end == text.len() && matches!(analysis.positions(), [pos] if pos.is_nominal()) {
-                    nominal = true;
-                    aligned |= analysis.components().any(|part| {
-                        part.span == component
-                            && DataFinePos::parse(part.pos).is_some_and(DataFinePos::is_nominal)
-                    });
+                if end != text.len()
+                    || !matches!(analysis.positions(), [pos] if pos.is_nominal_tag())
+                {
+                    return;
                 }
+                let aligned_non_nominal = analysis
+                    .components()
+                    .find(|part| part.span == component)
+                    .is_some_and(|part| {
+                        matches!(part.pos, "XR" | "XPN" | "XSN" | "XSV" | "XSA")
+                            || DataFinePos::parse(part.pos).is_some_and(|pos| !pos.is_nominal())
+                    });
+                non_nominal |= aligned_non_nominal;
+                compatible_or_unknown |= !aligned_non_nominal;
             });
-        nominal && !aligned
+        non_nominal && !compatible_or_unknown
     }
 
     #[must_use]

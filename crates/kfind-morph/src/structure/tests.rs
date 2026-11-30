@@ -4305,6 +4305,42 @@ fn resolver() -> ConstraintResolver {
     resolver_from_entries(entries)
 }
 
+#[test]
+fn annotated_nominal_requires_explicit_alignment_to_exclude_a_component() {
+    // Conflicting and incomplete records exercise the proof boundary for one surface.
+    let root = expression(
+        "건수(乾水)",
+        "NNG",
+        "건/XR/*+수/XR/*+(/SSO/*+乾水/SH/*+)/SSC/*",
+    );
+    let nominal = expression(
+        "건수(乾水)",
+        "NNG",
+        "건/NNB/*+수/NNG/*+(/SSO/*+乾水/SH/*+)/SSC/*",
+    );
+    let counter = expression(
+        "건수(乾水)",
+        "NNG",
+        "건/NNBC/*+수/NNG/*+(/SSO/*+乾水/SH/*+)/SSC/*",
+    );
+    let incomplete = atomic("건수(乾水)", "NNG");
+    for (entries, excludes) in [
+        (vec![root.clone()], true),
+        (vec![incomplete.clone()], false),
+        (vec![root.clone(), incomplete], false),
+        (vec![root.clone(), nominal], false),
+        (vec![root, counter], false),
+    ] {
+        let resolver = resolver_from_entries(entries);
+        assert_eq!(
+            resolver.has_annotated_nominal_without_component(0..3, "건수", "乾水"),
+            excludes,
+        );
+        assert!(!resolver.has_annotated_nominal_without_component(0..3, "건수", "件數"));
+        assert!(!resolver.has_annotated_nominal_without_component(0..6, "건수", "乾水"));
+    }
+}
+
 fn resolver_from_entries(
     entries: impl IntoIterator<Item = MecabSourceMorphologyEntry>,
 ) -> ConstraintResolver {
