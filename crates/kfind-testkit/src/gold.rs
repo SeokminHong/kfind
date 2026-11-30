@@ -664,6 +664,7 @@ mod tests {
             entry("가지", "NNG", 0),
             entry("가지", "VV", 0),
             entry("넣", "VV", 0),
+            entry("했다", "VV+EP+EF", 0),
             entry("을", "ETM", 0),
             entry("잘", "VV+ETM", 0),
             entry("잘", "MAG", 0),

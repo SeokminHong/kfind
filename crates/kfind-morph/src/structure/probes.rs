@@ -9,6 +9,7 @@ use crate::structure::lexical::{
     is_unfusible_connective_syllable, numeric_unit_path, numeric_unit_path_at,
     predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
+use crate::structure::paths::forward_positions;
 use crate::structure::paths::predicate::{
     compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
 };
@@ -3016,6 +3017,62 @@ impl ConstraintResolver {
         self.has_verb_ending_analysis(text, StructuralPos::ETM)
     }
 
+    /// Checks a separate `-을` after a predicate stem with no competing stem segmentation.
+    #[must_use]
+    #[inline(never)]
+    pub fn has_required_separate_adnominal_ending(&self, text: &str, node_limit: usize) -> bool {
+        let Some(stem) = text.strip_suffix('을').filter(|stem| !stem.is_empty()) else {
+            return false;
+        };
+        if !self.has_predicate_adnominal_analysis(text) {
+            return false;
+        }
+        let Ok(graph) = EdgeGraph::collect(&self.resource, text, node_limit) else {
+            return false;
+        };
+        let forward = forward_positions(text.len(), &graph);
+        forward[stem.len()]
+            && graph.edges().iter().all(|edge| {
+                if !forward[edge.span.start] || edge.span.end < stem.len() {
+                    return true;
+                }
+                match edge.positions {
+                    [predicate, prefinals @ .., StructuralPos::ETM]
+                        if edge.span.start == 0 && edge.span.end == text.len() =>
+                    {
+                        predicate.is_predicate_tag()
+                            && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
+                    }
+                    [predicate, prefinals @ ..]
+                        if edge.span.start == 0 && edge.span.end == stem.len() =>
+                    {
+                        predicate.is_predicate_tag()
+                            && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
+                    }
+                    _ => edge.span.start == stem.len(),
+                }
+            })
+    }
+
+    /// Verifies a finite predicate and preserves alternative nominal hosts and copula splits.
+    #[must_use]
+    #[inline(never)]
+    pub fn has_final_predicate_without_nominal_head(&self, text: &str) -> bool {
+        let (final_predicate, final_auxiliary) = self.final_predicate_paths(text);
+        (final_predicate || final_auxiliary)
+            && !self.has_nominal_with_optional_particles(text)
+            && !self.has_explicit_copula_after_nominal(text)
+            && !text.char_indices().skip(1).any(|(split, _)| {
+                let (host, ending) = text.split_at(split);
+                host.chars().next_back().is_some_and(|last| {
+                    crate::decompose_syllable(last).is_some_and(|syllable| {
+                        syllable.jongseong == 0
+                            && (ending == "다" || crate::is_omitted_copula_ending(ending))
+                    })
+                }) && self.has_complete_nominal_surface(host)
+            })
+    }
+
     #[must_use]
     pub fn has_verb_nominalized_subject(&self, text: &str) -> bool {
         let has_nominalization = |host: &str| {
@@ -3259,6 +3316,12 @@ impl ConstraintResolver {
     #[must_use]
     #[inline(never)]
     pub fn has_independent_final_predicate(&self, text: &str) -> bool {
+        let (final_predicate, final_auxiliary) = self.final_predicate_paths(text);
+        final_predicate && !final_auxiliary && !self.has_exact_nominal_surface(text)
+    }
+
+    #[inline(never)]
+    fn final_predicate_paths(&self, text: &str) -> (bool, bool) {
         let has_final_ending = |length: usize, endings: &[StructuralPos]| {
             complete_inflected_ending(&self.resource, text, length, endings, |pos| {
                 pos == StructuralPos::EF
@@ -3296,7 +3359,7 @@ impl ConstraintResolver {
                     _ => {}
                 }
             });
-        has_final_predicate && !has_final_auxiliary && !self.has_exact_nominal_surface(text)
+        (has_final_predicate, has_final_auxiliary)
     }
 }
 

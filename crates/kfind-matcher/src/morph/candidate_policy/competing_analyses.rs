@@ -19,6 +19,7 @@ enum LocalConstraint {
     CopulaAttachment,
     TerminalEndingBoundary,
     AdnominalParticleAttachment,
+    AdnominalClauseAttachment,
     MissingNegativeConnective,
     DerivationalSuffixBoundary,
     DeclaredCompoundPredicatePos,
@@ -306,6 +307,10 @@ pub(super) fn assess(
     }
     nominal::assess_nominal_annotation(haystack, candidate, branch, resolver)
         .or_else(|| nominal::assess_bound_affix(haystack, candidate, branch, resolver))
+        .or_else(|| {
+            modifier::directive_after_stranded_adnominal(haystack, candidate, branch, resolver)
+                .map(CompetitionAssessment::Violated)
+        })
         .unwrap_or_else(|| modifier::observe_nominal_head(haystack, candidate, branch, resolver))
 }
 

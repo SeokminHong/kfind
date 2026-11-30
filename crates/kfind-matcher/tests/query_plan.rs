@@ -3401,6 +3401,63 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
 }
 
 #[test]
+fn directive_quotation_requires_a_head_for_the_preceding_adnominal() {
+    let matcher = compile_embedded_with_resource(
+        "v:가지다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("넣", "VV"),
+            component_entry("섞", "VV"),
+            component_entry("을", "ETM"),
+            component_entry("을", "JKO"),
+            component_entry("을", "EC"),
+            component_entry("볼", "VV+ETM"),
+            component_entry("볼", "NNG"),
+            component_entry("했다", "VV+EP+EF"),
+            component_entry("부탁했다", "VV+EP+EF"),
+            component_entry("한", "VV+ETM"),
+            component_entry("봤다", "VV+EP+EF"),
+            component_entry("가지", "NNG"),
+            component_entry("가지", "VV"),
+            component_entry("것", "NNB"),
+        ]),
+    );
+    for (input, matches) in [
+        ("그건 볶음에 넣을 가지라고 했다.", false),
+        ("소스에 섞을 가지라고 부탁했다.", false),
+        ("볶음에 넣을 것을 가지라고 했다.", true),
+        ("볶음에 넣을 가지라고 한 사람을 봤다.", true),
+        ("넣을? 가지라고 했다.", true),
+        ("인형 얼굴에 붙일 볼 가지라고 했다.", true),
+        ("나중에 빚을 가지라고 했다.", true),
+        ("그는 이 기회를 가지라고 했다.", true),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let needle = if source == input {
+                "가지라고".to_owned()
+            } else {
+                "가지라고".nfd().collect()
+            };
+            let start = source.find(&needle).unwrap();
+            let expected: Vec<_> = matches
+                .then_some(start..start + needle.len())
+                .into_iter()
+                .collect();
+            let spans: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|matched| matched.span)
+                .collect();
+            assert_eq!(spans, expected, "{source}");
+        }
+    }
+}
+
+#[test]
 fn copula_omission_keeps_nominal_final_i_as_part_of_the_host() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",

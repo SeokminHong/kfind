@@ -1,9 +1,71 @@
-use kfind_morph::ConstraintResolver;
-use kfind_query::CandidateProgram;
+use kfind_morph::{ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, has_final, has_rieul_final};
+use kfind_query::{CandidateConsumption, CandidateProgram};
 
-use crate::boundary::{is_boundary_after, is_boundary_before};
+use crate::boundary::{is_boundary_after, is_boundary_before, next_character_with_end};
 
-use super::{ADNOMINAL_RULE_IDS, CompetitionAssessment, ExecutedCandidate, context};
+use super::{
+    ADNOMINAL_RULE_IDS, CompetitionAssessment, CompetitionViolation, ExecutedCandidate,
+    LocalConstraint, context, uses_ending,
+};
+
+#[inline(never)]
+pub(super) fn directive_after_stranded_adnominal(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> Option<CompetitionViolation> {
+    let span = &candidate.consumed;
+    if candidate.verified.token != *span {
+        return None;
+    }
+    match branch.consumption {
+        CandidateConsumption::PredicateContinuation { pos, .. }
+        | CandidateConsumption::StructuralPredicateEnding { pos, .. }
+            if pos.is_action() => {}
+        _ => return None,
+    }
+    let quote_rule = |rule: &kfind_morph::RuleId| rule.as_str() == "ending.directive-quotative";
+    let suffix = context::normalized_token(haystack, candidate.verified.core.end..span.end)?;
+    let overt_eu = suffix == "으라고";
+    if !(overt_eu || suffix == "라고") {
+        return None;
+    }
+    if !uses_ending(candidate, branch, quote_rule) {
+        if !matches!(
+            branch.consumption,
+            CandidateConsumption::StructuralPredicateEnding { .. }
+        ) {
+            return None;
+        }
+        // A dictionary ending path records a generic EC. Check the directive allomorph
+        // against the verified stem, using the same attachment as the generated ending.
+        let stem = context::normalized_token(haystack, candidate.verified.core.clone())?;
+        let last = stem.chars().next_back()?;
+        if overt_eu != (has_final(last) && !has_rieul_final(last)) {
+            return None;
+        }
+    }
+    let (start, previous) = context::previous_word_on_line(haystack, span.start)?;
+    if !previous.ends_with('을') {
+        return None;
+    }
+    let (end, final_word) = context::next_word_on_line(haystack, span.end)?;
+    let clause_ends = end == haystack.len()
+        || next_character_with_end(haystack, end)
+            .is_some_and(|(_, ch)| matches!(ch, '.' | '?' | '!' | '。' | '？' | '！'));
+    if !clause_ends
+        || !resolver.has_required_separate_adnominal_ending(&previous, DEFAULT_LATTICE_NODE_LIMIT)
+        || !resolver.has_final_predicate_without_nominal_head(&final_word)
+    {
+        return None;
+    }
+    Some(CompetitionViolation {
+        constraint: LocalConstraint::AdnominalClauseAttachment,
+        analysis: span.clone(),
+        evidence: start..end,
+    })
+}
 
 pub(super) fn observe_nominal_head(
     haystack: &[u8],

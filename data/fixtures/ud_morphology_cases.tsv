@@ -1765,6 +1765,11 @@ regression.quotative-adnominal.copula	이다	adjective	smart-exact	17	26	몸집�
 regression.quotative-adnominal.not-verb	새다	verb	no-match	17	26	몸집이 작은 새라고 설명했다.
 regression.quotative-independent.nominal	이다	adjective	smart-only-exact	7	19	그건 가지라고 했다.
 regression.quotative-independent.predicate	가지다	verb	only-exact	7	19	그건 가지라고 했다.
+regression.adnominal-directive.incompatible	가지다	verb	no-match	24	36	그건 볶음에 넣을 가지라고 했다.
+regression.adnominal-directive.other-predicate	배우다	verb	no-match	14	26	곁에 앉을 배우라고 말했다.
+regression.adnominal-directive.nominal-host	이다	adjective	smart-only-exact	14	26	곁에 앉을 배우라고 말했다.
+regression.adnominal-directive.overt-object	가지다	verb	only-exact	24	36	볶음에 넣을 것을 가지라고 했다.
+regression.adnominal-directive.later-head	가지다	verb	only-exact	17	29	볶음에 넣을 가지라고 한 사람을 봤다.
 regression.quotative-independent.noun-substitution	이다	adjective	smart-only-exact	20	29	찾아낸 동물은 새라고 했다.
 regression.quotative-reporting.independent	이다	adjective	smart-only-exact	7	19	그게 가지래요.
 regression.quotative-reporting.dependent	이다	adjective	smart-only-exact	21	30	그건 네가 먹을 거래요.
