@@ -4052,6 +4052,19 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_propositive_do_inflection(text: &str) -> bool {
+        Self::has_do_inflection_with_ending(
+            text,
+            &[
+                "ending.propositive-ja",
+                "ending.propositive",
+                "ending.propositive-se",
+            ],
+        )
+    }
+
+    /// Checks the complete inflected form of 하다 against the requested terminal rules.
+    #[must_use]
+    pub fn has_do_inflection_with_ending(text: &str, endings: &[&str]) -> bool {
         static FORMS: std::sync::LazyLock<Vec<crate::SurfaceBranchSpec>> =
             std::sync::LazyLock::new(|| {
                 let entry =
@@ -4060,12 +4073,7 @@ impl ConstraintResolver {
             });
         FORMS.iter().any(|form| {
             matches_predicate_branch_with_ending(text, form, |rule| {
-                rule.is_some_and(|ending| {
-                    matches!(
-                        ending.as_str(),
-                        "ending.propositive-ja" | "ending.propositive" | "ending.propositive-se"
-                    )
-                })
+                rule.is_some_and(|ending| endings.contains(&ending.as_str()))
             })
         })
     }

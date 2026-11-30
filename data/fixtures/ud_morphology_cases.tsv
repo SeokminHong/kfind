@@ -4258,3 +4258,18 @@ regression.demonstrative-person.mixed-reason	이	noun	no-match	21	27	검진이 �
 regression.demonstrative-person.mixed-people	이	noun	no-match	35	41	검진이 끝났다. 이에 따라 이들 교수의 후임은 이 씨가 맡고, 간호사는 아픈 이에 약을 발랐다.
 regression.demonstrative-person.surname	이	noun	smart-exact	62	65	검진이 끝났다. 이에 따라 이들 교수의 후임은 이 씨가 맡고, 간호사는 아픈 이에 약을 발랐다.
 regression.demonstrative-person.tooth	이	noun	smart-exact	101	107	검진이 끝났다. 이에 따라 이들 교수의 후임은 이 씨가 맡고, 간호사는 아픈 이에 약을 발랐다.
+regression.demonstrative-directive.source-reason	이	noun	no-match	0	6	이에 천황은 상경 명령을 하달하지만, 이를 거부하고, 독자적인 무가정권의 태동을 알린다.
+regression.demonstrative-directive.source-object	이	noun	no-match	51	57	이에 천황은 상경 명령을 하달하지만, 이를 거부하고, 독자적인 무가정권의 태동을 알린다.
+regression.demonstrative-directive.pronoun-reason	이	pronoun	smart-exact	0	6	이에 천황은 상경 명령을 하달하지만, 이를 거부하고, 독자적인 무가정권의 태동을 알린다.
+regression.demonstrative-directive.pronoun-object	이	pronoun	smart-exact	51	57	이에 천황은 상경 명령을 하달하지만, 이를 거부하고, 독자적인 무가정권의 태동을 알린다.
+regression.demonstrative-directive.past-reason	이	noun	no-match	0	6	이에 본부는 복귀 지침을 하달했으나 이를 거절했다.
+regression.demonstrative-directive.past-object	이	noun	no-match	50	56	이에 본부는 복귀 지침을 하달했으나 이를 거절했다.
+regression.demonstrative-directive.relayed-reason	이	noun	no-match	0	6	이에 관리자가 지시를 전달했지만, 이를 거절했다.
+regression.demonstrative-directive.relayed-object	이	noun	no-match	47	53	이에 관리자가 지시를 전달했지만, 이를 거절했다.
+regression.demonstrative-directive.dental-locative	이	noun	smart-exact	0	6	이에 치석이 붙어서 치과 의사는 이를 제거했다.
+regression.demonstrative-directive.dental-object	이	noun	smart-exact	44	50	이에 치석이 붙어서 치과 의사는 이를 제거했다.
+regression.demonstrative-directive.dental-instruction-locative	이	noun	smart-only-exact	17	23	치과 의사는 이에 약을 바르라고 지시를 전달했지만, 이를 거절했다.
+regression.demonstrative-directive.dental-instruction-object	이	noun	no-match	71	77	치과 의사는 이에 약을 바르라고 지시를 전달했지만, 이를 거절했다.
+regression.demonstrative-directive.mixed-reason	이	noun	no-match	0	6	이에 본부는 복귀 지침을 하달했지만, 이를 거부했고, 치과 의사는 빠진 이를 수거했다.
+regression.demonstrative-directive.mixed-directive	이	noun	no-match	51	57	이에 본부는 복귀 지침을 하달했지만, 이를 거부했고, 치과 의사는 빠진 이를 수거했다.
+regression.demonstrative-directive.mixed-tooth	이	noun	smart-only-exact	96	102	이에 본부는 복귀 지침을 하달했지만, 이를 거부했고, 치과 의사는 빠진 이를 수거했다.

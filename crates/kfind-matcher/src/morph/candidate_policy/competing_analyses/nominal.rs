@@ -17,9 +17,7 @@ use crate::{
     },
 };
 
-use super::{
-    ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context, starts_prose_clause,
-};
+use super::{ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, context};
 
 include!("../../../../../../data/rules/krdict-nada-subjects.rs");
 
@@ -1329,83 +1327,6 @@ pub(super) fn has_competing_whole_nominal(
                 })
             })
     })
-}
-
-pub(super) fn has_demonstrative_person_frame(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    atom: &AtomPlan,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let span = &candidate.consumed;
-    let anchor = branch.anchor.as_ref();
-    if (anchor != "이".as_bytes() && anchor != "이".as_bytes())
-        || !matches!(
-            branch.consumption,
-            CandidateConsumption::NominalParticleChain { .. }
-        )
-        || !is_boundary_before(haystack, span.start)
-        || !is_boundary_after(haystack, span.end)
-    {
-        return false;
-    }
-    let Some(word) = context::normalized_token(haystack, span.clone()) else {
-        return false;
-    };
-    if !matches!(word.as_ref(), "이들" | "이에")
-        || branch.origins.is_empty()
-        || !branch.origins.iter().all(|origin| {
-            atom.analyses[usize::from(origin.analysis_index)].coarse_pos == CoarsePos::Noun
-        })
-    {
-        return false;
-    }
-    static PARTICLES: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
-    // 이들 refers to people before their title or role (KRDict 27527).
-    if word == "이들" {
-        return context::next_word_on_line(haystack, span.end).is_some_and(|(_, person)| {
-            person.char_indices().rev().any(|(start, character)| {
-                let (noun, tail) = person.split_at(start + character.len_utf8());
-                resolver.is_person_nominal(noun)
-                    && (tail.is_empty() || PARTICLES.verify_exact(noun, tail).is_some())
-            })
-        });
-    }
-    let person_genitive = |at| {
-        let (end, person) = context::next_word_on_line(haystack, at)?;
-        let noun = person.strip_suffix('의')?;
-        (resolver.is_person_nominal(noun.strip_suffix('들').unwrap_or(noun))
-            && resolver.has_nominal_genitive_surface(&person))
-        .then_some(end)
-    };
-    if !starts_prose_clause(haystack, span.start) {
-        return false;
-    }
-    let Some((end, _)) =
-        context::next_word_on_line(haystack, span.end).filter(|(_, word)| word == "따라")
-    else {
-        return false;
-    };
-    let phrase_start = match next_character_with_end(haystack, end) {
-        Some((after_comma, ',' | '，')) => after_comma,
-        _ => end,
-    };
-    context::next_word_on_line(haystack, phrase_start)
-        .filter(|(_, word)| word == "이들")
-        .and_then(|(end, _)| person_genitive(end))
-        .and_then(|end| context::next_word_on_line(haystack, end))
-        .is_some_and(|(_, head)| {
-            // 후임 takes a role or its previous holder (KRDict 87530).
-            let nominal = if head.starts_with("후임자") {
-                "후임자"
-            } else {
-                "후임"
-            };
-            head.strip_prefix(nominal).is_some_and(|tail| {
-                tail.is_empty() || PARTICLES.verify_exact(nominal, tail).is_some()
-            })
-        })
 }
 
 pub(super) fn has_fused_nominal_in_question(
