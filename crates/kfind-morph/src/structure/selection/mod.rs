@@ -16,7 +16,7 @@ use crate::structure::selection::components::{
     modifier_led_nominal_component_is_on_preferred_path, nominal_component_is_supported,
     nominal_prefix_is_shadowed_by_predicate, proper_noun_dependent_noun_frame,
     runtime_nominal_component_is_supported, starts_aligned_spaced_nominal,
-    unaligned_nominal_prefix_is_inside_proper_name,
+    unaligned_nominal_prefix_is_inside_noun,
 };
 use crate::structure::selection::runtime::{
     composed_nominal_subpath, has_complete_nominal_tail, is_predicate_nominalization,
@@ -171,7 +171,7 @@ impl StructureSelection {
             if has_longer_predicate
                 && !evidence.leading_predicate_spans.contains(&spans.core)
                 && !evidence.has_whole_nominal_source_component(&spans.core, pattern.fine_pos)
-                && !has_nominal_copula_tail(text, spans, evidence)
+                && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence)
             {
                 return false;
             }
@@ -206,9 +206,9 @@ impl StructureSelection {
         if query_nominal_particle_path(pattern, spans) {
             return true;
         }
-        // Runtime composition can otherwise join unrelated syllables inside a proper name.
+        // Runtime composition must preserve the boundaries of longer lexical nouns.
         if support.evidence == StructuralEvidence::RuntimeComponent
-            && unaligned_nominal_prefix_is_inside_proper_name(pattern, spans, evidence)
+            && unaligned_nominal_prefix_is_inside_noun(pattern, spans, text, evidence)
         {
             return false;
         }

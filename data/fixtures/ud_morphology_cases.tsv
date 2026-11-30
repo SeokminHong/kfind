@@ -4364,3 +4364,17 @@ regression.pronoun-verb-prefix.separate-determiner	이	determiner	smart-only-exa
 regression.pronoun-verb-prefix.other-adnominal	저	pronoun	no-match	7	10	해가 저문 뒤 마을에 도착했다.
 regression.pronoun-verb-prefix.other-finite	그	pronoun	no-match	36	39	아이들이 창가에서 바다를 그린다.
 regression.pronoun-verb-prefix.other-pronoun	나	pronoun	smart-only-exact	27	36	회의에 모인 모두가 나보다 일찍 도착했다.
+regression.pronoun-noun-prefix.move	이	pronoun	no-match	17	20	그는 서울로 이사 갔다.
+regression.pronoun-noun-prefix.move-noun	이사	noun	smart-only-exact	17	23	그는 서울로 이사 갔다.
+regression.pronoun-noun-prefix.motion-adnominal	이	pronoun	no-match	23	26	그들은 도심으로 이사 온 후 가게를 열었다.
+regression.pronoun-noun-prefix.mobile	이	pronoun	no-match	0	3	이동통신 요금을 정산했다.
+regression.pronoun-noun-prefix.mobile-component	통신	noun	smart-only-exact	6	12	이동통신 요금을 정산했다.
+regression.pronoun-noun-prefix.mobile-bill	이	pronoun	no-match	4	7	새 이동통신요금 고지서를 정리했다.
+regression.pronoun-noun-prefix.transfer	이	pronoun	no-match	17	20	구단은 선수 이적료 500만 원을 받았다.
+regression.pronoun-noun-prefix.transfer-noun	이적료	noun	smart-only-exact	17	26	구단은 선수 이적료 500만 원을 받았다.
+regression.pronoun-noun-prefix.threshold	이	pronoun	no-match	27	30	이번 전시회는 기대 이하군요.
+regression.pronoun-noun-prefix.threshold-noun	이하	noun	smart-only-exact	27	33	이번 전시회는 기대 이하군요.
+regression.pronoun-noun-prefix.mixed-pronoun	이	pronoun	smart-only-exact	0	6	이를 본 여성은 바로 이사 갔다.
+regression.pronoun-noun-prefix.mixed-noun	이	pronoun	no-match	28	31	이를 본 여성은 바로 이사 갔다.
+regression.pronoun-noun-prefix.independent-our	우리	pronoun	smart-only-exact	16	22	우리나라와 우리 집을 지킨다.
+regression.pronoun-noun-prefix.distributive	저	pronoun	smart-only-exact	0	9	저마다 다른 생각을 했다.

@@ -178,16 +178,17 @@ pub(super) fn nominal_prefix_is_shadowed_by_predicate(
                 .binary_search(&spans.core.end)
                 .is_ok())
         && !evidence.has_nominal_copula_host(&spans.core)
-        && !has_nominal_copula_tail(text, spans, evidence)
+        && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence)
 }
 
 pub(super) fn has_nominal_copula_tail(
     text: &str,
-    spans: &CandidateSpans,
+    host: &Range<usize>,
+    end: usize,
     evidence: &TokenEvidence,
 ) -> bool {
-    let tail = &text[spans.core.end..spans.token.end];
-    let Some(last) = text[spans.core.clone()].chars().next_back() else {
+    let tail = &text[host.end..end];
+    let Some(last) = text[host.clone()].chars().next_back() else {
         return false;
     };
     let verifies = |ending| {
@@ -196,14 +197,14 @@ pub(super) fn has_nominal_copula_tail(
     };
     verifies(tail)
         || tail.char_indices().skip(1).any(|(offset, _)| {
-            let split = spans.core.end + offset;
+            let split = host.end + offset;
             evidence
                 .units
                 .starting_at(split)
                 .iter()
                 .any(|unit| unit.aligned_pos && unit.pos.is_particle())
                 && verifies(&tail[..offset])
-                && has_grammatical_particle_chain(&text[spans.core.start..split], &tail[offset..])
+                && has_grammatical_particle_chain(&text[host.start..split], &tail[offset..])
         })
 }
 
@@ -362,9 +363,10 @@ pub(in crate::structure) fn runtime_nominal_component_is_supported(
         && nominal_component_is_on_preferred_path(&spans.core, host, evidence)
 }
 
-pub(super) fn unaligned_nominal_prefix_is_inside_proper_name(
+pub(super) fn unaligned_nominal_prefix_is_inside_noun(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
+    text: &str,
     evidence: &TokenEvidence,
 ) -> bool {
     if !matches!(
@@ -373,12 +375,47 @@ pub(super) fn unaligned_nominal_prefix_is_inside_proper_name(
     ) || spans.core.start != spans.token.start
         || spans.core != spans.consumed
         || spans.core.end == spans.token.end
-        || (pattern.fine_pos == DataFinePos::Np && !evidence.leading_predicate_spans.is_empty())
     {
         return false;
     }
 
     let leading = evidence.units.starting_at(spans.token.start);
+    if pattern.fine_pos == DataFinePos::Np {
+        if !evidence
+            .leading_predicate_spans
+            .iter()
+            .any(|part| part.end > spans.core.end)
+            && !evidence.has_whole_nominal_source_component(&spans.core, DataFinePos::Np)
+            && leading.iter().any(|unit| {
+                unit.pos == DataFinePos::Nng
+                    && unit.aligned_pos
+                    && unit.span.end > spans.core.end
+                    && (unit.span.end == spans.token.end
+                        || evidence.nominal_particle_hosts.contains(&unit.span)
+                        || has_nominal_copula_tail(text, &unit.span, spans.token.end, evidence)
+                        || evidence.has_whole_nominal_path
+                            && !(evidence.has_adnominal_ending_at(spans.token.end)
+                                && evidence
+                                    .units
+                                    .starting_at(unit.span.end)
+                                    .iter()
+                                    .any(|tail| {
+                                        tail.span.end == spans.token.end && tail.pos.is_predicate()
+                                    }))
+                            && evidence.units.contains_on_preferred_path(
+                                &unit.span,
+                                &spans.token,
+                                |part| part.pos.is_nominal(),
+                            ))
+            })
+            && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence)
+        {
+            return true;
+        }
+        if !evidence.leading_predicate_spans.is_empty() {
+            return false;
+        }
+    }
     let is_proper_host = |host: &Range<usize>| {
         if spans.core.end >= host.end {
             return false;
