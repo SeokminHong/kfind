@@ -4295,6 +4295,14 @@ regression.approximate-turn-count.bare-verb	하다	verb	no-match	0	3	한 번쯤 
 regression.approximate-turn-count.bare-unit	번	noun	smart-only-exact	4	7	한 번쯤 시도해 보자.
 regression.approximate-turn-count.mixed-verb	하다	verb	smart-only-exact	7	10	그가 한 말은 한 번쯤 곱씹어 볼 만하다.
 regression.approximate-turn-count.other-counter-relative	하다	verb	smart-only-exact	14	17	난 검사를 한 건쯤은 자세히 기억한다.
+regression.currency-conversion.pound-noun	약	noun	no-match	32	35	이적료는 1,800만 파운드(약 321억 원)였다.
+regression.currency-conversion.pound-determiner	약	determiner	smart-only-exact	32	35	이적료는 1,800만 파운드(약 321억 원)였다.
+regression.currency-conversion.dollar-noun	약	noun	no-match	23	26	가격은 30만 달러(약 4억 3천만 원)이다.
+regression.currency-conversion.fullwidth-brackets	약	noun	no-match	23	26	배송비는 8유로（약 12,000원）다.
+regression.currency-conversion.decimal-charge	약	noun	no-match	25	28	판매가는 12.50달러(약 18,000원)다.
+regression.currency-conversion.medicine-extra-charge	약	noun	smart-only-exact	22	25	진료비는 1만 원(약 2만 원은 별도)이다.
+regression.currency-conversion.medicine-with-amount	약	noun	smart-only-exact	13	16	처방받은 약 1만 원어치를 건넸다.
+regression.currency-conversion.mixed	약	noun	smart-only-exact	0	6	약을 먼저 사고 10달러(약 1만 원)를 지불했다.
 regression.postnominal-hana.gloves	하다	verb	no-match	14	20	아이 장갑 하나 사려고 근처 상점에 갔다.
 regression.postnominal-hana.seat	하다	verb	no-match	30	36	학교는 연구실 자리를 하나 내줄 것이다.
 regression.postnominal-hana.alternative	하다	verb	no-match	23	29	사위에게 가게나 하나 내주는 사람이 없을까.

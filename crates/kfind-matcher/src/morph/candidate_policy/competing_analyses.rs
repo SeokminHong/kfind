@@ -105,6 +105,7 @@ pub(super) fn rejects(
         || quantity::has_elapsed_measure_frame(haystack, candidate, branch, atom, resolver)
         || quantity::has_quantifying_adverb_frame(haystack, candidate, branch, atom, resolver)
         || quantity::has_quantity_nominal_conflict(haystack, candidate, branch, resolver)
+        || quantity::has_currency_conversion_determiner(haystack, candidate, branch, resolver)
         || quantity::has_comparative_adverb_frame(haystack, candidate, branch, atom, resolver)
         || quantity::has_quoted_name_instead_of_degree(haystack, candidate, branch, atom, resolver)
         || quantity::has_object_before_han_and_final_copula(

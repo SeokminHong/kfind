@@ -59,8 +59,8 @@ const QUANTITY_APPROXIMATION_SUFFIXES: &[&str] = &["쯤", "가량"];
 const UNSPECIFIED_COUNTER_QUANTITIES: &[&str] = &["수", "여러"];
 const APPROXIMATE_CARDINAL_SUFFIX: char = '여';
 
-// 날짜나 가격을 나타낼 수 있어 사물의 개수를 세는 증거로 쓰지 않는 단위.
-const DATE_AND_PRICE_UNITS: &[&str] = &["월", "원", "달러", "엔", "유로", "위안"];
+// 가격을 나타낼 수 있어 사물의 개수를 세는 증거로 쓰지 않는 단위.
+const PRICE_COUNTER_UNITS: &[&str] = &["원", "달러", "엔", "유로", "위안"];
 
 // 국립국어원 온라인가나다의 ‘범위 안’을 나타내는 의존 명사.
 const SCOPE_DEPENDENT_NOUNS: &[&str] = &["내"];

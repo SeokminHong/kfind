@@ -3490,8 +3490,21 @@ impl ConstraintResolver {
                 }
             });
         host.is_some_and(|unit| {
-            !DATE_AND_PRICE_UNITS.contains(&unit) && !self.has_elapsed_measure(unit, Some(count))
+            unit != "월"
+                && !PRICE_COUNTER_UNITS.contains(&unit)
+                && !self.has_elapsed_measure(unit, Some(count))
         })
+    }
+
+    #[must_use]
+    pub fn currency_counter_suffix(&self, text: &str) -> Option<&'static str> {
+        // 파운드 also counts weight, so it can take part in a currency conversion
+        // without being excluded from object counters.
+        PRICE_COUNTER_UNITS
+            .iter()
+            .copied()
+            .chain(["파운드"])
+            .find(|&unit| text.ends_with(unit) && self.has_exact_counter(unit))
     }
 
     #[must_use]
