@@ -191,12 +191,15 @@ pub(super) fn accepts_omitted_copula(
         return true;
     }
     let mut nominal_frame = false;
-    let mut attested_quotative_host = false;
+    let mut attested_host = false;
     let accepted = omitted_copula_hosts(token).any(|(host, suffix)| {
         if suffix == "요" && !continues_enumeration(host) {
             return false;
         }
         if suffix == "시던고" && !is_sentence_end() {
+            return false;
+        }
+        if matches!(suffix, "게" | "네" | "네요") && !is_sentence_end() {
             return false;
         }
         if (matches!(suffix, "죠" | "지요" | "냐") && supports_counted_unit(host))
@@ -207,18 +210,16 @@ pub(super) fn accepts_omitted_copula(
             return true;
         }
         if matches!(suffix, "라면" | "라도" | "랴" | "렷다") {
-            return !host
-                .strip_suffix('이')
-                .is_some_and(|prefix| resolver.has_complete_nominal_surface(prefix))
-                && (resolver.has_exact_nominal_surface(host)
-                    || (suffix == "라면" && resolver.has_copula_conditional_adverbial_host(host)));
+            return resolver.has_exact_nominal_surface(host)
+                || (suffix == "라면" && resolver.has_copula_conditional_adverbial_host(host));
         }
-        if is_quotative_copula_ending(suffix)
-            && (resolver.has_exact_independent_nominal_surface(host)
-                || supports_counted_unit(host)
-                || supports_adnominal_dependent_noun(host))
+        let quotative = is_quotative_copula_ending(suffix);
+        if ((host.ends_with('이') || quotative)
+            && resolver.has_exact_independent_nominal_surface(host))
+            || (quotative
+                && (supports_counted_unit(host) || supports_adnominal_dependent_noun(host)))
         {
-            attested_quotative_host = true;
+            attested_host = true;
             return true;
         }
         if matches!(suffix, "예요" | "여요") {
@@ -229,19 +230,13 @@ pub(super) fn accepts_omitted_copula(
                             && resolver.has_exact_proper_name_surface(name)
                     }));
         }
-        if matches!(suffix, "게" | "네" | "네요") && !is_sentence_end() {
-            return false;
-        }
         if suffix == "게"
             && (resolver.has_exact_nominal_surface(token) || resolver.has_whole_modifier(token))
         {
             return false;
         }
-        !host
-            .strip_suffix('이')
-            .is_some_and(|prefix| resolver.has_complete_nominal_surface(prefix))
-            && (!resolver.has_exact_action_predicate_surface(host)
-                || (matches!(suffix, "지만" | "지마는") && follows_adnominal()))
+        (!resolver.has_exact_action_predicate_surface(host)
+            || (matches!(suffix, "지만" | "지마는") && follows_adnominal()))
             && !(matches!(suffix, "라고" | "라고요" | "라는") && resolver.has_whole_modifier(host))
             && (resolver.has_exact_nominal_surface(host)
                 || (suffix == "라손" && resolver.has_complete_nominal_surface(host))
@@ -280,7 +275,7 @@ pub(super) fn accepts_omitted_copula(
             }))
     });
     accepted
-        && (attested_quotative_host
+        && (attested_host
             || (!resolver.has_whole_modifier(token)
                 && !resolver.has_exact_nominal_surface(token)
                 && (nominal_frame || !resolver.has_exact_non_copula_predicate_surface(token))))

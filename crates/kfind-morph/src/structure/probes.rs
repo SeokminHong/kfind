@@ -3,11 +3,11 @@ use crate::structure::graph::EdgeGraph;
 use crate::structure::lexical::{
     complete_connective_path, complete_dependent_noun_particle_suffix, complete_ha_predicate_path,
     complete_inflected_ending, complete_nominal_host, complete_nominal_particle_host,
-    complete_suffix, derived_inflected_path, ends_in_vowel_connective_surface,
-    exact_analysis_starts_with_pos, has_complete_object_phrase, has_exact_fine_pos,
-    has_exact_sequence, has_grammatical_particle_chain, is_unfusible_connective_syllable,
-    numeric_unit_path, numeric_unit_path_at, predicate_inflected_path, predicate_pos_matches,
-    structural_predicate_pos_matches,
+    complete_nominal_particle_host_with, complete_suffix, derived_inflected_path,
+    ends_in_vowel_connective_surface, exact_analysis_starts_with_pos, has_complete_object_phrase,
+    has_exact_fine_pos, has_exact_sequence, has_grammatical_particle_chain,
+    is_unfusible_connective_syllable, numeric_unit_path, numeric_unit_path_at,
+    predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
 use crate::structure::paths::predicate::{
     compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
@@ -2959,7 +2959,24 @@ impl ConstraintResolver {
     #[must_use]
     pub fn has_copula_conditional_adverbial_host(&self, text: &str) -> bool {
         has_exact_fine_pos(&self.resource, text, |pos| pos == DataFinePos::Mag)
-            || complete_nominal_particle_host(&self.resource, text).is_some()
+            || complete_nominal_particle_host_with(&self.resource, text, |host, particle| {
+                complete_suffix(&self.resource, particle, |pos| {
+                    matches!(pos, StructuralPos::JKB | StructuralPos::JX)
+                }) && super::lexical::PARTICLE_VERIFIER
+                    .verify_exact(host, particle)
+                    .is_some_and(|matched| {
+                        !matched.rule_path.iter().any(|rule| {
+                            matches!(
+                                rule.as_str(),
+                                "particle.subject"
+                                    | "particle.subject.honorific"
+                                    | "particle.object"
+                                    | "particle.genitive"
+                            )
+                        })
+                    })
+            })
+            .is_some()
     }
 
     #[must_use]

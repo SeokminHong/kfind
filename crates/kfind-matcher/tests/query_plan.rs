@@ -3322,7 +3322,7 @@ fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
 }
 
 #[test]
-fn copula_quotes_keep_nominal_final_i_as_part_of_the_host() {
+fn copula_omission_keeps_nominal_final_i_as_part_of_the_host() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
         CompileOptions {
@@ -3336,14 +3336,32 @@ fn copula_quotes_keep_nominal_final_i_as_part_of_the_host() {
             component_entry("오이", "NNG"),
             component_entry("차", "NNG"),
             component_entry("차이", "NNG"),
+            component_entry("차이", "VV"),
+            component_entry("사이", "NNG"),
+            component_entry("사이죠", "NNP"),
             component_entry("연필", "NNG"),
+            component_entry("이", "JKS"),
+            component_entry("이", "JKB"),
+            component_entry("이", "JX"),
+            component_entry("한국", "NNP"),
+            component_entry("에서", "JKB"),
         ]),
     );
     for (input, surface) in [
         ("요리 재료는 오이래요.", "오이래요"),
         ("이건 종이라고 했다.", "종이라고"),
         ("이건 차이라며 다시 확인했다.", "차이라며"),
+        ("이게 오이라면 먹겠어요.", "오이라면"),
+        ("그것이 종이라도 함부로 버릴 수는 없다.", "종이라도"),
+        ("이게 종이라니 믿기지 않는다.", "종이라니"),
+        ("재료가 종이라서 잘 찢어진다.", "종이라서"),
+        ("재료가 종이네요.", "종이네요"),
+        ("재료가 종이지만 제법 단단하다.", "종이지만"),
+        ("그건 차이라서 다시 살펴봤어.", "차이라서"),
+        ("우리는 친한 사이죠?", "사이죠"),
         ("이건 연필이래요.", "이래요"),
+        ("이게 연필이라면 써 보겠어요.", "이라면"),
+        ("한국에서라면 쉽게 해결된다.", "한국에서라면"),
     ] {
         let input_nfd: String = input.nfd().collect();
         let surface_nfd: String = surface.nfd().collect();

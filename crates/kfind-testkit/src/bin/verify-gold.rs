@@ -442,7 +442,7 @@ fn verify_span_cases(
             ("no-match-both", ["structurally-indistinguishable-homograph"]) => {
                 ("only-exact", raw.clone(), *text)
             }
-            ("smart-exact", ["complete-inflection-span", start, end]) => {
+            ("smart-exact" | "smart-only-exact", ["complete-inflection-span", start, end]) => {
                 let reviewed = start.parse()?..end.parse()?;
                 if reviewed.start > raw.start || reviewed.end < raw.end || reviewed == raw {
                     return Err(invalid_row().into());
