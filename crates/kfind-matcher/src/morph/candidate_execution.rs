@@ -36,8 +36,14 @@ impl MorphMatcher {
         metadata: MatchMetadata,
         structural_cache: &mut StructuralCache<'a>,
     ) -> Option<VerifiedSpan> {
-        let mut candidate =
-            self.execute_program_without_decision(haystack, hit, branch, atom.boundary, metadata)?;
+        let mut candidate = self.execute_program_without_decision(
+            haystack,
+            hit,
+            branch,
+            atom.boundary,
+            metadata,
+            structural_cache,
+        )?;
         if !self.accepts_program(haystack, &mut candidate, branch, atom, structural_cache) {
             return None;
         }
@@ -60,6 +66,7 @@ impl MorphMatcher {
         branch: &CandidateProgram,
         boundary: BoundaryPolicy,
         metadata: MatchMetadata,
+        structural_cache: &mut StructuralCache<'_>,
     ) -> Option<ExecutedCandidate> {
         let anchor = std::str::from_utf8(haystack.get(hit.span.clone())?).ok()?;
         let core = mapped_core(&hit.span, branch.core_mapping, anchor)?;
@@ -167,12 +174,20 @@ impl MorphMatcher {
                 if *continuation == ContinuationState::AOrEo
                     && normalized_consumed == 0
                     && boundary == BoundaryPolicy::Smart
+                    && let Some(tail) = consumption_following.strip_prefix('는')
+                    && tail.starts_with(char::is_whitespace)
+                    && !tail
+                        .chars()
+                        .take_while(|ch| ch.is_whitespace())
+                        .any(is_syntax_line_break)
+                    && let Some(consumed) = original_offset('는'.len_utf8())
                     && let Some(particle) = self.vowel_connective_topic(
                         haystack,
                         hit,
                         *pos,
                         &consumption_anchor,
-                        &consumption_following,
+                        hit.span.end + consumed,
+                        structural_cache,
                     )
                 {
                     normalized_consumed += particle.consumed_bytes;
@@ -805,33 +820,18 @@ impl MorphMatcher {
         hit: &AnchorHit,
         pos: PredicatePos,
         connective: &str,
-        following: &str,
+        topic_end: usize,
+        structural_cache: &mut StructuralCache<'_>,
     ) -> Option<ParticleMatch> {
-        let tail = following.strip_prefix('는')?;
-        if !is_boundary_before(haystack, hit.span.start)
-            || !tail.chars().next().is_some_and(char::is_whitespace)
-            || tail
-                .chars()
-                .take_while(|ch| ch.is_whitespace())
-                .any(is_syntax_line_break)
-        {
+        if !is_boundary_before(haystack, hit.span.start) {
             return None;
         }
         let resolver = self.constraint_resolver.as_ref()?;
-        let particle = self
-            .particle_verifier
-            .verify_auxiliary_exact(connective, "는")?;
-        let following_original = valid_utf8_prefix(&haystack[hit.span.end..]);
-        let consumed = if following_original.starts_with('는') {
-            particle.consumed_bytes
-        } else {
-            map_normalized_prefix(following_original, following, particle.consumed_bytes)?
-        };
-        let auxiliary = context::next_word(haystack, hit.span.end + consumed)?;
+        let auxiliary = context::next_word(haystack, topic_end)?;
         if !resolver.has_vowel_auxiliary_inflection(&auxiliary, pos) {
             return None;
         }
-        if resolver.has_independent_nominal_head(connective)
+        if structural_cache.independent_nominal_head(resolver, connective)
             && context::previous_word_with_start(haystack, hit.span.start).is_some_and(
                 |(start, previous)| {
                     std::str::from_utf8(&haystack[start..hit.span.start])
@@ -843,7 +843,8 @@ impl MorphMatcher {
         {
             return None;
         }
-        Some(particle)
+        self.particle_verifier
+            .verify_auxiliary_exact(connective, "는")
     }
 }
 
