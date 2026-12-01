@@ -33,6 +33,7 @@ impl MorphMatcher {
                     haystack,
                     &hit,
                     branch,
+                    atom.boundary,
                     super::MatchMetadata::Provenance,
                 ) else {
                     continue;

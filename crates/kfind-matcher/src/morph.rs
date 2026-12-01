@@ -425,6 +425,7 @@ impl MorphMatcher {
                     haystack,
                     &hit,
                     branch,
+                    atom.boundary,
                     MatchMetadata::SpanOnly,
                 ) else {
                     continue;

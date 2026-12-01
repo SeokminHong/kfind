@@ -3260,6 +3260,72 @@ fn aspirated_negative_connectives_keep_their_verified_particles() {
 }
 
 #[test]
+fn aspirated_negative_connective_needs_a_following_auxiliary_in_smart_search() {
+    for (query, bare, licensed, interrupted) in [
+        (
+            "v:정하다",
+            "정치 참여를 삼갔다.",
+            "기한을 정치 도무지 못한다.",
+            "정치. 않았다.",
+        ),
+        (
+            "v:원하다",
+            "원치 주민이 찾아왔다.",
+            "그런 결과를 원치 마라.",
+            "원치. 말았다.",
+        ),
+        (
+            "adj:간단하다",
+            "간단치 뒤에 단어가 온다.",
+            "경로가 간단치 (결코) 않다.",
+            "간단치. 않았다.",
+        ),
+    ] {
+        for boundary in [
+            BoundaryPolicy::Smart,
+            BoundaryPolicy::Token,
+            BoundaryPolicy::Any,
+        ] {
+            let matcher = compile_embedded_with_component(
+                query,
+                CompileOptions {
+                    boundary,
+                    normalization: NormalizationMode::Canonical,
+                    ..CompileOptions::default()
+                },
+            );
+            let contraction = bare
+                .split_whitespace()
+                .next()
+                .expect("contracted form")
+                .trim_end_matches('.');
+            for (input, has_auxiliary) in [(bare, false), (licensed, true), (interrupted, false)] {
+                let decomposed: String = input.nfd().collect();
+                for (text, target) in [
+                    (input, contraction.to_owned()),
+                    (decomposed.as_str(), contraction.nfd().collect()),
+                ] {
+                    let expected =
+                        (has_auxiliary || boundary != BoundaryPolicy::Smart).then(|| {
+                            let start = text.find(&target).expect("contracted form");
+                            start..start + target.len()
+                        });
+                    let matches = matcher.find_all_with_meta(text.as_bytes());
+                    assert_eq!(
+                        matches
+                            .iter()
+                            .map(|matched| matched.span.clone())
+                            .collect::<Vec<_>>(),
+                        expected.as_slice(),
+                        "{boundary:?}: {query}, {text}",
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn negative_auxiliary_requires_a_possible_preceding_connective() {
     let resource = component_resource_from_entries([
         component_entry("세수", "NNG"),
