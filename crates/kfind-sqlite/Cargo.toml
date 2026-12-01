@@ -16,7 +16,9 @@ rusqlite = { version = "0.43.0", features = ["functions", "limits"] }
 serde_json = "1.0.140"
 
 [dev-dependencies]
+kfind-data.workspace = true
 rusqlite = { version = "0.43.0", features = ["bundled"] }
+tempfile = "3.27.0"
 
 [lints]
 workspace = true
