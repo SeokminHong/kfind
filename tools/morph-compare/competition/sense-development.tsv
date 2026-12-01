@@ -1,0 +1,44 @@
+id	family	pos	ordinal	entry	alternatives	text
+stomach-pain	belly	NNG	2	20211	29729,31454	아침부터 배가 아파 소화제를 먹었다.
+stomach-empty	belly	NNG	2	20211	29729,31454	오랫동안 배가 고파 아무 일도 못 했다.
+stomach-gesture	belly	NNG	2	20211	29729,31454	웃다가 배를 움켜쥐었다.
+boat-harbor	belly	NNG	4	29729	20211,31454	어부들이 돌아올 시간에 배가 항구에 다다랐다.
+boat-freight	belly	NNG	2	29729	20211,31454	트럭을 배에 실어 섬으로 옮겼다.
+boat-deck	belly	NNG	2	29729	20211,31454	승객은 배에서 내려 선착장에 섰다.
+pear-slice	belly	NNG	2	31454	20211,29729	아이에게 배를 깎아 주었다.
+pear-fridge	belly	NNG	3	31454	20211,29729	먹다 남긴 배는 냉장고에 넣었다.
+pear-orchard	belly	NNG	5	31454	20211,29729	과수원에 갔더니 잘 익은 배가 보였다.
+night-cover	night	NNG	1	74178	57999	밤이 깊어지자 도시의 불빛이 줄었다.
+night-shift	night	NNG	1	74178	57999	밤에는 창고에서 일하고 낮에는 잠을 잤다.
+chestnut-bake	night	NNG	2	57999	74178	화롯불에 밤을 구웠다.
+chestnut-shell	night	NNG	2	57999	74178	주운 밤의 껍질을 벗겼다.
+oyster	shell	NNG	3	37411	37415	싱싱한 제철 굴을 초고추장에 찍었다.
+oyster-cook	shell	NNG	2	37411	37415	씻은 굴을 국에 넣었다.
+cave-tour	shell	NNG	2	37415	37411	아이들이 굴에 들어가 손전등을 켰다.
+cave-cold	shell	NNG	2	37415	37411	깊은 굴에서 찬 바람이 나왔다.
+eye-contact	eye	NNG	2	72704	20198,41543	먼지가 눈에 들어가 눈물이 났다.
+eye-colored	eye	NNG	2	72704	20198,41543	고양이의 눈이 어둠에서 빛났다.
+snow-melt	eye	NNG	2	20198	72704,41543	뜰에 눈이 녹아 물웅덩이가 생겼다.
+snow-road	eye	NNG	2	20198	72704,41543	길에 눈이 쌓여 버스가 늦었다.
+bud-plant	eye	NNG	3	41543	72704,20198	매실나무 가지에 눈이 드디어 텄다.
+bud-growing	eye	NNG	2	41543	72704,20198	동백의 눈이 봄기운에 부풀었다.
+weed-field	weed	NNG	2	73268	73267,83621	밭에서 풀을 뽑고 씨를 뿌렸다.
+weed-dry	weed	NNG	3	73268	73267,83621	길가에 돋은 풀이 가뭄에 말랐다.
+paste-paper	weed	NNG	2	73267	73268,83621	봉투에 풀을 발라 입구를 붙였다.
+paste-starch	weed	NNG	4	73267	73268,83621	쌀가루를 물에 풀어 풀을 쑤었다.
+pool-lesson	weed	NNG	2	83621	73267,73268	아이들이 풀에서 잠수하는 법을 배웠다.
+pool-tile	weed	NNG	2	83621	73267,73268	실내 풀의 깊이가 이 미터에 이른다.
+apple-wash	apple	NNG	2	66371	15830	씻은 사과를 사등분했다.
+apple-box	apple	NNG	4	66371	15830	시장에 간 김에 사과를 사 왔다.
+apology-ask	apple	NNG	2	15830	66371	피해자가 사과를 요구했다.
+apology-hear	apple	NNG	2	15830	66371	이제야 사과를 들으니 마음이 놓였다.
+paint-image	draw	VV	4	57277	36304	화가가 붓으로 매화를 그렸다.
+paint-map	draw	VV	4	57277	36304	교사가 칠판에 지도를 그렸다.
+miss-family	draw	VV	4	36304	57277	유학생이 매일 식구들을 그렸다.
+miss-home	draw	VV	5	36304	57277	그는 먼 타향에서도 고향을 그렸다.
+ride-bus	ride	VV	3	17160	91122,91123	학생이 버스를 탔다.
+ride-rail	ride	VV	4	17160	91122,91123	출장을 가려고 전철을 탔다.
+mix-water	ride	VV	4	91123	17160,91122	찬물에 분말을 넣고 탔다.
+mix-coffee	ride	VV	4	91123	17160,91122	커피가루를 미지근한 물에 탔다.
+burn-wood	ride	VV	4	91122	17160,91123	횃불이 한동안 활활 탔다.
+burn-rice	ride	VV	5	91122	17160,91123	불이 너무 세서 밥이 탔다.
