@@ -1,4 +1,6 @@
-use kfind_morph::{ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, has_final, has_rieul_final};
+use kfind_morph::{
+    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, has_final, has_rieul_final,
+};
 use kfind_query::{CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{is_boundary_after, is_boundary_before, next_character_with_end};
@@ -22,7 +24,7 @@ pub(super) fn directive_after_stranded_adnominal(
     match branch.consumption {
         CandidateConsumption::PredicateContinuation { pos, .. }
         | CandidateConsumption::StructuralPredicateEnding { pos, .. }
-            if pos.is_action() => {}
+            if pos != PredicatePos::Copula => {}
         _ => return None,
     }
     let quote_rule = |rule: &kfind_morph::RuleId| rule.as_str() == "ending.directive-quotative";
