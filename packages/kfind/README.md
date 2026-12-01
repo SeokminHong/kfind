@@ -136,7 +136,7 @@ createServer((request, response) => {
 
 ### HTTP 배포 계약
 
-- KFC는 `application/octet-stream`, TSV는
+- Full POS와 KFC는 `application/octet-stream`, TSV는
   `text/tab-separated-values; charset=utf-8`로 응답하고
   `X-Content-Type-Options: nosniff`를 설정합니다.
 - Content hash 또는 package version이 URL에 포함된 asset만
@@ -148,7 +148,7 @@ createServer((request, response) => {
   header의 package version이 engine과 다르면 초기화를 거부합니다.
 
 Resolver 자체는 browser fetch나 서버 route를 정하지 않습니다. Browser에서는
-애플리케이션이 bundler가 출력한 URL에서 bytes를 읽어 binding에 전달합니다. 두 asset은
+애플리케이션이 bundler가 출력한 URL에서 bytes를 읽어 binding에 전달합니다. 세 asset은
 WASM binary에 포함되지 않습니다. 기본 constructor, `Kfind.withFullPos`와
 `loadComponentResource`도 사용할 수 있습니다.
 

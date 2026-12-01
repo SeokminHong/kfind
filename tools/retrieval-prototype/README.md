@@ -2,7 +2,7 @@
 
 ## SQLite와 WASM
 
-Node.js의 `node:sqlite`와 FTS5 환경에서 기존 원문 테이블을 1–3 Unicode scalar
+Node.js의 `node:sqlite`와 SQLite 3.43 이상의 FTS5 환경에서 기존 원문 테이블을 1–3 Unicode scalar
 gram으로 인덱싱하는 참조 예제입니다. 원문 쓰기와 posting 갱신은 같은 transaction에서
 실행합니다. 검색은 tenant와 field별로 범위를 적용합니다. CandidatePlan을 한 개의
 FTS Boolean 식으로 바인딩하고, 지원하지 않는 계획은 같은 권한 범위를 스캔합니다.

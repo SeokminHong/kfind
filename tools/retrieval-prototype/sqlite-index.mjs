@@ -60,6 +60,12 @@ export function openIndex(db) {
     ON CONFLICT(id) DO UPDATE SET tenant=excluded.tenant, revision=excluded.revision,
       title=excluded.title, body=excluded.body`);
   const deleteDocument = db.prepare("DELETE FROM documents WHERE id=?");
+  function postingStatement(sql) {
+    const statement = db.prepare(sql);
+    // FTS5 can assign internal 64-bit rowids during contentless deletes and merges.
+    statement.setReadBigInts(true);
+    return statement;
+  }
   function transaction(action) {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -74,8 +80,10 @@ export function openIndex(db) {
   return {
     install() {
       transaction(() => {
-        db.exec("CREATE VIRTUAL TABLE postings USING fts5(title, body, detail=column)");
-        const insert = db.prepare("INSERT INTO postings(rowid,title,body) VALUES (?,?,?)");
+        db.exec(`CREATE VIRTUAL TABLE postings USING fts5(
+          title, body, tokenize='ascii', detail=column, content='', contentless_delete=1
+        )`);
+        const insert = postingStatement("INSERT INTO postings(rowid,title,body) VALUES (?,?,?)");
         for (const row of db.prepare("SELECT id, CAST(title AS BLOB) AS title, CAST(body AS BLOB) AS body FROM documents").iterate()) {
           insert.run(row.id, ...fields.map(field => indexText(row[field] && decoder.decode(row[field]))));
         }
@@ -84,15 +92,15 @@ export function openIndex(db) {
     save(document) {
       transaction(() => {
         writeDocument.run(document.id, document.tenant, document.revision, document.title, document.body);
-        db.prepare("DELETE FROM postings WHERE rowid=?").run(document.id);
-        db.prepare("INSERT INTO postings(rowid,title,body) VALUES (?,?,?)")
+        postingStatement("DELETE FROM postings WHERE rowid=?").run(document.id);
+        postingStatement("INSERT INTO postings(rowid,title,body) VALUES (?,?,?)")
           .run(document.id, indexText(document.title), indexText(document.body));
       });
     },
     remove(id) {
       transaction(() => {
         deleteDocument.run(id);
-        db.prepare("DELETE FROM postings WHERE rowid=?").run(id);
+        postingStatement("DELETE FROM postings WHERE rowid=?").run(id);
       });
     },
     *retrieve(plan, scope, signal, after) {
