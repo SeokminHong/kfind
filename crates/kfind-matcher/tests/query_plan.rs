@@ -1405,6 +1405,94 @@ fn interrogative_ending_requires_the_complete_eojeol() {
 }
 
 #[test]
+fn embedded_interrogative_with_genitive_returns_the_whole_eojeol() {
+    for (query, text, expected) in [
+        ("v:택하다", "어떤 것을 택하는가의 문제다.", "택하는가의"),
+        ("v:읽다", "무엇을 읽었는지의 문제다.", "읽었는지의"),
+        ("adj:작다", "얼마나 작은지의 차이가 있다.", "작은지의"),
+        ("v:달다", "누가 방울을 달지의 문제다.", "달지의"),
+        ("v:놓다", "어디에 놓을는지의 문제다.", "놓을는지의"),
+        ("v:떠나다", "언제 떠나느냐의 문제다.", "떠나느냐의"),
+        ("adj:멀다", "얼마나 머냐의 차이가 중요하다.", "머냐의"),
+        ("v:굴다", "아이가 얼마나 거칠게 굴지의 문제다.", "굴지의"),
+        (
+            "adj:달다",
+            "이 차가 얼마나 단지의 기록이 남아 있다.",
+            "단지의",
+        ),
+        ("v:읽다", "무엇을 읽었는지 물었다.", "읽었는지"),
+        ("v:읽다", "무엇을 읽을지에 초점을 두었다.", "읽을지에"),
+    ] {
+        for boundary in [BoundaryPolicy::Smart, BoundaryPolicy::Token] {
+            let matcher = compile_embedded_with_component(
+                query,
+                CompileOptions {
+                    boundary,
+                    normalization: NormalizationMode::Canonical,
+                    ..CompileOptions::default()
+                },
+            );
+            let nfd_text: String = text.nfd().collect();
+            let nfd_expected: String = expected.nfd().collect();
+            for (text, expected) in [(text, expected), (&nfd_text, &nfd_expected)] {
+                let start = text.find(expected).expect("annotated source range");
+                let matches = matcher.find_all_with_meta(text.as_bytes());
+                assert_eq!(
+                    matches
+                        .iter()
+                        .map(|found| found.span.clone())
+                        .collect::<Vec<_>>(),
+                    [start..start + expected.len()],
+                    "{query}, {boundary:?}, {text}",
+                );
+                if expected.nfc().last() == Some('의') {
+                    assert!(
+                        matches[0]
+                            .atoms
+                            .iter()
+                            .flat_map(|atom| &atom.origins)
+                            .any(|origin| {
+                                origin
+                                    .rule_path
+                                    .last()
+                                    .is_some_and(|rule| rule.as_str() == "particle.genitive")
+                            }),
+                        "{query}, {boundary:?}, {text}"
+                    );
+                }
+            }
+        }
+    }
+    let matcher = compile_embedded_with_component(
+        "adj:이다",
+        CompileOptions {
+            boundary: BoundaryPolicy::Smart,
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+    );
+    for (text, expected) in [
+        ("목표가 무엇인가의 기준을 확인했다.", "인가의"),
+        ("직책이 회장인지의 기준을 확인했다.", "인지의"),
+    ] {
+        let nfd_text: String = text.nfd().collect();
+        let nfd_expected: String = expected.nfd().collect();
+        for (text, expected) in [(text, expected), (&nfd_text, &nfd_expected)] {
+            let start = text.find(expected).expect("annotated source range");
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                matches
+                    .iter()
+                    .map(|found| found.span.clone())
+                    .collect::<Vec<_>>(),
+                [start..start + expected.len()],
+                "{text}",
+            );
+        }
+    }
+}
+
+#[test]
 fn smart_auxiliary_query_accepts_a_complete_attached_source_path() {
     let matcher = compile_with_full_pos(
         "지다",
