@@ -637,6 +637,48 @@ fn geon_connective_keeps_its_range_when_a_whole_nominal_competes() {
 }
 
 #[test]
+fn derived_predicate_root_requires_its_own_nominal_evidence() {
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Noun),
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let resource = component_resource_from_entries([
+        component_entry("튼튼", "XR"),
+        component_entry("깨끗", "XR"),
+        component_entry("진실", "XR"),
+        component_entry("진실", "NNG"),
+        component_entry("시작", "NNG"),
+        component_entry("한", "XSA+ETM"),
+        component_entry("한다", "XSV+EF"),
+    ]);
+    for (query, text, expected) in [
+        ("튼튼", "튼튼한", None),
+        ("깨끗", "깨끗한", None),
+        ("진실", "진실한", Some("진실")),
+        ("시작", "시작한다", Some("시작")),
+    ] {
+        let matcher =
+            compile_with_full_pos_and_resource(query, options.clone(), Arc::clone(&resource));
+        for (input, expected) in [
+            (text.to_owned(), expected.map(|value| value.len())),
+            (
+                text.nfd().collect(),
+                expected.map(|value| value.nfd().collect::<String>().len()),
+            ),
+        ] {
+            assert_eq!(
+                matcher
+                    .find_at_with_meta(input.as_bytes(), 0)
+                    .map(|found| found.span),
+                expected.map(|end| 0..end),
+                "{query}: {input}"
+            );
+        }
+    }
+}
+
+#[test]
 fn source_ending_path_composes_split_prefinal_and_nominalizer_particle_edges() {
     let split_prefinal = compile_with_full_pos_and_resource(
         "오다",
