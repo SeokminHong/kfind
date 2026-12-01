@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use kfind_data::{
     DataFinePos, ParticleHost, ParticleRuleRole, ParticleSelection,
-    is_mecab_inflected_predicate_alias,
+    has_superseded_mecab_predicate_pos, is_mecab_inflected_predicate_alias,
 };
 use kfind_morph::{
     CoarsePos, FinalCondition, FinePos, ParticleAllomorph, ParticleKind, ParticleRole,
@@ -324,16 +324,6 @@ impl LexiconQueryAnalyzer {
         }
 
         if matches!(forced_pos, CoarsePos::Verb | CoarsePos::Adjective) {
-            if let Some(mut productive) = self.lexicons.productive_predicate(lemma)
-                && productive.coarse_pos == forced_pos
-            {
-                productive.source = AnalysisSource::Forced;
-                let mut analyses = vec![productive];
-                if forced_pos == CoarsePos::Verb {
-                    append_missing_forced_auxiliary_verb(lemma, &mut analyses);
-                }
-                return Ok(analyses);
-            }
             let Some(stem) = lemma.strip_suffix('다').filter(|stem| !stem.is_empty()) else {
                 return Err(AnalyzeError::InvalidForcedPredicateLemma {
                     lemma: lemma.into(),
@@ -350,6 +340,21 @@ impl LexiconQueryAnalyzer {
             } else {
                 DataFinePos::Va
             };
+            if options.expand != ExpandMode::Literal
+                && has_superseded_mecab_predicate_pos(stem, source_pos.as_str())
+            {
+                return Ok(Vec::new());
+            }
+            if let Some(mut productive) = self.lexicons.productive_predicate(lemma)
+                && productive.coarse_pos == forced_pos
+            {
+                productive.source = AnalysisSource::Forced;
+                let mut analyses = vec![productive];
+                if forced_pos == CoarsePos::Verb {
+                    append_missing_forced_auxiliary_verb(lemma, &mut analyses);
+                }
+                return Ok(analyses);
+            }
             if options.boundary == BoundaryPolicy::Smart
                 && options.expand != ExpandMode::Literal
                 && is_mecab_inflected_predicate_alias(stem, source_pos)

@@ -182,6 +182,8 @@ surface = "LLM"
 
 - `mecab-ko-dic`: 표제어·품사 후보의 bootstrap 자료. MeCab이나 Lindera의 문장 분석 알고리즘은 사용하지 않는다. 독립 어휘 행의 headword와 품사만 추출·정규화·중복 제거하며, `Inflect`·`Preanalysis`와 문맥용 지정사 표면형은 제외한다. 상세 활용 정보는 core 사전과 gold corpus로 관리한다.
   원천의 품사와 표준 사전의 확인된 품사가 다른 행에는 행 단위 교정을 적용한다.
+  런타임에서도 교정으로 대체된 원천 어간·품사를 이전 full POS 산출물에서 추가하지
+  않으며, 다른 출처의 독립 표제어는 별도로 조회한다.
   compact component의 활용 행에서 어간 품사를 교정할 때는 전체 분석과 어간
   성분의 품사를 함께 갱신한다. 교정된 품사에 결합할 수 없는 어미의 행은 제외한다.
 - KoParadigm: 용언·어미 분류와 활용 결과의 오프라인 참조 자료. Python 런타임 의존성으로 두지 않고, 규칙 설계와 differential fixture 생성에만 사용한다.

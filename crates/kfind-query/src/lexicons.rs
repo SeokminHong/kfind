@@ -4,8 +4,9 @@ use std::sync::{Arc, LazyLock};
 
 use kfind_data::{
     DataError, DataFinePos, DecodedPosLexicon, DerivationRule, EndingCategory, LexiconData,
-    LexiconSources, RuleSet, RuleSources, UserLexicon, decode_pos_lexicon, parse_lexicons,
-    parse_predicates_tsv, parse_rule_set, validate_predicates,
+    LexiconSources, RuleSet, RuleSources, UserLexicon, decode_pos_lexicon,
+    has_superseded_mecab_predicate_pos, parse_lexicons, parse_predicates_tsv, parse_rule_set,
+    validate_predicates,
 };
 use kfind_morph::{CoarsePos, FinePos, LexicalAlternation, PredicateEntry, PredicatePos, RuleId};
 
@@ -299,7 +300,13 @@ impl Lexicons {
         candidates: impl Iterator<Item = DataFinePos>,
         analyses: &mut Vec<Analysis>,
     ) {
+        let stem = lemma.strip_suffix('다');
         for pos in candidates {
+            if matches!(pos, DataFinePos::Vv | DataFinePos::Va)
+                && stem.is_some_and(|stem| has_superseded_mecab_predicate_pos(stem, pos.as_str()))
+            {
+                continue;
+            }
             let fine_pos = data_fine_pos(pos);
             let suppressed_by_user = (pos.is_predicate()
                 && self.replaced_full_predicates.contains(lemma))

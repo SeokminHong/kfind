@@ -4353,6 +4353,12 @@ regression.negative-auxiliary-pos.corrected-ha-contraction	않다	adjective	smar
 regression.negative-auxiliary-pos.corrected-ha-contraction-not-verb	않다	verb	no-match	36	42	보고서의 내용이 충실치도 않다.
 regression.negative-auxiliary-pos.corrected-stem-contraction	않다	adjective	smart-only-exact	32	41	특별히 더 좋은 것 같진 않네요.
 regression.negative-auxiliary-pos.corrected-stem-contraction-not-verb	않다	verb	no-match	32	41	특별히 더 좋은 것 같진 않네요.
+regression.source-predicate-pos.clean-adjective	깨끗하다	adjective	smart-only-exact	7	19	방이 깨끗하고 물건이 잘 정리돼 있다.
+regression.source-predicate-pos.clean-not-verb	깨끗하다	verb	no-match	7	19	방이 깨끗하고 물건이 잘 정리돼 있다.
+regression.source-predicate-pos.faithful-adjective	충실하다	adjective	smart-only-exact	31	43	두 원고의 설명은 모두 충실했다.
+regression.source-predicate-pos.faithful-not-verb	충실하다	verb	no-match	31	43	두 원고의 설명은 모두 충실했다.
+regression.source-predicate-pos.read-verb	읽다	verb	smart-only-exact	14	23	그는 책을 읽었다.
+regression.source-predicate-pos.read-not-adjective	읽다	adjective	no-match	14	23	그는 책을 읽었다.
 regression.negative-auxiliary-pos.adjective-homographic-noun	않다	adjective	smart-only-exact	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
 regression.negative-auxiliary-pos.adjective-homographic-noun-not-verb	않다	verb	no-match	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
 regression.negative-auxiliary-pos.verb-homographic-noun	않다	verb	smart-only-exact	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
