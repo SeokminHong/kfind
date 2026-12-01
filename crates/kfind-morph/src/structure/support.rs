@@ -91,11 +91,18 @@ fn internal_predicate_has_join_evidence(
         || attached_auxiliary_is_supported(pattern, spans, evidence)
 }
 
-fn requires_aligned_component_evidence(pattern: &QueryMorphPattern) -> bool {
+fn requires_aligned_component_evidence(
+    pattern: &QueryMorphPattern,
+    spans: &CandidateSpans,
+    evidence: &TokenEvidence,
+) -> bool {
     matches!(
         pattern.fine_pos,
         DataFinePos::Np | DataFinePos::Mm | DataFinePos::Mag | DataFinePos::Maj
-    )
+    ) || (pattern.fine_pos == DataFinePos::Nnb
+        && evidence
+            .runtime_nominal_derivation_spans
+            .contains(&spans.core))
 }
 
 fn bare_dependent_noun_competes_with_suffix(
@@ -127,7 +134,8 @@ fn supports_runtime_pattern(
     query_nominal_particle_path(pattern, spans)
         || composed_nominal_subpath(pattern, spans, evidence)
         || nominal_derivation_before_predicate(pattern, spans, evidence)
-        || ((!requires_aligned_component_evidence(pattern) || spans.core == spans.token)
+        || ((!requires_aligned_component_evidence(pattern, spans, evidence)
+            || spans.core == spans.token)
             && evidence.runtime_spans.contains(&spans.core)
             && !bare_dependent_noun_competes_with_suffix(pattern, spans, evidence))
         || attached_auxiliary_is_supported(pattern, spans, evidence)

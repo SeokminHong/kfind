@@ -4950,3 +4950,5 @@ regression.plural-copula.conditional	학생	noun	only-exact	10	19	그들이 학�
 regression.plural-copula.past	사과	noun	only-exact	13	22	저것들은 사과들이었지만 지금은 모두 없어졌다.
 regression.plural-copula.ambiguous-noun	힘	noun	only-exact	10	16	그들은 힘들이고 우리는 지켜본다.
 regression.plural-copula.ambiguous-verb	힘들이다	verb	only-exact	10	22	그들은 힘들이고 우리는 지켜본다.
+regression.predicate-nominal-component.attested-derivation	멋	noun	smart-only-exact	27	30	군은 쿠바 전투에서 멋지게 싸웠다.
+regression.predicate-nominal-component.attested-derivation-adnominal	값	noun	smart-only-exact	0	3	값진 경험을 했다.
