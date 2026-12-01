@@ -441,6 +441,20 @@ D3로 렌더링하고 같은 profile 순서로 성능 표를 만든다. 승인
 - [비표준·오타·띄어쓰기 입력 robustness 후속 설계](noisy-text-robustness-plan.md)
 - [비표준·오타·띄어쓰기 입력 평가 계약](noisy-text-robustness-evaluation.md)
 
+## SQLite 문자열 인덱스
+
+직접 matcher 전체 스캔, SQL 스칼라 함수, FTS5 trigram, 인코딩 1–3 gram FTS5,
+일반 posting과 혼합 방식을 같은 문서·질의에서 비교한다. SQLite 버전을 고정하기 위해
+benchmark runner는 bundled SQLite를 빌드한다.
+
+```console
+bash scripts/benchmark-sqlite-retrieval.sh
+```
+
+문서 수와 문서당 줄 수를 독립적으로 바꾸며 각 조합에서 fresh-process 워밍업 1회 뒤
+5회를 기록한다. 각 process는 질의별 첫 실행과 같은 matcher·계획의 반복 실행 8회를
+기록한다. 메모리, 입력 checksum과 원시 결과는 출력 디렉터리에 보존한다.
+
 ## 형태 prefix index
 
 고정 MeCab snapshot의 표면형·품사·연결 ID·비용을 보존한 morphology index에서 packed

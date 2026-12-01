@@ -122,6 +122,21 @@ let matches = matcher.find_all("사용자권한을 확인한다.".as_bytes());
   지원하지 않는 조건을 만나면 그 조건을 만족할 수 있는 원문 전체를 포함하도록 완화하거나
   오류를 반환한다. 후보와 같은 snapshot의 전체 원문을 matcher로 검증해야 span과 route,
   provenance를 얻을 수 있다. 구조 검증 진단은 실제 검증한 원문에 해당한다.
+
+### SQLite 스칼라 함수
+
+`kfind-sqlite`의 `register_functions`는 호출자의 SQLite 연결에 고정된
+`ResourceBundle`과 `CompileOptions`로 `kfind_match(body, query)`와
+`kfind_matches(body, query)`를 등록한다. 두 인자는 UTF-8 TEXT를 받으며 어느 한쪽이
+NULL이면 결과도 NULL이다. 빈 원문은 빈 검색 결과를 반환하며 빈 질의는 컴파일 오류다.
+
+`kfind_match`는 일치가 있으면 1, 없으면 0을 반환하며 판정에 사용한 검색에서 구조 검증
+불완전을 관측하면 SQL 오류를 반환한다. `kfind_matches`는 모든 일치의 원문 byte span,
+atom span, route, provenance와 `structuralVerificationIncomplete` 플래그를 JSON으로
+반환한다. 호출자가 일치 결과와 함께 구조 진단을 수집할 때는 `kfind_matches`를 사용한다.
+리소스 초기화와 컴파일 오류는 호출자에게 전달한다.
+두 함수는 직접 실행한 SQL에서 사용한다. 스키마에 저장되는 표현에는 리소스와 설정의
+수명이 연결되어 있지 않으므로 SQLite의 `DIRECTONLY` 조건을 적용한다.
 - CI는 `kfind` crate의 공개 Rust API를 최신 1.x 정식 release tag와 비교해 1.x 호환성 파괴를 거절한다.
 - workspace 내부 crate는 게시하지 않으며 `kfind::expert` 외의 경로를 공개 API로 간주하지 않는다.
 - JavaScript API는 같은 profile을 `Kfind.withResources`, 같은 수명 주기를
