@@ -1,0 +1,19 @@
+id	edges	alternative_edges	roles	text
+subject-adjective-object	NominativePredicate:1>4,AdnominalHead:2>3,AccusativePredicate:3>4		1:Subject,2:Adnominal,3:Object,4:Final	학생이 어려운 문제를 풀었다.
+subject-relative-object	NominativePredicate:1>5,AdnominalHead:3>4,AccusativePredicate:4>5		1:Subject,2:Adverbial,3:Adnominal,4:Object,5:Final	민수가 어제 주문한 책을 받았다.
+subject-passive-relative	NominativePredicate:1>4,AdnominalHead:2>3,AccusativePredicate:3>4		1:Subject,2:Adnominal,3:Object,4:Final	관객이 닫힌 출입문을 보았다.
+subject-relative-possible-inner	NominativePredicate:1>4,AdnominalHead:2>3,AccusativePredicate:3>4	NominativePredicate:1>2	1:Subject,2:Adnominal,3:Object,4:Final	지수가 주문한 책을 읽었다.
+subject-adjective-strong	NominativePredicate:1>4,AdnominalHead:2>3,AccusativePredicate:3>4		1:Subject,2:Adnominal,3:Object,4:Final	아이가 차가운 물을 마셨다.
+subject-adjective-adverb	NominativePredicate:1>5,AdnominalHead:2>3,AccusativePredicate:3>5		1:Subject,2:Adnominal,3:Object,4:Adverbial,5:Final	은비가 무거운 가방을 힘겹게 들었다.
+relative-no-main-subject	NominativePredicate:1>2,AdnominalHead:2>3,AccusativePredicate:3>4		1:Subject,2:Adnominal,3:Object,4:Final	나무가 무성한 산을 둘러보았다.
+relative-leaked-subject	NominativePredicate:1>2,AdnominalHead:2>3,AccusativePredicate:3>4		1:Subject,2:Adnominal,3:Object,4:Final	별이 빛나는 하늘을 바라보았다.
+relative-different-head	NominativePredicate:1>2,AdnominalHead:2>3,NominativePredicate:3>4		1:Subject,2:Adnominal,3:Subject,4:Final	빗물이 고인 도랑이 얼었다.
+subject-genitive-object	NominativePredicate:1>5,GenitiveHead:2>4,AdnominalHead:3>4,AccusativePredicate:4>5		1:Subject,2:Genitive,3:Adnominal,4:Object,5:Final	관리인이 우리들의 오래된 장부를 찾았다.
+scrambled-object	AccusativePredicate:1>4,AdnominalHead:2>3,NominativePredicate:3>4		1:Object,2:Adnominal,3:Subject,4:Final	전시품을 젊은 관람객이 살폈다.
+scrambled-actual-inner	AccusativePredicate:1>2,AdnominalHead:2>3,NominativePredicate:3>4		1:Object,2:Adnominal,3:Subject,4:Final	논문을 쓴 학생이 찾아왔다.
+transitive-adjective-exception	NominativePredicate:1>3,AccusativePredicate:2>3		1:Subject,2:Object,3:Final	경기가 전쟁을 방불했다.
+duration-accusative-shape	NominativePredicate:1>3		1:Subject,2:Adverbial,3:Final	동생이 한동안 바빴다.
+copula-after-bound-noun	NominativePredicate:1>2,AdnominalHead:2>3		1:Subject,2:Adnominal,3:Final	학생이 만든 것이다.
+copula-retains-determiner	DeterminerHead:3>4,NominativePredicate:2>4		1:Adverbial,2:Subject,3:Determiner,4:Final	여기서는 민지가 그 안내자였다.
+copula-prefinal	NominativePredicate:2>5,AdnominalHead:4>5		1:Adverbial,2:Subject,3:Adverbial,4:Adnominal,5:Final	작년에는 시기가 가장 좋은 때였다.
+ordinary-predicate-control	NominativePredicate:1>2		1:Subject,2:Final	소식이 전해졌다.
