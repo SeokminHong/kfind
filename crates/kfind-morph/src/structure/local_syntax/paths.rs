@@ -4,8 +4,7 @@ use kfind_data::ComponentPos as Pos;
 
 use crate::structure::graph::{Edge, EdgeGraph};
 use crate::structure::lexical::{
-    PARTICLE_VERIFIER, has_verified_genitive, separate_terminal_ending_allowed,
-    terminal_ending_position,
+    PARTICLE_VERIFIER, separate_terminal_ending_allowed, terminal_ending_position,
 };
 use crate::structure::{ConstraintResolver, ConstraintUnavailable};
 use crate::{PredicatePos, PredicatePosSet};
@@ -101,8 +100,6 @@ impl ConstraintResolver {
         let subject = self.has_subject_marked_nominal(word);
         let object = self.has_object_marked_nominal(word);
         let adnominal = crate::structure::relations::has_adnominal_final(word);
-        let verified_tail =
-            |tail: &str, prefix: &str| PARTICLE_VERIFIER.verify_exact(prefix, tail).is_some();
         let predicate_role = |first: Pos, last: Pos| match (first, last) {
             (Pos::VX, Pos::EF | Pos::EC | Pos::ETM) => Some(Role::Auxiliary),
             (_, Pos::ETM) if adnominal => Some(Role::Adnominal),
@@ -189,12 +186,28 @@ impl ConstraintResolver {
                     let [last] = suffix.positions else {
                         continue;
                     };
-                    let verified = if *last == Pos::JKG {
-                        has_verified_genitive(prefix, tail)
-                    } else {
-                        last.is_particle() && verified_tail(tail, prefix)
+                    if !last.is_particle() {
+                        continue;
+                    }
+                    let Some(verified) = PARTICLE_VERIFIER.verify_exact(prefix, tail) else {
+                        continue;
                     };
-                    if verified && let Some(found) = role(&[first, *last], end) {
+                    let found = match (*last, verified.rule_path.as_slice()) {
+                        (Pos::JKG, [rule]) if rule.as_str() == "particle.genitive" => {
+                            Some(Role::Genitive)
+                        }
+                        (Pos::JKG, _) => None,
+                        (Pos::JKB, [rule])
+                            if matches!(
+                                rule.as_str(),
+                                "particle.subject" | "particle.genitive"
+                            ) =>
+                        {
+                            Some(Role::UnresolvedParticle)
+                        }
+                        _ => role(&[first, *last], end),
+                    };
+                    if let Some(found) = found {
                         add(
                             found,
                             vec![original_record(head), original_record(suffix)],

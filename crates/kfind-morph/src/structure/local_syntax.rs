@@ -26,6 +26,8 @@ pub enum LocalSyntaxRole {
     Final,
     Auxiliary,
     UnresolvedPredicate,
+    /// A source particle tag whose role is unsupported by the verified standard path.
+    UnresolvedParticle,
 }
 
 #[derive(Clone, Debug)]
@@ -169,6 +171,7 @@ impl ConstraintResolver {
                         | Role::Final
                         | Role::Auxiliary
                         | Role::UnresolvedPredicate
+                        | Role::UnresolvedParticle
                 ) {
                     continue;
                 }
@@ -270,7 +273,7 @@ impl ConstraintResolver {
                             });
                         }
                     }
-                    let transparent: Vec<usize> = destination_paths
+                    let mut transparent: Vec<usize> = destination_paths
                         .clone()
                         .filter(|&path| match role {
                             Role::Subject | Role::Object => matches!(
@@ -286,7 +289,15 @@ impl ConstraintResolver {
                         })
                         .collect();
                     if transparent.is_empty() {
-                        break;
+                        transparent.extend(
+                            destination_paths
+                                .clone()
+                                .filter(|&path| paths[path].role == Role::UnresolvedParticle),
+                        );
+                        if transparent.is_empty() {
+                            break;
+                        }
+                        evidence = LocalSyntaxEvidence::UnresolvedInterveningToken;
                     }
                     through.push(Arc::from(transparent));
                 }

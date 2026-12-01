@@ -60,7 +60,10 @@ pub(super) fn verify(
                 }
                 let ordinal = index + 1;
                 ordinals.push(ordinal);
-                let roles = if path.role == LocalSyntaxRole::UnresolvedPredicate {
+                let roles = if matches!(
+                    path.role,
+                    LocalSyntaxRole::UnresolvedPredicate | LocalSyntaxRole::UnresolvedParticle
+                ) {
                     &mut unresolved_roles
                 } else {
                     &mut observed_roles
