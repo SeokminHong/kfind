@@ -1584,6 +1584,64 @@ fn embedded_interrogative_consumes_a_complete_clause_particle_chain() {
 }
 
 #[test]
+fn smart_vowel_connective_topic_requires_an_adjacent_complete_auxiliary() {
+    let options = CompileOptions {
+        boundary: BoundaryPolicy::Smart,
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let resource = component_resource_from_entries([
+        component_entry("해", "NNG"),
+        component_entry("그", "MM"),
+        component_expression_entry("떠오르는", "VV+ETM", "떠오르/VV/*+는/ETM/*"),
+    ]);
+    for (query, text, expected) in [
+        ("v:먹다", "과자를 먹어는 보았다.", Some("먹어는")),
+        ("v:쓰다", "편지를 써는 보았다.", Some("써는")),
+        ("v:접다", "동생에게 접어는 주었다.", Some("접어는")),
+        ("v:쓰다", "양파를 써는 사람을 보았다.", None),
+        ("v:하다", "떠오르는 해는 보았다.", None),
+        ("v:하다", "그 해는 보았다.", None),
+    ] {
+        let matcher = compile_embedded_with_resource(query, options.clone(), Arc::clone(&resource));
+        let nfd: String = text.nfd().collect();
+        let nfd_expected: Option<String> = expected.map(|text| text.nfd().collect());
+        for (source, target) in [(text, expected), (&nfd, nfd_expected.as_deref())] {
+            let hits = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<_> = hits.iter().map(|hit| &source[hit.span.clone()]).collect();
+            assert_eq!(surfaces, target.into_iter().collect::<Vec<_>>(), "{source}");
+            if target.is_some_and(|target| target.nfc().last() == Some('는')) {
+                assert!(
+                    hits[0]
+                        .atoms
+                        .iter()
+                        .flat_map(|atom| &atom.origins)
+                        .any(|origin| {
+                            origin
+                                .rule_path
+                                .last()
+                                .is_some_and(|rule| rule.as_str() == "particle.topic")
+                        })
+                );
+            }
+        }
+    }
+    let matcher = compile_embedded_with_resource("v:먹다", options, resource);
+    for text in ["먹어는\u{2028}보았다.", "먹어는, 보았다.", "먹어는 보았."] {
+        let nfd: String = text.nfd().collect();
+        for source in [text, &nfd] {
+            assert!(
+                matcher
+                    .find_all_with_meta(source.as_bytes())
+                    .iter()
+                    .all(|hit| !source[hit.span.clone()].nfc().eq("먹어는".chars())),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn smart_auxiliary_query_accepts_a_complete_attached_source_path() {
     let matcher = compile_with_full_pos(
         "지다",

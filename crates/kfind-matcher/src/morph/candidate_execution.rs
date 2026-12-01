@@ -3,10 +3,10 @@ use std::ops::Range;
 
 use kfind_data::DataFinePos;
 use kfind_morph::{
-    ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier,
-    PredicatePos, PredicateStemClass, RuleId, matches_negative_auxiliary_inflection,
-    verify_copula_surface_after_nominal, verify_predicate_continuation,
-    verify_predicate_continuation_with_prefinal_context,
+    ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, ParticleMatch,
+    ParticleVerifier, PredicatePos, PredicateStemClass, RuleId, is_syntax_line_break,
+    matches_negative_auxiliary_inflection, verify_copula_surface_after_nominal,
+    verify_predicate_continuation, verify_predicate_continuation_with_prefinal_context,
 };
 use kfind_query::{
     AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateLeftContext, CandidateProgram,
@@ -164,6 +164,20 @@ impl MorphMatcher {
                 }
                 let mut normalized_consumed = matched.consumed_bytes;
                 let mut rule_path = matched.rule_path;
+                if *continuation == ContinuationState::AOrEo
+                    && normalized_consumed == 0
+                    && boundary == BoundaryPolicy::Smart
+                    && let Some(particle) = self.vowel_connective_topic(
+                        haystack,
+                        hit,
+                        *pos,
+                        &consumption_anchor,
+                        &consumption_following,
+                    )
+                {
+                    normalized_consumed += particle.consumed_bytes;
+                    rule_path.extend(particle.rule_path);
+                }
                 if consumption_following[normalized_consumed..]
                     .strip_prefix('도')
                     .is_some_and(|tail| !tail.starts_with(crate::is_token_character))
@@ -783,6 +797,53 @@ impl MorphMatcher {
                 origins,
             },
         })
+    }
+
+    fn vowel_connective_topic(
+        &self,
+        haystack: &[u8],
+        hit: &AnchorHit,
+        pos: PredicatePos,
+        connective: &str,
+        following: &str,
+    ) -> Option<ParticleMatch> {
+        let tail = following.strip_prefix('는')?;
+        if !is_boundary_before(haystack, hit.span.start)
+            || !tail.chars().next().is_some_and(char::is_whitespace)
+            || tail
+                .chars()
+                .take_while(|ch| ch.is_whitespace())
+                .any(is_syntax_line_break)
+        {
+            return None;
+        }
+        let resolver = self.constraint_resolver.as_ref()?;
+        let particle = self
+            .particle_verifier
+            .verify_auxiliary_exact(connective, "는")?;
+        let following_original = valid_utf8_prefix(&haystack[hit.span.end..]);
+        let consumed = if following_original.starts_with('는') {
+            particle.consumed_bytes
+        } else {
+            map_normalized_prefix(following_original, following, particle.consumed_bytes)?
+        };
+        let auxiliary = context::next_word(haystack, hit.span.end + consumed)?;
+        if !resolver.has_vowel_auxiliary_inflection(&auxiliary, pos) {
+            return None;
+        }
+        if resolver.has_independent_nominal_head(connective)
+            && context::previous_word_with_start(haystack, hit.span.start).is_some_and(
+                |(start, previous)| {
+                    std::str::from_utf8(&haystack[start..hit.span.start])
+                        .is_ok_and(|left| !left.chars().any(is_syntax_line_break))
+                        && (resolver.has_predicate_adnominal_analysis(&previous)
+                            || resolver.has_whole_determiner(&previous))
+                },
+            )
+        {
+            return None;
+        }
+        Some(particle)
     }
 }
 
