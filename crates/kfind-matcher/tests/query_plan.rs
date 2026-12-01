@@ -3720,6 +3720,62 @@ fn negative_auxiliary_preserves_its_daga_construction() {
 }
 
 #[test]
+fn attached_adjective_adnominal_preserves_a_complete_modifier_beside_nominal_paths() {
+    let entries = [
+        component_entry("고른", "VV+ETM"),
+        component_entry("찾은", "VV+ETM"),
+        component_entry("만든", "VV+ETM"),
+        component_entry("만", "VV+ETM"),
+        component_entry("좋", "VA"),
+        component_entry("은", "ETM"),
+        component_entry("좋은", "VA+ETM"),
+        component_entry("물건", "NNG"),
+    ];
+    let competing_nouns = [
+        component_entry("고른좋은", "NNG"),
+        component_entry("찾은좋은", "NNG"),
+        component_entry("기계좋은", "NNG"),
+        component_entry("든좋은", "NNP"),
+    ];
+    for (with_nominal_paths, resource) in [
+        (false, component_resource_from_entries(entries.clone())),
+        (
+            true,
+            component_resource_from_entries(entries.into_iter().chain(competing_nouns)),
+        ),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            "adj:좋다",
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for (input, expected) in [
+            ("고른좋은 물건", Some("좋은")),
+            ("찾은좋은 물건", Some("좋은")),
+            ("만든좋은 물건", Some("좋은")),
+            ("기계좋은 물건", None),
+        ] {
+            let decomposed: String = input.nfd().collect();
+            for source in [input, &decomposed] {
+                let actual = matcher
+                    .find_all_with_meta(source.as_bytes())
+                    .into_iter()
+                    .map(|matched| source[matched.span].nfc().collect::<String>())
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    actual,
+                    expected.into_iter().collect::<Vec<_>>(),
+                    "{source}, competing nominal paths: {with_nominal_paths}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn directive_quotation_requires_a_head_for_the_preceding_adnominal() {
     let matcher = compile_embedded_with_resource(
         "v:가지다",
