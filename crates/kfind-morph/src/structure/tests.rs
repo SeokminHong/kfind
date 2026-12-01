@@ -782,7 +782,6 @@ fn noun_derivation_requires_source_aligned_components() {
         atomic("하다", "VV"),
         atomic("다", "EF"),
         expression("못하다", "VA+EF", "못하/VA/*+다/EF/*"),
-        expression("못하다", "NNG+XSA+EF", "못/NNG/*+하/XSA/*+다/EF/*"),
         expression("공부하다", "NNG+XSV+EF", "공부/NNG/*+하/XSV/*+다/EF/*"),
     ]);
     let unsupported = resolver.resolve_candidate(
@@ -822,6 +821,51 @@ fn noun_derivation_requires_source_aligned_components() {
             .iter()
             .any(|support| support.evidence == StructuralEvidence::SourceComponent)
     );
+}
+
+#[test]
+fn competing_whole_predicate_does_not_discard_an_aligned_nominal_component() {
+    // Synthetic source rows verify that selection respects aligned analyses
+    // independently of dictionary curation and of the component's spelling.
+    for (stem, surface, predicate, nominal_analysis) in [
+        (
+            "못",
+            "못하다",
+            "못하/VA/*+다/EF/*",
+            "못/NNG/*+하/XSA/*+다/EF/*",
+        ),
+        (
+            "길",
+            "길하다",
+            "길하/VA/*+다/EF/*",
+            "길/NNG/*+하/XSA/*+다/EF/*",
+        ),
+    ] {
+        let resolver = resolver_from_entries([
+            atomic(stem, "NNG"),
+            expression(surface, "VA+EF", predicate),
+            expression(surface, "NNG+XSA+EF", nominal_analysis),
+        ]);
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(surface),
+            CandidateSpans {
+                core: 0..stem.len(),
+                anchor: 0..stem.len(),
+                consumed: 0..stem.len(),
+                token: 0..surface.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, stem)],
+            128,
+        );
+        assert!(ProductPolicy::RecallFirst.accepts(&decision), "{surface}");
+        assert!(
+            decision
+                .supported
+                .iter()
+                .any(|support| support.evidence == StructuralEvidence::SourceComponent),
+            "{surface}"
+        );
+    }
 }
 
 #[test]

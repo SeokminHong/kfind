@@ -70,18 +70,14 @@ pub(in crate::structure) fn component_is_shadowed_by_predicate(
     }
 
     let unsupported_runtime_component = support == StructuralEvidence::RuntimeComponent
-        && ((pattern.fine_pos.is_nominal() && pattern.lexical_form.as_ref() == "못")
-            || (matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
-                && pattern.lexical_form.chars().count() == 1))
+        && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
+        && pattern.lexical_form.chars().count() == 1
         && evidence
             .runtime_nominal_derivation_spans
             .contains(&spans.core);
-    let source_backed_nonderivational_nominal = support == StructuralEvidence::SourceComponent
-        && pattern.fine_pos.is_nominal()
-        && pattern.lexical_form.as_ref() == "못";
     let bare_adverb_prefix =
         runtime_adverb && spans.consumed.end == spans.core.end && spans.core.end < spans.token.end;
-    (unsupported_runtime_component || source_backed_nonderivational_nominal || runtime_adverb)
+    (unsupported_runtime_component || runtime_adverb)
         && evidence.leading_predicate_spans.iter().any(|predicate| {
             predicate.start == spans.core.start
                 && (predicate.end > spans.core.end
