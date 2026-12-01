@@ -24,6 +24,26 @@ Canonical, Query matrix, Robust와 Human untagged는 기대값과 입력 계약�
 음성이 있거나 문장 중복을 별도로 확인한 평가 결과와 구분해서 보고합니다.
 품질 변경의 판정 기준은 [독립 형태소 벤치마크 사양](../../specs/verification.md#197-독립-형태소-벤치마크)을 따릅니다.
 
+### 실제 검색 작업의 의도
+
+`real_corpus/intent-tasks.tsv`는 작업마다 의도한 표제어·품사와 원문 안의
+범위를 지정합니다. `‹ ›`는 의도한 범위, `⟦ ⟧`는 문법적으로 유효한
+비관련 범위, `⟪ ⟫`는 의도한 형태로 열 수 없는 경계 대조입니다.
+원문의 줄바꿈은 `\n`으로 표시합니다. 복합 질의는 품사 뒤에 `|`와
+항목별 품사 태그를 쓴 질의를 붙일 수 있습니다.
+
+```sh
+node tools/morph-compare/real_corpus/intent.mjs \
+  "$wasm_dir" "$full_pos" "$component" data/enriched/predicates.tsv \
+  tools/morph-compare/real_corpus/intent-tasks.tsv deployed
+```
+
+프로필은 `embedded`, `embedded-component`, `full-pos`, `full-enriched`,
+`full-component`, `deployed`입니다. JSON은 작업별 정확 범위, 분석 출처,
+문서 적중, 범위 TP/FP/TN/FN과 실행이 불가능한 작업 수를 제공합니다.
+`--sizes`를 붙이면 밀도와 크기를 바꾼 비용을 측정합니다.
+`KFIND_INTENT_DIAGNOSTICS_FIRST=1`은 두 탐색 호출의 측정 순서를 바꿉니다.
+
 ### GSD·PUD 고정 감사 입력
 
 UD 2.18의 [Korean-GSD test](https://github.com/UniversalDependencies/UD_Korean-GSD/blob/r2.18/ko_gsd-ud-test.conllu)와
