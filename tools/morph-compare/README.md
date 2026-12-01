@@ -113,6 +113,31 @@ dev·test에서 각각 선택한 원문과 국소 관계 주석입니다. UD의 
 등은 현재 열거된 관계 종류 밖에 있으므로 이 평가에서 채점하지
 않습니다. 지정한 대안은 허용되는 직접 연결입니다.
 
+### UD 관계와 역할 투영
+
+고정 CoNLL-U의 형태 태그와 기본 의존 관계에서 일부 역할과 관계를
+투영합니다. kfind의 어절 범위와 정확히 맞는 행을 사용합니다.
+원천의 주격·목적격·관형격과 의존 방향이 함께 맞아야 해당 관계를
+기록합니다. 보조 용언의 구체적 결합, 수량 단위, 생략·공유 논항의
+관계는 투영 범위 밖입니다. 검토 전 진단에서 출력한 차이는 독립
+gold의 오탐·누락 집계에 사용하지 않습니다.
+
+```sh
+python3 tools/morph-compare/python/project_ud_local_structure.py \
+  tools/morph-compare/sources.json "$source_dir" ud-korean-kaist dev \
+  > "$projection" 2> "$conversion_log"
+cargo run --locked --release -p kfind-testkit --bin verify-local-structure -- \
+  "$component" "$projection" --projected-inventory \
+  > "$observations" 2> "$unavailable"
+```
+
+변환 로그는 정렬 및 투영 건수를 기록합니다. 검증기는 문장 전체가
+NFC·NFD 중 한쪽에서라도 기존 창 크기나 노드 한도를 넘으면
+그 문장 ID, 정규화와 사유를 `unavailable`에 기록합니다.
+정렬 불일치와 두 형태의 분석 차이는 검증 실패입니다.
+
+#### 수작업 주석 실행
+
 ```sh
 for split in dev holdout; do
   cargo run --locked --release -p kfind-testkit --bin verify-local-structure -- \

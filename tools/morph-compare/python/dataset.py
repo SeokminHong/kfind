@@ -5,6 +5,7 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, replace
+from itertools import chain
 from pathlib import Path
 from typing import Iterable
 
@@ -212,16 +213,7 @@ def parse_conllu(
         raise ValueError(f"unsupported source adapter: {adapter}")
     sentences = []
     stats: Counter[str] = Counter()
-    sent_id = None
-    text = None
-    rows: list[list[str]] = []
-
-    def finish_sentence() -> None:
-        nonlocal sent_id, text, rows
-        if not rows:
-            return
-        if sent_id is None or text is None:
-            raise ValueError(f"sentence without sent_id or text in {path}")
+    for sent_id, text, rows in conllu_sentences(path):
         token_rows = [row for row in rows if row[0].isdigit()]
         spans = locate_token_spans(text, (row[1] for row in token_rows))
         candidates = []
@@ -257,15 +249,24 @@ def parse_conllu(
             Sentence(source, sent_id, text, tuple(candidates), fully_aligned)
         )
         stats["sentences"] += 1
-        sent_id = None
-        text = None
-        rows = []
+    return sentences, dict(sorted(stats.items()))
 
+
+def conllu_sentences(path: Path) -> Iterable[tuple[str, str, list[list[str]]]]:
+    sent_id = None
+    text = None
+    rows: list[list[str]] = []
     with path.open(encoding="utf-8") as conllu_file:
-        for raw_line in conllu_file:
+        for raw_line in chain(conllu_file, ("\n",)):
             line = raw_line.rstrip("\n")
             if not line:
-                finish_sentence()
+                if rows:
+                    if sent_id is None or text is None:
+                        raise ValueError(f"sentence without sent_id or text in {path}")
+                    yield sent_id, text, rows
+                    sent_id = None
+                    text = None
+                    rows = []
             elif line.startswith("# sent_id = "):
                 sent_id = line.removeprefix("# sent_id = ")
             elif line.startswith("# text = "):
@@ -275,10 +276,6 @@ def parse_conllu(
                 if len(fields) != 10:
                     raise ValueError(f"invalid CoNLL-U row in {path}: {line!r}")
                 rows.append(fields)
-    finish_sentence()
-    return sentences, dict(sorted(stats.items()))
-
-
 def rank(seed: str, *parts: object) -> bytes:
     value = "\0".join([seed, *(str(part) for part in parts)])
     return hashlib.sha256(value.encode("utf-8")).digest()

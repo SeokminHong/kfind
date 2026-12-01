@@ -11,8 +11,8 @@ use kfind_matcher::{
     AnalysisWindow, AnalysisWindowError, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character,
 };
 use kfind_morph::{
-    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, LocalSyntaxEvidence, LocalSyntaxRole,
-    SyntaxRelation,
+    ConstraintResolver, ConstraintUnavailable, DEFAULT_LATTICE_NODE_LIMIT, LocalSyntaxEvidence,
+    LocalSyntaxRole, SyntaxRelation,
 };
 use unicode_normalization::UnicodeNormalization;
 
@@ -70,22 +70,28 @@ fn source_window(text: &str, target: Range<usize>) -> Result<AnalysisWindow, Ana
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let [_, resource, fixture]: [String; 3] = env::args()
-        .collect::<Vec<_>>()
-        .try_into()
-        .map_err(|_| "usage: verify-local-structure COMPONENT FIXTURE")?;
+    let args = env::args().skip(1).collect::<Vec<_>>();
+    let (resource, fixture, projected) = match args.as_slice() {
+        [resource, fixture] => (resource, fixture, false),
+        [resource, fixture, flag] if flag == "--projected-inventory" => (resource, fixture, true),
+        _ => {
+            return Err(
+                "usage: verify-local-structure COMPONENT FIXTURE [--projected-inventory]".into(),
+            );
+        }
+    };
     let resolver = ConstraintResolver::new(Arc::new(decode_component_resource(
-        &resource,
-        fs::read(&resource)?,
+        resource,
+        fs::read(resource)?,
         &COMPONENT_RESOURCE_SOURCE_DIGEST,
     )?));
     let mut out = io::BufWriter::new(io::stdout().lock());
     let fixture = fs::read_to_string(fixture)?;
     if fixture.lines().next() == Some(inventory::HEADER) {
-        inventory::verify(&resolver, &fixture, &mut out)?;
+        inventory::verify(&resolver, &fixture, projected, &mut out)?;
         return Ok(());
     }
-    if fixture.lines().next() != Some("id\trelation\tleft\tright\tjudgment\ttext") {
+    if projected || fixture.lines().next() != Some("id\trelation\tleft\tright\tjudgment\ttext") {
         return Err("invalid local structure fixture header".into());
     }
     writeln!(
