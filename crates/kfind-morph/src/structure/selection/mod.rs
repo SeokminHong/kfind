@@ -80,6 +80,12 @@ impl StructureSelection {
             return false;
         };
         if support.evidence == StructuralEvidence::RuntimeComponent
+            && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
+            && evidence.crosses_declared_nominal_boundary(&spans.token, &spans.core)
+        {
+            return false;
+        }
+        if support.evidence == StructuralEvidence::RuntimeComponent
             && matches!(
                 pattern.fine_pos,
                 DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
