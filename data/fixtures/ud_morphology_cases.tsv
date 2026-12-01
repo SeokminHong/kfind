@@ -3305,9 +3305,11 @@ regression.fused-copula-adverb-homograph.ambiguous-copula	이다	adjective	only-
 regression.fused-copula-adverb-homograph.ambiguous-adverb	언젠가	adverb	only-exact	0	9	언젠가 궁금해졌다.
 regression.fused-copula-adverb-homograph.bound-noun	이다	adjective	only-exact	18	24	그건 내가 살 건데 왜 네가 먼저 가져가?
 regression.explicit-copula-adnominal.with-bound-head	이다	adjective	smart-only-exact	14	17	저 새는 매일 수도 있어.
-regression.explicit-copula-adnominal.with-marked-head	이다	adjective	smart-only-exact	13	16	합계가 만일 경우 바로 알려 줘.
+regression.explicit-copula-adnominal.with-marked-head	이다	adjective	smart-only-exact	13	16	합계가 만일 경우에는 바로 알려 줘.
 regression.explicit-copula-adnominal.present	이다	adjective	smart-only-exact	3	6	매인 새가 날았다.
+regression.explicit-copula-adnominal.present-verb	매이다	verb	only-exact	0	6	매인 새가 날았다.
 regression.explicit-copula-adnominal.independent-adverb	이다	adjective	no-match	16	19	아이들이 종일 놀았다.
+regression.explicit-copula-adnominal.independent-adverb-positive	종일	adverb	smart-only-exact	13	19	아이들이 종일 놀았다.
 regression.directive-report.prohibitive	말다	verb	exact	37	52	엄마가 오늘은 밖에 나가지 말라셨거든.
 regression.directive-report.vowel	오다	verb	exact	23	38	선생님이 안으로 오라셨어요.
 regression.directive-report.consonant	먹다	verb	exact	31	46	아침마다 꼭 한 숟갈씩 먹으라셨다.
