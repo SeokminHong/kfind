@@ -62,6 +62,53 @@ fn split_compound_case_requires_an_aligned_nominal_prefix_and_particle() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn shared_object_preserves_its_connective_path_and_the_direct_edge_budget() {
+    use crate::LocalSyntaxCompatibility;
+
+    let resolver = resolver_from_entries([
+        atomic("천", "NNG"),
+        atomic("을", "JKO"),
+        atomic("접", "VV"),
+        atomic("어", "EC"),
+        atomic("다시", "MAG"),
+        atomic("넣었다", "VV+EF"),
+    ]);
+    let text = "천을 접어 다시 넣었다";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 32, char::is_alphanumeric)
+        .unwrap();
+    assert!(graph.argument_sharing_complete);
+    let [shared] = graph.possible_shared_arguments.as_slice() else {
+        panic!("expected one possible shared object");
+    };
+    assert_eq!(shared.relation, SyntaxRelation::AccusativePredicate);
+    let via: Vec<_> = shared
+        .through
+        .iter()
+        .map(|choices| &text[graph.paths[choices[0]].token.clone()])
+        .collect();
+    assert_eq!(via, ["접어", "다시"]);
+    assert_eq!(
+        graph.structure_compatibility(&[&graph.relations[0], shared]),
+        LocalSyntaxCompatibility::Unresolved
+    );
+    let baseline_budget = graph.paths.len() + graph.relations.len();
+    let limited = resolver
+        .local_syntax(text, 0..text.len(), baseline_budget, char::is_alphanumeric)
+        .unwrap();
+    assert!(!limited.argument_sharing_complete);
+    assert!(limited.possible_shared_arguments.is_empty());
+    assert_eq!(limited.relations.len(), graph.relations.len());
+    for text in ["천을 접어, 다시 넣었다", "천을 접어\n다시 넣었다"] {
+        let separated = resolver
+            .local_syntax(text, 0..text.len(), 32, char::is_alphanumeric)
+            .unwrap();
+        assert!(separated.possible_shared_arguments.is_empty(), "{text}");
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn opaque_connective_does_not_borrow_a_generated_lemma() {
     use crate::{LexicalAlternation, LocalSyntaxEvidence, LocalSyntaxRole};
 
