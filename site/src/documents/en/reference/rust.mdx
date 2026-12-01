@@ -14,6 +14,15 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 `find_all_with_routes` and its offset, limit, and diagnostic variants return a `RoutedMatch` with the original query atom index chosen for each matched atom. Use it to inspect the selected path in a grouped query.
 
+## Candidate retrieval [#candidate-plan]
+
+`Matcher::candidate_plan()` provides byte-sequence conditions for selecting candidates from an external index. Fetch the original text for each candidate ID from the same snapshot and verify it with the matcher to obtain spans, routes, and provenance.
+
+`kfind-sqlite` provides scalar functions for scanning text on an existing SQLite connection and a reference index based on 1–3 grams of the original text.
+
+- [External backend integration guide](https://github.com/SeokminHong/kfind/blob/main/docs/retrieval.md)
+- [SQLite integration guide](https://github.com/SeokminHong/kfind/blob/main/docs/sqlite.md)
+
 ## Resource initialization [#resources]
 
 `Engine::with_resources` validates optional full-POS, enriched-predicate, and component data as one profile. `Engine::new` creates an embedded profile.
