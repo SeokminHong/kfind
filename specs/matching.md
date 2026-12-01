@@ -6,6 +6,15 @@
 
 이 절은 뒤의 일반 설명보다 우선한다.
 
+### 후보 조회 필요조건
+
+후보 조회 계획은 matcher에 실제 등록된 program에서 얻는다. 바이트 앵커로 등록된
+program의 필요조건은 해당 byte열이 원문에 존재하는 것이다. 일반 canonical 경로는
+NFC·NFD 앵커의 합집합을 사용한다. 활성 융합 지정사 program은 고정 byte열을
+요구하지 않으므로 해당 atom을 전체 집합으로 완화한다. 등록된 program이 없는 atom은
+공집합이다. 구와 그룹은 실제 query graph의 시작·선행·종료 경로를 사용하며,
+순서나 간격을 적용하지 않고 문서 집합의 교집합과 합집합으로 표현한다.
+
 ### 0.6 구조 기반 국소 형태 판정
 
 - query compiler는 각 anchor를 `CandidateProgram`으로 만든다. program은 core 투영,
