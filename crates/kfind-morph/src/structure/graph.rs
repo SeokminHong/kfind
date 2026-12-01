@@ -128,7 +128,8 @@ impl StartGraph<Unit> {
             return false;
         }
         let eligible = |unit: &Unit| {
-            accepts(unit)
+            unit.aligned_pos
+                && accepts(unit)
                 && matches!(
                     unit.evidence,
                     StructuralEvidence::SourceComponent | StructuralEvidence::RuntimeComponent

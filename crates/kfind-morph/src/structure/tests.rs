@@ -485,6 +485,7 @@ fn arbitrary_unit_graph() -> impl Strategy<Value = (usize, Vec<Unit>, Range<usiz
                     1_usize..=text_len,
                     any::<bool>(),
                     any::<bool>(),
+                    any::<bool>(),
                 ),
                 0..256,
             ),
@@ -494,8 +495,8 @@ fn arbitrary_unit_graph() -> impl Strategy<Value = (usize, Vec<Unit>, Range<usiz
             .prop_map(|(text_len, raw_units, core_start, core_end)| {
                 let mut units = raw_units
                     .into_iter()
-                    .filter(|(start, end, _, _)| start < end)
-                    .map(|(start, end, nominal, source)| Unit {
+                    .filter(|(start, end, _, _, _)| start < end)
+                    .map(|(start, end, nominal, source, aligned)| Unit {
                         span: start..end,
                         pos: if nominal {
                             DataFinePos::Nng
@@ -508,7 +509,7 @@ fn arbitrary_unit_graph() -> impl Strategy<Value = (usize, Vec<Unit>, Range<usiz
                             StructuralEvidence::RuntimeComponent
                         },
                         from_whole_nominal: false,
-                        aligned_pos: true,
+                        aligned_pos: source || aligned,
                     })
                     .collect::<Vec<_>>();
                 units.sort_unstable_by_key(|unit| {
@@ -549,7 +550,7 @@ fn linear_component_path_contains(
     core: &Range<usize>,
     selected: &Range<usize>,
 ) -> bool {
-    let eligible = |unit: &Unit| unit.evidence != StructuralEvidence::Whole;
+    let eligible = |unit: &Unit| unit.aligned_pos && unit.evidence != StructuralEvidence::Whole;
     let can_reach = |from, to| {
         let mut reachable = vec![false; selected.end + 1];
         reachable[from] = true;

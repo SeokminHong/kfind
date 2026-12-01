@@ -114,7 +114,7 @@ pub(in crate::structure) fn nominal_component_is_supported(
         }
         StructuralEvidence::RuntimeComponent => {
             lexical_form.chars().count() > 1
-                && nominal_component_is_on_component_path(core, selected, evidence)
+                && nominal_component_is_on_component_path(core, selected, pos, evidence)
         }
         StructuralEvidence::Whole => false,
     }
@@ -179,10 +179,11 @@ pub(super) fn has_nominal_copula_tail(
 fn nominal_component_is_on_component_path(
     core: &Range<usize>,
     selected: &Range<usize>,
+    pos: DataFinePos,
     evidence: &TokenEvidence,
 ) -> bool {
     component_is_on_component_path(core, selected, evidence, |unit| {
-        unit.pos.is_nominal() && unit.span != *selected
+        unit.pos.is_nominal() && unit.span != *selected && (unit.span != *core || unit.pos == pos)
     })
 }
 
@@ -320,7 +321,7 @@ pub(in crate::structure) fn runtime_nominal_component_is_supported(
         return true;
     }
     pattern.lexical_form.chars().count() > 1
-        && nominal_component_is_on_component_path(&spans.core, host, evidence)
+        && nominal_component_is_on_component_path(&spans.core, host, pattern.fine_pos, evidence)
 }
 
 pub(super) fn unaligned_nominal_prefix_is_inside_noun(
