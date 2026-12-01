@@ -3091,8 +3091,8 @@ regression.water-treatment.algorithm-component	수	noun	smart-exact	3	6	정수 �
 regression.water-treatment.algorithm-possibility	수	noun	smart-exact	38	41	정수 및 폐수 처리에 활용할 수 있는 연산 알고리즘을 개발했다.
 regression.han-compound.connective-component	한	noun	no-match	0	3	한편, 합의안은 나중에 나왔다.
 regression.han-compound.connective-whole	한편	adverb	smart-only-exact	0	6	한편, 합의안은 나중에 나왔다.
-regression.han-compound.connective-time-component	한	determiner	no-match	0	3	한편, 공연 개막 이후 한 달이 지났다.
-regression.han-compound.connective-time-count	한	determiner	smart-only-exact	29	32	한편, 공연 개막 이후 한 달이 지났다.
+regression.han-compound.connective-time-component	한	determiner	no-match	0	3	한편, 공연 개막 이후 한 달이 지났다.	additional-source-spans	29	32
+regression.han-compound.connective-time-count	한	determiner	smart-only-exact	29	32	한편, 공연 개막 이후 한 달이 지났다.	additional-source-spans	0	3
 regression.han-compound.side-whole	한편	noun	smart-only-exact	13	22	협상에서 한편에 섰다.
 regression.han-compound.side-component	편	noun	smart-only-exact	16	22	협상에서 한편에 섰다.
 regression.han-compound.elapsed-noun-component	한	noun	no-match	0	3	한참이 지나서 기차가 도착했다.

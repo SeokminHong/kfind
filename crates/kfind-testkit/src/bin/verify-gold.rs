@@ -480,7 +480,7 @@ fn verify_span_cases(
                 (expectation, start.parse()?..end.parse()?, *corrected)
             }
             (
-                expectation @ ("smart-only-exact" | "only-exact"),
+                raw_kind @ ("smart-only-exact" | "only-exact" | "no-match" | "no-match-both"),
                 ["additional-source-spans", extra @ ..],
             ) if !extra.is_empty() => {
                 reviewed_ranges.push(raw.clone());
@@ -497,6 +497,10 @@ fn verify_span_cases(
                     reviewed_ranges.push(extra);
                 }
                 reviewed_ranges.sort_unstable_by_key(|span| (span.start, span.end));
+                let expectation = match raw_kind {
+                    "no-match-both" | "only-exact" => "only-exact",
+                    _ => "smart-only-exact",
+                };
                 (expectation, raw.clone(), *text)
             }
             _ => return Err(invalid_row().into()),
@@ -783,6 +787,15 @@ mod tests {
             &format!("{row}\tadditional-source-spans\t0\t6"),
         )
         .expect("both exact ranges are returned");
+
+        // A raw negative can have a reviewed analysis alongside an independent match.
+        let negative = row.replace("smart-only-exact", "no-match");
+        verify_span_cases(
+            &harness,
+            "reviewed negative with a second match",
+            &format!("{negative}\tadditional-source-spans\t0\t6"),
+        )
+        .expect("the review preserves both ranges despite the raw negative");
 
         // A shorter reviewed span is valid UTF-8 but does not match the returned inflection.
         let error = verify_span_cases(

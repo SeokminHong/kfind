@@ -5486,3 +5486,16 @@ python3.14 tools/morph-compare/measure-smart.py "$fixture" "$output" \
   --baseline "$main_runner" 556c329a "$main_pos" "$main_component" "$predicates" \
   --candidate "$new_runner" a88c1af0 "$new_pos" "$new_component" "$predicates"
 ```
+
+### 접속 표현의 관형사 성분
+
+`한편, 공연 개막 이후 한 달이 지났다.`의 첫 어절은 접속 부사
+또는 두 상황을 잇는 명사로 성립한다. 국립국어원은 두 품사의
+형성에 관형사 `한`이 쓰였다고 설명한다. MeCab 성분 리소스의
+명사 경로에도 `한/MM`과 `편/NNG`이 따로 정렬된다.
+`한 편을 더 썼다`의 독립 관형사와 `한낮`·`한복판`의
+접두사를 대조했다. 원문의 Smart 반환은 NFC 0..3과 29..32,
+NFD 0..9와 68..77이다. 두 원래 판정과 전체 계약 범위를
+함께 보존했다. 두 검사의 raw 차이는 유지되고 계약 차이는
+675→673건이다. 검색 실행 코드와 리소스는 동일하다.
+[국립국어원 한편의 관형사 성분](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=319241)
