@@ -288,7 +288,7 @@ pub(in crate::structure) fn attached_auxiliary_is_supported(
         })
 }
 
-pub(super) fn whole_predicate_continuation(
+fn whole_predicate_continuation(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
     evidence: &TokenEvidence,

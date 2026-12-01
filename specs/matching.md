@@ -856,6 +856,8 @@
 - 제품 graph는 source 분석 비용을 읽거나 보존하지 않는다. 비용·연결 행렬·미등록어
   모델은 별도 full morphology 진단 artifact에서 과거 판정과 결과를 비교할 때만 사용한다.
   include/exclude 비용 마진, query별 threshold와 결과별 fallback을 제품 판정에 사용하지 않는다.
+- 어절 내부의 `-아/-어` 용언 후보는 해당 후보의 분절과 활용 근거로 검증한다.
+  같은 위치에서 시작하는 더 긴 명사와 조사 연쇄가 성립하더라도 이 용언 후보를 배제하는 근거가 되지 않는다.
 - 부사의 인접 동일 token 반복, 체언·지정사·의존명사 연속 구조와 조사 host
   이형태는 typed `AdjacentTokenConstraint`로 표현한다. query 표제어나 query 품사를
   corpus 구조 선택 힌트로 주입하지 않는다.
