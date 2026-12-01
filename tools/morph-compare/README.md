@@ -91,6 +91,29 @@ TSV에는 NFC·NFD별 원문 범위, 형태 경로와 관계 후보의 개수,
 형태 경로의 문법적 적법성은 이 지표에 포함되지 않습니다.
 경로 레코드, 미확정 관계와 미확정 형태 역할은 별도 열에 출력합니다.
 
+`local-structure-kaist-dev.tsv`와 `local-structure-kaist-holdout.tsv`는
+[UD Korean-Kaist 2.18](https://github.com/UniversalDependencies/UD_Korean-Kaist/tree/r2.18)의
+dev·test에서 각각 선택한 원문과 국소 관계 주석입니다. UD의 품사나
+의존 관계를 변환하지 않고 원문에서 문맥 역할과 관계를 주석했습니다.
+`id`는 원천 문장 ID입니다. 두 파일의 원문 및 주석은
+[CC BY-SA 4.0](https://github.com/UniversalDependencies/UD_Korean-Kaist/blob/r2.18/LICENSE.txt)을
+따릅니다. 원천 파일의 체크섬은 [sources.json](sources.json)에 있습니다.
+
+역할 주석은 각 어절에서 문맥에 맞는 역할을 기록합니다. 보조 용언
+관계의 뒤 어절이 관형형이면 역할에는 관형형을 기록하고, 보조 여부는
+별도의 관계로 기록합니다. 조사는 표면에 나타난 격에 따라 주석하며,
+보어 및 주제나 보조사로 표시된 명사구는 주격 관계의 정답에 넣지
+않습니다. 조사가 생략된 대상의 문장 성분과 `-지 않다`, `-게 되다`
+등은 현재 열거된 관계 종류 밖에 있으므로 이 평가에서 채점하지
+않습니다. 지정한 대안은 허용되는 직접 연결입니다.
+
+```sh
+for split in dev holdout; do
+  cargo run --locked --release -p kfind-testkit --bin verify-local-structure -- \
+    "$component" "tools/morph-compare/local-structure-kaist-$split.tsv"
+done
+```
+
 ### GSD·PUD 고정 감사 입력
 
 UD 2.18의 [Korean-GSD test](https://github.com/UniversalDependencies/UD_Korean-GSD/blob/r2.18/ko_gsd-ud-test.conllu)와

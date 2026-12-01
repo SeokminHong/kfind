@@ -1,0 +1,27 @@
+id	edges	alternative_edges	roles	text
+M2TA_069-s2	GenitiveHead:2>3,NominativePredicate:3>5	GenitiveHead:1>2,GenitiveHead:1>3	1:Genitive,2:Genitive,3:Subject,4:Adverbial,5:Final	옛날의 서울의 모습이 몹시 그립습니다.
+M2TA_069-s17	AdnominalHead:1>2		1:Adnominal,2:Nominal,3:Adverbial,4:Connective,5:Auxiliary,6:Adverbial,7:Final	먹을 때 다 먹지 않고 반쯤 남기지요.
+M2TA_069-s31	GenitiveHead:7>8,AccusativePredicate:9>10		1:Nominal,2:Nominal,3:Adverbial,4:Connective,5:Nominal,6:Nominal,7:Genitive,8:Adverbial,9:Object,10:Final	언더우드 목사는 서울에 와서 미국 공관 곁의 정동에 자리를 잡았다.
+M2TA_069-s37	GenitiveHead:4>6,DeterminerHead:3>4,DeterminerHead:5>6		1:Nominal,2:Nominal,3:Determiner,4:Genitive,5:Determiner,6:Final	김규식 선생도 그런 고아의 한 예이다.
+M2TA_069-s41	GenitiveHead:3>5,AccusativePredicate:5>6		1:Nominal,2:Nominal,3:Genitive,4:Nominal,5:Object,6:Connective,7:Final	그는 원두우 학당의 주일 학교를 지도하게 되었다.
+M2TA_079-s4	GenitiveHead:3>4,DeterminerHead:1>2,DeterminerHead:5>6,NominativePredicate:6>7		1:Determiner,2:Adverbial,3:Genitive,4:Adverbial,5:Determiner,6:Subject,7:Final,8:Final	이 책으로 한국의 법학교육에도 이 과목이 정착되리라 전망된다.
+M2TA_079-s7	NominativePredicate:2>5,ResultStateAuxiliary:5>6		1:Nominal,2:Subject,3:Adverbial,4:Adverbial,5:Connective,6:Auxiliary,7:Final	이것은 한국이 서양에서 멀리 떨어져 있기 때문이다.
+M2TA_079-s9	DeterminerHead:2>3,AccusativePredicate:3>4,AdnominalHead:5>6	AccusativePredicate:3>5	1:Nominal,2:Determiner,3:Object,4:Connective,5:Adnominal,6:Final	본서는 그런 글들을 모아 번역한 것이다.
+M2TA_079-s11	CountedUnit:3>4,AccusativePredicate:5>6,AdnominalHead:8>9		1:Nominal,2:Adverbial,3:Determiner,4:Adverbial,5:Object,6:Connective,7:Connective,8:Adnominal,9:Final	법학도들은 하루에 두세 개씩 법격언을 외우며 공부하면 좋은 것이다.
+M2TA_079-s12	GenitiveHead:3>4,AccusativePredicate:4>5,GoAuxiliary:5>6		1:Nominal,2:Nominal,3:Genitive,4:Object,5:Connective,6:Auxiliary	법과 주체의식 등의 글들을 싣고 있다.
+M2TA_089-s1	NominativePredicate:4>6,AdnominalHead:6>7		1:Adverbial,2:Connective,3:Adverbial,4:Subject,5:Nominal,6:Adnominal,7:Final	백화점에 가면 정말 내가 왕이 된 기분이었지요.
+M2TA_089-s2	AdnominalHead:1>2		1:Adnominal,2:Nominal,3:Connective,4:Adverbial,5:Final	간섭하는 사람도 없고 너무나 편해요.
+M2TA_089-s12	AdnominalHead:3>4,GenitiveHead:4>5		1:Nominal,2:Adverbial,3:Adnominal,4:Genitive,5:Nominal,6:Adverbial,7:Final	힘 앞에 굴절된 약자의 잔인함은 더욱 잔혹하다.
+M2TA_089-s17	DeterminerHead:1>2,AccusativePredicate:3>4,AdnominalHead:6>7,AccusativePredicate:7>8		1:Determiner,2:Adverbial,3:Object,4:Connective,5:Adverbial,6:Adnominal,7:Object,8:Connective,9:Final	그런 점에서 일본사회를 바라보면 참으로 묘한 현상을 발견하게 된다.
+M2TA_089-s26	GenitiveHead:1>2		1:Genitive,2:Adverbial,3:Nominal,4:Adverbial,5:Final	서양의 남자들에게 일본은 확실히 천국이다.
+M2TA_089-s43	NominativePredicate:2>3,ResultStateAuxiliary:5>6,AdnominalHead:6>7		1:Adverbial,2:Subject,3:Connective,4:Adverbial,5:Connective,6:Adnominal,7:Nominal,8:Final	이렇게 술집이 많으니 술집에 나와 있는 여자들도 많다.
+MH2_0069-s1	GenitiveHead:1>2,GenitiveHead:3>4,AdnominalHead:6>7,AccusativePredicate:7>8,GoAuxiliary:8>9		1:Genitive,2:Nominal,3:Genitive,4:Adverbial,5:Adverbial,6:Adnominal,7:Object,8:Connective,9:Auxiliary	출판의 역사는 문자의 발달과 더불어 장구한 역사를 가지고 있다.
+MH2_0069-s37	AdnominalHead:2>3,AccusativePredicate:3>4		1:Nominal,2:Adnominal,3:Object,4:Connective,5:Final	구매자는 새로운 사용가치를 원하게 된다.
+MH2_0069-s43	GenitiveHead:1>3,DeterminerHead:2>3,GenitiveHead:4>5		1:Genitive,2:Determiner,3:Nominal,4:Genitive,5:Adverbial,6:Adverbial,7:Final	출판상품의 이러한 성격은 클래런스데이의 설명에서 잘 드러난다.
+MH2_0069-s317	DeterminerHead:2>3,GenitiveHead:3>4,AccusativePredicate:4>8,DeterminerHead:5>6,AccusativePredicate:6>7		1:Nominal,2:Determiner,3:Genitive,4:Object,5:Determiner,6:Object,7:Connective,8:Final	그는 한 작품의 원고를 공개적 낭독을 통해 전파하였다.
+MH2_0069-s378	NominativePredicate:1>3,AdnominalHead:3>4		1:Subject,2:Adverbial,3:Adnominal,4:Nominal,5:Adverbial,6:Final	상인들이 유럽문화에 끼친 영향은 자못 크다.
+MH2_0149-s29	DeterminerHead:2>3,AccusativePredicate:3>4,AdnominalHead:4>5,NominativePredicate:5>6		1:Nominal,2:Determiner,3:Object,4:Adnominal,5:Subject,6:Final	그는 이런 약속을 한 적이 있었다.
+MH2_0149-s54	NominativePredicate:3>4,AdnominalHead:4>5,NominativePredicate:5>6		1:Nominal,2:Adverbial,3:Subject,4:Adnominal,5:Subject,6:Final	영양 실조로 얼굴이 창백한 고아들이 몰려들었다.
+MH2_0149-s63	GenitiveHead:3>4,AccusativePredicate:4>5		1:Nominal,2:Nominal,3:Genitive,4:Object,5:Final	소비에트 권력은 종교의 자유를 선언했다.
+MH2_0149-s103	NominativePredicate:3>6,AccusativePredicate:5>6,GoAuxiliary:6>7		1:Adverbial,2:Adverbial,3:Subject,4:Adverbial,5:Object,6:Connective,7:Auxiliary,8:Final	왜냐하면 재연에서는 등장인물들이 이미 대단원을 알고 있기 때문이다.
+MH2_0159-s18	DeterminerHead:2>3,NominativePredicate:3>6,AccusativePredicate:5>6		1:Adverbial,2:Determiner,3:Subject,4:Nominal,5:Object,6:Connective,7:Final	어머니로부터 한 어린이가 동화책 선물을 받았다고 하자.
