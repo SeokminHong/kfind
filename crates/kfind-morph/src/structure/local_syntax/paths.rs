@@ -59,7 +59,11 @@ impl LocalSyntaxPath<'_> {
     }
 
     pub(super) fn connective_ending<'t>(&self, text: &'t str) -> Option<&'t str> {
-        let (span, record) = self.records.last()?;
+        let (span, record) = self
+            .records
+            .iter()
+            .rev()
+            .find(|(_, record)| record.positions() != [Pos::JX])?;
         if record.positions() == [Pos::EC] {
             return text.get(span.clone());
         }
@@ -321,42 +325,59 @@ impl ConstraintResolver {
                 }
             }
 
-            let mut add_predicate =
-                |pos, root: Option<&Edge<'a>>, stem: &Edge<'a>, endings: &[Pos]| {
-                    let mut add_path = |role, rest: &[&Edge<'a>]| {
-                        let records = root
-                            .into_iter()
-                            .chain([stem])
-                            .chain(rest.iter().copied())
-                            .map(original_record)
-                            .collect();
-                        add(role, records, false);
-                    };
-                    if stem.span.end == word.len() {
-                        if let Some(found) = terminal_ending_position(endings)
-                            .and_then(|last| predicate_role(pos, last))
-                        {
-                            add_path(found, &[]);
+            let mut add_predicate = |pos,
+                                     root: Option<&Edge<'a>>,
+                                     stem: &Edge<'a>,
+                                     endings: &[Pos]| {
+                let mut add_path = |role, rest: &[&Edge<'a>]| {
+                    let records = root
+                        .into_iter()
+                        .chain([stem])
+                        .chain(rest.iter().copied())
+                        .map(original_record)
+                        .collect();
+                    add(role, records, false);
+                };
+                if stem.span.end == word.len() {
+                    if let Some(found) =
+                        terminal_ending_position(endings).and_then(|last| predicate_role(pos, last))
+                    {
+                        add_path(found, &[]);
+                    }
+                    return;
+                }
+                if endings.iter().any(|tag| *tag != Pos::EP) {
+                    return;
+                }
+                for suffix in graph.starting_at(stem.span.end) {
+                    if let Some(found) = terminal_role(pos, suffix) {
+                        add_path(found, &[suffix]);
+                    } else if suffix.span.end < word.len()
+                        && terminal_ending_position(suffix.positions) == Some(Pos::EC)
+                        && let Some((offset, '지' | '치')) =
+                            word[suffix.span.clone()].char_indices().next_back()
+                        && self.has_open_negative_connective_at(
+                            word,
+                            suffix.span.start + offset..suffix.span.end,
+                            &PARTICLE_VERIFIER,
+                        )
+                    {
+                        for particle in graph.starting_at(suffix.span.end) {
+                            if particle.span.end == word.len() && particle.positions == [Pos::JX] {
+                                add_path(Role::Connective, &[suffix, particle]);
+                            }
                         }
-                        return;
-                    }
-                    if endings.iter().any(|tag| *tag != Pos::EP) {
-                        return;
-                    }
-                    for suffix in graph.starting_at(stem.span.end) {
-                        if let Some(found) = terminal_role(pos, suffix) {
-                            add_path(found, &[suffix]);
-                        } else if !suffix.positions.is_empty()
-                            && suffix.positions.iter().all(|tag| *tag == Pos::EP)
-                        {
-                            for ending in graph.starting_at(suffix.span.end) {
-                                if let Some(found) = terminal_role(pos, ending) {
-                                    add_path(found, &[suffix, ending]);
-                                }
+                    } else if !suffix.positions.is_empty()
+                        && suffix.positions.iter().all(|tag| *tag == Pos::EP)
+                    {
+                        for ending in graph.starting_at(suffix.span.end) {
+                            if let Some(found) = terminal_role(pos, ending) {
+                                add_path(found, &[suffix, ending]);
                             }
                         }
                     }
-                };
+                }
+            };
             if first.is_predicate() {
                 add_predicate(first, None, head, rest);
             } else if matches!(first, Pos::NNG | Pos::XR) && rest.is_empty() {
