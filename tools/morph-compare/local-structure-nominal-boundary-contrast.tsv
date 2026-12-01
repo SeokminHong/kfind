@@ -1,0 +1,14 @@
+id	relation	left	right	judgment	text
+broken-artist	AccusativePredicate	가수가포스터를	붙였다	absent	가수가포스터를 붙였다.
+normal-artist	AccusativePredicate	포스터를	붙였다	present	가수가 포스터를 붙였다.
+broken-child	AccusativePredicate	동생이창문을	닫았다	absent	동생이창문을 닫았다.
+normal-child	AccusativePredicate	창문을	닫았다	present	동생이 창문을 닫았다.
+broken-vendor	AccusativePredicate	상인이상자를	옮겼다	absent	상인이상자를 옮겼다.
+normal-vendor	AccusativePredicate	상자를	옮겼다	present	상인이 상자를 옮겼다.
+broken-bird	AccusativePredicate	오리가먹이를	먹었다	absent	오리가먹이를 먹었다.
+normal-bird	AccusativePredicate	먹이를	먹었다	present	오리가 먹이를 먹었다.
+paper-box	AccusativePredicate	종이상자를	만들었다	present	종이상자를 만들었다.
+village-chief	AccusativePredicate	마을이장을	만났다	present	마을이장을 만났다.
+song-lyrics	AccusativePredicate	노래가사를	적었다	present	노래가사를 적었다.
+joint-noun	AccusativePredicate	전화번호를	적었다	present	전화번호를 적었다.
+existing-corpus	AccusativePredicate	완전개방을	의미한다	present	완전개방을 의미한다.
