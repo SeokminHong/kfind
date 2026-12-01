@@ -184,6 +184,69 @@ fn local_predicate_paths_preserve_the_derived_stem_records() {
     );
 }
 
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn source_adverbial_case_cannot_borrow_another_standard_case_proof() {
+    use crate::{LocalSyntaxEvidence, LocalSyntaxRole as Role};
+
+    let resolver = resolver_from_entries([
+        atomic("학생", "NNG"),
+        atomic("화가", "NNG"),
+        atomic("작가", "NNG"),
+        atomic("운동장", "NNG"),
+        atomic("도시", "NNG"),
+        atomic("작품", "NNG"),
+        atomic("이", "JKS"),
+        atomic("이", "JKB"),
+        atomic("의", "JKG"),
+        atomic("의", "JKB"),
+        atomic("에게", "JKB"),
+        atomic("에서", "JKB"),
+    ]);
+    for (word, expected) in [
+        ("학생이", &[Role::Subject, Role::UnresolvedParticle][..]),
+        ("화가의", &[Role::Genitive, Role::UnresolvedParticle]),
+        ("작가에게", &[Role::Adverbial]),
+        ("운동장에서", &[Role::Adverbial]),
+    ] {
+        let graph = resolver
+            .local_syntax(word, 0..word.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        assert_eq!(graph.paths.len(), expected.len(), "{word}");
+        for role in expected {
+            let path = graph.paths.iter().find(|path| path.role == *role).unwrap();
+            assert_eq!(path.token, 0..word.len());
+            if *role == Role::UnresolvedParticle {
+                assert_eq!(
+                    path.records.last().unwrap().1.positions(),
+                    [StructuralPos::JKB]
+                );
+            }
+        }
+    }
+
+    let text = "도시의 화가의 작품";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    let across_genitive = graph
+        .relations
+        .iter()
+        .find(|edge| {
+            edge.relation == SyntaxRelation::GenitiveHead && graph.paths[edge.left].token.start == 0
+        })
+        .unwrap();
+    assert_eq!(
+        across_genitive.evidence,
+        LocalSyntaxEvidence::UnresolvedInterveningToken
+    );
+    assert!(graph.relations.iter().any(|edge| {
+        edge.relation == SyntaxRelation::GenitiveHead
+            && graph.paths[edge.left].token.start == "도시의 ".len()
+            && edge.evidence == LocalSyntaxEvidence::MorphologySupported
+    }));
+}
+
 #[test]
 fn local_argument_markers_require_the_nominal_allomorph() {
     let resolver = resolver_from_entries([
