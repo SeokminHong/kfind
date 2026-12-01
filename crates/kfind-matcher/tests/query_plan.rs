@@ -726,6 +726,53 @@ fn source_ending_path_composes_split_prefinal_and_nominalizer_particle_edges() {
 }
 
 #[test]
+fn source_prefinal_tail_checks_the_same_syllable_in_nfc_and_nfd() {
+    let resource = component_resource_from_entries([
+        component_entry("접", "VV"),
+        component_entry("접었", "VV+EP"),
+        component_entry("가", "VV"),
+        component_entry("갔", "VV+EP"),
+        component_entry("었", "EP"),
+        component_entry("으시", "EP"),
+        component_entry("겠", "EP"),
+        component_entry("니", "EF"),
+        component_entry("으니까", "EC"),
+    ]);
+    for (lemma, invalid, valid) in [
+        ("접다", "접었으시겠니", "접었으니까"),
+        ("가다", "갔으시겠니", "갔으니까"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            lemma,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let text = format!("먼저 ({invalid}). 이미 ({valid}) 확인하자.");
+        for (form, expected) in [
+            (text.clone(), valid.to_owned()),
+            (text.nfd().collect(), valid.nfd().collect()),
+        ] {
+            let start = form.find(&expected).expect("expected source token");
+            let expected = start..start + expected.len();
+            let matches: Vec<_> = matcher
+                .find_all_with_meta(form.as_bytes())
+                .into_iter()
+                .map(|matched| matched.span)
+                .collect();
+            assert_eq!(
+                matches.as_slice(),
+                std::slice::from_ref(&expected),
+                "{form}"
+            );
+        }
+    }
+}
+
+#[test]
 fn contracted_and_visible_auxiliary_paths_keep_complete_resultative_sources() {
     let visible = compile_with_full_pos_and_resource(
         "생기다",
