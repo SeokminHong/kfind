@@ -122,6 +122,11 @@ DB 설정에서 trigger를 비활성화한 채 원문을 쓰면 인덱스가 오
 있습니다. 초기화 때 받은 full POS·enriched predicate·component를 검색마다 다시
 읽을 필요가 없습니다.
 
+```sh
+cargo run --locked -p kfind-sqlite --features bundled --example smart_source -- \
+  /path/to/lexicon.bin data/enriched/predicates.tsv /path/to/morphology-component-compact.kfc
+```
+
 `index.candidate_ids(&matcher.candidate_plan())?`의 `Some`은 한 열 `id`를
 반환하는 subquery입니다. `None`이면 scope를 그대로 검색합니다.
 후보 바인딩을 먼저 넣고, 서비스의 범위 값을 뒤에 바인딩합니다. 조회 SQL은
@@ -176,6 +181,11 @@ unigram posting 갱신을 한 transaction에 넣고 tenant 범위에서 page 단
 등록된 writer와 trigger로 갱신합니다. 기존 substring 인덱스를 사용할 때는 그
 표현의 필요조건을 검증합니다. 인덱스 동기화를 확인할 수 없으면 해당 권한 범위의
 원문을 직접 검증합니다.
+
+`kfind-sqlite`의 Cargo dependency는 게시되지 않은 workspace crate인 `kfind`를
+참조합니다. Git 소비자는 두 crate를 같은 revision으로 고정합니다. npm 소비자는
+후보 조회 API가 들어 있는 패키지 빌드를 사용하며, SQLite 드라이버는 애플리케이션이
+선택합니다.
 
 - [Node.js SQLite API](https://nodejs.org/api/sqlite.html)
 - [SQLite loadable extension](https://sqlite.org/loadext.html)

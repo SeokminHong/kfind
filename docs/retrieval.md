@@ -26,6 +26,8 @@ kfind는 질의를 분석해 활용형과 형태별 검색 경로를 준비합�
 Node.js 패키지는 component와 enriched predicate를 별도 asset으로 제공합니다.
 Full POS는 `scripts/build-full-pos.sh OUTPUT_DIR`로 준비한 `lexicon.bin`을 공급합니다.
 브라우저에서는 호출자가 asset을 서빙하고 명시적으로 읽습니다.
+설치 용량과 초기화 비용은 [Untagged Smart 측정](benchmarks/2026-12-01-untagged-smart-retrieval.md)에
+정리되어 있습니다.
 
 ## 후보 조회 계약
 
