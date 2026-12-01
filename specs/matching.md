@@ -442,8 +442,10 @@ NFC·NFD 앵커의 합집합을 사용한다. 활성 융합 지정사 program은
   한 source 분석에 component가
   정렬되지 않았더라도, 두 음절 이상인 체언 뒤에 `XSV`, `XSA` 또는 용언 source edge가 붙어
   완전한 별도 path를 이루고 더 긴 whole 용언 분석도 있으면 보수적 runtime 파생 근거로
-  인정한다. 따라서 `시작했습니다`, `진정한`, `재미있어요`의 체언은 유지하되, 한 음절 체언은
-  정렬된 source component 없이는 이 fallback을 사용하지 않는다. 이 판정은 runtime path
+  인정한다. `시작했습니다`, `진실한`, `재미있어요`에서는 체언 품사가 확인된
+  성분을 유지한다. `튼튼한`처럼 어근(`XR`)만 확인된 범위는 명사 근거로
+  사용하지 않는다. 한 음절 체언은 정렬된 source component 없이는 이 fallback을
+  사용하지 않는다. 이 판정은 runtime path
   전체의 품사 전이를 제한하지 않으므로 `MAG + JX`인 `드디어는`, `많이들`과 검증된
   `NNG + XSV` 파생을 보존한다. `안팔아서`, `안좋습니다`, `안나와요` 같은
   nonstandard-spacing 입력은 향후 별도 robust 지원에서 다루며 현재 표준형 `smart` 계약에서는

@@ -99,10 +99,12 @@ fn requires_aligned_component_evidence(
     matches!(
         pattern.fine_pos,
         DataFinePos::Np | DataFinePos::Mm | DataFinePos::Mag | DataFinePos::Maj
-    ) || (pattern.fine_pos == DataFinePos::Nnb
-        && evidence
-            .runtime_nominal_derivation_spans
-            .contains(&spans.core))
+    ) || (matches!(
+        pattern.fine_pos,
+        DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
+    ) && evidence
+        .runtime_nominal_derivation_spans
+        .contains(&spans.core))
 }
 
 fn bare_dependent_noun_competes_with_suffix(
