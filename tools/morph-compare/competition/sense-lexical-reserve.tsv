@@ -1,0 +1,79 @@
+id	family	pos	ordinal	entry	alternatives	text
+bee-flowers	bee	NNG	3	14447	14450	유채꽃 사이로 벌이 어지럽게 날았다.
+bee-sting	bee	NNG	3	14447	14450	벌목을 하다가 벌에 쏘였다.
+punishment-promise	bee	NNG	4	14450	14447	약속을 어겨서 결국 벌을 받았다.
+punishment-crime	bee	NNG	3	14450	14447	그 죄에는 벌이 따랐다.
+tea-serving	tea	NNG	2	61117	62525,91720	손님에게 차를 한 잔 내왔다.
+tea-brewing	tea	NNG	3	61117	62525,91720	말린 잎으로 차를 우렸다.
+car-rental	tea	NNG	3	62525	61117,91720	여행지에서 작은 차를 빌렸다.
+car-parking	tea	NNG	4	62525	61117,91720	건물 앞에 작은 차가 멈췄다.
+gap-age	tea	NNG	3	91720	61117,62525	둘의 나이 차가 열 살이다.
+gap-time	tea	NNG	4	91720	61117,62525	일등과 꼴찌의 기록 차가 너무 컸다.
+bridge-river	leg	NNG	4	28826	62840	강을 가로지르는 넓은 다리가 무너졌다.
+bridge-building	leg	NNG	3	28826	62840	두 마을을 다리로 연결했다.
+leg-cast	leg	NNG	3	62840	28826	넘어져서 부러진 다리에 깁스를 했다.
+leg-horse	leg	NNG	2	62840	28826	말의 다리에는 흰 털이 났다.
+disease-symptoms	bottle	NNG	2	62694	62777	희귀한 병이 온몸에 퍼졌다.
+disease-cure	bottle	NNG	3	62694	62777	어려서 앓은 병을 의사가 고쳤다.
+bottle-cork	bottle	NNG	4	62777	62694	물을 다 마시고 병에 마개를 꽂았다.
+bottle-kitchen	bottle	NNG	3	62777	62694	부엌에서 빈 병을 씻었다.
+lamp-hall	back	NNG	2	49993	62455	복도에 등을 새로 달았다.
+lamp-dark	back	NNG	3	49993	62455	방이 어두워 등을 켰다.
+back-ache	back	NNG	3	62455	49993	넘어진 아이가 등을 문질렀다.
+back-straight	back	NNG	2	62455	49993	허리와 등을 곧게 펴고 앉았다.
+ruler-measure	ruler	NNG	2	24755	24758	교실에서 자로 책상의 길이를 쟀다.
+ruler-edge	ruler	NNG	3	24755	24758	반듯한 선은 자를 대고 그었다.
+letter-write	ruler	NNG	4	24758	24755	검은 먹으로 천 자를 썼다.
+letter-count	ruler	NNG	3	24758	24755	이름을 두 자로 줄였다.
+bow-teacher	temple	NNG	2	70848	75771,31700	스승께 절을 올리고 인사했다.
+bow-custom	temple	NNG	4	70848	75771,31700	명절이면 어른들 앞에서 절을 한다.
+temple-night	temple	NNG	3	75771	70848,31700	산속의 작은 절에서 하룻밤을 묵었다.
+temple-bell	temple	NNG	2	75771	70848,31700	새벽에 절에서 범종 소리가 들렸다.
+clause-verse	temple	NNG	3	31700	75771,70848	노래의 첫 절을 합창단이 불렀다.
+clause-grammar	temple	NNG	4	31700	75771,70848	주어와 서술어를 갖춘 절이 문장 전체를 수식한다.
+steam-cup	steam	NNG	3	32542	45118,45119	찻잔에서 뜨거운 김이 올랐다.
+steam-window	steam	NNG	2	32542	45118,45119	창문에 김이 서려 밖이 보이지 않는다.
+seaweed-rice	steam	NNG	4	45119	32542,45118	그는 밥 위에 김을 잘라 얹었다.
+seaweed-roasted	steam	NNG	2	45119	32542,45118	구운 김이 바삭해서 반찬으로 좋다.
+field-weed	steam	NNG	3	45118	32542,45119	콩밭에서 호미로 김을 맸다.
+foot-shoes	foot	NNG	1	67886	56556,56557	발이 부어서 신발을 신기 어렵다.
+foot-step	foot	NNG	3	67886	56556,56557	계단에서 오른쪽 발을 삐었다.
+screen-sun	foot	NNG	3	56556	56557,67886	햇볕을 가리려고 발을 내렸다.
+screen-bamboo	foot	NNG	4	56556	56557,67886	창에 대나무로 엮은 발을 걸었다.
+noodle-strands	foot	NNG	3	56557	56556,67886	국수의 가는 발이 서로 엉겼다.
+noodle-strands-cut	foot	NNG	3	56557	56556,67886	냉면의 국수 발을 가위로 끊었다.
+nose-snow	nose	NNG	3	46814	83255	찬바람에 아이의 코가 빨개졌다.
+nose-breathe	nose	NNG	3	46814	83255	감기에 걸려 코로 숨을 쉬기 어렵다.
+stitch-count	nose	NNG	3	83255	46814	목도리를 뜨다가 코를 두 개 빠뜨렸다.
+stitch-add	nose	NNG	4	83255	46814	고무뜨기를 마친 뒤 코를 늘렸다.
+harm-fish	sun	NNG	3	86425	72468	폐수가 물고기에게 해를 끼쳤다.
+harm-drug	sun	NNG	5	86425	72468	약도 과하면 몸에 큰 해가 된다.
+sun-dawn	sun	NNG	3	72468	86425	동쪽 산마루에 해가 떠올랐다.
+sun-west	sun	NNG	3	72468	86425	저녁이 되어 해가 서쪽으로 넘어갔다.
+weight-cabbage	weigh	VV	4	28379	64533,44105	상인이 저울로 배추를 달았다.
+weight-paper	weigh	VV	3	28379	64533,44105	종이뭉치의 무게를 달아 보았다.
+hang-picture	weigh	VV	4	64533	28379,44105	그림을 거실 벽에 달았다.
+hang-label	weigh	VV	4	64533	28379,44105	화분에 식물 이름표를 달아 놓았다.
+heat-metal	weigh	VV	3	44105	28379,64533	화로의 쇠가 달아 붉게 빛났다.
+eye-bright	wind	VV	5	45747	17220,16274	빛이 너무 강해서 눈을 감았다.
+eye-door	wind	VV	5	45747	17220,16274	공포 영화가 무서워 눈을 감았다.
+hair-water	wind	VV	4	17220	45747,16274	미지근한 물로 머리를 감았다.
+hair-shampoo	wind	VV	4	17220	45747,16274	미용실에서 비누로 머리를 감았다.
+wind-hose	wind	VV	5	16274	45747,17220	정원에서 긴 호스를 고리에 감았다.
+wind-string	wind	VV	4	16274	45747,17220	새끼줄을 나무 기둥에 감았다.
+sky-fog	fold	VV	3	15732	23413,23416	점심때쯤 하늘이 개었다.
+sky-sun	fold	VV	3	15732	23413,23416	갑자기 날씨가 개어 나들이를 갔다.
+dough-water	fold	VV	4	23413	15732,23416	빵집에서 가루를 물로 개었다.
+dough-clump	fold	VV	4	23413	15732,23416	요리사가 튀김옷을 묽게 개었다.
+fold-blanket	fold	VV	4	23416	15732,23413	아이들은 두꺼운 이불을 개었다.
+fold-laundry	fold	VV	3	23416	15732,23413	마른 빨래를 개어 서랍에 넣었다.
+light-sign	light	VV	4	72168	83239,83240	밤에 가게의 간판을 켰다.
+light-heater	light	VV	4	72168	83239,83240	추워서 복도에 난로를 켰다.
+violin-stage	light	VV	3	83239	72168,83240	연주자가 바이올린을 켰다.
+violin-lesson	light	VV	4	83239	72168,83240	학생이 활로 첼로를 켰다.
+drink-cup	light	VV	4	83240	83239,72168	오래 달리고 물을 켰다.
+drink-vessel	light	VV	4	83240	83239,72168	갈증이 나서 보리차를 켰다.
+carry-rice	carry	VV	4	62085	93397	일꾼이 쌀자루를 어깨에 멨다.
+carry-bag	carry	VV	4	62085	93397	동생이 가방을 한쪽으로 멨다.
+choke-goodbye	carry	VV	4	93397	62085	작별 인사에 목이 메었다.
+choke-joy	carry	VV	5	93397	62085	합격 소식을 전하다 목이 메었다.

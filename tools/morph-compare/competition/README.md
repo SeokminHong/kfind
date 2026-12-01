@@ -47,3 +47,27 @@ node "$src/search.cjs" "$wasm" "$full_pos" "$component" "$predicates" \
 자동 문형 또는 결합 정책의 출력을 전달하면 원문마다 각 정책의
 실제 전체 반환과 확인된 표적을 JSONL에 기록한다. 표적 이외 반환이
 발견되면 주석이 필요하다는 오류가 발생한다.
+
+## 같은 표제어와 품사의 뜻풀이 대조
+
+`sense-development.tsv`와 `sense-lexical-reserve.tsv`를
+각각 실행한다. `mecab`은 고정 MeCab 원천을 푼 경로다.
+용례와 정답의 표적은 어절 번호와 사전 원천 항목 ID로 연결한다.
+앞 절과 같은 리소스 및 환경에서 `fixture`에 한 분할 경로를 준다.
+
+~~~sh
+python3 "$src/same_lemma.py" "$archive" "$mecab" "$fixture" > "$out/simple.jsonl"
+python3 "$src/grounded_senses.py" examples "$archive" "$fixture" > "$out/sources.jsonl"
+node "$src/locate-examples.cjs" "$wasm" "$full_pos" "$component" "$predicates" \
+    "$out/sources.jsonl" > "$out/source-spans.jsonl"
+{
+    printf 'id\tedges\talternative_edges\troles\ttext\n'
+    jq -r '[.id,"","","",.text]|@tsv' "$out/source-spans.jsonl"
+} > "$out/source-structure.tsv"
+awk -F '\t' 'BEGIN{OFS="\t";print "id","edges","alternative_edges","roles","text"} \
+    NR>1{print $1,"","","",$7}' "$fixture" > "$out/target-structure.tsv"
+"$runner" "$component" "$out/source-structure.tsv" --projected-inventory > "$out/usage-observed.tsv"
+"$runner" "$component" "$out/target-structure.tsv" > "$out/target-observed.tsv"
+python3 "$src/grounded_senses.py" score "$mecab" "$fixture" "$out/target-observed.tsv" \
+    "$out/source-spans.jsonl" "$out/usage-observed.tsv" > "$out/grounded.jsonl"
+~~~

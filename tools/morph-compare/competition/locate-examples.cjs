@@ -17,7 +17,9 @@ for (const line of readFileSync(examples, 'utf8').trimEnd().split('\n')) {
     let matcher = matchers.get(row.identity);
     if (!matcher) {
         const [pos, lemma] = row.identity.split(':');
-        matcher = engine.compile(lemma, { boundary: 'smart', pos: pos === 'VV' ? 'verb' : 'adjective' });
+        const partOfSpeech = {VV: 'verb', VA: 'adjective', NNG: 'noun'}[pos];
+        if (!partOfSpeech) throw new Error(`Unsupported part of speech: ${pos}`);
+        matcher = engine.compile(lemma, { boundary: 'smart', pos: partOfSpeech });
         matchers.set(row.identity, matcher);
     }
     const words = [...row.text.matchAll(/[\p{L}\p{N}\p{M}_]+/gu)];
