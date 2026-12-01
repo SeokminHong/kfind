@@ -907,7 +907,7 @@ fn allows_following_negative_auxiliary(
                 }))
 }
 
-fn has_negative_auxiliary(
+pub(super) fn has_negative_auxiliary(
     word: &str,
     host: kfind_morph::PredicatePos,
     resolver: Option<&ConstraintResolver>,
