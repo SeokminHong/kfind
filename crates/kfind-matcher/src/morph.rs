@@ -26,6 +26,7 @@ use crate::{AnchorBuildError, AnchorBuildLimits, AnchorEngine};
 
 mod candidate_execution;
 mod candidate_policy;
+mod candidate_retrieval;
 mod candidates;
 mod context;
 mod copula;
@@ -36,6 +37,7 @@ mod phrase;
 mod streaming_phrase;
 mod trailing;
 
+pub use candidate_retrieval::{CandidateExpr, CandidatePlan};
 pub use candidates::LocalAnalysisCandidate;
 use context::{
     StructuralCache, StructuralPreparation, StructuralRequest, needs_nominal_derivation,

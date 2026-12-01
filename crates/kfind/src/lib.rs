@@ -15,7 +15,8 @@ use kfind_query::{LexiconQueryAnalyzer, compile_query};
 
 pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
 pub use kfind_matcher::{
-    AnchorBuildError, MatchLimitExceeded, MorphMatcherBuildError, SearchDiagnostics,
+    AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
+    SearchDiagnostics,
 };
 pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, RuleId};
 use kfind_query::Lexicons;
@@ -166,6 +167,12 @@ pub struct Matcher {
 }
 
 impl Matcher {
+    /// Derives a backend-independent filter for selecting documents to verify.
+    #[must_use]
+    pub fn candidate_plan(&self) -> CandidatePlan<'_> {
+        self.inner.candidate_plan()
+    }
+
     /// Finds the next match at or after an absolute byte offset.
     #[must_use]
     pub fn find_at(&self, input: &[u8], at: usize) -> Option<PhraseMatch> {
@@ -306,6 +313,7 @@ fn decode_component(
 
 #[cfg(test)]
 mod tests {
+    mod candidate_retrieval;
     use kfind_data::{
         DataFinePos, LexiconData, MecabSourceMorphologyEntry, ModifierRecord, NominalRecord,
         collect_pos_entries, encode_component_resource, encode_pos_lexicon,

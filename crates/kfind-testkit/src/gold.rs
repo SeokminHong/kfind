@@ -345,10 +345,44 @@ impl Error for GoldCaseError {
 #[cfg(test)]
 mod tests {
     use kfind_data::{MecabSourceMorphologyEntry, encode_component_resource};
+    use kfind_matcher::SearchDiagnostics;
+    use kfind_query::NormalizationMode;
+    use unicode_normalization::UnicodeNormalization;
 
     use super::*;
 
     const EXPECTED_CASES: usize = 927;
+
+    #[test]
+    fn candidate_plan_preserves_matches_across_the_morphology_fixture() {
+        let (cases, _) = load_morphology_cases().unwrap();
+        let harness = GoldHarness::with_component(component_fixture()).unwrap();
+        for case in &cases {
+            let pos = (case.pos != FixturePos::Literal).then(|| fixture_coarse_pos(case.pos));
+            let nfd: String = case.text.nfd().collect();
+            let options = CompileOptions {
+                global_pos: pos,
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            };
+            let matcher = harness.matcher(&case.query, &options).unwrap();
+            let plan = matcher.candidate_plan();
+            for text in [case.text.as_str(), &nfd] {
+                let document = text.as_bytes();
+                let direct = matcher
+                    .find_all_with_route_limit_and_diagnostics(
+                        document,
+                        usize::MAX,
+                        &SearchDiagnostics::default(),
+                    )
+                    .unwrap();
+                assert!(
+                    direct.is_empty() || plan.accepts(document),
+                    "candidate was omitted for {case:?}, input={text:?}, matches={direct:?}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn embedded_morphology_gold_matches_expected() {
