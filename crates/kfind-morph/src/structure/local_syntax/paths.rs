@@ -46,6 +46,24 @@ impl LocalSyntaxPath<'_> {
         }
     }
 
+    pub(super) fn has_marked_nominal_head(&self) -> bool {
+        use LocalSyntaxRole as Role;
+        match self.role {
+            Role::Subject | Role::Object | Role::Genitive => true,
+            Role::Nominal | Role::Adverbial => {
+                self.records.first().is_some_and(|(_, record)| {
+                    record
+                        .positions()
+                        .first()
+                        .is_some_and(|pos| pos.is_nominal_tag())
+                }) && self.records.last().is_some_and(|(_, record)| {
+                    matches!(record.positions().last().copied(), Some(Pos::JKB | Pos::JX))
+                })
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn predicate_pos(&self) -> Option<PredicatePos> {
         if let Some(connective) = self.generated_connective {
             return Some(connective.pos);
