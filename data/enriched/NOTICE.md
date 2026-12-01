@@ -16,6 +16,7 @@
 - `data/rules/nikl-doeda-hosts.rs`의 파생 용언 앞 성분
 - `data/rules/nikl-prefix-ha-derivation-hosts.rs`의 접두 파생 명사와 `-하다` 결합
 - `data/lexicon/predicates.tsv`의 `앞다투다` 동사 항목 (한국어기초사전 66877)
+- `tools/nikl-lexicon/predicate_frames.py export`로 별도 생성하는 한국어기초사전 문형
 
 가공 과정은 필요한 표제어·품사·활용형·관련 형태와 source ID의 추출, Unicode
 정규화, 동형이의 identity 보존, 중복 제거, 현대어·문법 범주 분류와 여러 사전의
@@ -23,6 +24,9 @@
 않습니다. 고정한 snapshot 파일명, checksum, 추출 명령과 artifact checksum은
 `data/SOURCES.toml`, enriched record 통계는 `MANIFEST.toml`과 `STATS.toml`에
 기록합니다.
+
+별도로 생성하는 문형 자료에는 뜻풀이와 문형의 원천 식별자, 문형 원문과
+주석, 용법 참고가 포함됩니다.
 
 위 데이터와 이를 변환하거나 내장한 native binary, WebAssembly, npm·Homebrew
 package와 site 배포물의 해당 부분은 저작자표시-동일조건변경허락 2.0 대한민국
