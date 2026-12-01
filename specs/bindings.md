@@ -85,6 +85,12 @@
 
 ## 24. 공개 코드 인터페이스
 
+일반 사용자 검색창에서는 품사를 지정하지 않고 기본 CompileOptions로 컴파일한다.
+기본값은 Smart 경계, Inflection 확장과 NFC이며, 전체 사전 프로파일은 full POS,
+enriched predicate와 component를 engine 초기화 시 함께 전달한다. 검색 입력과
+같은 원문·프로파일로 후보 조회 결과를 검증한다. 명시적 품사와 Any를 사용하는
+에이전트 자동화의 질의 정책은 기존 계약을 따른다.
+
 Rust 공개 API는 재사용 가능한 `Engine`과 컴파일된 `Matcher`를 중심으로 한다.
 
 ```rust

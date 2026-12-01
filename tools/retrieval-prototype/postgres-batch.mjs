@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { performance } from "node:perf_hooks";
 import { resolve } from "node:path";
@@ -44,24 +45,32 @@ CREATE TEMP TABLE corpus AS SELECT id, convert_from(decode(bytes,'hex'),'UTF8') 
 CREATE INDEX corpus_trigrams ON corpus USING gin(body gin_trgm_ops);
 ANALYZE corpus;`);
 
-  const engine = new Kfind();
-  for (const query of ["v:하다", "(lit:쿠버네티스 | lit:컨테이너) v:사용하다", "lit:kfind-rare-probe"]) {
-    const matcher = engine.compile(query, { boundary: "any", normalization: "canonical" });
+  const profile = process.env.KFIND_FULL_POS_LEXICON;
+  const engine = profile ? Kfind.withResources({
+    fullPos: await readFile(profile),
+    enrichedPredicates: await readFile(process.env.KFIND_ENRICHED_PREDICATES, "utf8"),
+    component: await readFile(process.env.KFIND_COMPONENT_RESOURCE),
+  }) : new Kfind();
+  const queries = profile
+    ? ["쿠버네티스", "컨테이너 이미지", "사용하다", "권한 확인하다", "API 서버", "프로비저닝"]
+    : ["v:하다", "(lit:쿠버네티스 | lit:컨테이너) v:사용하다", "lit:kfind-rare-probe"];
+  for (const query of queries) {
+    const matcher = engine.compile(query, profile ? undefined : { boundary: "any", normalization: "canonical" });
     const plan = matcher.candidatePlan();
     assert.equal(plan.version, 1);
     const anchors = [...new Set(plan.nodes.filter(node => node.kind === "contains" && !node.text.includes("\0")).map(node => node.text))];
     const patterns = Object.fromEntries(anchors.map((text, term) => [term, makePattern(text)]));
     const index = new Map(anchors.map((text, term) => [text, term]));
     const all = new Set(documents.keys());
-    function verify(ids) {
+    function verify(ids, originals) {
       return [...ids].sort().flatMap(id => {
-        const body = documents.get(id);
+        const body = originals.get(id);
         assert.notEqual(body, undefined, "unknown original ID");
         const result = matcher.findAllWithDiagnostics(body);
         return result.matches.length === 0 ? [] : [[id, result]];
       });
     }
-    const direct = verify(all);
+    const direct = verify(all, documents);
     for (const mode of ["independent", "batched16", "single", "boolean"]) {
       const start = performance.now();
       let requests = 0;
@@ -118,9 +127,35 @@ ANALYZE corpus;`);
         ids = nodes[plan.root];
       }
       const retrievalMs = performance.now() - start;
-      assert.deepEqual(verify(ids), direct);
+      const loadStart = performance.now();
+      let originalRequests = 0;
+      let originalPayload = 0;
+      let originals = documents;
+      if (profile) {
+        originals = new Map();
+        const ordered = [...ids];
+        for (let offset = 0; offset < ordered.length; offset += 256) {
+          const reply = await bound(`SELECT id || '|' || coalesce(encode(convert_to(body,'UTF8'),'hex'),'!')
+            FROM jsonb_array_elements_text(${source}) AS requested(id) JOIN corpus USING(id)`,
+          ordered.slice(offset, offset + 256));
+          originalRequests++;
+          for (const line of reply) {
+            originalPayload += Buffer.byteLength(line) + 1;
+            const [id, bytes] = line.split("|");
+            // PostgreSQL TEXT excludes NUL. Those originals remain in the independent source.
+            originals.set(id, bytes === "!" ? documents.get(id) : Buffer.from(bytes, "hex").toString("utf8"));
+          }
+        }
+      }
+      const loadMs = performance.now() - loadStart;
+      const verifyStart = performance.now();
+      const verified = verify(ids, originals);
+      const verifyMs = performance.now() - verifyStart;
+      assert.deepEqual(verified, direct);
       const originalBytes = [...ids].reduce((bytes, id) => bytes + Buffer.byteLength(documents.get(id)), 0);
-      console.log(JSON.stringify({ query, mode, rows: documents.size, anchors: anchors.length, requests, postings, payload, originalBytes, matches: direct.length, retrievalMs }));
+      console.log(JSON.stringify({ query, mode, rows: documents.size, anchors: anchors.length,
+        requests, postings, payload, originalBytes, originalRequests, originalPayload, matches: direct.length,
+        retrievalMs, loadMs, verifyMs }));
     }
     matcher.free();
   }

@@ -8,16 +8,17 @@
 ## 기존 원문 테이블 검색
 
 ```rust
-use kfind::{BoundaryPolicy, CompileOptions, ResourceBundle};
+use kfind::{CompileOptions, ResourceBundle};
 use kfind_sqlite::register_functions;
 
 register_functions(
     &connection,
-    ResourceBundle::default(),
-    CompileOptions {
-        boundary: BoundaryPolicy::Any,
-        ..CompileOptions::default()
+    ResourceBundle {
+        full_pos: Some(&full_pos_bytes),
+        enriched_predicates: Some(&enriched_predicate_tsv),
+        component: Some(component_bytes),
     },
+    CompileOptions::default(),
 )?;
 ```
 
@@ -37,7 +38,7 @@ route, provenance와 `structuralVerificationIncomplete`를 반환합니다.
 ```rust
 use std::ops::ControlFlow;
 
-use kfind::{CompileOptions, Engine};
+use kfind::CompileOptions;
 use kfind_sqlite::{IndexedStore, SearchMode};
 use rusqlite::Connection;
 
@@ -50,7 +51,8 @@ store.upsert(2, "길을 고쳤다.")?;
 tx.commit()?;
 
 let store = IndexedStore::open(&db)?;
-let matcher = Engine::new()?.compile("v:걷다", &CompileOptions::default())?;
+// Initialize engine once with the same resource profile as above.
+let matcher = engine.compile("걷다", &CompileOptions::default())?;
 let status = store.search(&matcher, SearchMode::Indexed, |document| {
     println!("{} {:?}", document.id, document.matches);
     ControlFlow::Continue(())
@@ -115,6 +117,11 @@ DB 설정에서 trigger를 비활성화한 채 원문을 쓰면 인덱스가 오
 
 ### 기존 SQL 검색 범위
 
+일반 사용자 질의 `권한 확인하다`로 기존 테이블의 backfill, 추가 쓰기와 tenant
+범위 검색을 실행하는 [Rust 예제](../crates/kfind-sqlite/examples/smart_source.rs)가
+있습니다. 초기화 때 받은 full POS·enriched predicate·component를 검색마다 다시
+읽을 필요가 없습니다.
+
 `index.candidate_ids(&matcher.candidate_plan())?`의 `Some`은 한 열 `id`를
 반환하는 subquery입니다. `None`이면 scope를 그대로 검색합니다.
 후보 바인딩을 먼저 넣고, 서비스의 범위 값을 뒤에 바인딩합니다. 조회 SQL은
@@ -163,6 +170,12 @@ let status = verify_rows(&mut rows, &matcher, None, |document| {
 SQLite loadable extension에는 플랫폼별 공유 라이브러리와 호스트의 extension
 loading 허용이 필요합니다. kfind의 SQLite 함수는 Rust 연결에 등록하고,
 Node.js는 WASM 패키지와 드라이버의 공개 API를 사용합니다.
+[`node:sqlite` 예제](../tools/retrieval-prototype/sqlite-wasm.mjs)는 원문 수정과
+unigram posting 갱신을 한 transaction에 넣고 tenant 범위에서 page 단위로 원문을
+검증합니다. 모든 원문 쓰기가 이 갱신 경로를 사용해야 합니다. 관리형 `SourceIndex`는
+등록된 writer와 trigger로 갱신합니다. 기존 substring 인덱스를 사용할 때는 그
+표현의 필요조건을 검증합니다. 인덱스 동기화를 확인할 수 없으면 해당 권한 범위의
+원문을 직접 검증합니다.
 
 - [Node.js SQLite API](https://nodejs.org/api/sqlite.html)
 - [SQLite loadable extension](https://sqlite.org/loadext.html)
