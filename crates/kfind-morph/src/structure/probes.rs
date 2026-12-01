@@ -40,7 +40,16 @@ include!("../../../../data/rules/krdict-auxiliary-frames.rs");
 include!("../../../../data/rules/si-unit-names.rs");
 
 const NEGATIVE_CONNECTIVE_ENDINGS: [char; 2] = ['지', '치'];
-const CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS: [char; 4] = ['진', '질', '친', '칠'];
+
+fn contracted_negative_connective(ending: char) -> Option<(char, &'static str)> {
+    match ending {
+        '진' => Some(('지', "는")),
+        '질' => Some(('지', "를")),
+        '친' => Some(('치', "는")),
+        '칠' => Some(('치', "를")),
+        _ => None,
+    }
+}
 
 #[must_use]
 pub fn requires_negative_connective(lemma: &str, pos: PredicatePos) -> bool {
@@ -68,7 +77,7 @@ pub fn requires_matching_negative_host_class(lemma: &str, pos: PredicatePos) -> 
 #[must_use]
 pub fn is_negative_connective_marker(character: char) -> bool {
     NEGATIVE_CONNECTIVE_ENDINGS.contains(&character)
-        || CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS.contains(&character)
+        || contracted_negative_connective(character).is_some()
 }
 
 struct AuxiliaryInflections {
@@ -1264,15 +1273,15 @@ impl ConstraintResolver {
         {
             return true;
         }
-        let Some((ending, stem)) = text
-            .chars()
-            .next_back()
-            .zip(text.strip_suffix(CONTRACTED_NEGATIVE_CONNECTIVE_ENDINGS))
-        else {
+        let Some((split, ending)) = text.char_indices().next_back() else {
             return false;
         };
-        crate::drop_final(ending)
-            .is_some_and(|ending| self.has_negative_connective_host(&format!("{stem}{ending}")))
+        let Some((restored, particle)) = contracted_negative_connective(ending) else {
+            return false;
+        };
+        let host = format!("{}{restored}", &text[..split]);
+        accepts_negative_connective_particles(verifier, &host, particle)
+            && self.has_negative_connective_host(&host)
     }
 
     #[must_use]

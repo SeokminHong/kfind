@@ -3431,6 +3431,39 @@ fn aspirated_negative_host_requires_the_contracted_analysis_and_a_matching_stem(
 }
 
 #[test]
+fn contracted_negative_host_uses_the_same_particle_model_as_the_open_form() {
+    use crate::{ParticleChainModel, ParticleKind, ParticleVerifier};
+
+    let resolver = resolver_from_entries([atomic("깊", "VA"), atomic("흔하", "VA")]);
+    let standard = ParticleVerifier::new(ParticleChainModel::default());
+    for (contracted, open, kind) in [
+        ("깊진", "깊지는", ParticleKind::Topic),
+        ("깊질", "깊지를", ParticleKind::Object),
+        ("흔친", "흔치는", ParticleKind::Topic),
+        ("흔칠", "흔치를", ParticleKind::Object),
+    ] {
+        let mut restricted = ParticleChainModel::default();
+        restricted.allomorphs = restricted
+            .allomorphs
+            .iter()
+            .filter(|form| form.kind != kind)
+            .cloned()
+            .collect();
+        let restricted = ParticleVerifier::new(restricted);
+        for host in [open, contracted] {
+            assert!(
+                resolver.has_negative_connective_host_with_particles(host, &standard),
+                "{host}"
+            );
+            assert!(
+                !resolver.has_negative_connective_host_with_particles(host, &restricted),
+                "{host}"
+            );
+        }
+    }
+}
+
+#[test]
 fn structural_ending_paths_need_an_ending_after_prefinals() {
     use crate::PredicatePos::Verb;
 
