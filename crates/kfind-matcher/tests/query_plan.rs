@@ -3423,6 +3423,64 @@ fn aspirated_negative_connective_needs_a_following_auxiliary_in_smart_search() {
 }
 
 #[test]
+fn negative_connective_span_does_not_support_a_runtime_noun() {
+    let resource = component_resource_from_entries([
+        component_entry("반영", "NNG"),
+        component_entry("변경", "NNG"),
+        component_entry("되", "XSV"),
+        component_entry("되", "NNG"),
+        component_entry("덮이", "VV"),
+        component_entry("지", "EC"),
+        component_entry("지", "NNG"),
+        component_entry("지", "NNB"),
+        component_entry("나온", "VV+ETM"),
+    ]);
+    for text in [
+        "설계에 반영되지 않았다. 밖에 나온 지 오래됐다.",
+        "순서가 변경되지 못했다. 밖에 나온 지 오래됐다.",
+        "덮이지 않았다. 밖에 나온 지 오래됐다.",
+    ] {
+        for boundary in [
+            BoundaryPolicy::Smart,
+            BoundaryPolicy::Token,
+            BoundaryPolicy::Any,
+        ] {
+            let matcher = compile_embedded_with_resource(
+                "n:지",
+                CompileOptions {
+                    boundary,
+                    normalization: NormalizationMode::Canonical,
+                    ..CompileOptions::default()
+                },
+                Arc::clone(&resource),
+            );
+            let decomposed: String = text.nfd().collect();
+            for (source, target) in [
+                (text, "지".to_owned()),
+                (decomposed.as_str(), "지".nfd().collect()),
+            ] {
+                let expected: Vec<_> = source
+                    .match_indices(&target)
+                    .filter(|(start, _)| {
+                        boundary == BoundaryPolicy::Any || source[..*start].ends_with(' ')
+                    })
+                    .map(|(start, _)| start..start + target.len())
+                    .collect();
+                let matches = matcher.find_all_with_meta(source.as_bytes());
+                assert_eq!(
+                    matches
+                        .iter()
+                        .map(|matched| matched.span.clone())
+                        .collect::<Vec<_>>(),
+                    expected,
+                    "{boundary:?}: {source}",
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn negative_auxiliary_requires_a_possible_preceding_connective() {
     let resource = component_resource_from_entries([
         component_entry("세수", "NNG"),
