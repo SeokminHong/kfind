@@ -11,11 +11,13 @@
 | 수작업 주석 | #1280에서 Kaist·PUD 40문장과 195개 어절 역할 고정 |
 | 합성 명사 조사 경로 | #1281에서 새 Kaist 22문장의 후보 포함률 85/109 → 96/109 |
 | 의문절 조사 연쇄 | 검색 작업 20건에서 전체 범위 적중 9 → 20, 고정 71,941행 동일 |
+| Kaist 평가 보존 분할 | 개발 문서와 겹치지 않는 17문서에서 40문장과 필수 관계 86개 고정 |
 
 [원천 변환](2026-12-02-ud-local-structure-projection.md) ·
 [수작업 주석](2026-12-02-local-structure-annotation-pilot.md) ·
 [합성 명사 경로](2026-12-02-compound-case-paths.md) ·
-[제품 검색 범위](2026-12-02-interrogative-clause-particles.md)
+[제품 검색 범위](2026-12-02-interrogative-clause-particles.md) ·
+[국소 구조 보존 분할](2026-12-02-local-structure-source-reserve.md)
 
 ## Gold 검증
 
