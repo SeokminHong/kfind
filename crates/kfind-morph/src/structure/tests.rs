@@ -3398,6 +3398,39 @@ fn predicate_ending_path_consumes_an_open_ended_ending_sequence() {
 }
 
 #[test]
+fn aspirated_negative_host_requires_the_contracted_analysis_and_a_matching_stem() {
+    use crate::{CoarsePos, ParticleVerifier};
+
+    let resolver = resolver_from_entries([
+        atomic("흔하", "VA"),
+        atomic("원하", "VV"),
+        atomic("여의ㅎ", "VA"),
+        atomic("통하", "VV"),
+        atomic("통치", "NNG"),
+        expression("흔치", "VA+EC", "흔하/VA/*+지/EC/*"),
+        expression("원치", "VV+EC", "원하/VV/*+지/EC/*"),
+        expression("여의치", "VA+EC", "여의ㅎ/VA/*+지/EC/*"),
+        expression("통치", "VV+EC", "통하/VV/*+지/EC/*"),
+        expression("가까우리만치", "VA+EC", "가깝/VA/*+으리만치/EC/*"),
+    ]);
+    let particles = ParticleVerifier::new(Default::default());
+    for (host, expected) in [
+        ("흔치도", Some(CoarsePos::Adjective)),
+        ("원치는", Some(CoarsePos::Verb)),
+        ("여의치", Some(CoarsePos::Adjective)),
+        ("통치도", None),
+        ("흔치에서", None),
+        ("가까우리만치", None),
+    ] {
+        assert_eq!(
+            resolver.separate_negative_host_pos(host, &particles, 128),
+            expected,
+            "{host}",
+        );
+    }
+}
+
+#[test]
 fn structural_ending_paths_need_an_ending_after_prefinals() {
     use crate::PredicatePos::Verb;
 

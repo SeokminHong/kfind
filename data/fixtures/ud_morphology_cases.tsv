@@ -4955,3 +4955,7 @@ regression.predicate-nominal-component.attested-derivation	멋	noun	smart-only-e
 regression.predicate-nominal-component.attested-derivation-adnominal	값	noun	smart-only-exact	0	3	값진 경험을 했다.
 regression.predicate-nominal-component.attested-compound	숨	noun	smart-only-exact	24	27	사고로 두 사람이 숨지고 한 사람이 다쳤다.
 regression.predicate-nominal-component.bound-root	속	noun	no-match	28	31	두 팀은 같은 부류에 속하며 함께 활동했다.
+regression.negative-auxiliary-pos.aspirated-bonmal-not-verb	아니하다	verb	no-match	21	33	이런 일은 흔치 아니하다.
+regression.negative-auxiliary-pos.aspirated-bonmal-adjective	아니하다	adjective	smart-only-exact	21	33	이런 일은 흔치 아니하다.
+regression.negative-auxiliary-pos.aspirated-bonmal-particle-not-verb	아니하다	verb	no-match	23	35	형편이 여의치도 아니했다.
+regression.negative-auxiliary-pos.aspirated-bonmal-particle-adjective	아니하다	adjective	smart-only-exact	23	35	형편이 여의치도 아니했다.

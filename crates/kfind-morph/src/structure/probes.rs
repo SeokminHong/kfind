@@ -3099,8 +3099,20 @@ impl ConstraintResolver {
                 self.has_negative_connective_host_with_particles(text, particles),
             )
         } else {
-            let (at, _) = text.rmatch_indices('지').next()?;
-            let (host, tail) = text.split_at(at + '지'.len_utf8());
+            let (at, ending) = text.rmatch_indices(NEGATIVE_CONNECTIVE_ENDINGS).next()?;
+            let (host, tail) = text.split_at(at + ending.len());
+            if ending == "치" {
+                if at == 0
+                    || text[..at].contains(NEGATIVE_CONNECTIVE_ENDINGS)
+                    || !crate::predicate::ha_aspirates_after(&text[..at])
+                    || !accepts_negative_connective_particles(particles, host, tail)
+                {
+                    return None;
+                }
+                return self
+                    .attested_contracted_negative_host_pos(&text[..at], host)
+                    .filter(|_| !self.has_attested_nominal_with_verified_particles(text));
+            }
             let valid = accepts_negative_connective_particles(particles, host, tail)
                 && self.has_negative_connective_host(host)
                 && (tail.is_empty() || !self.has_nominal_with_optional_particles(text));
@@ -3122,6 +3134,49 @@ impl ConstraintResolver {
         })
         .then_some(result)
         .flatten()
+    }
+
+    fn attested_contracted_negative_host_pos(
+        &self,
+        base: &str,
+        host: &str,
+    ) -> Option<crate::CoarsePos> {
+        let mut result = None;
+        let mut unresolved = false;
+        self.resource
+            .common_prefix_positions(host.as_bytes(), |length, positions| {
+                if length != host.len() {
+                    return;
+                }
+                let pos = match positions {
+                    [StructuralPos::VV, StructuralPos::EC] => crate::CoarsePos::Verb,
+                    [StructuralPos::VA, StructuralPos::EC] => crate::CoarsePos::Adjective,
+                    _ => {
+                        unresolved = true;
+                        return;
+                    }
+                };
+                unresolved |= result.is_some_and(|earlier| earlier != pos);
+                result = Some(pos);
+            });
+        if unresolved {
+            return None;
+        }
+        let result = result?;
+        // An EC tag alone does not identify -지. Confirm the recoverable
+        // -하- stem, including the dictionary's ㅎ spelling of aspirated stems.
+        let stems = [format!("{base}하"), format!("{base}ㅎ")];
+        let has_stem = |pos| {
+            stems
+                .iter()
+                .any(|stem| has_exact_sequence(&self.resource, stem, &[pos]))
+        };
+        let canonical = match (has_stem(StructuralPos::VV), has_stem(StructuralPos::VA)) {
+            (true, false) => crate::CoarsePos::Verb,
+            (false, true) => crate::CoarsePos::Adjective,
+            _ => return None,
+        };
+        (canonical == result).then_some(result)
     }
 
     fn visit_separate_predicate_stems(
