@@ -21,6 +21,8 @@ const QUERIES: &[&str] = &[
     "프로비저닝",
 ];
 
+type MatchedDocuments = Vec<(i64, Vec<kfind::RoutedMatch>)>;
+
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let [path, full_pos, predicates, component, repeats, workers @ ..] = args.as_slice() else {
@@ -187,7 +189,7 @@ fn search(
     matcher: &Matcher,
     restriction: &str,
     bindings: &[Value],
-) -> Result<(Vec<(i64, Vec<kfind::RoutedMatch>)>, Stats), Box<dyn Error>> {
+) -> Result<(MatchedDocuments, Stats), Box<dyn Error>> {
     let start = Instant::now();
     let mut statement = db.prepare(&format!(
         "SELECT id, body FROM documents {restriction} ORDER BY id"

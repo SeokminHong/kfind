@@ -7,17 +7,25 @@ Node.js의 `node:sqlite`가 있는 환경에서 원문 테이블과 별도 posti
 검색 범위는 tenant와 field별로 적용하고, 후보를 ID 순서로 나누어 같은 read
 transaction에서 검증합니다. 후보 페이지 크기는 최종 결과 수를 제한하지 않습니다.
 
-별도 npm 프로젝트에서 다음 파일을 복사하고 실행합니다. `lexicon.bin`은 같은
-kfind 버전의 full POS 빌드 결과입니다.
+저장소에서 패키지를 빌드한 뒤 별도 npm 프로젝트에 설치하고 다음 파일을
+복사합니다. `lexicon.bin`은 같은 kfind 버전의 full POS 빌드 결과입니다.
+레지스트리의 1.1.0에는 이 예제에 필요한 `candidatePlan`과
+`findAllWithDiagnostics`가 아직 없습니다.
 
 ```sh
-npm install @kfind/kfind@1.1.0
+# 저장소 루트
+pnpm --dir packages/kfind run build
+npm pack ./packages/kfind --ignore-scripts
+
+# 별도 npm 프로젝트
+npm install /path/to/kfind-kfind-1.1.0.tgz
 node sqlite-wasm.mjs /path/to/lexicon.bin
 ```
 
 함께 복사할 파일은 [sqlite-wasm.mjs](sqlite-wasm.mjs),
 [conformance.mjs](conformance.mjs), [smart-fixture.json](smart-fixture.json)입니다.
 예제는 패키지 asset을 명시적으로 읽고 Engine을 재사용합니다.
+동기 SQLite 실행에서는 취소를 페이지와 행 사이에서 확인합니다.
 
 ## 외부 어댑터 검증
 

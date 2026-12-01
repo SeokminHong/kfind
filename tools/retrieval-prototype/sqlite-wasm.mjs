@@ -7,9 +7,17 @@ import { checkRetrieval } from "./conformance.mjs";
 
 const [fullPosPath] = process.argv.slice(2);
 if (!fullPosPath) throw new Error("usage: node sqlite-wasm.mjs FULL_POS_LEXICON");
+const fullPos = await readFile(fullPosPath);
+const enrichedPredicates = await readFile(enrichedPredicatesFileUrl, "utf8");
+const withoutComponent = Kfind.withResources({ fullPos, enrichedPredicates });
+try {
+  assert.throws(() => withoutComponent.compile("권한 확인하다"), /component resource is required/);
+} finally {
+  withoutComponent.free();
+}
 const engine = Kfind.withResources({
-  fullPos: await readFile(fullPosPath),
-  enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
+  fullPos,
+  enrichedPredicates,
   component: await readFile(componentResourceFileUrl),
 });
 const fixture = JSON.parse(await readFile(new URL("./smart-fixture.json", import.meta.url), "utf8"));
