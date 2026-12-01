@@ -12,6 +12,33 @@ use crate::{PredicatePos, PredicatePosSet};
 use super::{LocalSyntaxPath, LocalSyntaxRole};
 
 impl LocalSyntaxPath<'_> {
+    pub(super) fn modifier_role(&self, word: &str) -> LocalSyntaxRole {
+        if self.role == LocalSyntaxRole::Auxiliary
+            && self
+                .records
+                .last()
+                .is_some_and(|(_, record)| record.positions().last() == Some(&Pos::ETM))
+            && crate::structure::relations::has_adnominal_final(word)
+        {
+            LocalSyntaxRole::Adnominal
+        } else {
+            self.role
+        }
+    }
+
+    pub(super) fn has_nominal_head(&self) -> bool {
+        use LocalSyntaxRole as Role;
+        match self.role {
+            Role::Nominal | Role::Subject | Role::Object | Role::Genitive => true,
+            Role::Adverbial => self
+                .records
+                .first()
+                .and_then(|(_, record)| record.positions().first())
+                .is_some_and(|pos| pos.is_nominal_tag()),
+            _ => false,
+        }
+    }
+
     pub(super) fn predicate_pos(&self) -> Option<PredicatePos> {
         self.records.iter().find_map(|(_, record)| {
             record.positions().iter().find_map(|pos| match *pos {

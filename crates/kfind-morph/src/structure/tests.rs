@@ -153,6 +153,104 @@ fn separate_prefinals_cannot_substitute_for_clause_endings() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn nominal_modifier_heads_retain_their_external_case_roles() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("도시", "NNG"),
+        atomic("의", "JKG"),
+        atomic("그", "MM"),
+        atomic("박물관", "NNG"),
+        atomic("에서", "JKB"),
+        atomic("오늘", "MAG"),
+        expression("작은", "VA+ETM", "작/VA/*+은/ETM/*"),
+        atomic("학교", "NNG"),
+        atomic("정문", "NNG"),
+    ]);
+    for (text, relation, head, role) in [
+        (
+            "도시의 박물관에서",
+            SyntaxRelation::GenitiveHead,
+            "박물관에서",
+            LocalSyntaxRole::Adverbial,
+        ),
+        (
+            "그 박물관에서",
+            SyntaxRelation::DeterminerHead,
+            "박물관에서",
+            LocalSyntaxRole::Adverbial,
+        ),
+        (
+            "작은 학교의 정문",
+            SyntaxRelation::AdnominalHead,
+            "학교의",
+            LocalSyntaxRole::Genitive,
+        ),
+    ] {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        assert!(
+            graph.relations.iter().any(|edge| {
+                let path = &graph.paths[edge.right];
+                edge.relation == relation && &text[path.token.clone()] == head && path.role == role
+            }),
+            "{text}"
+        );
+    }
+
+    let text = "작은 오늘";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    assert!(graph.relations.is_empty());
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn adnominal_auxiliary_path_can_support_both_relations() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        expression("읽어", "VV+EC", "읽/VV/*+어/EC/*"),
+        expression("본", "VX+ETM", "보/VX/*+ᆫ/ETM/*"),
+        atomic("책", "NNG"),
+        expression("하고", "VV+EC", "하/VV/*+고/EC/*"),
+        expression("있는", "VX+ETM", "있/VX/*+는/ETM/*"),
+        atomic("일", "NNG"),
+    ]);
+    for (text, relation) in [
+        ("읽어 본 책", SyntaxRelation::VowelAuxiliary),
+        ("하고 있는 일", SyntaxRelation::GoAuxiliary),
+    ] {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        let (modifier, auxiliary) = graph
+            .relations
+            .iter()
+            .filter(|edge| edge.relation == SyntaxRelation::AdnominalHead)
+            .find_map(|modifier| {
+                graph
+                    .relations
+                    .iter()
+                    .find(|auxiliary| {
+                        auxiliary.relation == relation && auxiliary.right == modifier.left
+                    })
+                    .map(|auxiliary| (modifier, auxiliary))
+            })
+            .unwrap_or_else(|| panic!("two relations must share the auxiliary path: {text}"));
+        assert_eq!(
+            graph.paths[modifier.left].role,
+            LocalSyntaxRole::Auxiliary,
+            "{text}"
+        );
+        assert!(graph.relations_compatible(&[modifier, auxiliary]), "{text}");
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_predicate_paths_preserve_the_derived_stem_records() {
     use crate::LocalSyntaxRole;
 
@@ -233,7 +331,9 @@ fn source_adverbial_case_cannot_borrow_another_standard_case_proof() {
         .relations
         .iter()
         .find(|edge| {
-            edge.relation == SyntaxRelation::GenitiveHead && graph.paths[edge.left].token.start == 0
+            edge.relation == SyntaxRelation::GenitiveHead
+                && graph.paths[edge.left].token.start == 0
+                && graph.paths[edge.right].token.start == "도시의 화가의 ".len()
         })
         .unwrap();
     assert_eq!(
@@ -243,6 +343,7 @@ fn source_adverbial_case_cannot_borrow_another_standard_case_proof() {
     assert!(graph.relations.iter().any(|edge| {
         edge.relation == SyntaxRelation::GenitiveHead
             && graph.paths[edge.left].token.start == "도시의 ".len()
+            && graph.paths[edge.right].token.start == "도시의 화가의 ".len()
             && edge.evidence == LocalSyntaxEvidence::MorphologySupported
     }));
 }
