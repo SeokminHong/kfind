@@ -29,8 +29,6 @@ const STDICT_BOUND_DAE_PREFIX_USAGES: &[&str] =
     include!("../../../../data/rules/stdict-bound-dae-prefix-usages.rs");
 static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
     include!("../../../../data/rules/nikl-prefix-ha-derivation-hosts.rs");
-const BEFORE_REFERENCE_HEADS: &[&str] =
-    include!("../../../../data/rules/krdict-before-reference-heads.rs");
 static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
 const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
     include!("../../../../data/rules/nikl-nominal-predicate-components.rs");
@@ -1161,57 +1159,6 @@ impl ConstraintResolver {
             |actual| structural_predicate_pos_matches(actual, pos),
             |ending| ending != StructuralPos::EP,
         )
-    }
-
-    // 한국어기초사전 전(前), 17301의 '~ 전', '-기 전' 결합.
-    #[must_use]
-    pub fn has_temporal_before_frame(&self, previous: &str) -> bool {
-        has_exact_sequence(&self.resource, "전", &[StructuralPos::NNG])
-            && (BEFORE_REFERENCE_HEADS.contains(&previous)
-                || (!self.has_exact_proper_name_surface(previous)
-                    && self.has_duration_suffix_host(previous, None, false))
-                || self.has_attached_duration_measure(previous)
-                || (!self.has_exact_nominal_surface(previous)
-                    && self.has_ki_nominalization(previous)))
-    }
-
-    #[must_use]
-    pub fn has_temporal_before_reference(&self, modifier: &str, reference: &str) -> bool {
-        self.has_duration_suffix_host(reference, Some(modifier), false)
-            // The event noun 발발 is homographic with mimetic adverbs (KRDict 56825).
-            || (reference == "발발"
-                && has_exact_sequence(&self.resource, modifier, &[StructuralPos::NNG])
-                && !self.has_exact_proper_name_surface(modifier)
-                && !self.has_exact_adverb_surface(modifier))
-    }
-
-    #[must_use]
-    pub fn has_ki_nominalization(&self, previous: &str) -> bool {
-        let nominalizer = |pos| pos == StructuralPos::ETN;
-        previous.ends_with('기')
-            && (predicate_inflected_path(
-                &self.resource,
-                previous,
-                |pos| {
-                    matches!(
-                        pos,
-                        StructuralPos::VV
-                            | StructuralPos::VA
-                            | StructuralPos::VX
-                            | StructuralPos::VCN
-                    )
-                },
-                nominalizer,
-            ) || derived_inflected_path(&self.resource, previous, |_| true, nominalizer)
-                || previous.char_indices().skip(1).any(|(split, _)| {
-                    let (host, copula) = previous.split_at(split);
-                    predicate_inflected_path(
-                        &self.resource,
-                        copula,
-                        |pos| pos == StructuralPos::VCP,
-                        nominalizer,
-                    ) && complete_nominal_host(&self.resource, host)
-                }))
     }
 
     #[must_use]
@@ -2976,15 +2923,6 @@ impl ConstraintResolver {
                         || Self::is_mixed_cardinal(count)
                         || self.has_standalone_counted_unit(count, unit)
                 }))
-    }
-
-    #[must_use]
-    pub fn has_attached_duration_measure(&self, text: &str) -> bool {
-        DURATION_UNITS.iter().any(|unit| {
-            text.strip_suffix(unit).is_some_and(|count| {
-                !count.is_empty() && self.has_duration_suffix_host(unit, Some(count), true)
-            })
-        })
     }
 
     fn has_measure_count(&self, text: &str) -> bool {

@@ -1445,6 +1445,56 @@ fn determiner_accepts_a_complete_derived_nominal_phrase_in_the_next_token() {
 }
 
 #[test]
+fn preceding_temporal_reference_preserves_the_determiner_and_noun() {
+    let resource = component_resource_from_entries([
+        component_entry("전", "MM"),
+        component_entry("전", "NNG"),
+        component_entry("방송", "NNG"),
+        component_entry("국민", "NNG"),
+        component_entry("배송", "NNG"),
+        component_entry("직원", "NNG"),
+        component_entry("이틀", "NNG"),
+        component_entry("회원", "NNG"),
+        component_entry("이", "JKS"),
+        component_entry("끝나기", "VV+ETN"),
+    ]);
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for pos in [CoarsePos::Determiner, CoarsePos::Noun] {
+        let matcher = compile_with_full_pos_and_resource(
+            "전",
+            CompileOptions {
+                global_pos: Some(pos),
+                ..options.clone()
+            },
+            Arc::clone(&resource),
+        );
+        for text in [
+            "이번 방송 전 국민이 시청했다.",
+            "배송 전 직원이 확인했다.",
+            "이틀 전 회원이 모였다.",
+            "회의가 끝나기 전 직원이 바랐다.",
+            "전 국민이 시청했다.",
+        ] {
+            let decomposed: String = text.nfd().collect();
+            let decomposed_jeon: String = "전".nfd().collect();
+            for (source, surface) in [(text, "전"), (&decomposed, &decomposed_jeon)] {
+                let start = source.find(surface).unwrap();
+                let ranges: Vec<_> = matcher
+                    .find_all_with_meta(source.as_bytes())
+                    .into_iter()
+                    .map(|hit| hit.span)
+                    .collect();
+                let expected = start..start + surface.len();
+                assert_eq!(ranges, std::slice::from_ref(&expected), "{pos:?} {source}");
+            }
+        }
+    }
+}
+
+#[test]
 fn determiner_rejects_a_component_inside_a_derived_nominal_predicate() {
     let resource = component_resource_from_entries([
         component_entry("전", "MM"),
