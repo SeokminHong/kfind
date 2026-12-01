@@ -447,10 +447,12 @@ D3로 렌더링하고 같은 profile 순서로 성능 표를 만든다. 승인
 일반 posting과 혼합 방식을 같은 문서·질의에서 비교한다. SQLite 버전을 고정하기 위해
 benchmark runner는 bundled SQLite를 빌드한다.
 
-기존 원문 검색의 규모, gram 전략, SQL 계획과 동시 읽기·쓰기 실험은
-[`scale` 실행기와 corpus 계약](2026-12-01-sqlite-retrieval-scale.md)에서 재현할 수
-있다. PostgreSQL 묶음 실행은
-[후보 묶음 실행](2026-12-01-postgresql-candidate-batches.md)을 따른다.
+기존 원문에 대한 규모별 측정은 `cargo build -p kfind-sqlite --example scale
+--release --features bundled --locked`로 실행기를 빌드한다. `scale build`는
+`tools/retrieval-prototype/corpus.mjs`가 출력한 JSONL로 DB를 구성한다.
+`scale read`는 gram과 SQL 전략을 비교하고, `scale parallel`은 여러 연결의
+읽기를 측정한다. `KFIND_SCALE_MIXED=1`은 WAL에서 동시에 원문을 갱신한다.
+PostgreSQL은 [후보 묶음 실행 도구](../../tools/retrieval-prototype/README.md)를 사용한다.
 
 ```console
 bash scripts/benchmark-sqlite-retrieval.sh
