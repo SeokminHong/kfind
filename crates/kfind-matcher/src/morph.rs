@@ -1117,12 +1117,16 @@ impl MorphMatcher {
             && patterns
                 .iter()
                 .any(|pattern| pattern.fine_pos == DataFinePos::Mm)
-            && let [Some(count), Some(token)] =
+            && let [Some(determiner), Some(token)] =
                 [core.clone(), whole.clone()].map(|part| context::normalized_token(haystack, part))
-            && (resolver.has_attached_unspecified_count(&count, &token)
-                || token.strip_prefix(count.as_ref()).is_some_and(|tail| {
+            && (resolver.has_attached_unspecified_count(&determiner, &token)
+                || (patterns.iter().any(|pattern| {
+                    pattern.fine_pos == DataFinePos::Mm
+                        && pattern.component_capability.allows_source()
+                }) && resolver.has_declared_nominal_determiner_at(0..determiner.len(), &token))
+                || token.strip_prefix(determiner.as_ref()).is_some_and(|tail| {
                     tail.split_once('째').is_some_and(|(unit, particles)| {
-                        resolver.has_standalone_counted_unit(&count, unit)
+                        resolver.has_standalone_counted_unit(&determiner, unit)
                             && self
                                 .particle_verifier
                                 .verify_exact("째", particles)

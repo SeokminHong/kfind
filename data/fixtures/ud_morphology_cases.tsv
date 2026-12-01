@@ -3095,6 +3095,18 @@ regression.han-compound.connective-time-component	한	determiner	no-match	0	3	�
 regression.han-compound.connective-time-count	한	determiner	smart-only-exact	29	32	한편, 공연 개막 이후 한 달이 지났다.	additional-source-spans	0	3
 regression.han-compound.side-whole	한편	noun	smart-only-exact	13	22	협상에서 한편에 섰다.
 regression.han-compound.side-component	편	noun	smart-only-exact	16	22	협상에서 한편에 섰다.
+regression.han-compound.side-determiner	한	determiner	smart-only-exact	13	16	협상에서 한편에 섰다.
+regression.han-compound.side-copula-determiner	한	determiner	smart-only-exact	7	10	둘은 한편이냐?
+regression.han-compound.independent-determiner	한	determiner	smart-only-exact	0	3	한 편을 더 썼다.
+regression.han-compound.attached-prefix-not-determiner	한	determiner	no-match	0	3	한낮에 끝났다.
+regression.compound-determiner.cake-object	갖은	determiner	smart-only-exact	0	6	갖은떡을 나누었다.
+regression.compound-determiner.long-night-object	긴긴	determiner	smart-only-exact	0	6	긴긴밤을 보냈다.
+regression.compound-determiner.cake-invalid-object	갖은	determiner	no-match	0	6	갖은떡를 나누었다.
+regression.compound-determiner.saisiot-bare-not-determiner	뒷	determiner	no-match	0	3	뒷거래
+regression.compound-determiner.saisiot-object-not-determiner	뒷	determiner	no-match	0	3	뒷거래를 하였다.
+regression.compound-determiner.saisiot-dative-not-determiner	아랫	determiner	no-match	0	6	아랫사람에게 알려 주었다.
+regression.compound-determiner.saisiot-object-noun	거래	noun	smart-only-exact	3	12	뒷거래를 하였다.
+regression.compound-determiner.saisiot-dative-noun	사람	noun	smart-only-exact	6	18	아랫사람에게 알려 주었다.
 regression.han-compound.elapsed-noun-component	한	noun	no-match	0	3	한참이 지나서 기차가 도착했다.
 regression.han-compound.elapsed-noun-whole	한참	noun	smart-only-exact	0	9	한참이 지나서 기차가 도착했다.
 regression.han-compound.degree-component	한	noun	no-match	10	13	회의가 한참 늦었다.

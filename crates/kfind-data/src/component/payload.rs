@@ -170,10 +170,20 @@ fn structural_analysis(
                 let span = component
                     .span
                     .ok_or_else(|| build_error("aligned component is missing a span"))?;
+                let pos = if entry.pos == "NNG"
+                    && entry.analysis_type == "Compound"
+                    && crate::mecab::is_mistagged_saisiot_determiner(
+                        &surface[span.clone()],
+                        component.pos,
+                    ) {
+                    "NA"
+                } else {
+                    component.pos
+                };
                 Ok(StructuralComponent {
                     start: u32::try_from(span.start).map_err(build_conversion_error)?,
                     end: u32::try_from(span.end).map_err(build_conversion_error)?,
-                    pos: component.pos.to_owned(),
+                    pos: pos.to_owned(),
                 })
             })
             .collect::<Result<Vec<_>, DataError>>()?

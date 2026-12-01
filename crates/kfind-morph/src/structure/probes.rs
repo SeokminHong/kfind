@@ -596,6 +596,20 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_declared_nominal_component_at(&self, span: Range<usize>, text: &str) -> bool {
+        self.has_declared_nominal_component_matching(span, text, DataFinePos::is_nominal)
+    }
+
+    #[must_use]
+    pub fn has_declared_nominal_determiner_at(&self, span: Range<usize>, text: &str) -> bool {
+        self.has_declared_nominal_component_matching(span, text, |pos| pos == DataFinePos::Mm)
+    }
+
+    fn has_declared_nominal_component_matching(
+        &self,
+        span: Range<usize>,
+        text: &str,
+        accepts_pos: impl Fn(DataFinePos) -> bool,
+    ) -> bool {
         let mut declared = false;
         self.resource
             .common_prefix_analysis_refs(text.as_bytes(), |end, analysis| {
@@ -604,8 +618,7 @@ impl ConstraintResolver {
                     || !matches!(analysis.positions(), [pos] if pos.is_nominal_tag())
                     || !analysis.components().any(|component| {
                         component.span == span
-                            && DataFinePos::parse(component.pos)
-                                .is_some_and(DataFinePos::is_nominal)
+                            && DataFinePos::parse(component.pos).is_some_and(&accepts_pos)
                     })
                 {
                     return;

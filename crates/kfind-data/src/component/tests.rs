@@ -19,6 +19,53 @@ fn component_positions_keep_prefix_categories_in_one_byte() {
 }
 
 #[test]
+fn saisiot_compound_drops_only_the_incorrect_determiner_evidence() {
+    let source = concat!(
+        "뒷,746,2667,7405,MM,~명사,T,뒷,*,*,*,*\n",
+        "아랫,746,2667,6348,MM,~명사,T,아랫,*,*,*,*\n",
+        "갖은,746,2667,165,MM,~명사,T,갖은,*,*,*,*\n",
+        "뒷거래,1,1,1,NNG,*,F,뒷거래,Compound,*,*,뒷/MM/~명사+거래/NNG/*\n",
+        "머름아랫대,1,1,1,NNG,*,F,머름아랫대,Compound,*,*,머름/NNG/*+아랫/MM/~명사+대/NNG/*\n",
+        "갖은떡,1,1,1,NNG,*,T,갖은떡,Compound,*,*,갖은/MM/~명사+떡/NNG/*\n",
+    )
+    .nfd()
+    .collect::<String>();
+    let lexicon = crate::extract_mecab_ko_dic("fixture", source.as_bytes()).unwrap();
+    let determiners = lexicon
+        .candidates()
+        .iter()
+        .filter(|entry| entry.pos == DataFinePos::Mm)
+        .map(|entry| entry.lemma.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(determiners, ["갖은"]);
+
+    let extraction = crate::extract_mecab_source_morphology("fixture", source.as_bytes()).unwrap();
+    assert_eq!(extraction.entries().len(), 6);
+    let encoded = encode_component_resource([7; 32], extraction.entries()).unwrap();
+    let resource = decode_component_resource("fixture", encoded, &[7; 32]).unwrap();
+    for (surface, expected) in [
+        ("뒷거래", &[(0..3, "NA"), (3..9, "NNG")][..]),
+        (
+            "머름아랫대",
+            &[(0..6, "NNG"), (6..12, "NA"), (12..15, "NNG")],
+        ),
+        ("갖은떡", &[(0..6, "MM"), (6..9, "NNG")]),
+    ] {
+        let mut actual = Vec::new();
+        resource.common_prefix_analysis_refs(surface.as_bytes(), |end, analysis| {
+            if end == surface.len() {
+                assert_eq!(analysis.pos(), "NNG");
+                actual.extend(analysis.components().map(|part| (part.span, part.pos)));
+            } else {
+                assert_eq!(analysis.pos(), "MM");
+                assert_eq!(&surface[..end], "갖은");
+            }
+        });
+        assert_eq!(actual, expected);
+    }
+}
+
+#[test]
 fn nominal_roles_can_share_a_surface_without_changing_component_analyses() {
     let source = "방,0,0,0,NNG,*,T,방,*,*,*,*\n";
     let extraction = crate::extract_mecab_source_morphology("fixture", source.as_bytes()).unwrap();
