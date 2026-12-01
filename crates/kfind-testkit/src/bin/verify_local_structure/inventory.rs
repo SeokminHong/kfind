@@ -5,13 +5,16 @@ pub(super) const HEADER: &str = "id\tedges\talternative_edges\troles\ttext";
 pub(super) fn verify(
     resolver: &ConstraintResolver,
     fixture: &str,
+    projected: bool,
     out: &mut impl Write,
 ) -> Result<(), Box<dyn Error>> {
     writeln!(
         out,
         "id\tform\tedge_tp\tedge_fp\tedge_fn\talternative_edges\trole_tp\trole_fp\trole_fn\tpaths\telapsed_ns\tedges\troles\tunresolved_edges\tunresolved_roles\trecords\tthrough_references\tthrough_path_indices\tstored_through_path_indices"
     )?;
-    for row in fixture.lines().skip(1) {
+    let mut rows = Vec::new();
+    'sentence: for row in fixture.lines().skip(1) {
+        rows.clear();
         let [id, edges, alternatives, roles, text]: [&str; 5] = row
             .split('\t')
             .collect::<Vec<_>>()
@@ -28,20 +31,35 @@ pub(super) fn verify(
             ("NFC", text.nfc().collect::<String>()),
             ("NFD", text.nfd().collect::<String>()),
         ] {
-            let window = AnalysisWindow::extract(
+            let window = match AnalysisWindow::extract(
                 text.as_bytes(),
                 0..text.len(),
                 DEFAULT_ANALYSIS_WINDOW_LIMITS,
-            )?;
+            ) {
+                Ok(window) => window,
+                Err(
+                    error @ (AnalysisWindowError::RawBytes { .. }
+                    | AnalysisWindowError::NormalizedScalars { .. }),
+                ) if projected => {
+                    eprintln!("{id}\t{form}\t{error:?}");
+                    continue 'sentence;
+                }
+                Err(error) => return Err(format!("{id}: {error:?}").into()),
+            };
             let start = std::time::Instant::now();
-            let structure = resolver
-                .local_syntax(
-                    window.normalized(),
-                    0..window.normalized().len(),
-                    DEFAULT_LATTICE_NODE_LIMIT,
-                    is_token_character,
-                )
-                .map_err(|error| format!("{id}: {error:?}"))?;
+            let structure = match resolver.local_syntax(
+                window.normalized(),
+                0..window.normalized().len(),
+                DEFAULT_LATTICE_NODE_LIMIT,
+                is_token_character,
+            ) {
+                Ok(structure) => structure,
+                Err(error @ ConstraintUnavailable::NodeLimit { .. }) if projected => {
+                    eprintln!("{id}\t{form}\t{error:?}");
+                    continue 'sentence;
+                }
+                Err(error) => return Err(format!("{id}: {error:?}").into()),
+            };
             let elapsed = start.elapsed().as_nanos();
             let original_tokens = token_spans(&text).collect::<Vec<_>>();
             let mut ordinals = Vec::with_capacity(structure.paths.len());
@@ -119,7 +137,7 @@ pub(super) fn verify(
                 .filter(|&&item| observed_roles.contains(item))
                 .count();
             writeln!(
-                out,
+                rows,
                 "{id}\t{form}\t{edge_tp}\t{}\t{}\t{alternative_count}\t{role_tp}\t{}\t{}\t{}\t{elapsed}\t{}\t{}\t{}\t{}\t{}\t{through_references}\t{through_path_indices}\t{stored_through_path_indices}",
                 observed_edges.len() - edge_tp - alternative_count,
                 expected_edges.len() - edge_tp,
@@ -145,6 +163,7 @@ pub(super) fn verify(
                 return Err(format!("{id}: inventory differs between NFC and NFD").into());
             }
         }
+        out.write_all(&rows)?;
     }
     out.flush()?;
     Ok(())
