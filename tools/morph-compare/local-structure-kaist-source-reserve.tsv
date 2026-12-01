@@ -1,0 +1,41 @@
+id	edges	alternative_edges	roles	text
+MH2_0037-s1	VowelAuxiliary:4>5		1:Nominal,2:Nominal,3:Adverbial,4:Connective,5:Auxiliary,6:Auxiliary	동화는 성장기 이야기답게 읽어 주어야 한다.
+MH2_0037-s403	NominativePredicate:1>4,AdnominalHead:2>3,AccusativePredicate:3>4,GoAuxiliary:4>5,AdnominalHead:5>6		1:Subject,2:Adnominal,3:Object,4:Connective,5:Adnominal,6:Final	여러분들께서도 비슷한 경험을 가지고 있을 것입니다.
+MH2_0132-s74	AdnominalHead:5>6,NominativePredicate:6>7		1:Nominal,2:Adverbial,3:Connective,4:Connective,5:Adnominal,6:Subject,7:Final	기억은 오래 되면 될수록 의심스러운 것이 된다.
+MH2_0132-s362	GenitiveHead:1>2,NominativePredicate:5>6,AdnominalHead:6>7		1:Genitive,2:Nominal,3:Adverbial,4:Adverbial,5:Subject,6:Adnominal,7:Final	독일의 철학자는 데카르트와는 대단히 질이 다른 사람이었다.
+MH2_0132-s352	DeterminerHead:1>3,AdnominalHead:2>3,VowelAuxiliary:5>6		1:Determiner,2:Adnominal,3:Nominal,4:Adverbial,5:Connective,6:Auxiliary,7:Auxiliary	모든 지적인 조심성은 바람에 날려가 버리고 만다.
+MH2_0083-s122	DeterminerHead:1>2,GenitiveHead:2>3,NominativePredicate:3>4		1:Determiner,2:Genitive,3:Subject,4:Final	이 대변인의 브리핑이 시작되었다.
+MH2_0083-s198			1:Nominal,2:Nominal,3:Nominal,4:Nominal,5:Adverbial,6:Adverbial,7:Final	다음날 낮, 도보리닌 고문은 극비리에 청와대로 들어왔다.
+MH2_0163-s208	NominativePredicate:3>7,GenitiveHead:5>6		1:Adverbial,2:Nominal,3:Subject,4:Nominal,5:Genitive,6:Adverbial,7:Connective,8:Auxiliary	하루빨리 한국 정당체계가 인물 중심의 수렁으로부터 벗어나야 하겠다.
+MH2_0163-s202	GenitiveHead:1>2		1:Genitive,2:Nominal,3:Nominal,4:Adverbial,5:Adverbial,6:Connective,7:Auxiliary	우리의 정당구조는 인물 중심으로부터 과감히 탈피해야 한다.
+MH2_0174-s89	NominativePredicate:5>7,AccusativePredicate:6>7		1:Adverbial,2:Adverbial,3:Connective,4:Connective,5:Subject,6:Object,7:Final	그리고 서둘러 떠나려고 하는데 이삭이 아버지를 불렀다.
+MH2_0174-s304	AccusativePredicate:6>7		1:Nominal,2:Adverbial,3:Connective,4:Nominal,5:Adverbial,6:Object,7:Final	그들은 엘림에 이르러 거기 물가에 진을 쳤다.
+MH2_0174-s332	GenitiveHead:2>3,AccusativePredicate:3>4		1:Nominal,2:Genitive,3:Object,4:Connective,5:Adverbial,6:Final	금이나 은의 신을 만들어서는 안 된다.
+MH2_0184-s601			1:Nominal,2:Nominal,3:Adverbial,4:Adverbial,5:Adverbial,6:Final	헬레니즘 과학은 이미 고국에서 철저하게 파괴되었다.
+MH2_0184-s397	GenitiveHead:1>2,AccusativePredicate:3>4,AdnominalHead:4>5	GenitiveHead:1>3	1:Genitive,2:Nominal,3:Object,4:Adnominal,5:Nominal,6:Adverbial,7:Final	연금술의 기원과 발달을 추적하는 것은 거의 불가능하다.
+MH2_0194-s131	GenitiveHead:1>2,AccusativePredicate:4>5,AdnominalHead:5>6		1:Genitive,2:Nominal,3:Adverbial,4:Object,5:Adnominal,6:Nominal,7:Connective,8:Final	옷의 무늬도 크게 구별을 둔 것 같지는 않다.
+MH2_0194-s458			1:Adverbial,2:Connective,3:Nominal,4:Nominal,5:Connective,6:Final	이에 따라 지방민도 군인이 되어야 했다.
+MH2_0194-s364	GenitiveHead:2>3,AccusativePredicate:3>4		1:Adverbial,2:Genitive,3:Object,4:Connective,5:Auxiliary	집집마다 각각의 책임량을 내게 되었다.
+MH2_0066-s385			1:Nominal,2:Adverbial,3:Adverbial,4:Final	동인들도 대개 이에 준한다.
+MH2_0066-s219	DeterminerHead:3>4,NominativePredicate:4>5		1:Adverbial,2:Nominal,3:Determiner,4:Subject,5:Final	구체적으로 흑풍은 그 제목부터가 상징적이다.
+MH2_0068-s357	DeterminerHead:2>3,GenitiveHead:3>4		1:Nominal,2:Determiner,3:Genitive,4:Adverbial,5:Connective,6:Adverbial,7:Final	민족사는 그 국토의 풍토조건에 의해 크게 좌우된다.
+MH2_0068-s414	GenitiveHead:2>3,NominativePredicate:3>4		1:Adverbial,2:Genitive,3:Subject,4:Final	그리하여 농장중심의 동족부락이 발달된다.
+MH2_0068-s24	AccusativePredicate:1>3,AdnominalHead:3>4,NominativePredicate:4>5		1:Object,2:Adverbial,3:Adnominal,4:Subject,5:Final	이것을 잘 보여주는 것이 도시락이다.
+MH2_0042-s124	AdnominalHead:2>3,NominativePredicate:3>5		1:Connective,2:Adnominal,3:Subject,4:Adverbial,5:Final	매입하지 않은 것이 조금은 후회되었다.
+MH2_0042-s222	NominativePredicate:4>5,AdnominalHead:5>6,NominativePredicate:7>8		1:Adverbial,2:Nominal,3:Adverbial,4:Subject,5:Adnominal,6:Connective,7:Subject,8:Final	반대로 재작년과 작년에는 가격이 내려가는 추세여서 매도가 유리했다.
+MH2_0042-s103	GenitiveHead:1>2,AccusativePredicate:2>4,AdnominalHead:4>5		1:Genitive,2:Object,3:Adverbial,4:Adnominal,5:Final	처음의 예상을 훨씬 밑도는 수준이었다.
+MH2_0113-s12	NominativePredicate:1>5,AccusativePredicate:4>5,GenitiveHead:6>7,AccusativePredicate:7>8	NominativePredicate:1>8	1:Subject,2:Adverbial,3:Adverbial,4:Object,5:Connective,6:Genitive,7:Object,8:Final	이것이 거꾸로 소련에게 영향을 미쳐 소연방의 붕괴를 촉진시켰다.
+MH2_0113-s99	GenitiveHead:1>2,AdnominalHead:4>5		1:Genitive,2:Nominal,3:Connective,4:Adnominal,5:Nominal,6:Final	시민의 생활태도는 건실하다고 할 수 있다.
+MH2_0113-s165	AccusativePredicate:2>7	AccusativePredicate:2>3	1:Nominal,2:Object,3:Connective,4:Connective,5:Nominal,6:Adverbial,7:Final	각료이사회는 법안을 자문하기 위해 유럽 의회에 보낸다.
+MH2_0084-s87	AccusativePredicate:2>3,AdnominalHead:3>4,NominativePredicate:6>7	AdnominalHead:3>5	1:Adverbial,2:Object,3:Adnominal,4:Nominal,5:Nominal,6:Subject,7:Final	이외에도 체육시설을 갖춘 매자골, 무당골 등이 있다.
+MH2_0084-s192	AdnominalHead:4>5,AccusativePredicate:5>6		1:Adverbial,2:Nominal,3:Adverbial,4:Adnominal,5:Object,6:Final	전내에는 석굴암 불상과 비슷한 대불을 모셨다.
+MH2_0116-s66	AccusativePredicate:2>3,AdnominalHead:3>4,AdnominalHead:5>6		1:Nominal,2:Object,3:Adnominal,4:Nominal,5:Adnominal,6:Nominal,7:Final	이는 이익을 얻을 수 있는 걸개가 아니다.
+MH2_0116-s59			1:Adverbial,2:Nominal,3:Adverbial,4:Adverbial,5:Final	하지만 이것은 어디까지나 임시변통에 불과하다.
+MH2_0127-s428	DeterminerHead:1>2,AdnominalHead:4>5,AdnominalHead:6>7		1:Determiner,2:Adverbial,3:Nominal,4:Adnominal,5:Nominal,6:Adnominal,7:Final	이런 이유로 저는 이성주의자란 말까지 들었던 것입니다.
+MH2_0127-s244	AccusativePredicate:2>3,AdnominalHead:3>4		1:Adverbial,2:Object,3:Adnominal,4:Nominal,5:Adverbial,6:Adverbial,7:Final	일단 처리를 보류한 채 곧장 확인에 들어갔지요.
+MH2_0285-s74	AdnominalHead:2>3		1:Nominal,2:Adnominal,3:Connective,4:Final	그는 자수성가한 고학자이자 철학자였다.
+MH2_0285-s487	GenitiveHead:2>3,NominativePredicate:3>6,ResultStateAuxiliary:6>7		1:Adverbial,2:Genitive,3:Subject,4:Adverbial,5:Adverbial,6:Connective,7:Auxiliary	암석에는 지난날의 증거들이 매우 풍부히 저장되어 있다.
+MH2_0286-s284	DeterminerHead:1>2,AdnominalHead:4>5,NominativePredicate:5>6,AdnominalHead:6>7		1:Determiner,2:Nominal,3:Nominal,4:Adnominal,5:Subject,6:Adnominal,7:Final	그 여자, 보옥은 할 말이 있었을 게다.
+MH2_0286-s320	VowelAuxiliary:1>2,AdnominalHead:4>5,AccusativePredicate:5>6,AdnominalHead:6>7		1:Connective,2:Connective,3:Connective,4:Adnominal,5:Object,6:Adnominal,7:Nominal,8:Final	더듬어 보지 않아도 여자란 것을 알 수 있었다.
+MH2_0026-s5	NominativePredicate:1>2,AdnominalHead:4>5		1:Subject,2:Connective,3:Adverbial,4:Adnominal,5:Nominal,6:Final	거기가 계곡이라면 더욱 서늘할 것 같다.
+MH2_0026-s92	GenitiveHead:4>5,NominativePredicate:5>7		1:Adverbial,2:Nominal,3:Nominal,4:Genitive,5:Subject,6:Adverbial,7:Final	멀리 응봉동, 무학동 등지의 산동네가 한눈에 들어온다.
