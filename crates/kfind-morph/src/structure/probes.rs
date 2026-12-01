@@ -1292,25 +1292,13 @@ impl ConstraintResolver {
 
     #[must_use]
     pub fn has_exact_lost_span_copula_ending_path(&self, text: &str) -> bool {
-        self.has_exact_lost_span_copula_path(text, |pos| {
-            matches!(pos, StructuralPos::EC | StructuralPos::EF)
-        })
-    }
-
-    fn has_exact_lost_span_copula_path(
-        &self,
-        text: &str,
-        accepts_terminal: impl Fn(StructuralPos) -> bool,
-    ) -> bool {
         let mut matched = false;
-        let mut whole_adverb = false;
         self.resource
             .common_prefix_analysis_refs(text.as_bytes(), |length, analysis| {
                 if length != text.len() {
                     return;
                 }
                 let positions = analysis.positions();
-                whole_adverb |= matches!(positions, [StructuralPos::MAG | StructuralPos::MAJ]);
                 let Some(copula_index) =
                     positions.iter().position(|pos| *pos == StructuralPos::VCP)
                 else {
@@ -1321,12 +1309,15 @@ impl ConstraintResolver {
                     && positions[copula_index + 1..]
                         .iter()
                         .all(|pos| pos.is_ending())
-                    && positions.last().copied().is_some_and(&accepts_terminal)
+                    && matches!(
+                        positions.last().copied(),
+                        Some(StructuralPos::EC | StructuralPos::EF)
+                    )
                     && !analysis
                         .components()
                         .any(|component| component.pos == "VCP");
             });
-        matched && !whole_adverb
+        matched
     }
 
     fn supports_predicate_ending_path_with_terminal(

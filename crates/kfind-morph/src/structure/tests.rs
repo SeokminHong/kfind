@@ -685,6 +685,17 @@ fn lost_span_copula_ending_requires_an_unaligned_complete_source_sequence() {
 }
 
 #[test]
+fn lost_span_copula_ending_preserves_a_complete_analysis_alongside_an_adverb() {
+    let fused = expression("언젠가", "NP+VCP+EF", "언제/NP/*+이/VCP/*+ᆫ가/EF/*");
+    let adverb = atomic("언젠가", "MAG");
+    let adverb_only = resolver_from_entries([adverb.clone()]);
+    let ambiguous = resolver_from_entries([adverb, fused]);
+
+    assert!(!adverb_only.has_exact_lost_span_copula_ending_path("언젠가"));
+    assert!(ambiguous.has_exact_lost_span_copula_ending_path("언젠가"));
+}
+
+#[test]
 fn ordinary_adverb_context_rejects_a_runtime_nominal_prefix() {
     let resolver = resolver();
     let context = BoundedTokenContext {
