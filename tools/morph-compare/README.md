@@ -62,6 +62,25 @@ done
 원문의 UTF-8·UTF-16 범위, 관계 관측 시간을 TSV에 출력합니다. 판정 가능한
 행에서 기대값과 관측이 다르면 명령이 실패합니다.
 
+### 국소 구조와 경쟁 분석
+
+`local-structure-dev.tsv`, `local-structure-holdout.tsv`,
+`local-structure-role-holdout.tsv`는 원문과 관계의 양쪽 대상을 주석합니다.
+검증기는 한쪽 범위만 분석에 전달하고 상대 범위는 채점에 사용합니다.
+같은 문장을 상대 범위에서도 분석해 관계를 확인합니다.
+
+```sh
+for split in dev holdout role-holdout; do
+  cargo run --locked --release -p kfind-testkit --bin verify-local-structure -- \
+    "$component" "tools/morph-compare/local-structure-$split.tsv"
+done
+```
+
+TSV에는 NFC·NFD별 원문 범위, 형태 경로와 관계 후보의 개수,
+확인되지 않은 어절 수, 상대 범위 및 보조 용언 역할의 문맥적 우선
+관측을 담습니다. `real_corpus/local-structure-search.tsv`는 기존
+의도 평가 실행기로 같은 원문에서 인용 분석의 전체 검색 범위를 대조합니다.
+
 ### GSD·PUD 고정 감사 입력
 
 UD 2.18의 [Korean-GSD test](https://github.com/UniversalDependencies/UD_Korean-GSD/blob/r2.18/ko_gsd-ud-test.conllu)와

@@ -16,6 +16,7 @@ pub enum SyntaxRelation {
     AccusativePredicate,
     GoAuxiliary,
     ResultStateAuxiliary,
+    VowelAuxiliary,
 }
 
 /// Positive evidence from two adjacent NFC token views. Several relations may
@@ -28,6 +29,13 @@ pub struct AdjacentSyntaxEvidence {
     pub right_independent_final: bool,
     pub right_auxiliary_final: bool,
     pub relations: Vec<SyntaxRelation>,
+}
+
+pub(super) fn has_adnominal_final(text: &str) -> bool {
+    text.chars()
+        .next_back()
+        .and_then(decompose_syllable)
+        .is_some_and(|syllable| matches!(syllable.jongseong, JONG_NIEUN | JONG_RIEUL))
 }
 
 impl ConstraintResolver {
@@ -68,13 +76,7 @@ impl ConstraintResolver {
             return evidence;
         }
         if self.has_attested_nominal_with_verified_particles(right) {
-            if left
-                .chars()
-                .next_back()
-                .and_then(decompose_syllable)
-                .is_some_and(|syllable| matches!(syllable.jongseong, JONG_NIEUN | JONG_RIEUL))
-                && self.has_predicate_adnominal_analysis(left)
-            {
+            if has_adnominal_final(left) && self.has_predicate_adnominal_analysis(left) {
                 evidence.relations.push(SyntaxRelation::AdnominalHead);
             }
             if left.strip_suffix('의').is_some_and(|host| {
@@ -98,6 +100,13 @@ impl ConstraintResolver {
                 evidence.relations.push(SyntaxRelation::AccusativePredicate);
             }
         }
+        evidence
+            .relations
+            .extend(self.auxiliary_relation(left, right));
+        evidence
+    }
+
+    pub(super) fn auxiliary_relation(&self, left: &str, right: &str) -> Option<SyntaxRelation> {
         let connective = |pos| pos == ComponentPos::EC;
         if left.ends_with('고')
             && self.has_go_auxiliary_form(right)
@@ -113,13 +122,10 @@ impl ConstraintResolver {
                 connective,
             ))
         {
-            evidence.relations.push(SyntaxRelation::GoAuxiliary);
+            Some(SyntaxRelation::GoAuxiliary)
+        } else {
+            self.has_result_state_auxiliary_frame(left, right)
+                .then_some(SyntaxRelation::ResultStateAuxiliary)
         }
-        if self.has_result_state_auxiliary_frame(left, right) {
-            evidence
-                .relations
-                .push(SyntaxRelation::ResultStateAuxiliary);
-        }
-        evidence
     }
 }

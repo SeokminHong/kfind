@@ -1,0 +1,10 @@
+id	relation	left	right	judgment	text
+experience	VowelAuxiliary	신어	봤다	present	손님이 새 신발을 신어 봤다.
+attempt	VowelAuxiliary	풀어	보세요	present	다음 문제를 다른 방식으로 풀어 보세요.
+independent-seeing	VowelAuxiliary	적어	봤다	absent	편지에 이름을 적어 봉투를 닫고, 나는 창밖을 봤다.
+independent-looking	VowelAuxiliary	돌아와	보세요	absent	여행에서 돌아와, 먼저 이 사진을 보세요.
+state	ResultStateAuxiliary	켜져	있었다	present	새벽에도 복도의 조명이 켜져 있었다.
+progressive	GoAuxiliary	찾고	있었다	present	담당자가 서가에서 자료를 찾고 있었다.
+separate-predicate	GoAuxiliary	닫고	있었다	absent	그는 서랍을 닫고, 필요한 열쇠는 주머니에 있었다.
+separate-sentence	ResultStateAuxiliary	깨어	있었다	absent	“제발 깨어.” 현관에는 그를 깨울 사람이 있었다.
+shared-scope	GoAuxiliary	살피고	있었다	uncertain	그는 저쪽을 살피고 조용히 있었다.

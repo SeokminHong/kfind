@@ -11,6 +11,8 @@ use std::sync::Arc;
 mod evidence;
 mod graph;
 mod lexical;
+#[cfg(feature = "syntax-diagnostics")]
+mod local_syntax;
 mod paths;
 mod probes;
 #[cfg(any(test, feature = "syntax-diagnostics"))]
@@ -19,6 +21,8 @@ mod roman_numeral;
 mod selection;
 mod support;
 
+#[cfg(feature = "syntax-diagnostics")]
+pub use local_syntax::{LocalSyntax, LocalSyntaxPath, LocalSyntaxRelation, LocalSyntaxRole};
 pub(crate) use probes::matches_interrogative_auxiliary_inflection;
 pub use probes::{
     allows_daga_auxiliary_host, allows_go_auxiliary_host, has_possible_negative_connective_tail,
