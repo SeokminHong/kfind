@@ -3515,13 +3515,15 @@ fn possibility_subject_keeps_independent_itda_roles() {
         ] {
             for (matcher, expected) in [(&verb, expected_verb), (&adjective, expected_adjective)] {
                 let start = source.find(&expected).expect("expected predicate form");
+                let expected_span = start..start + expected.len();
+                let spans = matcher
+                    .find_all_with_meta(source.as_bytes())
+                    .into_iter()
+                    .map(|matched| matched.span)
+                    .collect::<Vec<_>>();
                 assert_eq!(
-                    matcher
-                        .find_all_with_meta(source.as_bytes())
-                        .into_iter()
-                        .map(|matched| matched.span)
-                        .collect::<Vec<_>>(),
-                    [start..start + expected.len()],
+                    spans.as_slice(),
+                    std::slice::from_ref(&expected_span),
                     "{expected}: {source}",
                 );
             }
