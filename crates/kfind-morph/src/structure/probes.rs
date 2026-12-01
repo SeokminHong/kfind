@@ -1650,6 +1650,25 @@ impl ConstraintResolver {
                     )))
     }
 
+    /// Checks the attached auxiliary only when the same range has no adjective component.
+    #[must_use]
+    pub fn attached_result_state_conflicts_with_adjective(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+    ) -> bool {
+        let Some((host, auxiliary)) = text.split_at_checked(anchor.start) else {
+            return false;
+        };
+        !host.is_empty()
+            && self.has_result_state_auxiliary_frame(host, auxiliary)
+            && !self.has_declared_compound_predicate_component(
+                text,
+                anchor,
+                PredicatePosSet::one(PredicatePos::Adjective),
+            )
+    }
+
     fn has_result_state_auxiliary_inflection(&self, text: &str) -> bool {
         let is_result_state = |lemma: &str| lemma == "있다";
         self.has_matching_vowel_auxiliary_inflection(

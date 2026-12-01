@@ -25,6 +25,7 @@ enum LocalConstraint {
     MissingNegativeConnective,
     NegativeHostPartOfSpeech,
     DerivationalSuffixBoundary,
+    AttachedResultStatePartOfSpeech,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
     NominalPrefixRole,
@@ -341,6 +342,24 @@ pub(super) fn assess(
             return CompetitionAssessment::Violated(CompetitionViolation {
                 constraint: LocalConstraint::BoundPredicateSuffix,
                 analysis: candidate.verified.core.clone(),
+                evidence: token,
+            });
+        }
+        if has_separate_ending
+            && ends_token
+            && source_positions == kfind_morph::PredicatePosSet::one(PredicatePos::Adjective)
+            && !branch.origins.is_empty()
+            && branch.origins.iter().all(|origin| {
+                atom.analyses[usize::from(origin.analysis_index)]
+                    .lemma
+                    .as_ref()
+                    == "있다"
+            })
+            && resolver.attached_result_state_conflicts_with_adjective(&word, core.clone())
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::AttachedResultStatePartOfSpeech,
+                analysis: candidate.consumed.clone(),
                 evidence: token,
             });
         }
