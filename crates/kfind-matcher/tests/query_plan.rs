@@ -1437,13 +1437,11 @@ fn embedded_interrogative_with_genitive_returns_the_whole_eojeol() {
             for (text, expected) in [(text, expected), (&nfd_text, &nfd_expected)] {
                 let start = text.find(expected).expect("annotated source range");
                 let matches = matcher.find_all_with_meta(text.as_bytes());
+                assert_eq!(matches.len(), 1, "{query}, {boundary:?}, {text}");
                 assert_eq!(
-                    matches
-                        .iter()
-                        .map(|found| found.span.clone())
-                        .collect::<Vec<_>>(),
-                    [start..start + expected.len()],
-                    "{query}, {boundary:?}, {text}",
+                    matches[0].span,
+                    start..start + expected.len(),
+                    "{query}, {boundary:?}, {text}"
                 );
                 if expected.nfc().last() == Some('의') {
                     assert!(
@@ -1480,14 +1478,8 @@ fn embedded_interrogative_with_genitive_returns_the_whole_eojeol() {
         for (text, expected) in [(text, expected), (&nfd_text, &nfd_expected)] {
             let start = text.find(expected).expect("annotated source range");
             let matches = matcher.find_all_with_meta(text.as_bytes());
-            assert_eq!(
-                matches
-                    .iter()
-                    .map(|found| found.span.clone())
-                    .collect::<Vec<_>>(),
-                [start..start + expected.len()],
-                "{text}",
-            );
+            assert_eq!(matches.len(), 1, "{text}");
+            assert_eq!(matches[0].span, start..start + expected.len(), "{text}");
         }
     }
 }
