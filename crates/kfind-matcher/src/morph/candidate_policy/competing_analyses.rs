@@ -59,14 +59,25 @@ impl CompetitionViolation {
     }
 
     pub(super) fn has_possible_daga_host(&self, haystack: &[u8]) -> bool {
+        self.has_possible_host(haystack, |word| {
+            word.strip_suffix("다가")
+                .or_else(|| word.strip_suffix('다'))
+                .is_some_and(|stem| !stem.is_empty())
+        })
+    }
+
+    pub(super) fn has_possible_go_host(&self, haystack: &[u8]) -> bool {
+        // The marker may be followed by a particle; presence only prevents a rejection.
+        self.has_possible_host(haystack, |word| {
+            word.chars().skip(1).any(|ch| matches!(ch, '고' | '구'))
+        })
+    }
+
+    fn has_possible_host(&self, haystack: &[u8], is_possible: impl Fn(&str) -> bool) -> bool {
         context::normalized_token(haystack, self.evidence.clone()).is_none_or(|prefix| {
             prefix
                 .split(|ch: char| !crate::boundary::is_token_character(ch))
-                .any(|word| {
-                    word.strip_suffix("다가")
-                        .or_else(|| word.strip_suffix('다'))
-                        .is_some_and(|stem| !stem.is_empty())
-                })
+                .any(is_possible)
         })
     }
 }

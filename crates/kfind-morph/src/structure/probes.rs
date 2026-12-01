@@ -53,6 +53,12 @@ pub fn allows_daga_auxiliary_host(lemma: &str, pos: PredicatePos) -> bool {
     DAGA_AUXILIARIES.contains(&(lemma, pos))
 }
 
+/// Whether this auxiliary also accepts a preceding predicate in `-고(야)`.
+#[must_use]
+pub fn allows_go_auxiliary_host(lemma: &str, pos: PredicatePos) -> bool {
+    GO_AUXILIARIES.contains(&(lemma, pos))
+}
+
 #[must_use]
 pub fn requires_matching_negative_host_class(lemma: &str, pos: PredicatePos) -> bool {
     NEGATIVE_SAME_CLASS_HOSTS.contains(&lemma) && requires_negative_connective(lemma, pos)

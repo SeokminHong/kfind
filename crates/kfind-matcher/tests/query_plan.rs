@@ -3473,6 +3473,65 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
 }
 
 #[test]
+fn malda_preserves_auxiliary_origins_with_possible_hosts() {
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let matchers = [
+        compile("v:말다", options.clone()),
+        compile_embedded_with_resource(
+            "v:말다",
+            options,
+            component_resource_from_entries([component_entry("걷", "VV")]),
+        ),
+    ];
+    let incomplete = format!(
+        "{} 그만 마.",
+        "기록 ".repeat(kfind_matcher::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes)
+    );
+    for (input, expected) in [
+        ("걱정 마.", Some(("마", false))),
+        ("바닥이 미끄러우니 걷지 마요.", Some(("마요", true))),
+        ("걷지는 마.", Some(("마", true))),
+        ("그 파일은 건드리진 마요.", Some(("마요", true))),
+        ("그는 끝내 웃고 말았다.", Some(("말았다", true))),
+        (
+            "이번만큼은 꼭 성공하고야 말겠어요.",
+            Some(("말겠어요", true)),
+        ),
+        ("그림을 말았다.", Some(("말았다", false))),
+        (incomplete.as_str(), Some(("마", true))),
+        ("이건 마요네즈다.", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            for matcher in &matchers {
+                let matches = matcher.find_all_with_meta(source.as_bytes());
+                let spans_and_origins = matches
+                    .iter()
+                    .map(|matched| {
+                        let surface = source[matched.span.clone()].nfc().collect::<String>();
+                        let auxiliary = matched.atoms[0].origins.iter().any(|origin| {
+                            matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)]
+                                .fine_pos
+                                == kfind_morph::FinePos::AuxiliaryVerb
+                        });
+                        (surface, auxiliary)
+                    })
+                    .collect::<Vec<_>>();
+                let expected = expected.map(|(surface, auxiliary)| (surface.to_owned(), auxiliary));
+                assert_eq!(
+                    spans_and_origins,
+                    expected.into_iter().collect::<Vec<_>>(),
+                    "{source}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn negative_auxiliary_preserves_its_daga_construction() {
     let matcher = compile_embedded_with_resource(
         "adj:못하다",
