@@ -41,6 +41,7 @@ impl LocalSyntaxPath<'_> {
                 .first()
                 .and_then(|(_, record)| record.positions().first())
                 .is_some_and(|pos| pos.is_nominal_tag()),
+            Role::Final | Role::Adnominal | Role::Connective => self.nominal_predicate,
             _ => false,
         }
     }
@@ -152,7 +153,7 @@ impl ConstraintResolver {
         use LocalSyntaxRole as Role;
         let initial = paths.len();
         let mut observed = 0;
-        let mut add = |role, records, generated_auxiliary| {
+        let mut add = |role, records, generated_auxiliary, nominal_predicate| {
             observed += 1;
             if paths.len() < limit {
                 paths.push(LocalSyntaxPath {
@@ -161,6 +162,7 @@ impl ConstraintResolver {
                     records,
                     generated_auxiliary,
                     generated_connective: None,
+                    nominal_predicate,
                 });
             }
         };
@@ -261,11 +263,12 @@ impl ConstraintResolver {
 
         let particle_suffixes = OnceCell::new();
         let mut previous_verification = (0, OnceCell::new(), OnceCell::new());
+        let mut previous_copula = (0, false);
         for head in graph.starting_at(0) {
             let end = head.span.end;
             if end == word.len() {
                 if let Some(found) = role(head.positions, end) {
-                    add(found, vec![original_record(head)], false);
+                    add(found, vec![original_record(head)], false, false);
                 }
                 continue;
             }
@@ -297,6 +300,7 @@ impl ConstraintResolver {
                             found,
                             vec![original_record(head), original_record(suffix)],
                             false,
+                            false,
                         );
                     }
                 }
@@ -320,7 +324,7 @@ impl ConstraintResolver {
                             records.push(original_record(edge));
                             at = edge.span.end;
                         }
-                        add(found, records, false);
+                        add(found, records, false, false);
                     }
                 }
             }
@@ -336,7 +340,7 @@ impl ConstraintResolver {
                         .chain(rest.iter().copied())
                         .map(original_record)
                         .collect();
-                    add(role, records, false);
+                    add(role, records, false, pos == Pos::VCP && root.is_some());
                 };
                 if stem.span.end == word.len() {
                     if let Some(found) =
@@ -380,7 +384,30 @@ impl ConstraintResolver {
             };
             if first.is_predicate() {
                 add_predicate(first, None, head, rest);
-            } else if matches!(first, Pos::NNG | Pos::XR) && rest.is_empty() {
+            } else if first.is_nominal_tag()
+                && rest.iter().all(|tag| tag.is_nominal_tag())
+                && let Some(last) = word[..end].chars().next_back()
+            {
+                if previous_copula.0 != end {
+                    let copula_surface = &word[end..];
+                    previous_copula = (
+                        end,
+                        suffixes
+                            .iter()
+                            .any(|stem| stem.positions.first() == Some(&Pos::VCP))
+                            && !crate::is_omitted_copula_ending(copula_surface)
+                            && crate::verify_copula_surface_after_nominal(last, copula_surface),
+                    );
+                }
+                if previous_copula.1 {
+                    for stem in suffixes {
+                        if let [Pos::VCP, endings @ ..] = stem.positions {
+                            add_predicate(Pos::VCP, Some(head), stem, endings);
+                        }
+                    }
+                }
+            }
+            if matches!(first, Pos::NNG | Pos::XR) && rest.is_empty() {
                 for stem in suffixes {
                     if let [derivation @ (Pos::XSV | Pos::XSA), endings @ ..] = stem.positions {
                         add_predicate(*derivation, Some(head), stem, endings);
@@ -431,13 +458,13 @@ impl ConstraintResolver {
             } else {
                 found
             };
-            add(found, records, false);
+            add(found, records, false, false);
         }
         if self.has_go_auxiliary_form(word)
             || self.has_vowel_auxiliary_inflection(word, PredicatePos::Verb)
             || self.has_vowel_auxiliary_inflection(word, PredicatePos::Adjective)
         {
-            add(Role::Auxiliary, Vec::new(), true);
+            add(Role::Auxiliary, Vec::new(), true, false);
         }
         if initial + observed > limit {
             return Err(ConstraintUnavailable::NodeLimit {
@@ -486,6 +513,7 @@ impl ConstraintResolver {
                     records: Vec::new(),
                     generated_auxiliary: false,
                     generated_connective: Some(origin),
+                    nominal_predicate: false,
                 });
             }
         }
