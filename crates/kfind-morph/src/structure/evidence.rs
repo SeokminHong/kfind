@@ -646,10 +646,11 @@ impl TokenEvidence {
         })
     }
 
-    pub(super) fn nominal_source_host_has_left_path(
+    pub(super) fn nominal_source_host_is_disconnected(
         &self,
         span: &Range<usize>,
         pos: DataFinePos,
+        text: &str,
     ) -> bool {
         let mut has_declared_host = false;
         for (component, _) in &self.nominal_source_components {
@@ -660,17 +661,23 @@ impl TokenEvidence {
                 continue;
             }
             if component.host_start == 0
+                || (component.host_end < text.len()
+                    && self.has_adnominal_ending_at(component.host_start)
+                    && has_grammatical_particle_chain(
+                        &text[component.host_start..component.host_end],
+                        &text[component.host_end..],
+                    ))
                 || self.units.contains_on_component_path(
                     &(component.host_start..component.host_end),
                     &(0..component.host_end),
                     |unit| unit.pos.is_nominal(),
                 )
             {
-                return true;
+                return false;
             }
             has_declared_host = true;
         }
-        !has_declared_host
+        has_declared_host
     }
 
     fn nominal_source_component(

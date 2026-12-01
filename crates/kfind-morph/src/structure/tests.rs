@@ -4196,6 +4196,34 @@ fn source_nominal_component_needs_a_path_to_its_host() {
 }
 
 #[test]
+fn aligned_noun_after_an_adnominal_form_keeps_its_particle_span() {
+    let resolver = resolver_from_entries([
+        atomic("꺼진", "VV+ETM"),
+        atomic("개선", "NNG"),
+        atomic("된", "XSV+ETM"),
+        expression("신호등", "NNG", "신호/NNG/*+등/NNG/*"),
+        atomic("과", "JC"),
+    ]);
+    for prefix in ["꺼진", "개선된"] {
+        let text = format!("{prefix}신호등과");
+        let start = prefix.len() + "신호".len();
+        let core = start..start + "등".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core,
+                consumed: start..text.len(),
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, "등")],
+            128,
+        );
+        assert!(ProductPolicy::RecallFirst.accepts(&decision), "{text}");
+    }
+}
+
+#[test]
 fn glued_dependent_noun_after_an_adnominal_ending_remains_supported() {
     let resolver = resolver();
     let start = "공부한".len();

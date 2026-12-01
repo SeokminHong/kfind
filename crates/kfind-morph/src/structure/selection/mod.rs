@@ -442,8 +442,11 @@ impl StructureSelection {
                     (graph_nominal_host.is_some()
                         || !pattern.fine_pos.is_nominal()
                         || !evidence.has_complete_path
-                        || evidence
-                            .nominal_source_host_has_left_path(&spans.core, pattern.fine_pos))
+                        || !evidence.nominal_source_host_is_disconnected(
+                            &spans.core,
+                            pattern.fine_pos,
+                            text,
+                        ))
                         && !component_is_shadowed_by_predicate(
                             support.evidence,
                             pattern,
