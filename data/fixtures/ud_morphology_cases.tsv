@@ -4944,3 +4944,9 @@ regression.predicate-nominal-component.separate-predicate	힘	noun	only-exact	0	
 regression.predicate-nominal-component.unusual-subject	멍	noun	smart-only-exact	10	13	구름도 멍들고 있었다.
 regression.predicate-nominal-component.whole-adjective	힘들다	adjective	only-exact	13	22	환자들은 힘들고 어려운 일을 마쳤다.
 regression.predicate-nominal-component.whole-verb	멍들다	verb	only-exact	10	19	마음은 멍들고 지쳐 갔다.
+regression.plural-copula.explicit-connective	학생	noun	only-exact	10	19	그들은 학생들이고 우리는 교사들이다.
+regression.plural-copula.explicit-subject	학생	noun	only-exact	14	26	여기 모인 학생들이 시험을 봤다.
+regression.plural-copula.conditional	학생	noun	only-exact	10	19	그들이 학생들이라면 함께 공부할 수 있다.
+regression.plural-copula.past	사과	noun	only-exact	13	22	저것들은 사과들이었지만 지금은 모두 없어졌다.
+regression.plural-copula.ambiguous-noun	힘	noun	only-exact	10	16	그들은 힘들이고 우리는 지켜본다.
+regression.plural-copula.ambiguous-verb	힘들이다	verb	only-exact	10	22	그들은 힘들이고 우리는 지켜본다.

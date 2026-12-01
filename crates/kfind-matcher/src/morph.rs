@@ -1310,6 +1310,26 @@ impl MorphMatcher {
                 branch.consumption,
                 CandidateConsumption::NominalParticleChain { .. }
             )
+            && core.start == whole.start
+            && matches!(candidate.suffix_rules.as_slice(), [plural]
+                if plural.as_str() == "particle.plural")
+            && context::normalized_token(haystack, candidate.consumed.end..whole.end)
+                .is_some_and(|ending| ending.starts_with('이'))
+            && context::normalized_token(haystack, core.clone()).is_some_and(|noun| {
+                patterns.iter().any(|pattern| match pattern.fine_pos {
+                    DataFinePos::Nng => resolver.has_exact_common_noun_surface(&noun),
+                    DataFinePos::Nnp => resolver.has_exact_proper_name_surface(&noun),
+                    _ => false,
+                })
+            })
+        {
+            return true;
+        }
+        if licensed_trailing.is_some()
+            && matches!(
+                branch.consumption,
+                CandidateConsumption::NominalParticleChain { .. }
+            )
             && candidate
                 .suffix_rules
                 .last()

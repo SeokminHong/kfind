@@ -593,30 +593,43 @@ impl MorphMatcher {
                     }
                 }
 
-                let subject_starts_copula = (branch.decision.is_structural()
+                if (branch.decision.is_structural()
                     || !branch.boundary().require_right)
                     && matches!(
                         branch.consumption,
                         CandidateConsumption::NominalParticleChain { .. }
                     )
-                    && matches!(matched.rule_path.as_slice(), [rule] if rule.as_str() == "particle.subject")
-                    && consumption_following.get(..matched.consumed_bytes) == Some("이")
+                    && matched
+                        .rule_path
+                        .split_last()
+                        .is_some_and(|(subject, previous)| {
+                            subject.as_str() == "particle.subject"
+                                && (previous.is_empty()
+                                    || matches!(previous, [plural] if plural.as_str() == "particle.plural"))
+                        })
+                    && let Some(subject_offset) =
+                        matched.consumed_bytes.checked_sub('이'.len_utf8())
+                    && consumption_following.get(subject_offset..matched.consumed_bytes) == Some("이")
                     && consumption_following[matched.consumed_bytes..]
                         .chars()
                         .next()
                         .is_some_and(crate::is_token_character)
                     && core == hit.span
-                    && consumption_anchor
+                    && consumption_following[..subject_offset]
                         .chars()
                         .next_back()
+                        .or_else(|| consumption_anchor.chars().next_back())
                         .is_some_and(|preceding| {
                             let whole = surrounding_token_span(haystack, core.clone());
                             if whole.start != core.start && !branch.decision.is_structural() {
                                 return false;
                             }
-                            let Some(ending) =
+                            let Some(after_core) =
                                 context::normalized_token(haystack, core.end..whole.end)
                             else {
+                                return false;
+                            };
+                            let Some(ending) = after_core.get(subject_offset..) else {
                                 return false;
                             };
                             (whole.start == core.start
@@ -633,29 +646,29 @@ impl MorphMatcher {
                                         haystack,
                                         &whole,
                                         &core,
-                                        &ending,
+                                        ending,
                                         branch.structural_patterns(),
                                         resolver,
                                     )
                                 }))
-                                && verify_copula_surface_after_nominal(preceding, &ending)
-                        });
-                if subject_starts_copula {
-                    (0, Vec::new())
-                } else {
-                    let consumed_bytes = match &consumption_following {
-                        Cow::Borrowed(_) => matched.consumed_bytes,
-                        Cow::Owned(normalized) => {
-                            map_normalized_prefix(following, normalized, matched.consumed_bytes)?
-                        }
-                    };
-                    if consumed_name_suffix {
-                        matched
-                            .rule_path
-                            .insert(0, RuleId::from("suffix.proper-name-i"));
-                    }
-                    (consumed_bytes, matched.rule_path)
+                                && verify_copula_surface_after_nominal(preceding, ending)
+                        })
+                {
+                    matched.consumed_bytes = subject_offset;
+                    matched.rule_path.pop();
                 }
+                let consumed_bytes = match &consumption_following {
+                    Cow::Borrowed(_) => matched.consumed_bytes,
+                    Cow::Owned(normalized) => {
+                        map_normalized_prefix(following, normalized, matched.consumed_bytes)?
+                    }
+                };
+                if consumed_name_suffix {
+                    matched
+                        .rule_path
+                        .insert(0, RuleId::from("suffix.proper-name-i"));
+                }
+                (consumed_bytes, matched.rule_path)
             }
             CandidateConsumption::DirectParticleHost { rule_id } => {
                 if requires_direct_particle_host(branch)

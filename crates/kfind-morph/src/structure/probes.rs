@@ -2491,6 +2491,11 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_exact_common_noun_surface(&self, text: &str) -> bool {
+        has_exact_fine_pos(&self.resource, text, |pos| pos == DataFinePos::Nng)
+    }
+
+    #[must_use]
     pub fn has_exact_independent_nominal_surface(&self, text: &str) -> bool {
         has_exact_fine_pos(&self.resource, text, |pos| {
             matches!(
