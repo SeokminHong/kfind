@@ -1,0 +1,17 @@
+id	edges	alternative_edges	roles	text
+gelight	NominativePredicate:1>3		1:Subject,2:Adverbial,3:Final	먼지가 가볍게 흩날렸다.
+gefun	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	영화를 재미있게 봤다.
+gemellow	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	빵을 부드럽게 구웠다.
+geshort	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	머리를 짧게 잘랐다.
+gebold	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	입장을 솔직하게 밝혔다.
+getidy	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	장부를 간결하게 정리했다.
+gemonotone	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	옷차림을 단조롭게 꾸몄다.
+geresult	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	목재를 반듯하게 잘랐다.
+discourse-add			1:Adverbial	게다가 상황은 더 나빠졌다.
+discourse-otherwise			1:Adverbial	그러나 증거는 남아 있었다.
+discourse-causal			1:Adverbial	그러므로 원점에서 다시 시작한다.
+discourse-even			1:Adverbial	그래도 기록은 충분했다.
+case-control			1:Adverbial	누나에게 직접 전했다.
+independent-noun			1:Nominal	대게 한 마리를 샀다.
+verbal-complement	AccusativePredicate:1>2		1:Object,2:Connective	편지를 쓰게 했다.
+verbal-future	AccusativePredicate:1>2		1:Object,2:Final	우산을 가져갈게.
