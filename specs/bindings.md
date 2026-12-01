@@ -122,6 +122,20 @@ let matches = matcher.find_all("사용자권한을 확인한다.".as_bytes());
   지원하지 않는 조건을 만나면 그 조건을 만족할 수 있는 원문 전체를 포함하도록 완화하거나
   오류를 반환한다. 후보와 같은 snapshot의 전체 원문을 matcher로 검증해야 span과 route,
   provenance를 얻을 수 있다. 구조 검증 진단은 실제 검증한 원문에 해당한다.
+- CI는 `kfind` crate의 공개 Rust API를 최신 1.x 정식 release tag와 비교해 1.x 호환성 파괴를 거절한다.
+- workspace 내부 crate는 게시하지 않으며 `kfind::expert` 외의 경로를 공개 API로 간주하지 않는다.
+- JavaScript API는 같은 profile을 `Kfind.withResources`, 같은 수명 주기를
+  `loadComponentResource`, `compile`, `Matcher.findAll`, `Matcher.findAllLimit`,
+  `Matcher.findAt`, `Matcher.findAllWithDiagnostics`로 노출한다. 일치 span과 `findAt`의
+  시작 위치는 UTF-16 code unit이다. `findAllLimit`은 결과가 상한을 초과하면 오류를 던지고,
+  `findAt`은 일치가 없으면 `null`을 반환하며 surrogate pair 중간 위치는 거절한다.
+  `findAllWithDiagnostics`는 일치 목록과 구조 검증 불완전 여부를 반환한다.
+  괄호 또는 phrase와 대안을 함께 사용하는 쿼리의 match에는 선택된 원본 atom 번호를
+  `queryAtomIndices`로 포함한다.
+- JavaScript의 `Matcher.candidatePlan()`은 `version: 1`, `root`, `nodes`를 반환한다.
+  `nodes`는 `kind`가 `all`, `none`, `contains`, `and`, `or`인 레코드의 배열이다.
+  `contains.text`의 UTF-8 byte열을 원문에서 찾는다. `and.children`과 `or.children`은
+  앞에 있는 노드 번호의 배열이다.
 
 ### SQLite 스칼라 함수
 
@@ -152,13 +166,3 @@ transaction에서 적용되며 rollback도 함께 적용된다. 인덱스 포맷
 있다. 같은 snapshot의 여러 페이지에는 읽기 transaction 하나를 사용한다. 상한 초과와
 SQLite 중단은 오류로 전달한다. 검색 결과에는 실제 검증에서 관측한 구조 검증 불완전
 여부와 호출자의 조기 종료 여부가 포함된다.
-- CI는 `kfind` crate의 공개 Rust API를 최신 1.x 정식 release tag와 비교해 1.x 호환성 파괴를 거절한다.
-- workspace 내부 crate는 게시하지 않으며 `kfind::expert` 외의 경로를 공개 API로 간주하지 않는다.
-- JavaScript API는 같은 profile을 `Kfind.withResources`, 같은 수명 주기를
-  `loadComponentResource`, `compile`, `Matcher.findAll`, `Matcher.findAllLimit`,
-  `Matcher.findAt`, `Matcher.findAllWithDiagnostics`로 노출한다. 일치 span과 `findAt`의
-  시작 위치는 UTF-16 code unit이다. `findAllLimit`은 결과가 상한을 초과하면 오류를 던지고,
-  `findAt`은 일치가 없으면 `null`을 반환하며 surrogate pair 중간 위치는 거절한다.
-  `findAllWithDiagnostics`는 일치 목록과 구조 검증 불완전 여부를 반환한다.
-  괄호 또는 phrase와 대안을 함께 사용하는 쿼리의 match에는 선택된 원본 atom 번호를
-  `queryAtomIndices`로 포함한다.
