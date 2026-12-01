@@ -181,6 +181,7 @@ impl ConstraintResolver {
                     generated_auxiliary,
                     generated_connective: None,
                     nominal_predicate,
+                    nominal_hypothesis: false,
                 });
             }
         };
@@ -326,15 +327,17 @@ impl ConstraintResolver {
                     suffixes
                         .iter()
                         .any(|edge| {
-                            (edge.span.end < word.len() || edge.positions.len() > 1)
-                                && is_particle_edge(edge)
+                            (edge.span.end < word.len()
+                                || edge.positions.len() > 1
+                                || edge.positions == [Pos::XSN])
+                                && is_particle_edge(word, edge)
                         })
-                        .then(|| verified().and_then(verified_case_chain_role))
+                        .then(|| verified().and_then(verified_particle_chain_role))
                         .flatten()
                 });
                 if let Some(found) = *chain_role {
                     let suffixes =
-                        particle_suffixes.get_or_init(|| particle_suffix_edges(word.len(), &graph));
+                        particle_suffixes.get_or_init(|| particle_suffix_edges(word, &graph));
                     if suffixes[end].is_some() {
                         let mut records = vec![original_record(head)];
                         let mut at = end;
@@ -532,6 +535,44 @@ impl ConstraintResolver {
                     generated_auxiliary: false,
                     generated_connective: Some(origin),
                     nominal_predicate: false,
+                    nominal_hypothesis: false,
+                });
+            }
+        }
+        if paths.len() == initial
+            && graph.edges().iter().any(|edge| {
+                edge.span.start > 0
+                    && edge.span.end == word.len()
+                    && edge
+                        .positions
+                        .iter()
+                        .all(|tag| matches!(*tag, Pos::NNG | Pos::NNP))
+            })
+        {
+            let prefixes =
+                nominal_prefixes.get_or_insert_with(|| nominal_prefix_edges(word, &graph));
+            if prefixes[word.len()].is_some_and(|last| last.span.start > 0) {
+                if paths.len() == limit {
+                    return Err(ConstraintUnavailable::NodeLimit {
+                        actual: limit.saturating_add(1),
+                        limit,
+                    });
+                }
+                let mut records = Vec::new();
+                let mut end = word.len();
+                while let Some(edge) = prefixes[end] {
+                    records.push(original_record(edge));
+                    end = edge.span.start;
+                }
+                records.reverse();
+                paths.push(LocalSyntaxPath {
+                    token: span,
+                    role: Role::Nominal,
+                    records,
+                    generated_auxiliary: false,
+                    generated_connective: None,
+                    nominal_predicate: false,
+                    nominal_hypothesis: true,
                 });
             }
         }
@@ -539,13 +580,17 @@ impl ConstraintResolver {
     }
 }
 
-fn verified_case_chain_role(matched: &ParticleMatch) -> Option<LocalSyntaxRole> {
+fn verified_particle_chain_role(matched: &ParticleMatch) -> Option<LocalSyntaxRole> {
     use LocalSyntaxRole as Role;
-    if matched.rule_path.len() < 2 {
+    let plural = matched
+        .rule_path
+        .first()
+        .is_some_and(|rule| rule.as_str() == "particle.plural");
+    if matched.rule_path.len() < 2 && !plural {
         return None;
     }
     let model = PARTICLE_VERIFIER.model();
-    matched.rule_path.iter().rev().find_map(|rule| {
+    let case = matched.rule_path.iter().rev().find_map(|rule| {
         let kind = model
             .allomorphs
             .iter()
@@ -561,20 +606,29 @@ fn verified_case_chain_role(matched: &ParticleMatch) -> Option<LocalSyntaxRole> 
             | ParticleKind::Instrumental => Some(Role::Adverbial),
             _ => None,
         }
-    })
+    });
+    case.or(plural.then_some(Role::Nominal))
 }
 
-fn is_particle_edge(edge: &Edge<'_>) -> bool {
-    !edge.positions.is_empty() && edge.positions.iter().all(|pos| pos.is_particle())
+fn is_particle_edge(word: &str, edge: &Edge<'_>) -> bool {
+    let Some((&first, rest)) = edge.positions.split_first() else {
+        return false;
+    };
+    // The particle verifier licenses the plural slot that the source marks XSN.
+    (first.is_particle() || (first == Pos::XSN && word[edge.span.clone()].starts_with('들')))
+        && rest.iter().all(|pos| pos.is_particle())
 }
 
 fn particle_suffix_edges<'g, 'a>(
-    end: usize,
+    word: &str,
     graph: &'g EdgeGraph<'a>,
 ) -> Vec<Option<&'g Edge<'a>>> {
+    let end = word.len();
     let mut suffixes = vec![None; end + 1];
     for edge in graph.edges().iter().rev() {
-        if (edge.span.end == end || suffixes[edge.span.end].is_some()) && is_particle_edge(edge) {
+        if (edge.span.end == end || suffixes[edge.span.end].is_some())
+            && is_particle_edge(word, edge)
+        {
             suffixes[edge.span.start].get_or_insert(edge);
         }
     }

@@ -38,6 +38,7 @@ pub struct LocalSyntaxPath<'a> {
     pub generated_auxiliary: bool,
     pub generated_connective: Option<&'static LocalVowelConnective>,
     nominal_predicate: bool,
+    nominal_hypothesis: bool,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -66,6 +67,7 @@ pub enum LocalSyntaxEvidence {
     UnresolvedNominalPredicate,
     UnresolvedObjectGovernor,
     UnresolvedCloserNominalHead,
+    UnresolvedBareCompoundHead,
     PossibleArgumentSharing,
 }
 
@@ -343,6 +345,11 @@ impl ConstraintResolver {
                         {
                             edge_evidence = LocalSyntaxEvidence::UnresolvedNominalPredicate;
                         }
+                        if edge_evidence == LocalSyntaxEvidence::MorphologySupported
+                            && paths[right].nominal_hypothesis
+                        {
+                            edge_evidence = LocalSyntaxEvidence::UnresolvedBareCompoundHead;
+                        }
                         if touches_target(span) || touches_target(next) {
                             let output = if crossed_nominal_phrase {
                                 &mut across_nominal_phrases
@@ -426,6 +433,12 @@ impl ConstraintResolver {
                                 previous = shared;
                             }
                         }
+                    }
+                    if destination_paths.len() == 1
+                        && paths[destination_paths.start].nominal_hypothesis
+                    {
+                        evidence = LocalSyntaxEvidence::UnresolvedInterveningToken;
+                        continue;
                     }
                     let mut transparent: Vec<usize> = destination_paths
                         .clone()
@@ -513,7 +526,9 @@ impl ConstraintResolver {
         relations.extend(across_nominal_phrases.into_iter().take(available));
         let unresolved_tokens = tokens
             .into_iter()
-            .filter_map(|(token, paths, _)| paths.is_empty().then_some(token))
+            .filter_map(|(token, indices, _)| {
+                (indices.is_empty() || paths[indices.start].nominal_hypothesis).then_some(token)
+            })
             .collect();
         Ok(LocalSyntax {
             paths,

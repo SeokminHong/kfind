@@ -87,6 +87,11 @@ pub(super) fn verify(
                     &mut observed_roles
                 };
                 roles.insert(format!("{ordinal}:{:?}", path.role));
+                if path.role == LocalSyntaxRole::Nominal
+                    && structure.unresolved_tokens.contains(&path.token)
+                {
+                    unresolved_roles.insert(format!("{ordinal}:{:?}", path.role));
+                }
                 let segments = if let Some(generated) = path.generated_connective {
                     format!(
                         "generated:{}:{:?}:{:?}",
