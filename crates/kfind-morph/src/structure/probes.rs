@@ -2942,14 +2942,44 @@ impl ConstraintResolver {
     }
 
     #[must_use]
-    pub fn has_counted_unit_approximation(&self, unit: &str, tail: &str, count: &str) -> bool {
+    pub fn is_quantity_approximation_suffix(text: &str) -> bool {
+        QUANTITY_APPROXIMATION_SUFFIXES.contains(&text)
+    }
+
+    #[must_use]
+    pub fn has_complete_quantity_approximation(tail: &str) -> bool {
         quantity_approximation_prefix(tail).is_some_and(|suffix| {
             let particles = &tail[suffix.len()..];
-            self.has_exact_counter(unit)
-                && (self.is_counter_quantity(count) || Self::is_mixed_cardinal(count))
-                && (particles.is_empty()
-                    || super::lexical::has_grammatical_particle_chain(suffix, particles))
+            particles.is_empty() || has_grammatical_particle_chain(suffix, particles)
         })
+    }
+
+    #[must_use]
+    pub fn has_counted_unit_approximation(&self, unit: &str, tail: &str, count: &str) -> bool {
+        self.is_counted_approximation_unit(unit, count)
+            && Self::has_complete_quantity_approximation(tail)
+    }
+
+    #[must_use]
+    pub fn has_counted_quantity_approximation(
+        &self,
+        host: &str,
+        tail: &str,
+        previous: Option<&str>,
+    ) -> bool {
+        Self::has_complete_quantity_approximation(tail)
+            && ((!host.is_empty() && host.bytes().all(|byte| byte.is_ascii_digit()))
+                || Self::is_mixed_cardinal(host)
+                || has_exact_fine_pos(&self.resource, host, |pos| pos == DataFinePos::Nr)
+                || previous.is_some_and(|count| self.is_counted_approximation_unit(host, count))
+                || host.char_indices().skip(1).any(|(split, _)| {
+                    self.is_counted_approximation_unit(&host[split..], &host[..split])
+                }))
+    }
+
+    fn is_counted_approximation_unit(&self, unit: &str, count: &str) -> bool {
+        self.has_exact_counter(unit)
+            && (self.is_counter_quantity(count) || Self::is_mixed_cardinal(count))
     }
 
     #[must_use]

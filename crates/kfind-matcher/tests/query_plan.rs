@@ -60,6 +60,103 @@ const VCP_BOUNDARY_FIXTURES: [VcpBoundaryFixture; 7] = [
 ];
 
 #[test]
+fn counted_approximation_suffixes_keep_the_unit_and_independent_noun() {
+    let resource = component_resource_from_entries([
+        component_entry("병", "NNBC"),
+        component_entry("권", "NNBC"),
+        component_entry("쯤", "XSN"),
+        component_entry("쯤", "NNG"),
+        component_entry("가량", "XSN"),
+        component_entry("가량", "NNG"),
+        component_entry("도", "JX"),
+        component_entry("은", "JX"),
+        component_entry("이", "JKS"),
+    ]);
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (unit, count) in [("병", "세 "), ("권", "7")] {
+        for (suffix, particle, separate_noun) in [("쯤", "도", ""), ("가량", "은", "가량이")]
+        {
+            let independent = if separate_noun.is_empty() {
+                ""
+            } else {
+                " 남은 양에 대한 가량이 틀렸다."
+            };
+            let input =
+                format!("먼저 {count}{unit}{suffix}{particle} 감당할 수 있다.{independent}");
+            for (query, expected) in [(suffix, separate_noun), (unit, unit)] {
+                let matcher = compile_embedded_with_resource(
+                    &format!("n:{query}"),
+                    options.clone(),
+                    Arc::clone(&resource),
+                );
+                let decomposed: String = input.nfd().collect();
+                for (text, target) in [
+                    (input.as_str(), expected.to_owned()),
+                    (decomposed.as_str(), expected.nfd().collect()),
+                ] {
+                    let expected_span = (!target.is_empty()).then(|| {
+                        let start = text.find(&target).expect("expected open-class word");
+                        start..start + target.len()
+                    });
+                    let matches = matcher.find_all_with_meta(text.as_bytes());
+                    assert_eq!(
+                        matches
+                            .iter()
+                            .map(|matched| matched.span.clone())
+                            .collect::<Vec<_>>(),
+                        expected_span.as_slice(),
+                        "{query}: {text}",
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn percentage_approximation_preserves_the_surface_search_contract() {
+    for boundary in [
+        BoundaryPolicy::Smart,
+        BoundaryPolicy::Token,
+        BoundaryPolicy::Any,
+    ] {
+        let matcher = compile_embedded_with_component(
+            "n:가량",
+            CompileOptions {
+                boundary,
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+        );
+        for sign in ['%', '％'] {
+            let input = format!("목표의 30{sign}가량을 남겼다.");
+            let decomposed: String = input.nfd().collect();
+            for (text, target) in [
+                (input.as_str(), "가량을".to_owned()),
+                (decomposed.as_str(), "가량을".nfd().collect()),
+            ] {
+                let expected = (boundary != BoundaryPolicy::Smart).then(|| {
+                    let start = text.find(&target).expect("suffix after the percentage");
+                    start..start + target.len()
+                });
+                let matches = matcher.find_all_with_meta(text.as_bytes());
+                assert_eq!(
+                    matches
+                        .iter()
+                        .map(|matched| matched.span.clone())
+                        .collect::<Vec<_>>(),
+                    expected.as_slice(),
+                    "{boundary:?}: {text}",
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn compiled_predicate_plan_matches_irregular_and_homonymous_surfaces() {
     let matcher = compile("걷다", CompileOptions::default());
 
