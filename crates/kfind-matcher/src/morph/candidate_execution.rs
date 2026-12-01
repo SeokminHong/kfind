@@ -3,13 +3,14 @@ use std::ops::Range;
 
 use kfind_data::DataFinePos;
 use kfind_morph::{
-    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicateStemClass, RuleId,
-    matches_negative_auxiliary_inflection, verify_copula_surface_after_nominal,
-    verify_predicate_continuation, verify_predicate_continuation_with_prefinal_context,
+    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicatePos,
+    PredicateStemClass, RuleId, matches_negative_auxiliary_inflection,
+    verify_copula_surface_after_nominal, verify_predicate_continuation,
+    verify_predicate_continuation_with_prefinal_context,
 };
 use kfind_query::{
-    AtomPlan, CandidateConsumption, CandidateLeftContext, CandidateProgram, CoreMapping,
-    NormalizationMode, Origin, VerifiedSpan,
+    AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateLeftContext, CandidateProgram,
+    CoreMapping, NormalizationMode, Origin, VerifiedSpan,
 };
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
@@ -36,7 +37,7 @@ impl MorphMatcher {
         structural_cache: &mut StructuralCache<'a>,
     ) -> Option<VerifiedSpan> {
         let mut candidate =
-            self.execute_program_without_decision(haystack, hit, branch, metadata)?;
+            self.execute_program_without_decision(haystack, hit, branch, atom.boundary, metadata)?;
         if !self.accepts_program(haystack, &mut candidate, branch, atom, structural_cache) {
             return None;
         }
@@ -57,6 +58,7 @@ impl MorphMatcher {
         haystack: &[u8],
         hit: &AnchorHit,
         branch: &CandidateProgram,
+        boundary: BoundaryPolicy,
         metadata: MatchMetadata,
     ) -> Option<ExecutedCandidate> {
         let anchor = std::str::from_utf8(haystack.get(hit.span.clone())?).ok()?;
@@ -697,6 +699,26 @@ impl MorphMatcher {
         if token_end > haystack.len() || !is_utf8_boundary(haystack, token_end) {
             return None;
         }
+        let lacks_contracted_negative_auxiliary = match branch.consumption {
+            CandidateConsumption::PredicateContinuation {
+                continuation: kfind_morph::ContinuationState::Terminal,
+                pos,
+                ..
+            } if boundary == BoundaryPolicy::Smart => {
+                branch.origins.iter().any(is_bare_aspirated_negative)
+                    && !allows_following_negative_auxiliary(
+                        &haystack[token_end..],
+                        pos,
+                        self.constraint_resolver.as_ref(),
+                    )
+            }
+            _ => false,
+        };
+        if lacks_contracted_negative_auxiliary
+            && branch.origins.iter().all(is_bare_aspirated_negative)
+        {
+            return None;
+        }
         if suffix_rules.last().is_some_and(|rule| match rule.as_str() {
             "ending.copula-ya"
             | "ending.copula-ge"
@@ -712,7 +734,12 @@ impl MorphMatcher {
         let token = hit.span.start..token_end;
         let origins = match metadata {
             MatchMetadata::SpanOnly => Vec::new(),
-            MatchMetadata::Provenance => extend_origins(&branch.origins, &suffix_rules),
+            MatchMetadata::Provenance => extend_origins(
+                branch.origins.iter().filter(|origin| {
+                    !lacks_contracted_negative_auxiliary || !is_bare_aspirated_negative(origin)
+                }),
+                &suffix_rules,
+            ),
         };
         Some(ExecutedCandidate {
             anchor: hit.span.clone(),
@@ -846,6 +873,40 @@ fn requires_direct_particle_host(branch: &CandidateProgram) -> bool {
     !boundary.require_left && boundary.require_right
 }
 
+fn is_bare_aspirated_negative(origin: &Origin) -> bool {
+    matches!(origin.rule_path.as_slice(), [.., contraction, ending]
+        if contraction.as_str() == "contraction.ha-ji"
+            && ending.as_str() == "ending.connective-ji")
+}
+
+fn allows_following_negative_auxiliary(
+    following: &[u8],
+    pos: PredicatePos,
+    resolver: Option<&ConstraintResolver>,
+) -> bool {
+    let prefix = valid_utf8_prefix(following);
+    let ends_context = |character: char| {
+        context::ends_adjacent_token_context(character)
+            || matches!(character, '…' | '"' | '\'' | '“' | '”' | '‘' | '’')
+    };
+    let (clause, is_complete) = match prefix.find(ends_context) {
+        Some(end) => (&prefix[..end], true),
+        None => (prefix, prefix.len() == following.len()),
+    };
+    !is_complete
+        || (clause.starts_with(|character| !crate::is_token_character(character))
+            && clause
+                .split(|character| !crate::is_token_character(character))
+                .any(|word| {
+                    if is_nfc(word) {
+                        has_negative_auxiliary(word, pos, resolver)
+                    } else {
+                        let normalized: String = word.nfc().collect();
+                        has_negative_auxiliary(&normalized, pos, resolver)
+                    }
+                }))
+}
+
 fn has_negative_auxiliary(
     word: &str,
     host: kfind_morph::PredicatePos,
@@ -967,9 +1028,11 @@ fn is_utf8_boundary(bytes: &[u8], at: usize) -> bool {
     at <= bytes.len() && (at == 0 || at == bytes.len() || bytes[at] & 0b1100_0000 != 0b1000_0000)
 }
 
-fn extend_origins(origins: &[Origin], suffix_rules: &[RuleId]) -> Vec<Origin> {
+fn extend_origins<'a>(
+    origins: impl Iterator<Item = &'a Origin>,
+    suffix_rules: &[RuleId],
+) -> Vec<Origin> {
     let mut extended = origins
-        .iter()
         .map(|origin| {
             let mut rule_path = origin.rule_path.clone();
             rule_path.extend_from_slice(suffix_rules);

@@ -6076,7 +6076,7 @@ FPc/FNc는 1,983/0이다. 이전 후보 대비 추가 범위는
 
 ### 잔여 사례 분류표의 읽는 법
 
-[`b9c864cc`의 잔여 사례표](2026-12-01-competition-proof-residual.tsv)는
+[#1238에 머지된 잔여 사례표](https://github.com/SeokminHong/kfind/blob/c56e65e40cface8f2860d7b922d929183b2450e4/docs/benchmarks/2026-12-01-competition-proof-residual.tsv)는
 기본 gold 1건, UD 681건, 별도 검사 107건을 검사·사례 ID·경계
 정책별로 기록한다. 각 행에 원문, 검사가 요구한 범위, 실제 전체
 반환 배열, 검사 차이를 만든 추가 범위를 남겼다. 범위의 단위는
