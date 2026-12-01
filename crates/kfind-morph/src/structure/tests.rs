@@ -246,6 +246,49 @@ fn local_nominal_boundary_leaves_both_argument_attachments_open() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn distant_adnominal_head_retains_the_competing_marked_nominal() {
+    use crate::LocalSyntaxEvidence;
+
+    let resolver = resolver_from_entries([
+        atomic("짧은", "VA+ETM"),
+        atomic("읽은", "VV+ETM"),
+        atomic("시간", "NNG"),
+        atomic("에", "JKB"),
+        atomic("그", "MM"),
+        atomic("계획", "NNG"),
+        atomic("책", "NNG"),
+        atomic("을", "JKO"),
+    ]);
+    for (text, head, expected) in [
+        (
+            "짧은 시간에 그 계획을",
+            "시간에",
+            LocalSyntaxEvidence::MorphologySupported,
+        ),
+        (
+            "짧은 시간에 그 계획을",
+            "계획을",
+            LocalSyntaxEvidence::UnresolvedCloserNominalHead,
+        ),
+        (
+            "그가 읽은 그 책을",
+            "책을",
+            LocalSyntaxEvidence::MorphologySupported,
+        ),
+    ] {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 128, char::is_alphanumeric)
+            .unwrap();
+        assert!(graph.relations.iter().any(|edge| {
+            edge.relation == SyntaxRelation::AdnominalHead
+                && &text[graph.paths[edge.right].token.clone()] == head
+                && edge.evidence == expected
+        }));
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn negative_auxiliary_through_an_attested_particle_retains_the_nominal_alternative() {
     use crate::LocalSyntaxEvidence;
 
