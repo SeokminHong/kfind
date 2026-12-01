@@ -35,6 +35,7 @@ enum LocalConstraint {
     AnnotatedNominalSegmentation,
     BoundPredicateSuffix,
     NominalInsideNegativeConnective,
+    NominalWithoutSpeculativeAuxiliaryHost,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -449,7 +450,7 @@ pub(super) fn assess(
         .or_else(|| {
             nominal::assess_negative_connective(haystack, candidate, branch, resolver, particles)
         })
-        .or_else(|| nominal::assess_bound_affix(haystack, candidate, branch, resolver))
+        .or_else(|| nominal::assess_nominal_boundary(haystack, candidate, branch, resolver))
         .or_else(|| {
             modifier::directive_after_stranded_adnominal(haystack, candidate, branch, resolver)
                 .map(CompetitionAssessment::Violated)
