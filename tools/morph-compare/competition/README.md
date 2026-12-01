@@ -1,5 +1,35 @@
 # 문형과 용례 비교
 
+## 실제 Smart 반환의 문맥 실험
+
+`contextual-evidence`를 켠 별도 Rust CLI와 WASM에서 실행한다.
+입력 JSONL에는 작업 ID `id`, 질의 `query`, 원문 `text`, 선택적인
+`pos`와 `precision`이 들어간다. 예제와 정답은 아래 명령으로 분리한다.
+판정 후보 및 좌표를 정답 파일에서 가져오는 기존 비교 도구는 뒤에 설명한다.
+
+```sh
+suite=tools/morph-compare/competition
+cargo build --locked --release -p kfind-cli --features contextual-evidence --bin kfind-contextual-evidence
+wasm-pack build crates/kfind-wasm --target nodejs --out-dir "$wasm" --out-name kfind --release --features contextual-evidence
+node "$suite/contextual-reserve.cjs" jobs "$suite/contextual-search-reserve.tsv" > "$out/jobs.jsonl"
+node "$suite/contextual-reserve.cjs" gold "$suite/contextual-search-reserve.tsv" > "$out/gold.jsonl"
+target/release/kfind-contextual-evidence "$full_pos" "$component" "$frames" \
+  < "$out/jobs.jsonl" > "$out/native.jsonl"
+node "$suite/run-contextual.cjs" "$wasm" "$full_pos" "$component" "$predicates" "$frames" \
+  < "$out/jobs.jsonl" > "$out/wasm.jsonl"
+node "$suite/score-contextual.cjs" "$out/jobs.jsonl" "$out/native.jsonl" "$out/wasm.jsonl" "$out/gold.jsonl"
+```
+
+기존 207작업을 재실행할 때는 `contextual-replay.cjs`에 모드
+`jobs` 또는 `gold`, 첫 문형 실험의 `automatic.jsonl`과
+`targets.tsv`, 절 범위 실험의 `scope.jsonl`과 `targets.tsv`를
+차례로 전달한다. 도구는 의문절·대조 보조사·부정 보조 용언
+자료를 함께 읽는다. `jobs` 출력에는 위치나 정답 관계가 들어가지 않는다.
+NFC·NFD와 모드를 따로 비교할 때는 각 입력의 `id`에
+`:NFC:false`와 같은 접미사를 붙이고, 원문을 지정 정규화로 변환한다.
+
+## 국소 격과 용례 비교
+
 개발 및 pilot에는 `overt.tsv`와 `targets.tsv`를 사용한다.
 보존 분할의 원문과 어절 번호는 `pos-reserve.tsv`에 함께 있다.
 어절 번호는 문장부호를 제외한 원문 순서이며 첫 어절은 1이다.
