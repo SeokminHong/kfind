@@ -442,12 +442,20 @@ fn verify_span_cases(
             ("no-match-both", ["structurally-indistinguishable-homograph"]) => {
                 ("only-exact", raw.clone(), *text)
             }
-            ("smart-exact" | "smart-only-exact", ["complete-inflection-span", start, end]) => {
+            (
+                "exact" | "only-exact" | "smart-exact" | "smart-only-exact",
+                ["complete-inflection-span", start, end],
+            ) => {
                 let reviewed = start.parse()?..end.parse()?;
                 if reviewed.start > raw.start || reviewed.end < raw.end || reviewed == raw {
                     return Err(invalid_row().into());
                 }
-                ("smart-only-exact", reviewed, *text)
+                let expectation = if raw_expectation.starts_with("smart-") {
+                    "smart-only-exact"
+                } else {
+                    "only-exact"
+                };
+                (expectation, reviewed, *text)
             }
             (
                 "exact" | "smart-exact" | "only-exact" | "smart-only-exact" | "no-match"
