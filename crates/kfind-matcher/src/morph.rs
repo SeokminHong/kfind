@@ -9,7 +9,7 @@ use grep_matcher::{LineMatchKind, LineTerminator, Match, Matcher, NoCaptures, No
 use kfind_data::{ComponentResource, DataFinePos};
 use kfind_morph::{
     ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleChainModel, ParticleVerifier,
-    ProductPolicy, RuleId, verify_copula_surface_after_nominal, verify_predicate_continuation,
+    ProductPolicy, RuleId, verify_copula_surface_after_nominal,
 };
 use kfind_query::{
     AnalysisSource, AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateDecision,
@@ -919,22 +919,6 @@ impl MorphMatcher {
             })
             && context::normalized_token(haystack, whole.clone())
                 .is_some_and(|token| !resolver.has_exact_nominal_surface(&token))
-        {
-            return false;
-        }
-        if matches!(
-            branch.consumption,
-            CandidateConsumption::PredicateContinuation { .. }
-        ) && candidate.consumed.end < whole.end
-            && haystack
-                .get(candidate.consumed.clone())
-                .is_some_and(|surface| {
-                    surface.ends_with("고".as_bytes()) || surface.ends_with("고".as_bytes())
-                })
-            && context::normalized_token(haystack, candidate.consumed.end..whole.end)
-                .is_some_and(|tail| tail.starts_with(['프', '픈', '플', '픕', '픔', '파', '팠']))
-            && context::normalized_token(haystack, whole.clone())
-                .is_some_and(|token| has_lexical_gopeuda_adjective(&token, resolver))
         {
             return false;
         }
@@ -1941,14 +1925,6 @@ fn has_conflicting_whole_predicate(
         return false;
     };
     let normalized_token = token.nfc().collect::<String>();
-    if candidate
-        .suffix_rules
-        .iter()
-        .any(|rule| rule.as_str() == "ending.auxiliary-gopeuda")
-        && has_lexical_gopeuda_adjective(&normalized_token, resolver)
-    {
-        return true;
-    }
     if extends_non_internal_core && resolver.has_attached_auxiliary_whole_path(&normalized_token) {
         return false;
     }
@@ -2052,26 +2028,6 @@ fn has_conflicting_whole_predicate(
             normalized_core_start..normalized_core_end,
             source_pos,
         )
-    })
-}
-
-fn has_lexical_gopeuda_adjective(token: &str, resolver: &ConstraintResolver) -> bool {
-    token.match_indices('고').any(|(start, connective)| {
-        let end = start + connective.len();
-        verify_predicate_continuation(
-            kfind_morph::ContinuationState::StemEnding,
-            kfind_morph::PredicatePos::Verb,
-            &token[..start],
-            &token[start..],
-        )
-        .is_some_and(|matched| {
-            matched.token_end == token.len()
-                && matched
-                    .rule_path
-                    .iter()
-                    .any(|rule| rule.as_str() == "ending.auxiliary-gopeuda")
-                && resolver.has_exact_adjective_surface(&format!("{}프", &token[..end]))
-        })
     })
 }
 

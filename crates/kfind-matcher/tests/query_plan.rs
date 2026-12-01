@@ -1495,6 +1495,44 @@ fn preceding_temporal_reference_preserves_the_determiner_and_noun() {
 }
 
 #[test]
+fn attached_gopeuda_preserves_the_verb_beside_a_lexical_adjective() {
+    let resource = component_resource_from_entries([
+        component_entry("배", "VV"),
+        component_entry("배고프", "VA"),
+        component_entry("배고팠", "VA+EP"),
+        component_entry("고", "EC"),
+        component_entry("다", "EF"),
+    ]);
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, text, surface) in [
+        ("v:배다", "새끼를 배고프다.", "배고프다"),
+        ("v:배다", "아기를 배고팠다.", "배고팠다"),
+        ("v:배다", "향이 배고 싶다.", "배고"),
+        ("adj:배고프다", "어제 배고팠다.", "배고팠다"),
+        ("v:먹다", "빵을 먹고프다.", "먹고프다"),
+        ("v:보다", "친구를 보고프면 연락해.", "보고프면"),
+    ] {
+        let matcher =
+            compile_with_full_pos_and_resource(query, options.clone(), Arc::clone(&resource));
+        let decomposed: String = text.nfd().collect();
+        let decomposed_surface: String = surface.nfd().collect();
+        for (source, needle) in [(text, surface), (&decomposed, &decomposed_surface)] {
+            let start = source.find(needle).unwrap();
+            let expected = start..start + needle.len();
+            let ranges: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect();
+            assert_eq!(ranges, std::slice::from_ref(&expected), "{query} {source}");
+        }
+    }
+}
+
+#[test]
 fn determiner_rejects_a_component_inside_a_derived_nominal_predicate() {
     let resource = component_resource_from_entries([
         component_entry("전", "MM"),
