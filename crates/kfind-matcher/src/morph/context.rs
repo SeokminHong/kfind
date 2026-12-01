@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use kfind_morph::{
     BoundedTokenContext, CandidateSpans, ConstraintDecision, ConstraintResolver, MorphContinuation,
-    PreparedStructuralContext, QueryMorphPattern,
+    ParticleMatch, ParticleVerifier, PreparedStructuralContext, QueryMorphPattern,
 };
 use kfind_query::VerifiedSpan;
 use unicode_normalization::{UnicodeNormalization, is_nfc};
@@ -23,7 +23,13 @@ pub(super) struct StructuralCache<'a> {
     diagnostics: Option<&'a SearchDiagnostics>,
     windows: HashMap<(usize, usize, bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
     prepared_contexts: PreparedStructuralContextCache,
-    last_nominal_head: Option<(Box<str>, bool)>,
+    vowel_topic: Option<VowelTopic>,
+}
+
+pub(super) struct VowelTopic {
+    host: Box<str>,
+    pub(super) independent_nominal_head: bool,
+    pub(super) particle: ParticleMatch,
 }
 
 impl<'a> StructuralCache<'a> {
@@ -38,19 +44,24 @@ impl<'a> StructuralCache<'a> {
         self.windows.clear();
     }
 
-    pub(super) fn independent_nominal_head(
+    pub(super) fn vowel_topic(
         &mut self,
         resolver: &ConstraintResolver,
+        verifier: &ParticleVerifier,
         text: &str,
-    ) -> bool {
-        if let Some((head, result)) = &self.last_nominal_head
-            && &**head == text
+    ) -> Option<&VowelTopic> {
+        if self
+            .vowel_topic
+            .as_ref()
+            .is_none_or(|facts| &*facts.host != text)
         {
-            return *result;
+            self.vowel_topic = Some(VowelTopic {
+                host: text.into(),
+                independent_nominal_head: resolver.has_independent_nominal_head(text),
+                particle: verifier.verify_auxiliary_exact(text, "는")?,
+            });
         }
-        let result = resolver.has_independent_nominal_head(text);
-        self.last_nominal_head = Some((text.into(), result));
-        result
+        self.vowel_topic.as_ref()
     }
 
     pub(super) fn prepare(
