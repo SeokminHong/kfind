@@ -443,6 +443,17 @@ fn verify_span_cases(
                 ("only-exact", raw.clone(), *text)
             }
             (
+                raw @ ("exact" | "smart-exact" | "only-exact" | "smart-only-exact" | "no-match"
+                | "no-match-both"),
+                ["orthographic-correction", "no-match", corrected],
+            ) if corrected != text => {
+                let expectation = match raw {
+                    "exact" | "only-exact" | "no-match-both" => "no-match-both",
+                    _ => "no-match",
+                };
+                (expectation, 0..corrected.len(), *corrected)
+            }
+            (
                 "exact" | "only-exact" | "smart-exact" | "smart-only-exact",
                 ["complete-inflection-span", start, end],
             ) => {
@@ -492,6 +503,8 @@ fn verify_span_cases(
         };
         let only_span = matches!(expectation, "only-exact" | "smart-only-exact");
         let exact = only_span || matches!(expectation, "exact" | "smart-exact");
+        let whole_sentence_negative =
+            matches!(*contract_review, ["orthographic-correction", "no-match", _]);
         let expected = match expectation {
             "match" | "exact" | "smart-exact" | "only-exact" | "smart-only-exact" => true,
             "no-match" | "no-match-both" => false,
@@ -526,6 +539,8 @@ fn verify_span_cases(
                     .eq(expected_spans)
             } else if exact {
                 matches.iter().any(|matched| matched.span == (start..end))
+            } else if whole_sentence_negative {
+                !matches.is_empty()
             } else {
                 cores().any(|span| span.start < end && start < span.end)
             };
@@ -740,8 +755,7 @@ mod tests {
         COMPONENT_RESOURCE_SOURCE_DIGEST, MecabSourceMorphologyEntry, encode_component_resource,
     };
 
-    #[test]
-    fn additional_source_spans_require_the_complete_result() {
+    fn door_harness() -> GoldHarness {
         let entry = MecabSourceMorphologyEntry {
             surface: "문".into(),
             pos: "NNG".into(),
@@ -755,7 +769,12 @@ mod tests {
         };
         let component = encode_component_resource(COMPONENT_RESOURCE_SOURCE_DIGEST, &[entry])
             .expect("test component resource");
-        let harness = GoldHarness::with_component(component).expect("gold harness");
+        GoldHarness::with_component(component).expect("gold harness")
+    }
+
+    #[test]
+    fn additional_source_spans_require_the_complete_result() {
+        let harness = door_harness();
         let row = "id\tquery\tpos\texpected\tbyte_start\tbyte_end\ttext\tcontract_review\n\
                    case\t문\tnoun\tsmart-only-exact\t17\t23\t문이 닫히고 문이 열렸다.";
         verify_span_cases(
@@ -775,5 +794,30 @@ mod tests {
         .to_string();
         assert!(error.contains("returned_spans=[0..6, 17..23]"));
         assert!(error.contains("contract_spans=[0..3, 17..23]"));
+    }
+
+    #[test]
+    fn corrected_negative_checks_the_whole_sentence_in_each_requested_mode() {
+        let harness = door_harness();
+        let row = "id\tquery\tpos\texpected\tbyte_start\tbyte_end\ttext\tcontract_review\n\
+                   case\t문\tnoun\tno-match-both\t0\t3\t벽이높다.\torthographic-correction\tno-match";
+        verify_span_cases(
+            &harness,
+            "corrected negative",
+            &format!("{row}\t벽이 높다."),
+        )
+        .expect("the corrected sentence has no matches");
+
+        // Deliberately return a match beyond the original marked range.
+        let error = verify_span_cases(
+            &harness,
+            "corrected negative",
+            &format!("{row}\t벽이 높다. 문이 열렸다."),
+        )
+        .expect_err("a match elsewhere in the corrected sentence must fail")
+        .to_string();
+        assert!(error.contains("case Smart"));
+        assert!(error.contains("case Any"));
+        assert!(error.contains("returned_spans=[15..21]"));
     }
 }
