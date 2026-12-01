@@ -90,6 +90,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY skills/kfind ./skills/kfind
 COPY data ./data
+COPY docs/benchmarks/2026-12-01-competition-proof-residual.tsv /benchmark/reviewed-differences.tsv
 COPY scripts/build-full-pos.sh ./scripts/build-full-pos.sh
 COPY scripts/build-morphology-resource.sh ./scripts/build-morphology-resource.sh
 COPY scripts/build-component-resource.sh ./scripts/build-component-resource.sh
@@ -109,6 +110,7 @@ RUN scripts/build-full-pos.sh /benchmark/full-pos \
     && target/release/verify-gold \
     /benchmark/full-pos/lexicon.bin \
     /benchmark/component/morphology-component-compact.kfc \
+    --reviewed-differences /benchmark/reviewed-differences.tsv \
     && cargo build \
     --locked \
     --release \

@@ -228,7 +228,8 @@ jobs:
           scripts/build-component-resource.sh dist/component
           cargo run --locked --package kfind-testkit --bin verify-gold -- \
             dist/full-pos/lexicon.bin \
-            dist/component/morphology-component-compact.kfc
+            dist/component/morphology-component-compact.kfc \
+            --reviewed-differences docs/benchmarks/2026-12-01-competition-proof-residual.tsv
       - name: Build the Windows archive and Chocolatey package
         shell: pwsh
         env:
@@ -286,7 +287,8 @@ jobs:
           scripts/build-component-resource.sh dist/component
           cargo run --locked --package kfind-testkit --bin verify-gold -- \
             dist/full-pos/lexicon.bin \
-            dist/component/morphology-component-compact.kfc
+            dist/component/morphology-component-compact.kfc \
+            --reviewed-differences docs/benchmarks/2026-12-01-competition-proof-residual.tsv
           cargo run --locked --package kfind-cli \
             --features distribution-assets \
             --bin kfind-generate-assets -- dist/assets

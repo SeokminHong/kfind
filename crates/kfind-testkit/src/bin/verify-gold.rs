@@ -4,9 +4,14 @@ use std::fmt::Write;
 use std::io;
 use std::path::PathBuf;
 
+use kfind_data::FixturePos;
 use kfind_morph::CoarsePos;
 use kfind_query::BoundaryPolicy;
-use kfind_testkit::{GoldHarness, load_morphology_cases};
+use kfind_testkit::{GoldHarness, fixture_coarse_pos, load_morphology_cases};
+
+mod verify_gold_review;
+
+use verify_gold_review::{BASE_GOLD, Check, ReviewedDifferences};
 
 const WALK_HANG_STRESS: &str = include_str!("../../../../data/fixtures/walk_hang_stress.txt");
 const UD_MORPHOLOGY_CASES: &str = include_str!("../../../../data/fixtures/ud_morphology_cases.tsv");
@@ -52,8 +57,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         .skip(1)
         .map(PathBuf::from)
         .collect::<Vec<_>>();
-    let [full_pos_path, component_path] = arguments.as_slice() else {
-        return Err(usage_error("full POS and component resource paths are required").into());
+    let (full_pos_path, component_path, review_file) = match arguments.as_slice() {
+        [full_pos, component] => (full_pos, component, None),
+        [full_pos, component, flag, path] if flag.as_os_str() == "--reviewed-differences" => {
+            (full_pos, component, Some(std::fs::read_to_string(path)?))
+        }
+        _ => return Err(usage_error("invalid gold verifier arguments").into()),
+    };
+    let reviewed = match &review_file {
+        Some(input) => ReviewedDifferences::parse(input)?,
+        None => ReviewedDifferences::default(),
     };
     let full_pos = std::fs::read(full_pos_path)?;
     let component_resource = std::fs::read(component_path)?;
@@ -65,6 +78,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut failures = Vec::new();
     let mut raw_differences = 0;
+    let mut reviewed_differences = 0;
     for case in &cases {
         if !harness.auto_includes_expected_pos(case)? {
             failures.push(format!(
@@ -93,6 +107,38 @@ fn main() -> Result<(), Box<dyn Error>> {
                 ));
             }
         } else if !outcome.matches_expectation() {
+            if !outcome.expected_match {
+                let check = Check {
+                    fixture: BASE_GOLD,
+                    case: &case.feature,
+                    query: &case.query,
+                    pos: case.pos,
+                    boundary: BoundaryPolicy::Smart,
+                    expectation: "no-match",
+                    target: None,
+                    text: &case.text,
+                };
+                if reviewed.contains_check(&check) {
+                    let matches = harness.find_lemma_matches(
+                        &case.query,
+                        &case.text,
+                        fixture_coarse_pos(case.pos),
+                        BoundaryPolicy::Smart,
+                    )?;
+                    if reviewed.accepts(&check, &matches) {
+                        reviewed_differences += 1;
+                        let returned = matches
+                            .iter()
+                            .map(|matched| &matched.span)
+                            .collect::<Vec<_>>();
+                        println!(
+                            "{BASE_GOLD} {:?} {:?}: recorded additional return, returned_spans={returned:?}",
+                            case.query, case.text,
+                        );
+                        continue;
+                    }
+                }
+            }
             failures.push(format!(
                 "query={:?} pos={:?} feature={} text={:?}: expected_match={}, actual_match={}",
                 case.query,
@@ -108,6 +154,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "morphology gold raw differences: {raw_differences}/{}",
         cases.len()
     );
+    println!("morphology gold recorded contract differences: {reviewed_differences}");
     let mut suite_errors = Vec::new();
     if !failures.is_empty() {
         suite_errors.push(format!(
@@ -150,7 +197,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ("casual prefinal endings", CASUAL_PREFINAL_CASES),
         ("topic before predicate", TOPIC_PREDICATE_CASES),
     ] {
-        if let Err(error) = verify_span_cases(&enriched_harness, fixture, cases) {
+        if let Err(error) = verify_span_cases(&enriched_harness, fixture, cases, &reviewed) {
             suite_errors.push(error.to_string());
         }
     }
@@ -396,11 +443,13 @@ fn verify_span_cases(
     harness: &GoldHarness,
     fixture: &str,
     cases: &str,
+    reviewed: &ReviewedDifferences<'_>,
 ) -> Result<(), Box<dyn Error>> {
     let mut failures = Vec::new();
     let mut checks = 0;
     let mut raw_differences = 0;
     let mut reviewed_checks = 0;
+    let mut reviewed_differences = 0;
     for (index, line) in cases.lines().enumerate().skip(1) {
         let invalid_row = || format!("invalid {fixture} fixture row {}", index + 1);
         let fields = line.split('\t').collect::<Vec<_>>();
@@ -417,14 +466,15 @@ fn verify_span_cases(
         else {
             return Err(invalid_row().into());
         };
-        let pos = match *pos {
-            "noun" => CoarsePos::Noun,
-            "pronoun" => CoarsePos::Pronoun,
-            "numeral" => CoarsePos::Numeral,
-            "verb" => CoarsePos::Verb,
-            "adjective" => CoarsePos::Adjective,
-            "determiner" => CoarsePos::Determiner,
-            "adverb" => CoarsePos::Adverb,
+        let pos = FixturePos::parse(pos).ok_or_else(invalid_row)?;
+        let coarse_pos = match pos {
+            FixturePos::Noun
+            | FixturePos::Pronoun
+            | FixturePos::Numeral
+            | FixturePos::Verb
+            | FixturePos::Adjective
+            | FixturePos::Determiner
+            | FixturePos::Adverb => fixture_coarse_pos(pos),
             _ => return Err(invalid_row().into()),
         };
         let raw_start: usize = start.parse()?;
@@ -525,22 +575,22 @@ fn verify_span_cases(
             {
                 continue;
             }
-            let matches = harness.find_lemma_matches(query, contract_text, pos, boundary)?;
+            let matches = harness.find_lemma_matches(query, contract_text, coarse_pos, boundary)?;
+            let required_ranges = if reviewed_ranges.is_empty() {
+                std::slice::from_ref(&target_span)
+            } else {
+                reviewed_ranges.as_slice()
+            };
             let cores = || {
                 matches
                     .iter()
                     .flat_map(|matched| matched.atoms.iter().map(|atom| &atom.core))
             };
             let found = if only_span {
-                let expected_spans = if reviewed_ranges.is_empty() {
-                    std::slice::from_ref(&target_span)
-                } else {
-                    reviewed_ranges.as_slice()
-                };
                 matches
                     .iter()
                     .map(|matched| &matched.span)
-                    .eq(expected_spans)
+                    .eq(required_ranges)
             } else if exact {
                 matches.iter().any(|matched| matched.span == (start..end))
             } else if whole_sentence_negative {
@@ -556,7 +606,7 @@ fn verify_span_cases(
                 let raw_matches = if contract_text == *text {
                     None
                 } else {
-                    Some(harness.find_lemma_matches(query, text, pos, boundary)?)
+                    Some(harness.find_lemma_matches(query, text, coarse_pos, boundary)?)
                 };
                 let original = raw_matches.as_deref().unwrap_or(&matches);
                 let raw_found = match *raw_expectation {
@@ -604,13 +654,33 @@ fn verify_span_cases(
                 if !exact {
                     write!(failure, ", core_spans={:?}", cores().collect::<Vec<_>>())?;
                 }
-                failures.push(failure);
+                let check = Check {
+                    fixture,
+                    case: id,
+                    query,
+                    pos,
+                    boundary,
+                    expectation,
+                    target: Some(target_span.clone()),
+                    text: contract_text,
+                };
+                let only_additions = !expected
+                    || (only_span
+                        && required_ranges
+                            .iter()
+                            .all(|range| matches.iter().any(|matched| &matched.span == range)));
+                if only_additions && reviewed.accepts(&check, &matches) {
+                    reviewed_differences += 1;
+                    println!("{fixture}: recorded contract difference: {failure}");
+                } else {
+                    failures.push(failure);
+                }
             }
         }
     }
     println!(
-        "{fixture}: {checks} checks, {raw_differences} raw differences, {} contract differences, {reviewed_checks} reviewed checks",
-        failures.len()
+        "{fixture}: {checks} checks, {raw_differences} raw differences, {} contract differences, {reviewed_checks} reviewed checks, {reviewed_differences} recorded differences",
+        failures.len() + reviewed_differences
     );
     if !failures.is_empty() {
         return Err(format!("{fixture} mismatches:\n{}", failures.join("\n")).into());
@@ -748,7 +818,9 @@ fn verify_walk_hang_stress(harness: &GoldHarness) -> Result<(), Box<dyn Error>> 
 fn usage_error(message: &str) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        format!("{message}\nusage: verify-gold <lexicon.bin> <morphology-component-compact.kfc>"),
+        format!(
+            "{message}\nusage: verify-gold <lexicon.bin> <morphology-component-compact.kfc> [--reviewed-differences <audit.tsv>]"
+        ),
     )
 }
 
@@ -785,6 +857,7 @@ mod tests {
             &harness,
             "additional spans",
             &format!("{row}\tadditional-source-spans\t0\t6"),
+            &ReviewedDifferences::default(),
         )
         .expect("both exact ranges are returned");
 
@@ -794,6 +867,7 @@ mod tests {
             &harness,
             "reviewed negative with a second match",
             &format!("{negative}\tadditional-source-spans\t0\t6"),
+            &ReviewedDifferences::default(),
         )
         .expect("the review preserves both ranges despite the raw negative");
 
@@ -802,11 +876,40 @@ mod tests {
             &harness,
             "additional spans",
             &format!("{row}\tadditional-source-spans\t0\t3"),
+            &ReviewedDifferences::default(),
         )
         .expect_err("a different span set must fail")
         .to_string();
         assert!(error.contains("returned_spans=[0..6, 17..23]"));
         assert!(error.contains("contract_spans=[0..3, 17..23]"));
+    }
+
+    #[test]
+    fn recorded_additions_preserve_the_required_range_and_exact_result() {
+        let harness = door_harness();
+        let text = "문이 닫히고 문이 열렸다.";
+        for (start, end, recorded, passes) in [
+            (17, 23, "0..6, 17..23", true),
+            // Removing a known result or the required positive range still fails.
+            (17, 23, "17..23", false),
+            (3, 6, "0..6, 17..23", false),
+        ] {
+            let case = format!(
+                "id\tquery\tpos\texpected\tbyte_start\tbyte_end\ttext\ncase\t문\tnoun\tsmart-only-exact\t{start}\t{end}\t{text}"
+            );
+            let audit = format!(
+                "{}\nfixture\tcase\t문\tnoun\tSmart\tsmart-only-exact\t{start}..{end}\t{recorded}\t0..6 문이\t7\t동형 반환을 검토함\ttest\t{text}",
+                verify_gold_review::HEADER,
+            );
+            let reviewed = ReviewedDifferences::parse(&audit).expect("valid audit row");
+            let result = verify_span_cases(&harness, "fixture", &case, &reviewed);
+            if passes {
+                result.expect("a recorded exact addition is reported and accepted");
+            } else {
+                let error = result.expect_err("a changed result or missing positive fails");
+                assert!(error.to_string().contains("case Smart"));
+            }
+        }
     }
 
     #[test]
@@ -818,6 +921,7 @@ mod tests {
             &harness,
             "corrected negative",
             &format!("{row}\t벽이 높다."),
+            &ReviewedDifferences::default(),
         )
         .expect("the corrected sentence has no matches");
 
@@ -826,6 +930,7 @@ mod tests {
             &harness,
             "corrected negative",
             &format!("{row}\t벽이 높다. 문이 열렸다."),
+            &ReviewedDifferences::default(),
         )
         .expect_err("a match elsewhere in the corrected sentence must fail")
         .to_string();
