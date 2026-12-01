@@ -200,6 +200,37 @@ fn local_nominal_boundary_leaves_both_argument_attachments_open() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn adverbial_role_retains_the_verified_adjective_and_the_connective() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("그러나", "MAJ"),
+        atomic("짧", "VA"),
+        atomic("쓰", "VV"),
+        atomic("게", "EC"),
+        atomic("잘랐다", "VV+EF"),
+    ]);
+    let roles = |text: &str, word: &str| {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        graph
+            .paths
+            .iter()
+            .filter(|path| &text[path.token.clone()] == word)
+            .map(|path| path.role)
+            .collect::<Vec<_>>()
+    };
+    let sentence = "그러나 나뭇가지를 짧게 잘랐다";
+    assert!(roles(sentence, "그러나").contains(&LocalSyntaxRole::Adverbial));
+    assert!(roles(sentence, "짧게").contains(&LocalSyntaxRole::Adverbial));
+    assert!(roles(sentence, "짧게").contains(&LocalSyntaxRole::Connective));
+    assert!(roles("편지를 쓰게 했다", "쓰게").contains(&LocalSyntaxRole::Connective));
+    assert!(!roles("편지를 쓰게 했다", "쓰게").contains(&LocalSyntaxRole::Adverbial));
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn shared_object_preserves_its_connective_path_and_the_direct_edge_budget() {
     use crate::LocalSyntaxCompatibility;
 

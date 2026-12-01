@@ -204,7 +204,7 @@ impl ConstraintResolver {
             }
             match (first, last, split == word.len()) {
                 (Pos::MM, Pos::MM, true) => Some(Role::Determiner),
-                (Pos::MAG, Pos::MAG, true) => Some(Role::Adverbial),
+                (Pos::MAG, Pos::MAG, true) | (Pos::MAJ, Pos::MAJ, true) => Some(Role::Adverbial),
                 _ => None,
             }
         };
@@ -447,6 +447,28 @@ impl ConstraintResolver {
             return Err(ConstraintUnavailable::NodeLimit {
                 actual: initial + observed,
                 limit,
+            });
+        }
+        if word.ends_with('게')
+            && !paths[initial..]
+                .iter()
+                .any(|path| path.role == Role::Adverbial)
+            && let Some(source) = paths[initial..].iter().find(|path| {
+                path.role == Role::Connective
+                    && path.predicate_pos() == Some(PredicatePos::Adjective)
+                    && path.connective_ending(text) == Some("게")
+            })
+            && self.has_adjective_ge_adverbial(word)
+        {
+            if paths.len() == limit {
+                return Err(ConstraintUnavailable::NodeLimit {
+                    actual: limit.saturating_add(1),
+                    limit,
+                });
+            }
+            paths.push(LocalSyntaxPath {
+                role: Role::Adverbial,
+                ..source.clone()
             });
         }
         if super::ends_in_vowel_connective_surface(word)
