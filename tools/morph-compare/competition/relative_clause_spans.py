@@ -1,0 +1,89 @@
+"""Score the overt extent and nominal head of marked relative clauses."""
+
+import json
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from role_selection import rows
+
+
+def edges(text):
+    for item in text.split(","):
+        if item:
+            kind, bounds = item.split(":")
+            left, right = map(int, bounds.split(">"))
+            yield kind, left, right
+
+
+def starts(available, predicate):
+    arguments = defaultdict(set)
+    modifiers = defaultdict(set)
+    for kind, left, right in available:
+        if kind in {"NominativePredicate", "AccusativePredicate",
+                    "GoAuxiliary", "ResultStateAuxiliary", "VowelAuxiliary", "NegativeAuxiliary"}:
+            arguments[right].add(left)
+        elif kind in {"DeterminerHead", "GenitiveHead"}:
+            modifiers[right].add(left)
+    attached = arguments[predicate]
+    leftmost = min(attached, default=predicate)
+    covered = {predicate, *attached}
+    pending = list(attached)
+    while pending:
+        target = pending.pop()
+        for token in (arguments[target] | modifiers[target]) - covered:
+            covered.add(token)
+            pending.append(token)
+    return leftmost, min(covered)
+
+
+def evaluate(fixture, corpus, observations):
+    observed = {row["id"]: row for row in rows(observations) if row["form"] == "NFC"}
+    texts = {row["id"]: row["text"] for row in rows(corpus)}
+    totals = Counter()
+    for row in rows(fixture):
+        start, predicate, head = (int(row[key]) for key in ("start", "predicate", "head"))
+        actual = observed[row["id"]]
+        confirmed = set(edges(actual["edges"]))
+        relative = ("AdnominalHead", predicate, head)
+        totals["heads"] += relative in confirmed
+        totals["total"] += 1
+        if relative not in confirmed:
+            continue
+        direct, expanded = starts(confirmed, predicate)
+        local_adverbs = set()
+        for record in actual["records"].split(","):
+            if ":Adverbial=" in record and record.endswith(":MAG"):
+                token, _ = record.split(":", 1)
+                local_adverbs.add(int(token))
+        adjacent = expanded
+        while adjacent - 1 in local_adverbs:
+            adjacent -= 1
+        # Treat bare nominal and adverbial predecessors as a wider hypothesis.
+        expandable = set()
+        for record in actual["records"].split(","):
+            index, colon, description = record.partition(":")
+            if colon and (
+                description.startswith("Adverbial=")
+                or (description.startswith("Nominal=") and description.endswith((":NNP", ":NNG")))
+            ):
+                expandable.add(int(index))
+        units = texts[row["id"]].split()
+        broad = adjacent
+        while broad - 1 in expandable and units[broad - 2][-1].isalnum():
+            broad -= 1
+        totals["direct_exact"] += direct == start
+        totals["expanded_exact"] += expanded == start
+        totals["expanded_too_short"] += expanded > start
+        totals["expanded_too_long"] += expanded < start
+        totals["adjacent_exact"] += adjacent == start
+        totals["adjacent_too_short"] += adjacent > start
+        totals["adjacent_too_long"] += adjacent < start
+        totals["broad_exact"] += broad == start
+        totals["broad_too_short"] += broad > start
+        totals["broad_too_long"] += broad < start
+    return totals
+
+
+if __name__ == "__main__":
+    print(json.dumps(evaluate(*map(Path, sys.argv[1:])), ensure_ascii=False))
