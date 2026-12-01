@@ -17,7 +17,14 @@ pub(super) struct Check<'a> {
 
 #[derive(Default)]
 pub(super) struct ReviewedDifferences<'a> {
-    entries: Vec<(Check<'a>, Vec<Range<usize>>)>,
+    entries: Vec<Review<'a>>,
+}
+
+struct Review<'a> {
+    check: Check<'a>,
+    returned: Vec<Range<usize>>,
+    line: usize,
+    verified: bool,
 }
 
 pub(super) const BASE_GOLD: &str = "기본 gold";
@@ -29,7 +36,7 @@ impl<'a> ReviewedDifferences<'a> {
         if lines.next() != Some(HEADER) {
             return Err("invalid reviewed-differences header".into());
         }
-        let mut entries = Vec::new();
+        let mut entries: Vec<Review<'_>> = Vec::new();
         for (index, line) in lines.enumerate() {
             let invalid = || format!("invalid reviewed-differences row {}", index + 2);
             let fields = line.split('\t').collect::<Vec<_>>();
@@ -90,22 +97,67 @@ impl<'a> ReviewedDifferences<'a> {
                 target,
                 text,
             };
-            if entries.iter().any(|(prior, _)| prior == &check) {
+            if entries.iter().any(|prior| prior.check == check) {
                 return Err(format!("duplicate reviewed-differences row {}", index + 2));
             }
-            entries.push((check, returned));
+            entries.push(Review {
+                check,
+                returned,
+                line: index + 2,
+                verified: false,
+            });
         }
         Ok(Self { entries })
     }
 
     pub fn contains_check(&self, check: &Check<'_>) -> bool {
-        self.entries.iter().any(|(entry, _)| entry == check)
+        self.entries.iter().any(|review| &review.check == check)
     }
 
-    pub fn accepts(&self, check: &Check<'_>, actual: &[PhraseMatch]) -> bool {
-        self.entries.iter().any(|(entry, expected)| {
-            entry == check && actual.iter().map(|matched| &matched.span).eq(expected)
-        })
+    pub fn verify_difference(&mut self, check: &Check<'_>, actual: &[PhraseMatch]) -> bool {
+        let Some(review) = self
+            .entries
+            .iter_mut()
+            .find(|review| &review.check == check)
+        else {
+            return false;
+        };
+        if !actual
+            .iter()
+            .map(|matched| &matched.span)
+            .eq(&review.returned)
+        {
+            return false;
+        }
+        review.verified = true;
+        true
+    }
+
+    pub fn ensure_all_verified(&self) -> Result<(), String> {
+        let unverified: Vec<_> = self
+            .entries
+            .iter()
+            .filter(|review| !review.verified)
+            .map(|review| {
+                format!(
+                    "row {}: {} {} {:?}, query={:?}, target={:?}",
+                    review.line,
+                    review.check.fixture,
+                    review.check.case,
+                    review.check.boundary,
+                    review.check.query,
+                    review.check.target,
+                )
+            })
+            .collect();
+        if unverified.is_empty() {
+            Ok(())
+        } else {
+            Err(format!(
+                "reviewed-differences entries not reproduced:\n{}",
+                unverified.join("\n")
+            ))
+        }
     }
 }
 

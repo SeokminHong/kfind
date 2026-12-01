@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         _ => return Err(usage_error("invalid gold verifier arguments").into()),
     };
-    let reviewed = match &review_file {
+    let mut reviewed = match &review_file {
         Some(input) => ReviewedDifferences::parse(input)?,
         None => ReviewedDifferences::default(),
     };
@@ -125,7 +125,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                         fixture_coarse_pos(case.pos),
                         BoundaryPolicy::Smart,
                     )?;
-                    if reviewed.accepts(&check, &matches) {
+                    if reviewed.verify_difference(&check, &matches) {
                         reviewed_differences += 1;
                         let returned = matches
                             .iter()
@@ -197,7 +197,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ("casual prefinal endings", CASUAL_PREFINAL_CASES),
         ("topic before predicate", TOPIC_PREDICATE_CASES),
     ] {
-        if let Err(error) = verify_span_cases(&enriched_harness, fixture, cases, &reviewed) {
+        if let Err(error) = verify_span_cases(&enriched_harness, fixture, cases, &mut reviewed) {
             suite_errors.push(error.to_string());
         }
     }
@@ -209,6 +209,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         if let Err(error) = verify(&enriched_harness) {
             suite_errors.push(error.to_string());
         }
+    }
+    if let Err(error) = reviewed.ensure_all_verified() {
+        suite_errors.push(error);
     }
     if !suite_errors.is_empty() {
         return Err(suite_errors.join("\n\n").into());
@@ -443,7 +446,7 @@ fn verify_span_cases(
     harness: &GoldHarness,
     fixture: &str,
     cases: &str,
-    reviewed: &ReviewedDifferences<'_>,
+    reviewed: &mut ReviewedDifferences<'_>,
 ) -> Result<(), Box<dyn Error>> {
     let mut failures = Vec::new();
     let mut checks = 0;
@@ -669,7 +672,7 @@ fn verify_span_cases(
                         && required_ranges
                             .iter()
                             .all(|range| matches.iter().any(|matched| &matched.span == range)));
-                if only_additions && reviewed.accepts(&check, &matches) {
+                if only_additions && reviewed.verify_difference(&check, &matches) {
                     reviewed_differences += 1;
                     println!("{fixture}: recorded contract difference: {failure}");
                 } else {
@@ -857,7 +860,7 @@ mod tests {
             &harness,
             "additional spans",
             &format!("{row}\tadditional-source-spans\t0\t6"),
-            &ReviewedDifferences::default(),
+            &mut ReviewedDifferences::default(),
         )
         .expect("both exact ranges are returned");
 
@@ -867,7 +870,7 @@ mod tests {
             &harness,
             "reviewed negative with a second match",
             &format!("{negative}\tadditional-source-spans\t0\t6"),
-            &ReviewedDifferences::default(),
+            &mut ReviewedDifferences::default(),
         )
         .expect("the review preserves both ranges despite the raw negative");
 
@@ -876,7 +879,7 @@ mod tests {
             &harness,
             "additional spans",
             &format!("{row}\tadditional-source-spans\t0\t3"),
-            &ReviewedDifferences::default(),
+            &mut ReviewedDifferences::default(),
         )
         .expect_err("a different span set must fail")
         .to_string();
@@ -901,15 +904,39 @@ mod tests {
                 "{}\nfixture\tcase\t문\tnoun\tSmart\tsmart-only-exact\t{start}..{end}\t{recorded}\t0..6 문이\t7\t동형 반환을 검토함\ttest\t{text}",
                 verify_gold_review::HEADER,
             );
-            let reviewed = ReviewedDifferences::parse(&audit).expect("valid audit row");
-            let result = verify_span_cases(&harness, "fixture", &case, &reviewed);
+            let mut reviewed = ReviewedDifferences::parse(&audit).expect("valid audit row");
+            let result = verify_span_cases(&harness, "fixture", &case, &mut reviewed);
             if passes {
                 result.expect("a recorded exact addition is reported and accepted");
+                reviewed
+                    .ensure_all_verified()
+                    .expect("the recorded addition is current");
             } else {
                 let error = result.expect_err("a changed result or missing positive fails");
                 assert!(error.to_string().contains("case Smart"));
             }
         }
+    }
+
+    #[test]
+    fn audit_reports_resolved_and_unmatched_entries() {
+        let harness = door_harness();
+        let text = "문이 닫혔다.";
+        let case = format!(
+            "id\tquery\tpos\texpected\tbyte_start\tbyte_end\ttext\ncase\t문\tnoun\tsmart-only-exact\t0\t6\t{text}"
+        );
+        let audit = format!(
+            "{}\nfixture\tcase\t문\tnoun\tSmart\tsmart-only-exact\t0..6\t0..6, 3..6\t3..6 이\t1\t이전 추가 범위\ttest\t{text}\nfixture\tabsent\t문\tnoun\tSmart\tno-match\t0..3\t0..6\t0..6 문이\t7\t삭제된 검사\ttest\t{text}",
+            verify_gold_review::HEADER,
+        );
+        let mut reviewed = ReviewedDifferences::parse(&audit).expect("valid audit rows");
+        verify_span_cases(&harness, "fixture", &case, &mut reviewed)
+            .expect("the current match satisfies the gold expectation");
+        let error = reviewed
+            .ensure_all_verified()
+            .expect_err("stale audit entries must fail");
+        assert!(error.contains("row 2: fixture case Smart"));
+        assert!(error.contains("row 3: fixture absent Smart"));
     }
 
     #[test]
@@ -921,7 +948,7 @@ mod tests {
             &harness,
             "corrected negative",
             &format!("{row}\t벽이 높다."),
-            &ReviewedDifferences::default(),
+            &mut ReviewedDifferences::default(),
         )
         .expect("the corrected sentence has no matches");
 
@@ -930,7 +957,7 @@ mod tests {
             &harness,
             "corrected negative",
             &format!("{row}\t벽이 높다. 문이 열렸다."),
-            &ReviewedDifferences::default(),
+            &mut ReviewedDifferences::default(),
         )
         .expect_err("a match elsewhere in the corrected sentence must fail")
         .to_string();
