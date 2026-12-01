@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::{cell::OnceCell, ops::Range};
 
 use kfind_data::ComponentPos as Pos;
 
@@ -127,8 +127,8 @@ impl ConstraintResolver {
                 });
             }
         };
-        let subject = self.has_subject_marked_nominal(word);
-        let object = self.has_object_marked_nominal(word);
+        let subject = OnceCell::new();
+        let object = OnceCell::new();
         let adnominal = crate::structure::relations::has_adnominal_final(word);
         let predicate_role = |first: Pos, last: Pos| match (first, last) {
             (Pos::VX, Pos::EF | Pos::EC | Pos::ETM) => Some(Role::Auxiliary),
@@ -151,8 +151,12 @@ impl ConstraintResolver {
             }
             if first.is_nominal_tag() {
                 return match last {
-                    Pos::JKS if subject => Some(Role::Subject),
-                    Pos::JKO if object => Some(Role::Object),
+                    Pos::JKS if *subject.get_or_init(|| self.has_subject_marked_nominal(word)) => {
+                        Some(Role::Subject)
+                    }
+                    Pos::JKO if *object.get_or_init(|| self.has_object_marked_nominal(word)) => {
+                        Some(Role::Object)
+                    }
                     Pos::JKS | Pos::JKO => None,
                     Pos::JKG => Some(Role::Genitive),
                     Pos::JKB => Some(Role::Adverbial),
@@ -201,6 +205,20 @@ impl ConstraintResolver {
             .then(|| separated_role(first, last, edge.span.start))
             .flatten()
         };
+        let particle_role = |first: Pos, last: Pos, split: usize| {
+            let (prefix, tail) = word.split_at(split);
+            let verified = PARTICLE_VERIFIER.verify_exact(prefix, tail)?;
+            match (last, verified.rule_path.as_slice()) {
+                (Pos::JKG, [rule]) if rule.as_str() == "particle.genitive" => Some(Role::Genitive),
+                (Pos::JKG, _) => None,
+                (Pos::JKB, [rule])
+                    if matches!(rule.as_str(), "particle.subject" | "particle.genitive") =>
+                {
+                    Some(Role::UnresolvedParticle)
+                }
+                _ => role(&[first, last], split),
+            }
+        };
 
         for head in graph.starting_at(0) {
             let end = head.span.end;
@@ -215,7 +233,6 @@ impl ConstraintResolver {
             };
             let suffixes = graph.starting_at(end);
             if first.is_nominal_tag() && rest.iter().all(|tag| tag.is_nominal_tag()) {
-                let (prefix, tail) = word.split_at(end);
                 for suffix in suffixes.iter().filter(|edge| edge.span.end == word.len()) {
                     let [last] = suffix.positions else {
                         continue;
@@ -223,25 +240,7 @@ impl ConstraintResolver {
                     if !last.is_particle() {
                         continue;
                     }
-                    let Some(verified) = PARTICLE_VERIFIER.verify_exact(prefix, tail) else {
-                        continue;
-                    };
-                    let found = match (*last, verified.rule_path.as_slice()) {
-                        (Pos::JKG, [rule]) if rule.as_str() == "particle.genitive" => {
-                            Some(Role::Genitive)
-                        }
-                        (Pos::JKG, _) => None,
-                        (Pos::JKB, [rule])
-                            if matches!(
-                                rule.as_str(),
-                                "particle.subject" | "particle.genitive"
-                            ) =>
-                        {
-                            Some(Role::UnresolvedParticle)
-                        }
-                        _ => role(&[first, *last], end),
-                    };
-                    if let Some(found) = found {
+                    if let Some(found) = particle_role(first, *last, end) {
                         add(
                             found,
                             vec![original_record(head), original_record(suffix)],
@@ -297,6 +296,46 @@ impl ConstraintResolver {
                 }
             }
         }
+        let mut nominal_prefixes = None;
+        for suffix in graph.edges() {
+            let split = suffix.span.start;
+            if split == 0 || suffix.span.end != word.len() {
+                continue;
+            }
+            let [last @ (Pos::JKS | Pos::JKO | Pos::JKG | Pos::JKB)] = suffix.positions else {
+                continue;
+            };
+            if graph.starting_at(0).iter().any(|head| {
+                head.span.end == split && head.positions.iter().all(|tag| tag.is_nominal_tag())
+            }) {
+                continue;
+            }
+            let prefixes =
+                nominal_prefixes.get_or_insert_with(|| nominal_prefix_edges(word, &graph));
+            if prefixes[split].is_none() {
+                continue;
+            }
+            let Some(found) = particle_role(Pos::NNG, *last, split) else {
+                continue;
+            };
+            let mut records = vec![original_record(suffix)];
+            let mut end = split;
+            while let Some(edge) = prefixes[end] {
+                records.push(original_record(edge));
+                end = edge.span.start;
+            }
+            records.reverse();
+            let competing_whole = graph.starting_at(0).iter().any(|edge| {
+                edge.span.end == word.len()
+                    && role(edge.positions, word.len()).is_some_and(|whole| whole != found)
+            });
+            let found = if competing_whole {
+                Role::UnresolvedParticle
+            } else {
+                found
+            };
+            add(found, records, false);
+        }
         if self.has_go_auxiliary_form(word)
             || self.has_vowel_auxiliary_inflection(word, PredicatePos::Verb)
             || self.has_vowel_auxiliary_inflection(word, PredicatePos::Adjective)
@@ -311,4 +350,20 @@ impl ConstraintResolver {
         }
         Ok(())
     }
+}
+
+fn nominal_prefix_edges<'g, 'a>(word: &str, graph: &'g EdgeGraph<'a>) -> Vec<Option<&'g Edge<'a>>> {
+    let mut prefixes = vec![None; word.len() + 1];
+    for edge in graph.edges() {
+        if (edge.span.start == 0 || prefixes[edge.span.start].is_some())
+            && !edge.positions.is_empty()
+            && edge
+                .positions
+                .iter()
+                .all(|pos| matches!(*pos, Pos::NNG | Pos::NNP))
+        {
+            prefixes[edge.span.end].get_or_insert(edge);
+        }
+    }
+    prefixes
 }

@@ -24,6 +24,44 @@ use std::sync::Arc;
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn split_compound_case_requires_an_aligned_nominal_prefix_and_particle() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("수리", "NNG"),
+        atomic("비용", "NNG"),
+        atomic("자재", "NNG"),
+        atomic("를", "JKO"),
+        atomic("을", "JKO"),
+        atomic("제", "NNG"),
+        atomic("국주", "NNG"),
+        atomic("제국주의", "NNG"),
+        atomic("의", "JKG"),
+    ]);
+    for (text, expected) in [
+        ("수리비용을", Some(LocalSyntaxRole::Object)),
+        ("수리자재를", Some(LocalSyntaxRole::Object)),
+        ("수리자재을", None),
+        ("제국주의", Some(LocalSyntaxRole::UnresolvedParticle)),
+    ] {
+        let syntax = resolver
+            .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        let observed = syntax.paths.iter().find(|path| path.records.len() == 3);
+        assert_eq!(observed.map(|path| path.role), expected, "{text}");
+        if let Some(path) = observed {
+            let mut end = 0;
+            for (span, _) in &path.records {
+                assert_eq!(span.start, end);
+                end = span.end;
+            }
+            assert_eq!(end, text.len());
+        }
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_relations_share_a_path_and_preserve_homographic_alternatives() {
     use crate::LocalSyntaxCompatibility;
 
