@@ -98,6 +98,17 @@ bundler에서 content hash가 붙은 same-origin 정적 asset URL로 변환되�
 component asset을 직접 서빙할 수 있습니다. MIME, cache, CORS와 버전 교체 절차는
 [resource 참조](https://kfind.pages.dev/reference/resources#npm-assets)에 정리되어 있습니다.
 
+## 데이터베이스와 외부 인덱스
+
+Rust의 `candidate_plan()`과 JavaScript의 `candidatePlan()`으로 원문 인덱스에서
+형태 검색 후보를 선별할 수 있습니다. 인덱스는 원문 문자열을 저장하고, 최종
+일치·span·provenance는 같은 matcher로 후보 원문을 검증해 얻습니다.
+SQLite에서는 기존 연결의 SQL 함수로 직접 검색하거나 1–3 gram 참조 인덱스로
+후보를 좁힐 수 있습니다.
+
+- [외부 인덱스 조회 계약](docs/retrieval.md)
+- [SQLite 사용 가이드](docs/sqlite.md)
+
 ## 기본 검색
 
 ```sh

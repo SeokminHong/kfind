@@ -14,6 +14,15 @@ Matcher는 UTF-8 byte slice를 검색하며 파일 순회·인코딩·출력은 
 
 `find_all_with_routes`와 대응하는 위치·상한·진단 메서드는 `PhraseMatch`와 선택된 원본 쿼리 atom 번호를 `RoutedMatch`로 반환합니다. 괄호 대안에서 어떤 경로가 일치했는지 확인할 때 사용합니다.
 
+## 외부 인덱스 후보 조회 [#candidate-plan]
+
+`Matcher::candidate_plan()`은 외부 인덱스가 원문을 선별할 때 사용할 수 있는 byte열 조건을 반환합니다. 인덱스가 회수한 ID로 같은 snapshot의 원문을 읽은 뒤 기존 matcher를 실행하면 일치 span, route와 provenance를 얻습니다.
+
+`kfind-sqlite`는 기존 SQLite 연결에서 원문을 직접 검증하는 스칼라 함수와 원문 1–3 gram을 이용하는 참조 인덱스를 제공합니다.
+
+- [외부 백엔드 통합 가이드](https://github.com/SeokminHong/kfind/blob/main/docs/retrieval.md)
+- [SQLite 사용 가이드](https://github.com/SeokminHong/kfind/blob/main/docs/sqlite.md)
+
 ## resource 초기화 [#resources]
 
 `Engine::with_resources`는 선택적 full POS, enriched predicate와 구성 요소를 하나의 profile로 검증합니다. `Engine::new`는 embedded profile을 만듭니다.

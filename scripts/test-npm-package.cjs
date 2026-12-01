@@ -56,6 +56,51 @@ const grouped = engine.compile("(lit:alpha | lit:beta) lit:gamma", {
   maxGap: 1,
 });
 const groupedMatches = grouped.findAll("beta gamma");
+const candidatePlan = grouped.candidatePlan();
+assert.equal(candidatePlan.version, 1);
+assert.ok(candidatePlan.root < candidatePlan.nodes.length);
+function accepts(plan, body) {
+  const values = [];
+  for (const node of plan.nodes) {
+    switch (node.kind) {
+      case "all":
+        values.push(true);
+        break;
+      case "none":
+        values.push(false);
+        break;
+      case "contains":
+        values.push(body.includes(node.text));
+        break;
+      case "and":
+      case "or": {
+        assert.ok(node.children.every((child) => child < values.length));
+        const terms = node.children.map((child) => values[child]);
+        values.push(node.kind === "and" ? terms.every(Boolean) : terms.some(Boolean));
+        break;
+      }
+      default:
+        assert.fail(`unknown candidate node ${node.kind}`);
+    }
+  }
+  return values[plan.root];
+}
+assert.equal(accepts(candidatePlan, "beta gamma"), true);
+assert.equal(accepts(candidatePlan, "alpha gamma"), true);
+assert.equal(accepts(candidatePlan, "gamma beta"), true);
+assert.deepEqual(grouped.findAll("gamma beta"), []);
+assert.equal(accepts(candidatePlan, "beta delta"), false);
+const canonical = engine.compile("lit:가", {
+  boundary: "any",
+  normalization: "canonical",
+});
+for (const body of ["😀 가", "😀 가"]) {
+  assert.ok(accepts(canonical.candidatePlan(), body));
+  const [hit] = canonical.findAll(body);
+  assert.equal(hit.start, 3);
+  assert.equal(body.slice(hit.start, hit.end), body.slice(3));
+}
+canonical.free();
 assert.equal(groupedMatches.length, 1);
 assert.deepEqual(groupedMatches[0].queryAtomIndices, [1, 2]);
 assert.deepEqual(grouped.findAllLimit("beta gamma", 1), groupedMatches);
@@ -78,6 +123,14 @@ const componentResource = fs.readFileSync(componentPath);
 const enrichedPredicates = fs.readFileSync(enrichedPath, "utf8");
 engine.loadComponentResource(componentResource);
 assert.equal(engine.componentResourceLoaded, true);
+
+const fused = engine.compile("이다", { boundary: "any" });
+assert.deepEqual(fused.candidatePlan().nodes, [{ kind: "all" }]);
+const fusedBody = "😀 의사야.";
+assert.ok(
+  fused.findAll(fusedBody).some(hit => fusedBody.slice(hit.start, hit.end) === "의사야"),
+);
+fused.free();
 
 assert.throws(() => new Kfind(new Uint8Array([0])), /failed to initialize/);
 assert.throws(
@@ -174,6 +227,7 @@ assert.match(
   /compile\(query: string, options\?: CompileOptions\): Matcher/,
 );
 assert.match(declarations, /findAll\(text: string\): readonly Match\[\]/);
+assert.match(declarations, /candidatePlan\(\): CandidatePlan/);
 assert.match(
   declarations,
   /findAllLimit\(text: string, max_matches: number\): readonly Match\[\]/,

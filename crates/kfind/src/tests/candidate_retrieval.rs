@@ -1,4 +1,9 @@
+use crate::expert::{EngineExt, Lexicons};
 use crate::{BoundaryPolicy, CandidateExpr, CompileOptions, Engine, ExpandMode, SearchDiagnostics};
+use kfind_data::{
+    DataFinePos, LexiconData, NominalRecord, collect_pos_entries, encode_pos_lexicon,
+    parse_user_lexicon_toml,
+};
 
 use super::component_resource;
 
@@ -87,4 +92,40 @@ fn optional_component_anchors_follow_the_installed_resource() {
     assert!(!bare.candidate_plan().accepts(input));
     assert!(!component.find_all_with_routes(input).is_empty());
     assert!(component.candidate_plan().accepts(input));
+}
+
+#[test]
+fn full_pos_and_user_lexicon_share_the_string_candidate_contract() {
+    let full_pos = encode_pos_lexicon(&collect_pos_entries(&LexiconData {
+        nominals: vec![NominalRecord {
+            lemma: "기록모음집".to_owned(),
+            pos: DataFinePos::Nng,
+            flags: Default::default(),
+            overrides: Vec::new(),
+        }],
+        ..LexiconData::default()
+    }))
+    .unwrap();
+    let mut lexicons = Lexicons::embedded_with(Some(&full_pos), None).unwrap();
+    let user = parse_user_lexicon_toml(
+        "candidate test",
+        "[[predicate]]\nlemma = '꿈묻다'\npos = 'verb'\nalternation = 'DToL'\n",
+        lexicons.rules(),
+    )
+    .unwrap();
+    lexicons.merge_user(&user);
+    let engine = <Engine as EngineExt>::from_lexicons(lexicons);
+    let options = CompileOptions {
+        boundary: BoundaryPolicy::Any,
+        ..CompileOptions::default()
+    };
+    let matcher = engine.compile("기록모음집 v:꿈묻다", &options).unwrap();
+    let text = "기록모음집에 꿈물었다.";
+    let matches = matcher.find_all_with_routes(text.as_bytes());
+    assert_eq!(matches.len(), 1);
+    assert_eq!(
+        &text[matches[0].matched.span.clone()],
+        "기록모음집에 꿈물었다"
+    );
+    assert!(matcher.candidate_plan().accepts(text.as_bytes()));
 }
