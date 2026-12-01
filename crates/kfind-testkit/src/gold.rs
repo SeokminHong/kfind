@@ -60,6 +60,14 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "뭐라고 해도 소용없다.",
         spans: &[(0, 9)],
     },
+    // NIKL 336679 confirms vowel-final omission of 이-. In answer to 범인이 누구야?,
+    // 철수야! is a complete copular predicate with an omitted subject.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "철수야!",
+        spans: &[(0, 9)],
+    },
     // KRDict 71125 attests the numeral 이 and 86535 its reporting ending -래.
     ContractSpanReview {
         query: "이다",
