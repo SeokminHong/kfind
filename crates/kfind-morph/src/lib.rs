@@ -49,7 +49,7 @@ pub use structure::{
     ConstraintUnavailable, ConstraintViolation, PartialConstraintViolation,
     PreparedStructuralContext, PreparedTokenGraph, ProductPolicy, StructuralConstraint,
     StructuralEvidence, allows_daga_auxiliary_host, allows_go_auxiliary_host,
-    has_possible_negative_connective_tail, is_negative_connective_marker,
+    has_possible_negative_connective_tail, is_negative_connective_marker, is_syntax_line_break,
     matches_negative_auxiliary_inflection, requires_matching_negative_host_class,
     requires_negative_connective,
 };
