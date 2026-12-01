@@ -769,6 +769,13 @@ fn stem_accepts_ending(
     if suffix == "던들" && base_state != kfind_morph::ContinuationState::Past {
         return false;
     }
+    if matches!(
+        base_state,
+        kfind_morph::ContinuationState::Past | kfind_morph::ContinuationState::Future
+    ) && suffix.starts_with("는다")
+    {
+        return false;
+    }
     let Some(first) = suffix.chars().next() else {
         return false;
     };
