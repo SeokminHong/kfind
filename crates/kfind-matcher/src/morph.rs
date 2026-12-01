@@ -429,6 +429,7 @@ impl MorphMatcher {
                     branch,
                     atom.boundary,
                     MatchMetadata::SpanOnly,
+                    &mut structural_cache,
                 ) else {
                     continue;
                 };

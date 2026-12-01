@@ -23,6 +23,7 @@ pub(super) struct StructuralCache<'a> {
     diagnostics: Option<&'a SearchDiagnostics>,
     windows: HashMap<(usize, usize, bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
     prepared_contexts: PreparedStructuralContextCache,
+    last_nominal_head: Option<(Box<str>, bool)>,
 }
 
 impl<'a> StructuralCache<'a> {
@@ -35,6 +36,21 @@ impl<'a> StructuralCache<'a> {
 
     pub(super) fn clear_windows(&mut self) {
         self.windows.clear();
+    }
+
+    pub(super) fn independent_nominal_head(
+        &mut self,
+        resolver: &ConstraintResolver,
+        text: &str,
+    ) -> bool {
+        if let Some((head, result)) = &self.last_nominal_head
+            && &**head == text
+        {
+            return *result;
+        }
+        let result = resolver.has_independent_nominal_head(text);
+        self.last_nominal_head = Some((text.into(), result));
+        result
     }
 
     pub(super) fn prepare(
