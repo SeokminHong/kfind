@@ -22,6 +22,60 @@ use std::ops::Range;
 use std::sync::Arc;
 
 #[test]
+fn local_argument_markers_require_the_nominal_allomorph() {
+    let resolver = resolver_from_entries([
+        atomic("아이", "NNG"),
+        atomic("연필", "NNG"),
+        atomic("민수", "NNP"),
+        atomic("서울", "NNP"),
+        atomic("이", "JKS"),
+        atomic("가", "JKS"),
+        atomic("을", "JKO"),
+        atomic("를", "JKO"),
+        atomic("은", "JX"),
+        atomic("는", "JX"),
+        atomic("누가", "NP+JKS"),
+    ]);
+    for (text, expected) in [
+        ("아이가", true),
+        ("연필이", true),
+        ("누가", true),
+        ("아이이", false),
+        ("연필가", false),
+    ] {
+        assert_eq!(
+            resolver.has_subject_marked_nominal(text),
+            expected,
+            "{text}"
+        );
+    }
+    for (text, expected) in [
+        ("아이를", true),
+        ("연필을", true),
+        ("아이을", false),
+        ("연필를", false),
+    ] {
+        assert_eq!(resolver.has_object_marked_nominal(text), expected, "{text}");
+    }
+    for (text, expected) in [
+        ("민수가", true),
+        ("서울이", true),
+        ("민수는", true),
+        ("서울은", true),
+        ("민수이", false),
+        ("서울가", false),
+        ("민수은", false),
+        ("서울는", false),
+    ] {
+        assert_eq!(
+            resolver.has_subject_or_topic_marked_proper_name(text),
+            expected,
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn prohibitive_auxiliary_uses_complete_generated_inflections() {
     for surface in [
         "마",
