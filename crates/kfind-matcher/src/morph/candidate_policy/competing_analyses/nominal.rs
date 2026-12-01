@@ -1,12 +1,55 @@
-use kfind_morph::ConstraintResolver;
+use kfind_morph::{ConstraintResolver, ParticleVerifier, PredicatePos};
 use kfind_query::{CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{bounded_surrounding_token_span, is_boundary_after, is_boundary_before};
+use crate::morph::candidate_execution::has_negative_auxiliary;
 
 use super::{
     CompetitionAssessment, CompetitionViolation, ExecutedCandidate, LocalConstraint,
     MAX_CONSUMPTION_BYTES, context,
 };
+
+pub(super) fn assess_negative_connective(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+    particles: &ParticleVerifier,
+) -> Option<CompetitionAssessment> {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || !matches!(
+        std::str::from_utf8(&branch.anchor),
+        Ok("지" | "지" | "치" | "치")
+    ) || is_boundary_before(haystack, core.start)
+    {
+        return None;
+    }
+    let token =
+        bounded_surrounding_token_span(haystack, core.clone(), MAX_CONSUMPTION_BYTES).ok()?;
+    let (_, auxiliary) = context::next_word_on_line(haystack, token.end)?;
+    if ![PredicatePos::Verb, PredicatePos::Adjective]
+        .into_iter()
+        .any(|pos| has_negative_auxiliary(&auxiliary, pos, Some(resolver)))
+    {
+        return None;
+    }
+    let word = context::normalized_token(haystack, token.clone())?;
+    let prefix = context::normalized_token(haystack, token.start..core.start)?;
+    let marker = prefix.len()..prefix.len() + '지'.len_utf8();
+    (resolver.has_open_negative_connective_at(&word, marker.clone(), particles)
+        && !resolver.has_attested_nominal_with_verified_particles(&word)
+        && !resolver.has_declared_nominal_component_at(marker, &word))
+    .then(|| {
+        CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::NominalInsideNegativeConnective,
+            analysis: core.clone(),
+            evidence: token,
+        })
+    })
+}
 
 pub(super) fn assess_speculative_auxiliary_host(
     haystack: &[u8],

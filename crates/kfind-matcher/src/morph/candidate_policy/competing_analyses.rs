@@ -34,6 +34,7 @@ enum LocalConstraint {
     NominalSuffixRole,
     AnnotatedNominalSegmentation,
     BoundPredicateSuffix,
+    NominalInsideNegativeConnective,
     NominalWithoutSpeculativeAuxiliaryHost,
 }
 
@@ -446,6 +447,9 @@ pub(super) fn assess(
         }
     }
     nominal::assess_nominal_annotation(haystack, candidate, branch, resolver)
+        .or_else(|| {
+            nominal::assess_negative_connective(haystack, candidate, branch, resolver, particles)
+        })
         .or_else(|| {
             nominal::assess_speculative_auxiliary_host(haystack, candidate, branch, resolver)
         })

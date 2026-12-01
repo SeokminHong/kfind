@@ -1235,6 +1235,22 @@ impl ConstraintResolver {
             )
     }
 
+    #[must_use]
+    pub fn has_open_negative_connective_at(
+        &self,
+        text: &str,
+        marker: Range<usize>,
+        verifier: &crate::ParticleVerifier,
+    ) -> bool {
+        matches!(text.get(marker.clone()), Some("지" | "치"))
+            && text
+                .split_at_checked(marker.end)
+                .is_some_and(|(host, tail)| {
+                    accepts_negative_connective_particles(verifier, host, tail)
+                        && self.has_negative_connective_host(host)
+                })
+    }
+
     /// Verifies a negative connective with an optional post-ending particle.
     #[must_use]
     pub fn has_negative_connective_host_with_particles(
@@ -1245,9 +1261,7 @@ impl ConstraintResolver {
         if text
             .rmatch_indices(NEGATIVE_CONNECTIVE_ENDINGS)
             .any(|(start, ending)| {
-                let (host, tail) = text.split_at(start + ending.len());
-                accepts_negative_connective_particles(verifier, host, tail)
-                    && self.has_negative_connective_host(host)
+                self.has_open_negative_connective_at(text, start..start + ending.len(), verifier)
             })
         {
             return true;
