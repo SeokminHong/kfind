@@ -1,0 +1,51 @@
+id	split	ordinal	gold	competitor	arguments	text
+dry-build	reserve	5	VV:건조하다	VA:건조하다	subject=가,object=을	조선소가 새 화물선을 직접 건조했다.
+dry-air	reserve	4	VA:건조하다	VV:건조하다	subject=가	난방을 켜니 실내가 건조하다.
+sue	reserve	5	VV:고소하다	VA:고소하다	subject=가,object=을,oblique=에	피해자가 사기범을 경찰에 곧장 고소했다.
+nutty	reserve	4	VA:고소하다	VV:고소하다	subject=이	볶은 콩의 향이 고소하다.
+announce	reserve	4	VV:공고하다	VA:공고하다	subject=이,object=을	교육청이 새 일정을 공고했다.
+solid-reserve	reserve	4	VA:공고하다	VV:공고하다	subject=이	두 나라의 동맹이 공고하다.
+conclude	reserve	4	VV:단정하다	VA:단정하다	subject=이,quote=-라고	수사관이 그가 범인이라고 단정했다.
+tidy	reserve	4	VA:단정하다	VV:단정하다	subject=가	신입생은 복장과 태도가 단정하다.
+add	reserve	4	VV:더하다	VA:더하다	subject=이,oblique=에,object=을	상인이 원가에 이윤을 더했다.
+more-severe	reserve	5	VA:더하다	VV:더하다	subject=가,oblique=보다	지난여름보다 올해는 더위가 훨씬 더하다.
+write	reserve	5	VV:적다	VA:적다	subject=이,oblique=에,object=를	학생이 주소를 수첩에 꼼꼼히 적었다.
+few	reserve	4	VA:적다	VV:적다	subject=이	주말보다 평일에 손님이 적다.
+ripen	reserve	5	VV:익다	VA:익다	subject=이	늦가을이 되자 감이 잘 익었다.
+familiar	reserve	4	VA:익다	VV:익다	subject=이,oblique=에	이제 귀에 억양이 익었다.
+attract	reserve	4	VV:유치하다	VA:유치하다	subject=가,object=를	시가 국제 대회를 유치했다.
+immature	reserve	4	VA:유치하다	VV:유치하다	subject=이	장난의 수준이 너무 유치하다.
+correct	reserve	6	VV:정정하다	VA:정정하다	subject=가,object=을	기자가 기사에 잘못 실린 이름을 정정했다.
+sturdy	reserve	4	VA:정정하다	VV:정정하다		그 어르신은 아직 정정하다.
+go-past	reserve	4	VV:지나치다	VA:지나치다	subject=가,object=을	기사가 마지막 정류장을 지나쳤다.
+excessive	reserve	4	VA:지나치다	VV:지나치다	subject=이	아이를 꾸짖는 말이 지나쳤다.
+blur	reserve	4	VV:흐리다	VA:흐리다	subject=가,object=을	광고가 논의의 초점을 흐렸다.
+cloudy	reserve	4	VA:흐리다	VV:흐리다	subject=이	오후부터 하늘이 조금 흐렸다.
+plan	reserve	4	VV:짜다	VA:짜다	subject=가,object=을	우리가 주간 일정을 짰다.
+salty	reserve	5	VA:짜다	VV:짜다		국물은 식은 다음에도 여전히 짰다.
+grow	reserve	4	VV:크다	VA:크다	subject=가	나무가 봄부터 빠르게 컸다.
+large	reserve	4	VA:크다	VV:크다	subject=이	문이 창에 비해 컸다.
+grain	reserve	4	VV:여물다	VA:여물다	subject=가	논에서는 벼가 노랗게 여물었다.
+prudent	reserve	4	VA:여물다	VV:여물다	subject=가	그 사람은 씀씀이가 여물다.
+harden	reserve	4	VV:굳다	VA:굳다	subject=이	반죽이 추위에 차츰 굳었다.
+strong-will	reserve	4	VA:굳다	VV:굳다	subject=이	어떤 압력에도 결심이 굳다.
+combine-parties	reserve	4	VV:합당하다	VA:합당하다	subject=이	두 정당이 어제 합당했다.
+fit-condition	reserve	4	VA:합당하다	VV:합당하다	subject=이,oblique=에	지급액이 합의한 기준에 합당하다.
+pacify	reserve	4	VV:평정하다	VA:평정하다	subject=가,object=을	군대가 동쪽 반란을 평정했다.
+calm-heart	reserve	4	VA:평정하다	VV:평정하다	subject=이	지금은 마음이 다시 평정하다.
+penalty	reserve	5	VV:가중하다	VA:가중하다	subject=가,object=을	재판부가 전력을 고려해 형량을 가중했다.
+heavy-burden	reserve	4	VA:가중하다	VV:가중하다		이 정도도 환자에게는 가중하다.
+heat-water	reserve	4	VV:가열하다	VA:가열하다	subject=가,object=를	실험자가 증류수를 직접 가열했다.
+fierce-talk	reserve	4	VA:가열하다	VV:가열하다	subject=가	노조의 항의가 무척 가열하다.
+hypothesize	reserve	5	VV:가상하다	VA:가상하다	subject=이,object=을	훈련팀이 새 장비의 고장을 가상했다.
+commendable	reserve	4	VA:가상하다	VV:가상하다	subject=이	서로 돕는 마음이 가상하다.
+divert	reserve	5	VV:유용하다	VA:유용하다	subject=이,object=을	직원이 회사 자금을 몰래 유용했다.
+useful	reserve	5	VA:유용하다	VV:유용하다	oblique=에	이 부품은 고장 수리에 유용하다.
+resonate	reserve	4	VV:공명하다	VA:공명하다	subject=이,oblique=에	강한 소리에 관이 공명했다.
+fairly	reserve	4	VA:공명하다	VV:공명하다	subject=이	판정 과정이 무척 공명했다.
+compose	reserve	4	VV:자작하다	VA:자작하다	subject=이,object=을	동생이 공연용 곡을 자작했다.
+liquid-low	reserve	4	VA:자작하다	VV:자작하다	subject=이	뚜껑을 여니 국물이 자작하다.
+measure	reserve	4	VV:재다	VA:재다	subject=이,object=를	동생이 방의 길이를 쟀다.
+swift	reserve	4	VA:재다	VV:재다	subject=이	그 선수는 손놀림이 재다.
+inhabit	reserve	5	VV:거하다	VA:거하다	subject=가,oblique=에	여행자가 당분간 이 성에 거한다.
+grand	reserve	4	VA:거하다	VV:거하다	subject=가	밥상의 규모가 몹시 거하다.
