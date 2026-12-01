@@ -69,11 +69,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         let is_place_source = path.file_name().is_some_and(|name| name == "Place.csv");
         for mut entry in extraction.entries().iter().cloned() {
             correct_adnominal_ending_pos(&mut entry);
-            let Some(pos) = corrected_mecab_predicate_pos(&entry.surface, &entry.pos) else {
+            if !apply_source_predicate_pos(&mut entry) {
                 continue;
-            };
-            if pos != entry.pos {
-                entry.pos = pos.to_owned();
             }
             if entry.pos == "NNG" && entry.analysis_type == "Compound" {
                 if let Some(tail) = entry.expression.strip_prefix("한/NNG/*+")
@@ -197,6 +194,30 @@ fn attested_nominal_prefix(entry: &MecabSourceMorphologyEntry) -> Option<&str> {
     }
 }
 
+fn apply_source_predicate_pos(entry: &mut MecabSourceMorphologyEntry) -> bool {
+    let Some(pos) = corrected_mecab_predicate_pos(&entry.surface, &entry.pos) else {
+        return false;
+    };
+    if pos != entry.pos {
+        let previous = entry
+            .pos
+            .split_once('+')
+            .map_or(entry.pos.as_str(), |(first, _)| first);
+        let replacement = pos.split_once('+').map_or(pos, |(first, _)| first);
+        if entry.start_pos == previous {
+            entry.start_pos = replacement.to_owned();
+        }
+        if let Some((stem, fields)) = entry.expression.split_once('/')
+            && let Some((initial, tail)) = fields.split_once('/')
+            && initial == previous
+        {
+            entry.expression = format!("{stem}/{replacement}/{tail}");
+        }
+        entry.pos = pos.to_owned();
+    }
+    true
+}
+
 fn correct_adnominal_ending_pos(entry: &mut MecabSourceMorphologyEntry) {
     // These adnominal endings cannot nominalize a predicate by themselves.
     // 국립국어원 온라인가나다 333403.
@@ -298,6 +319,26 @@ fn apply_nominal_suffix(entry: &mut MecabSourceMorphologyEntry, suffix: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn corrected_inflection_keeps_the_row_and_stem_tags_in_agreement() {
+        let mut entry = MecabSourceMorphologyEntry {
+            surface: "깨끗해".to_owned(),
+            pos: "VV+EF".to_owned(),
+            left_id: 2420,
+            right_id: 5,
+            word_cost: 1849,
+            analysis_type: "Inflect".to_owned(),
+            start_pos: "VV".to_owned(),
+            end_pos: "EF".to_owned(),
+            expression: "깨끗하/VV/*+ㅕ/EF/*".to_owned(),
+        };
+        assert!(apply_source_predicate_pos(&mut entry));
+        assert_eq!(entry.pos, "VA+EF");
+        assert_eq!(entry.start_pos, "VA");
+        assert_eq!(entry.end_pos, "EF");
+        assert_eq!(entry.expression, "깨끗하/VA/*+ㅕ/EF/*");
+    }
 
     #[test]
     fn corrects_adnominal_tags_in_atomic_and_inflected_analyses() {
