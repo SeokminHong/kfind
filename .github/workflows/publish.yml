@@ -99,10 +99,12 @@ jobs:
       - name: Build and publish the npm package
         env:
           KFIND_COMPONENT_RESOURCE_DIR: ${{ github.workspace }}/dist/component
+          KFIND_FULL_POS_RESOURCE_DIR: ${{ github.workspace }}/dist/full-pos
           PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
           VERSION: ${{ needs.metadata.outputs.version }}
         run: |
           scripts/build-component-resource.sh dist/component
+          scripts/build-full-pos.sh dist/full-pos
           pnpm --dir packages/kfind run pack:check
           package_file=$(npm pack ./packages/kfind --json | jq -r '.[0].filename')
           local_shasum=$(sha1sum "$package_file" | awk '{print $1}')
