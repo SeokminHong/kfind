@@ -481,14 +481,22 @@ fn independent_nominals_survive_adjacent_determiner_analyses() {
 }
 
 #[test]
-fn nominal_particle_host_rejects_a_component_crossing_substring() {
+fn nominal_component_search_respects_written_word_boundaries() {
     let matcher = component_matcher("사과", Arc::new(component_resource()));
 
-    assert!(
-        matcher
-            .find_at_with_meta("역사과목을".as_bytes(), 0)
-            .is_none()
-    );
+    for (text, expected) in [
+        // The unspaced input licenses both resource paths; record its raw range.
+        ("역사과목을 선택했다.", Some(3..9)),
+        ("역사 과목을 선택했다.", None),
+        ("역 사과 목을 선택했다.", Some(4..10)),
+    ] {
+        let actual = matcher
+            .find_all_with_meta(text.as_bytes())
+            .into_iter()
+            .map(|matched| matched.span)
+            .collect::<Vec<_>>();
+        assert_eq!(actual, Vec::from_iter(expected), "{text}");
+    }
 }
 
 #[test]

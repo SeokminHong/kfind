@@ -1,4 +1,4 @@
-use crate::structure::graph::{Edge, EdgeGraph, Unit, UnitGraph, UnitPathCost};
+use crate::structure::graph::{Edge, EdgeGraph, Unit, UnitGraph};
 use crate::structure::lexical::{
     complete_nominal_particle_host, has_exact_fine_pos, nominal_particle_hosts, numeric_unit_path,
 };
@@ -539,12 +539,66 @@ proptest! {
             linear_minimum_path_len(&graph, &selected, DataFinePos::is_nominal),
         );
         prop_assert_eq!(
-            graph.contains_on_preferred_path(&core, &selected, |_| true),
-            linear_preferred_path_contains(&graph, &core, &selected),
+            graph.contains_on_component_path(&core, &selected, |_| true),
+            linear_component_path_contains(&graph, &core, &selected),
         );
     }
 }
+fn linear_component_path_contains(
+    graph: &UnitGraph,
+    core: &Range<usize>,
+    selected: &Range<usize>,
+) -> bool {
+    let eligible = |unit: &Unit| unit.evidence != StructuralEvidence::Whole;
+    let can_reach = |from, to| {
+        let mut reachable = vec![false; selected.end + 1];
+        reachable[from] = true;
+        for offset in from..to {
+            if reachable[offset] {
+                for unit in graph.all().iter().filter(|unit| {
+                    eligible(unit) && unit.span.start == offset && unit.span.end <= to
+                }) {
+                    reachable[unit.span.end] = true;
+                }
+            }
+        }
+        reachable[to]
+    };
+    graph
+        .all()
+        .iter()
+        .any(|unit| eligible(unit) && unit.span == *core)
+        && can_reach(selected.start, core.start)
+        && can_reach(core.end, selected.end)
+}
 
+#[test]
+fn component_path_survives_a_shorter_and_more_source_aligned_path() {
+    let nominal = |span, evidence| Unit {
+        span,
+        pos: DataFinePos::Nng,
+        evidence,
+        from_whole_nominal: false,
+        aligned_pos: true,
+    };
+    use StructuralEvidence::{RuntimeComponent, SourceComponent};
+    let graph = UnitGraph::from_sorted_by(
+        9,
+        vec![
+            nominal(0..3, SourceComponent),
+            nominal(3..6, RuntimeComponent),
+            nominal(3..9, SourceComponent),
+            nominal(6..9, SourceComponent),
+        ],
+        |unit| unit.span.start,
+    );
+    assert!(graph.contains_on_component_path(&(3..6), &(0..9), |_| true));
+    assert!(!graph.contains_on_component_path(&(3..6), &(0..8), |_| true));
+    assert!(
+        !graph
+            .contains_on_component_path(&(3..6), &(0..9), |unit| unit.evidence == SourceComponent)
+    );
+}
 fn linear_minimum_path_len(
     graph: &UnitGraph,
     span: &Range<usize>,
@@ -568,77 +622,6 @@ fn linear_minimum_path_len(
         }
     }
     costs[span.len()]
-}
-
-fn linear_preferred_path_contains(
-    graph: &UnitGraph,
-    core: &Range<usize>,
-    selected: &Range<usize>,
-) -> bool {
-    let mut edges = graph
-        .all()
-        .iter()
-        .filter(|unit| unit.span.end <= selected.end)
-        .map(|unit| {
-            (
-                unit.span.start,
-                unit.span.end,
-                UnitPathCost::default().append(unit),
-            )
-        })
-        .collect::<Vec<_>>();
-    edges.sort_unstable_by_key(|(start, end, cost)| (*start, *end, *cost));
-    edges.dedup_by(|left, right| left.0 == right.0 && left.1 == right.1);
-
-    let mut prefix = vec![None; selected.len() + 1];
-    prefix[0] = Some(UnitPathCost::default());
-    for offset in 0..selected.len() {
-        let Some(cost) = prefix[offset] else {
-            continue;
-        };
-        let start = selected.start + offset;
-        for (_, end, edge_cost) in edges
-            .iter()
-            .filter(|(edge_start, _, _)| *edge_start == start)
-        {
-            let end = *end - selected.start;
-            let candidate = cost.combine(*edge_cost);
-            if prefix[end].is_none_or(|current| candidate < current) {
-                prefix[end] = Some(candidate);
-            }
-        }
-    }
-    let Some(best) = prefix[selected.len()] else {
-        return false;
-    };
-
-    let mut suffix = vec![None; selected.len() + 1];
-    suffix[selected.len()] = Some(UnitPathCost::default());
-    for offset in (1..=selected.len()).rev() {
-        let Some(cost) = suffix[offset] else {
-            continue;
-        };
-        let end = selected.start + offset;
-        for (start, _, edge_cost) in edges.iter().filter(|(_, edge_end, _)| *edge_end == end) {
-            let start = *start - selected.start;
-            let candidate = edge_cost.combine(cost);
-            if suffix[start].is_none_or(|current| candidate < current) {
-                suffix[start] = Some(candidate);
-            }
-        }
-    }
-
-    let core_start = core.start - selected.start;
-    let core_end = core.end - selected.start;
-    edges.iter().any(|(start, end, edge_cost)| {
-        if *start != core.start || *end != core.end {
-            return false;
-        }
-        let (Some(prefix), Some(suffix)) = (prefix[core_start], suffix[core_end]) else {
-            return false;
-        };
-        prefix.combine(*edge_cost).combine(suffix) == best
-    })
 }
 
 #[test]
@@ -3461,6 +3444,32 @@ fn contracted_negative_host_uses_the_same_particle_model_as_the_open_form() {
             );
         }
     }
+}
+
+#[test]
+fn a_nominal_component_can_complete_a_longer_assembled_host() {
+    let resolver = resolver_from_entries([
+        atomic("도시", "NNG"),
+        atomic("철도", "NNG"),
+        atomic("도시철도", "NNG"),
+        expression("도시철도", "NNG", "도시/NNG/*+철도/NNG/*"),
+        atomic("박물관", "NNG"),
+        atomic("을", "JKO"),
+    ]);
+    let text = "도시철도박물관을";
+    let core = "도시".len().."도시철도".len();
+    let decision = resolver.resolve_candidate(
+        BoundedTokenContext::current(text),
+        CandidateSpans {
+            core: core.clone(),
+            anchor: core.clone(),
+            consumed: core,
+            token: 0..text.len(),
+        },
+        &[component_pattern(DataFinePos::Nng, "철도")],
+        128,
+    );
+    assert_eq!(decision.outcome, ConstraintOutcome::Supported);
 }
 
 #[test]

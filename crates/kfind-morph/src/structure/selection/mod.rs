@@ -9,7 +9,7 @@ use crate::structure::selection::components::{
     attached_nominal_suffix_is_supported, component_is_shadowed_by_predicate,
     compound_predicate_component_is_supported, has_grammatical_particle_component,
     has_nominal_copula_tail, is_inside_unsegmented_nominal,
-    modifier_led_nominal_component_is_on_preferred_path, nominal_component_is_supported,
+    modifier_led_nominal_component_is_on_component_path, nominal_component_is_supported,
     nominal_prefix_is_shadowed_by_predicate, proper_noun_dependent_noun_frame,
     runtime_nominal_component_is_supported, unaligned_nominal_prefix_is_inside_noun,
 };
@@ -152,7 +152,7 @@ impl StructureSelection {
                 return false;
             }
         }
-        if support.evidence == StructuralEvidence::RuntimeComponent
+        if support.evidence != StructuralEvidence::Whole
             && is_inside_unsegmented_nominal(pattern, spans, text, evidence)
         {
             return false;
@@ -302,14 +302,14 @@ impl StructureSelection {
                                 pattern.fine_pos,
                                 DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
                             ) && !evidence.has_whole_analysis(&spans.token)
-                                && (modifier_led_nominal_component_is_on_preferred_path(
+                                && (modifier_led_nominal_component_is_on_component_path(
                                     &spans.core,
                                     selected,
                                     text,
                                     evidence,
                                 ) || (selected.start == spans.token.start
                                     && selected.end == spans.core.start
-                                    && modifier_led_nominal_component_is_on_preferred_path(
+                                    && modifier_led_nominal_component_is_on_component_path(
                                         &spans.core,
                                         &spans.token,
                                         text,

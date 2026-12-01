@@ -32,10 +32,14 @@ pub(super) fn is_inside_unsegmented_nominal(
                 .starting_at(host.start)
                 .iter()
                 .any(|unit| unit.span == host && unit.aligned_pos && unit.pos == DataFinePos::Nng)
+            && !evidence.has_declared_nominal_source_component(&host, &spans.core, pattern.fine_pos)
             && (host == spans.token
                 || evidence.nominal_particle_hosts.contains(&host)
                 || evidence.complete_nominal_particle_host.as_ref() == Some(&host)
-                || evidence.runtime_nominal_derivation_spans.contains(&host))
+                || evidence.runtime_nominal_derivation_spans.contains(&host)
+                || text
+                    .get(host.end..spans.token.end)
+                    .is_some_and(|tail| has_grammatical_particle_chain(noun, tail)))
     })
 }
 
@@ -106,11 +110,11 @@ pub(in crate::structure) fn nominal_component_is_supported(
                 || core.end < selected.end
                 || spans.consumed.end == spans.token.end)
                 && evidence.has_declared_nominal_source_component(selected, core, pos))
-                || nominal_source_component_is_on_preferred_path(core, selected, evidence)
+                || evidence.has_nominal_path_through_component_host(selected, core, pos)
         }
         StructuralEvidence::RuntimeComponent => {
             lexical_form.chars().count() > 1
-                && nominal_component_is_on_preferred_path(core, selected, evidence)
+                && nominal_component_is_on_component_path(core, selected, evidence)
         }
         StructuralEvidence::Whole => false,
     }
@@ -172,22 +176,14 @@ pub(super) fn has_nominal_copula_tail(
         })
 }
 
-fn nominal_component_is_on_preferred_path(
+fn nominal_component_is_on_component_path(
     core: &Range<usize>,
     selected: &Range<usize>,
     evidence: &TokenEvidence,
 ) -> bool {
-    component_is_on_preferred_path(core, selected, evidence, |unit| {
+    component_is_on_component_path(core, selected, evidence, |unit| {
         unit.pos.is_nominal() && unit.span != *selected
     })
-}
-
-fn nominal_source_component_is_on_preferred_path(
-    core: &Range<usize>,
-    selected: &Range<usize>,
-    evidence: &TokenEvidence,
-) -> bool {
-    component_is_on_preferred_path(core, selected, evidence, |unit| unit.pos.is_nominal())
 }
 
 pub(in crate::structure) fn has_grammatical_particle_component(
@@ -204,7 +200,7 @@ pub(in crate::structure) fn has_grammatical_particle_component(
         && has_grammatical_particle_chain(&text[host.clone()], &text[core.clone()])
 }
 
-pub(in crate::structure) fn modifier_led_nominal_component_is_on_preferred_path(
+pub(in crate::structure) fn modifier_led_nominal_component_is_on_component_path(
     core: &Range<usize>,
     selected: &Range<usize>,
     text: &str,
@@ -256,7 +252,7 @@ pub(in crate::structure) fn modifier_led_nominal_component_is_on_preferred_path(
     {
         return false;
     }
-    component_is_on_preferred_path(core, selected, evidence, |unit| {
+    component_is_on_component_path(core, selected, evidence, |unit| {
         (unit.pos == DataFinePos::Mm && unit.span.start == selected.start)
             || (matches!(
                 unit.pos,
@@ -265,7 +261,7 @@ pub(in crate::structure) fn modifier_led_nominal_component_is_on_preferred_path(
     })
 }
 
-fn component_is_on_preferred_path(
+fn component_is_on_component_path(
     core: &Range<usize>,
     selected: &Range<usize>,
     evidence: &TokenEvidence,
@@ -273,7 +269,7 @@ fn component_is_on_preferred_path(
 ) -> bool {
     evidence
         .units
-        .contains_on_preferred_path(core, selected, accepts)
+        .contains_on_component_path(core, selected, accepts)
 }
 
 pub(in crate::structure) fn runtime_nominal_component_is_supported(
@@ -324,7 +320,7 @@ pub(in crate::structure) fn runtime_nominal_component_is_supported(
         return true;
     }
     pattern.lexical_form.chars().count() > 1
-        && nominal_component_is_on_preferred_path(&spans.core, host, evidence)
+        && nominal_component_is_on_component_path(&spans.core, host, evidence)
 }
 
 pub(super) fn unaligned_nominal_prefix_is_inside_noun(
@@ -356,21 +352,7 @@ pub(super) fn unaligned_nominal_prefix_is_inside_noun(
                     && unit.span.end > spans.core.end
                     && (unit.span.end == spans.token.end
                         || evidence.nominal_particle_hosts.contains(&unit.span)
-                        || has_nominal_copula_tail(text, &unit.span, spans.token.end, evidence)
-                        || evidence.has_whole_nominal_path
-                            && !(evidence.has_adnominal_ending_at(spans.token.end)
-                                && evidence
-                                    .units
-                                    .starting_at(unit.span.end)
-                                    .iter()
-                                    .any(|tail| {
-                                        tail.span.end == spans.token.end && tail.pos.is_predicate()
-                                    }))
-                            && evidence.units.contains_on_preferred_path(
-                                &unit.span,
-                                &spans.token,
-                                |part| part.pos.is_nominal(),
-                            ))
+                        || has_nominal_copula_tail(text, &unit.span, spans.token.end, evidence))
             })
             && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence)
         {

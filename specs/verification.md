@@ -688,8 +688,8 @@ POS 문자열을 고유하게 만든 대조군을 측정한다. Resource decode�
 않는지 확인한다. Resource decode 비용과 상주 메모리는 morphology startup 측정으로 따로 검증한다.
 
 `structural_constraint/resolve_dense_preferred_paths`는 같은 63개 음절에 단일 음절 particle 분석을
-더해 node 상한 바로 아래인 4,095개 edge와 다수의 동일 비용 명사 경로를 만든다. 준비된 token
-graph에서 서로 다른 16개 component 후보를 매 iteration 순환해 최소 unit 경로 판정만 측정한다.
+더해 node 상한 바로 아래인 4,095개 edge와 여러 명사 성분 경로를 만든다. 준비된 token
+graph에서 서로 다른 16개 component 후보를 매 iteration 순환해 각 후보를 지나는 완성 경로를 검증한다.
 후보별 임시 graph나 unit 전체 재검색을 줄이는 변경은 이 workload와 graph 준비 비용을 함께
 보고해, 준비 비용이나 보존 메모리를 후보 판정 개선과 맞바꾸지 않는다.
 

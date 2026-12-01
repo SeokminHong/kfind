@@ -1,5 +1,5 @@
 use crate::structure::graph::{EdgeGraph, Unit, UnitGraph};
-use crate::structure::lexical::numeric_unit_path;
+use crate::structure::lexical::{has_grammatical_particle_chain, numeric_unit_path};
 use crate::structure::paths::nominal::{
     adnominal_derivation_suffix_starts, derivational_suffix_starts, nominal_copula_hosts,
     nominal_derivation_predicate_prefixes, runtime_nominal_derivation_spans,
@@ -53,6 +53,7 @@ pub(super) struct TokenEvidence {
     pub(super) derivational_suffix_starts: Box<[usize]>,
     pub(super) adnominal_derivation_suffix_starts: Box<[usize]>,
     pub(super) numeric_spans: Box<[Range<usize>]>,
+    pub(super) ordinal_counter_starts: Box<[usize]>,
     pub(super) numeric_dependent_tail: Option<Range<usize>>,
     pub(super) has_numeral_sequence: bool,
 }
@@ -77,6 +78,7 @@ impl TokenEvidence {
             + self.derivational_suffix_starts.len() * std::mem::size_of::<usize>()
             + self.adnominal_derivation_suffix_starts.len() * std::mem::size_of::<usize>()
             + self.numeric_spans.len() * std::mem::size_of::<Range<usize>>()
+            + self.ordinal_counter_starts.len() * std::mem::size_of::<usize>()
     }
 
     pub(super) fn collect(
@@ -215,6 +217,7 @@ impl TokenEvidence {
         let mut has_whole_nominal_source_components = false;
         let mut runtime_spans = Vec::new();
         let mut grammatical_nominal_suffixes = Vec::new();
+        let mut ordinal_counter_starts = Vec::new();
         let mut adnominal_ends = Vec::new();
         let mut inflected_predicate_ends = path_facts.split_predicate_ends;
         let mut whole_lexical_nominal = None;
@@ -236,6 +239,21 @@ impl TokenEvidence {
                 && matches!(&text[edge.span.clone()], "들" | "씩")
             {
                 grammatical_nominal_suffixes.push(edge.span.clone());
+            }
+            if positions == [StructuralPos::NNBC]
+                && let Some(tail) = text[edge.span.end..].strip_prefix('째')
+                && graph.starting_at(edge.span.end).iter().any(|suffix| {
+                    suffix.span.end == text.len() - tail.len()
+                        && graph.positions(suffix) == [StructuralPos::XSN]
+                        && path_facts.particle_suffix[suffix.span.end]
+                        && (tail.is_empty()
+                            || has_grammatical_particle_chain(
+                                &text[edge.span.start..suffix.span.end],
+                                tail,
+                            ))
+                })
+            {
+                ordinal_counter_starts.push(edge.span.start);
             }
             if positions.last() == Some(&StructuralPos::ETM) {
                 adnominal_ends.push(edge.span.end);
@@ -422,6 +440,7 @@ impl TokenEvidence {
         runtime_spans.sort_unstable_by_key(|span| (span.start, span.end));
         runtime_spans.dedup();
         grammatical_nominal_suffixes.dedup();
+        ordinal_counter_starts.dedup();
         adnominal_ends.sort_unstable();
         adnominal_ends.dedup();
         inflected_predicate_ends.sort_unstable();
@@ -480,6 +499,7 @@ impl TokenEvidence {
             derivational_suffix_starts,
             adnominal_derivation_suffix_starts,
             numeric_spans,
+            ordinal_counter_starts: ordinal_counter_starts.into_boxed_slice(),
             numeric_dependent_tail: numeric_path.and_then(|path| path.dependent_tail),
             has_numeral_sequence,
         })
@@ -606,6 +626,24 @@ impl TokenEvidence {
     ) -> bool {
         self.nominal_source_component(host, component, pos)
             .is_some()
+    }
+
+    pub(super) fn has_nominal_path_through_component_host(
+        &self,
+        selected: &Range<usize>,
+        span: &Range<usize>,
+        pos: DataFinePos,
+    ) -> bool {
+        self.nominal_source_components.iter().any(|(component, _)| {
+            component.component_start == span.start
+                && component.component_end == span.end
+                && component.pos == pos
+                && self.units.contains_on_component_path(
+                    &(component.host_start..component.host_end),
+                    selected,
+                    |unit| unit.pos.is_nominal(),
+                )
+        })
     }
 
     fn nominal_source_component(
