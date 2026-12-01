@@ -65,6 +65,7 @@ pub enum LocalSyntaxEvidence {
     UnresolvedNominalBoundary,
     UnresolvedNominalPredicate,
     UnresolvedObjectGovernor,
+    UnresolvedCloserNominalHead,
     PossibleArgumentSharing,
 }
 
@@ -210,6 +211,7 @@ impl ConstraintResolver {
                 let mut through = Vec::new();
                 let mut evidence = LocalSyntaxEvidence::MorphologySupported;
                 let mut crossed_nominal_phrase = false;
+                let mut crossed_marked_head = false;
                 let mut remaining = tokens[index + 1..].iter().peekable();
                 while let Some((next, destination_paths, competing_predicate)) = remaining.next() {
                     if !adjacent(previous, next) {
@@ -238,6 +240,12 @@ impl ConstraintResolver {
                                 SyntaxRelation::AccusativePredicate
                             }
                             (Role::Adnominal, _) if paths[right].has_nominal_head() => {
+                                if crossed_marked_head
+                                    && edge_evidence == LocalSyntaxEvidence::MorphologySupported
+                                {
+                                    edge_evidence =
+                                        LocalSyntaxEvidence::UnresolvedCloserNominalHead;
+                                }
                                 SyntaxRelation::AdnominalHead
                             }
                             (Role::Genitive, _) if paths[right].has_nominal_head() => {
@@ -487,6 +495,11 @@ impl ConstraintResolver {
                             break;
                         }
                         evidence = LocalSyntaxEvidence::UnresolvedInterveningToken;
+                    }
+                    if role == Role::Adnominal && !crossed_marked_head {
+                        crossed_marked_head = destination_paths
+                            .clone()
+                            .any(|path| paths[path].has_marked_nominal_head());
                     }
                     through.push(Arc::from(transparent));
                 }
