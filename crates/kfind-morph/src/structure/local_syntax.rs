@@ -5,7 +5,7 @@ use kfind_data::ComponentAnalysisRef;
 
 use super::lexical::ends_in_vowel_connective_surface;
 use super::{ConstraintResolver, ConstraintUnavailable, SyntaxRelation, is_syntax_line_break};
-use crate::{LexicalAlternation, PredicatePos};
+use crate::{LexicalAlternation, PredicatePos, matches_negative_auxiliary_inflection};
 
 mod paths;
 
@@ -60,6 +60,7 @@ pub enum LocalSyntaxEvidence {
     MorphologySupported,
     UnresolvedInterveningToken,
     UnresolvedConnectiveEnding,
+    UnresolvedNegativeHost,
     PossibleArgumentSharing,
 }
 
@@ -232,7 +233,25 @@ impl ConstraintResolver {
                                     )
                                 });
                                 let host = paths[left].predicate_pos();
+                                let ending = paths[left].connective_ending(text);
                                 let relation = match (*found, host) {
+                                    (None, Some(host)) if matches!(ending, Some("지" | "치")) => {
+                                        let auxiliary_pos = if host.is_action() {
+                                            PredicatePos::AuxiliaryVerb
+                                        } else {
+                                            PredicatePos::AuxiliaryAdjective
+                                        };
+                                        if !matches_negative_auxiliary_inflection(
+                                            &text[next.clone()],
+                                            auxiliary_pos,
+                                        ) || (ending == Some("치")
+                                            && !self
+                                                .has_negative_connective_host(&text[span.clone()]))
+                                        {
+                                            continue;
+                                        }
+                                        SyntaxRelation::NegativeAuxiliary
+                                    }
                                     (
                                         Some(SyntaxRelation::GoAuxiliary),
                                         Some(PredicatePos::Verb),
@@ -253,7 +272,23 @@ impl ConstraintResolver {
                                     }
                                     _ => continue,
                                 };
-                                match paths[left].connective_ending(text) {
+                                match ending {
+                                    Some("지" | "치")
+                                        if relation == SyntaxRelation::NegativeAuxiliary =>
+                                    {
+                                        let nominal_end = paths[left].records.last()
+                                            .filter(|(_, record)| {
+                                                record.positions() == [kfind_data::ComponentPos::JX]
+                                            })
+                                            .map_or(span.end, |(particle, _)| particle.start);
+                                        if edge_evidence == LocalSyntaxEvidence::MorphologySupported
+                                            && self.has_exact_common_noun_surface(
+                                                &text[span.start..nominal_end],
+                                            )
+                                        {
+                                            edge_evidence = LocalSyntaxEvidence::UnresolvedNegativeHost;
+                                        }
+                                    }
                                     Some("고") if relation == SyntaxRelation::GoAuxiliary => {}
                                     Some("아" | "어" | "여")
                                         if relation != SyntaxRelation::GoAuxiliary => {}

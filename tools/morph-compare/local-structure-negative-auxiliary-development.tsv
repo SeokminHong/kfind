@@ -1,0 +1,23 @@
+id	edges	alternative_edges	roles	text
+gsd-train-s977	NegativeAuxiliary:2>3			시작은 좋지 않았다.
+gsd-train-s2880	NegativeAuxiliary:2>3			실패를 반복하지 않기 위해 최선을 다하겠다.
+gsd-train-s4167	NegativeAuxiliary:5>6			하지만 병원이 깨끗하다는 느낌을 받지는 못했습니다.
+gsd-train-s3697	NegativeAuxiliary:6>7			이 알고리즘은 전역 최적값을 보장해 주지 않는다.
+gsd-train-s2395	NegativeAuxiliary:4>5			이에 구체적인 고소일은 제시하지 않았다.
+gsd-train-s3743	NegativeAuxiliary:3>4			약은 강하게 쓰지 않습니다.
+gsd-train-s2696	NegativeAuxiliary:5>6			그렇게 받을 거면 전화 받지 마라
+gsd-train-s1334	NegativeAuxiliary:7>8			여기 이찬근 선생님이 진료는 잘하신다는데 입원은 하지 마세요
+kaist-MH2_0174-s536	NegativeAuxiliary:3>4			물론 혁대는 사용하지 않는다.
+kaist-MH2_0174-s41	NegativeAuxiliary:4>5			비둘기가 이번에는 끝내 돌아오지 않았다.
+kaist-MH2_0286-s349	NegativeAuxiliary:5>6			그렇게 나이가 든 것 같지는 않았다.
+kaist-MH2_0194-s394	NegativeAuxiliary:2>3,NegativeAuxiliary:5>6			세금을 내지 못하는 자도 적지 않았다.
+kaist-M2TA_084-s83	NegativeAuxiliary:2>3			돈에 끌리지 말고 돈을 끌고 가라.
+kaist-MH2_0045-s311	NegativeAuxiliary:5>6			나와 똑똑한 이들은 권력을 원치 않았다.
+pud-n01111018	NegativeAuxiliary:7>8			이것으로도 투자자들이 펀드 투자에 몰려드는 것을 막지 못했다.
+pud-n03010019	NegativeAuxiliary:4>5			프랑스는 좋은 평을 듣지 못했다.
+pud-n01137010	NegativeAuxiliary:4>5			에피소드를 몇 편 보지도 않았는데 내 휴대폰에 불이 들어오기 시작했다.
+dev-topic	NegativeAuxiliary:2>3			바구니는 접지는 못했다.
+dev-nominal				두 부서는 감지를 못한다.
+dev-independent				연잎을 가지처럼 말아라.
+dev-honorific	NegativeAuxiliary:2>3			소장님은 늦으시지 않았다.
+dev-separated				연주는 끝났지. 못하는 줄 알았다.
