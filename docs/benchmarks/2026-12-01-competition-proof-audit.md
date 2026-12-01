@@ -4599,3 +4599,20 @@ python3 tools/morph-compare/measure-smart.py "$fixture" "$output" \
   --baseline "$main_runner" 556c329a "$main_pos" "$main_component" "$predicates" \
   --candidate "$new_runner" 5b01f49b "$new_pos" "$new_component" "$predicates"
 ```
+
+## PUD 교정문의 공유 질의 재실행
+
+교정 자료 43행을 문장 ID로 묶어 41문장의 고정 질의 1,602개를
+`5b01f49b`의 Node WASM과 같은 리소스로 재실행했다. 원문과
+교정문을 각각 세 경계 정책과 두 정규화 형식으로 실행하고 전체
+UTF-8 범위를 기록했다. NFC Smart에서 반환 좌표 또는 표면이
+달라진 질의는 122개였다. 그중 반환 표면의 목록이 달라진 질의는
+46개다. 원문 정답과 교정 후 차이의 계약 판정은 기존 검토를 따르며,
+이 건수는 오탐과 누락으로 합산하지 않았다.
+
+`n01107008`의 고정 질의 35개가 모두 포함됐다. 교정문 Smart에서
+`작다`는 빈 결과이고, 관형사 `그`는 0..3과 38..41을 반환했다.
+앞 절의 `시작되다`는 별도로 검증한 양성 대조다. 원문 고정 음성의
+SHA-256은 `482e55d417516e8db503dbd421725fcc7affc6c6afcf5b5d42cec3bbd4d35d54`,
+교정 자료는 `5c1471003c43390235efd5b9406afdd7346366a16f089a8ab26842f8bdfbb436`다.
+[재실행 명령](../../tools/morph-compare/README.md#gsdpud-고정-감사-입력)

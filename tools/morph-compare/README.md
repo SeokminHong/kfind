@@ -52,6 +52,17 @@ node tools/morph-compare/replay-gsd-audit-positives.mjs target/ud-audit/positive
 합계는 이 입력의 질의 분포에서 관측한 결과다. 제품 변경의 효과는
 같은 입력과 같은 계약 검토를 적용한 기준선과 후보의 차이로 기록한다.
 
+PUD의 [교정 자료](pud-negative-input-corrections.tsv)에 등록된 교정문은
+같은 문장 ID의 모든 고정 질의에 적용합니다. 아래 명령은 세 경계 정책과
+NFC·NFD에서 원문과 교정문의 전체 UTF-8 반환 범위를 출력합니다.
+`wasm_dir`에는 Node용 WASM 패키지 디렉터리를 지정합니다.
+교정문의 정답과 계약 판정은 문법 근거를 확인한 뒤 별도로 기록합니다.
+
+```sh
+node tools/morph-compare/replay-pud-negative-corrections.mjs target/ud-audit/negatives.jsonl \
+  "$wasm_dir" "$full_pos" "$component" "$predicates" > target/ud-audit/pud-corrected-ranges.json
+```
+
 같은 파일을 `morph-benchmark-runner boundary full-pos smart`의 입력으로 실행한 뒤
 원본·계약 행렬을 집계합니다. `--residual`은 계약 오탐·누락의 질의 ID와 반환 범위를
 출력에 추가합니다.
