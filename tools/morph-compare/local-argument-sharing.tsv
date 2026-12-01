@@ -1,0 +1,40 @@
+split	id	acceptable	source	first	second	kind	text
+dev	lift	true	1	2	3	AccusativePredicate	상자를 들어 옮겼다.
+dev	close	true	1	2	3	AccusativePredicate	문을 밀어 닫았다.
+dev	fold	true	2	3	4	AccusativePredicate	아이가 편지를 접어 넣었다.
+dev	collect	true	1	2	3	AccusativePredicate	빨래를 걷어 개었다.
+dev	hand	true	1	2	3	AccusativePredicate	대본을 내밀어 건넸다.
+dev	put	true	1	2	3	AccusativePredicate	약을 꺼내 놓았다.
+dev	clean	true	1	2	3	AccusativePredicate	수저를 씻고 말렸다.
+dev	organize	true	1	2	3	AccusativePredicate	자료를 읽고 분류했다.
+dev	subject-same	true	1	2	3	NominativePredicate	학생이 나와 뛰었다.
+dev	subject-cause	true	1	2	3	NominativePredicate	유리가 갈라져 깨졌다.
+dev	subject-adverb	true	1	2	4	NominativePredicate	고양이가 나와 천천히 걸었다.
+dev	object-adverb	true	1	2	4	AccusativePredicate	상자를 들어 조심히 옮겼다.
+dev	different-object	false	1	2	4	AccusativePredicate	편지를 접어 가위를 꺼냈다.
+dev	different-subject	false	1	2	4	NominativePredicate	학생이 나와 관객이 박수를 쳤다.
+dev	punctuation	false	1	2	3	AccusativePredicate	버튼을 눌러, 내려갔다.
+dev	intransitive	false	1	2	3	AccusativePredicate	문을 열고 나왔다.
+dev	implicit-change	false	1	2	3	NominativePredicate	바람이 불어 넘어졌다.
+dev	modifier	false	2	3	5	AccusativePredicate	아이가 종이를 접은 사람을 만났다.
+dev	separate-final	false	1	2	3	AccusativePredicate	상자를 들었다. 옮겼다.
+pilot	tear	true	1	2	3	AccusativePredicate	봉투를 뜯어 찢었다.
+pilot	stack	true	1	2	3	AccusativePredicate	장작을 패고 쌓았다.
+pilot	hand-pen	true	1	2	4	AccusativePredicate	펜을 집어 얼른 건넸다.
+pilot	dry-blanket	true	1	2	4	AccusativePredicate	이불을 빨아 햇볕에 말렸다.
+pilot	fix-window	true	1	2	4	AccusativePredicate	창문을 열고 다시 고쳤다.
+pilot	run-deer	true	1	2	3	NominativePredicate	사슴이 일어나 달아났다.
+pilot	shake-door	true	1	2	4	NominativePredicate	철문이 흔들려 세게 울렸다.
+pilot	restart-train	true	1	2	4	NominativePredicate	기차가 멈춰 다시 출발했다.
+pilot	hide-player	true	1	2	3	NominativePredicate	선수가 엎드려 숨었다.
+pilot	call-guide	true	1	2	4	AccusativePredicate	민서를 불러 지수가 안내했다.
+pilot	order-delay	false	1	2	4	NominativePredicate	손님이 오고 주문이 밀렸다.
+pilot	load-camera	false	1	2	4	AccusativePredicate	필름을 끼워 카메라를 닫았다.
+pilot	put-bag-sit	false	1	2	5	AccusativePredicate	가방을 내려 수빈이 의자에 앉았다.
+pilot	read-rest	false	1	2	3	AccusativePredicate	신문을 읽고 쉬었다.
+pilot	step-sound	false	1	2	3	NominativePredicate	말발굽이 울려 깨어났다.
+pilot	measure-separate	false	1	2	3	AccusativePredicate	길이를 재었다. 잘랐다.
+pilot	button-punctuation	false	1	2	3	AccusativePredicate	마개를 뽑아, 버렸다.
+pilot	chest-line	false	1	2	3	AccusativePredicate	상자를 옮겨 내려놓았다.
+pilot	object-modifier	false	1	2	4	AccusativePredicate	먼지를 턴 사람이 앉았다.
+pilot	separate-domains	false	1	2	5	NominativePredicate	배가 출발한다면 승객은 탑승에 늦었다.
