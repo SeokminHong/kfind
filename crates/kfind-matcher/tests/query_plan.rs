@@ -3776,6 +3776,41 @@ fn attached_adjective_adnominal_preserves_a_complete_modifier_beside_nominal_pat
 }
 
 #[test]
+fn attached_adjective_adnominal_requires_a_complete_left_predicate() {
+    let matcher = compile_embedded_with_resource(
+        "adj:세다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("게", "VCP+EC"),
+            component_entry("인", "VCP+ETM"),
+            component_entry("서약한", "VV+ETM"),
+            component_entry("게셀", "NNP"),
+            component_entry("셀", "VA+ETM"),
+            component_entry("왕", "NNG"),
+        ]),
+    );
+    for (input, expected) in [
+        ("서약한셀 왕", Some("셀")),
+        ("서약한게셀 왕", None),
+        ("서약한 게셀 왕", None),
+        ("인셀 왕", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let actual = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|matched| source[matched.span].nfc().collect::<String>())
+                .collect::<Vec<_>>();
+            assert_eq!(actual, expected.into_iter().collect::<Vec<_>>(), "{source}");
+        }
+    }
+}
+
+#[test]
 fn directive_quotation_requires_a_head_for_the_preceding_adnominal() {
     let matcher = compile_embedded_with_resource(
         "v:가지다",

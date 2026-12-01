@@ -290,18 +290,16 @@ pub(super) fn adjective_adnominal_path(resource: &ComponentResource, text: &str)
 }
 
 pub(super) fn complete_modifier_prefix(resource: &ComponentResource, text: &str) -> bool {
+    let independent_stem = |pos: StructuralPos| pos.is_predicate_tag() && pos != StructuralPos::VCP;
     let connective = |pos| pos == StructuralPos::EC;
     let has_connective = |surface: &str| {
-        predicate_inflected_path(
-            resource,
-            surface,
-            StructuralPos::is_predicate_tag,
-            connective,
-        ) || derived_inflected_path(resource, surface, |_| true, connective)
+        predicate_inflected_path(resource, surface, independent_stem, connective)
+            || derived_inflected_path(resource, surface, |_| true, connective)
     };
     let has_adnominal = |surface| {
-        complete_predicate_adnominal_path(resource, surface)
-            || complete_derived_adnominal_path(resource, surface)
+        predicate_inflected_path(resource, surface, independent_stem, |pos| {
+            pos == StructuralPos::ETM
+        }) || complete_derived_adnominal_path(resource, surface)
     };
     has_adnominal(text)
         || has_connective(text)
