@@ -1,0 +1,26 @@
+id	edges	alternative_edges	roles	text
+M2TA_070-s21	AdnominalHead:1>2		1:Adnominal,2:Nominal,3:Adverbial,4:Final	철폐되었던 서원도 다시 복구되었다.
+M2TA_070-s30	GenitiveHead:1>2		1:Genitive,2:Nominal,3:Adverbial,4:Final	이들의 월급은 형편없이 적었다.
+M2TA_070-s35	AccusativePredicate:5>6,AccusativePredicate:8>9		1:Nominal,2:Nominal,3:Nominal,4:Nominal,5:Object,6:Connective,7:Nominal,8:Object,9:Final	군인과 시민들은 일본인 교관 호리모토를 죽이고 일본 공사관을 습격하였다.
+M2TA_070-s37	NominativePredicate:2>5,AccusativePredicate:4>5		1:Adverbial,2:Subject,3:Adverbial,4:Object,5:Connective,6:Final	이에 대원군이 다시 정권을 잡게 되었다.
+M2TA_070-s42	NominativePredicate:1>3,NominativePredicate:5>7		1:Subject,2:Adverbial,3:Connective,4:Nominal,5:Subject,6:Adverbial,7:Final	민비가 궁중으로 되돌아오고 민씨 정권이 다시 들어섰다.
+M2TA_070-s50	AccusativePredicate:2>3,AdnominalHead:3>4,NominativePredicate:4>5		1:Adverbial,2:Object,3:Adnominal,4:Subject,5:Connective,6:Auxiliary	그러나 정변을 일으키는 일이 순탄하지만은 않았다.
+M2TA_070-s58	AccusativePredicate:3>4,AccusativePredicate:5>6,GoAuxiliary:6>7		1:Adverbial,2:Nominal,3:Object,4:Connective,5:Object,6:Connective,7:Auxiliary	러시아와 프랑스도 조선을 침략하려고 기회를 엿보고 있었다.
+M2TA_070-s67	GenitiveHead:1>2		1:Genitive,2:Nominal,3:Adverbial,4:Final	세금의 종류도 많이 늘어났다.
+M2TA_080-s6	GenitiveHead:1>2,AdnominalHead:6>7,NominativePredicate:7>8		1:Genitive,2:Nominal,3:Connective,4:Nominal,5:Adverbial,6:Adnominal,7:Subject,8:Final	정도의 차이는 있었으나 그리스 종족에서도 동일한 특징이 있었다.
+M2TA_080-s9	AccusativePredicate:2>7,DeterminerHead:5>6,CountedUnit:5>6		1:Nominal,2:Object,3:Adverbial,4:Adverbial,5:Determiner,6:Adverbial,7:Final	르쁠레는 가족유형을 다음과 같이 세 가지로 분류하였다.
+M2TA_090-s6	AccusativePredicate:2>3		1:Adverbial,2:Object,3:Connective,4:Final	둘째, 문제의식을 가져야 한다.
+M2TA_090-s11	NominativePredicate:2>4,AccusativePredicate:3>4,DeterminerHead:1>2		1:Determiner,2:Subject,3:Object,4:Final	한국적 슬기가 세계를 이긴다.
+M2TA_090-s17	AccusativePredicate:1>2,AdnominalHead:3>4,GenitiveHead:4>5,AccusativePredicate:5>6		1:Object,2:Connective,3:Adnominal,4:Genitive,5:Object,6:Final	우선순위를 매기고 소요되는 시간의 양을 예측한다.
+M2TA_090-s24	AdnominalHead:1>2,GenitiveHead:3>4,AccusativePredicate:4>5,AdnominalHead:5>6		1:Adnominal,2:Adverbial,3:Genitive,4:Object,5:Adnominal,6:Nominal,7:Final	짧은 시간에 최대의 효율을 높이는 방법은 무엇일까.
+M2TA_090-s32	GenitiveHead:1>2,AccusativePredicate:2>3,AdnominalHead:3>4		1:Genitive,2:Object,3:Adnominal,4:Nominal,5:Final	사람의 마음을 움직이는 비결은 단순하다.
+M2TA_090-s38	AdnominalHead:2>3,AccusativePredicate:3>4		1:Connective,2:Adnominal,3:Object,4:Final	겸손하고 친절한 태도를 갖는다.
+M2TA_090-s39	NominativePredicate:1>2,AdnominalHead:3>4,AccusativePredicate:4>6		1:Subject,2:Connective,3:Adnominal,4:Object,5:Adverbial,6:Final	상대방이 말하고자 하는 목적을 정확히 파악한다.
+MH2_0010-s10	NominativePredicate:6>7,AdnominalHead:7>8		1:Nominal,2:Nominal,3:Nominal,4:Nominal,5:Nominal,6:Subject,7:Adnominal,8:Final	맥스웰만, 마리안소만, 포터소만, 콜린스하버 등은 빙하가 깎은 피오르드이다.
+MH2_0070-s60	GenitiveHead:2>3,NominativePredicate:3>4,NominativePredicate:5>7,GoAuxiliary:7>8		1:Adverbial,2:Genitive,3:Subject,4:Connective,5:Subject,6:Connective,7:Connective,8:Auxiliary	즉 가구주의 연령이 높아질수록 소득수준이 높게 나타나고 있다.
+MH2_0070-s113	GenitiveHead:3>4,NominativePredicate:4>5,AdnominalHead:5>6,AccusativePredicate:6>7		1:Nominal,2:Adverbial,3:Genitive,4:Subject,5:Adnominal,6:Object,7:Final	이는 그만큼 한국의 교육열이 높다는 것을 반영한다.
+MH2_0110-s3	GenitiveHead:1>2,AdnominalHead:3>4		1:Genitive,2:Adverbial,3:Adnominal,4:Nominal,5:Final	유럽의 끝에 있는 영국도 그렇다.
+MH2_0110-s69	GenitiveHead:1>2,VowelAuxiliary:3>4,AdnominalHead:4>5,NominativePredicate:5>6		1:Genitive,2:Nominal,3:Connective,4:Adnominal,5:Subject,6:Final	영국의 왕권은 강해 본 적이 없다.
+MH2_0110-s75	GenitiveHead:3>4,NominativePredicate:4>6,AccusativePredicate:5>6		1:Adverbial,2:Adverbial,3:Genitive,4:Subject,5:Object,6:Final	따라서 때로는 귀족들의 권한이 왕권을 압도하였다.
+MH2_0110-s91	NominativePredicate:3>4		1:Adverbial,2:Nominal,3:Subject,4:Final	그러나 지금은 상황이 달라졌다.
+MH2_0110-s94	GenitiveHead:2>3		1:Adverbial,2:Genitive,3:Nominal,4:Adverbial,5:Nominal,6:Final	그리고 대영제국의 영광은 이제 신화가 되었다.
