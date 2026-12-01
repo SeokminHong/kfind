@@ -1,0 +1,48 @@
+id	edges	alternative_edges	roles	text
+MH2_0204-s90	AccusativePredicate:1>3,AdnominalHead:3>4		1:Object,2:Adverbial,3:Adnominal,4:Nominal,5:Final	이것을 처음으로 지적한 사람은 아우구스티누스다.
+MH2_0204-s67	AdnominalHead:1>2,DeterminerHead:3>4,GenitiveHead:5>6		1:Adnominal,2:Adverbial,3:Determiner,4:Nominal,5:Genitive,6:Adverbial,7:Final	무한한 우주에서는 어느 점이나 우주의 중심으로 생각된다.
+MH2_0204-s21	AdnominalHead:1>2,DeterminerHead:3>4,NominativePredicate:2>5,AccusativePredicate:4>5,GoAuxiliary:5>6		1:Adnominal,2:Subject,3:Determiner,4:Object,5:Connective,6:Auxiliary	신이란 말이 여러 페이지를 메우고 있다.
+MH2_0204-s233	GenitiveHead:3>4,AccusativePredicate:4>5,NominativePredicate:5>7		1:Adverbial,2:Connective,3:Genitive,4:Object,5:Subject,6:Adverbial,7:Final	달리 말하면 물체의 속도를 증가시키기가 더 어려워진다.
+MH2_0164-s66	AdnominalHead:2>3,AccusativePredicate:4>5		1:Nominal,2:Adnominal,3:Nominal,4:Object,5:Final	가격기구는 일한 만큼 성과를 보낸다.
+MH2_0164-s45	NominativePredicate:4>6		1:Nominal,2:Nominal,3:Nominal,4:Subject,5:Adverbial,6:Final	공원, 학교, 의료 등이 이것에 해당한다.
+MH2_0164-s48	DeterminerHead:2>3,NominativePredicate:5>6		1:Adverbial,2:Determiner,3:Nominal,4:Adverbial,5:Subject,6:Connective,7:Auxiliary	그런데 이 준공공재들은 정말로 정부가 공급해야 되는가.
+MH2_0164-s47			1:Nominal,2:Adverbial,3:Final	이것은 법제와도 관련된다.
+MH2_0173-s77	AdnominalHead:3>4,NominativePredicate:4>5		1:Nominal,2:Adverbial,3:Adnominal,4:Subject,5:Final	이 또한 시사하는 바가 많다.
+MH2_0173-s127			1:Nominal,2:Connective,3:Final	프랑스혁명은 이중혁명이라고도 한다.
+MH2_0173-s257	AccusativePredicate:4>5		1:Nominal,2:Connective,3:Nominal,4:Object,5:Final	뿐만 아니라 침략은 저항을 부른다.
+MH2_0046-s345	AdnominalHead:1>2		1:Adnominal,2:Nominal,3:Adverbial,4:Adverbial,5:Connective,6:Adverbial,7:Final	이러한 점은 이후에 관찰문학론에 와서 부분적으로 극복된다.
+MH2_0046-s330	DeterminerHead:1>2,AdnominalHead:3>4,AccusativePredicate:4>5		1:Determiner,2:Nominal,3:Adnominal,4:Object,5:Connective,6:Adverbial,7:Final	이런 점은 구체적인 작품평가를 통해 보다 분명해진다.
+MH2_0046-s142	NominativePredicate:3>5		1:Nominal,2:Adverbial,3:Subject,4:Adverbial,5:Final	내성 소설에서는 플롯이 매우 약화된다.
+MH2_0046-s256	AdnominalHead:3>4,GenitiveHead:4>5		1:Nominal,2:Adverbial,3:Adnominal,4:Genitive,5:Final	둘째는 소시민성으로부터 나타나는 창작방법의 문제이다.
+MH2_0115-s51	GenitiveHead:2>3,AccusativePredicate:3>4,VowelAuxiliary:4>5		1:Adverbial,2:Genitive,3:Object,4:Connective,5:Auxiliary	이제 리얼리즘의 문제를 생각해 보자.
+MH2_0115-s37	AdnominalHead:3>4		1:Nominal,2:Adverbial,3:Adnominal,4:Final	이상은 물론 가설적인 것이다.
+MH2_0115-s14	AdnominalHead:2>3		1:Connective,2:Adnominal,3:Adverbial,4:Connective,5:Final	민중가요라 불리는 노래에 대하여도 마찬가지이다.
+MH2_0115-s109	NominativePredicate:2>4,AdnominalHead:4>5		1:Adverbial,2:Subject,3:Adverbial,4:Adnominal,5:Nominal,6:Final	처음부터 이것이 확실하게 인식되었던 것은 아니었다.
+MH2_0146-s56			1:Adverbial,2:Nominal,3:Adverbial,4:Final	대체로 문명생활은 도시에서 이루어진다.
+MH2_0146-s260	DeterminerHead:1>2,GenitiveHead:5>6,AccusativePredicate:6>7		1:Determiner,2:Nominal,3:Adverbial,4:Nominal,5:Genitive,6:Object,7:Final	그 점원은 스캐너로 라면과 잡지의 바코드를 체크한다.
+MH2_0146-s237	AdnominalHead:2>3		1:Adverbial,2:Adnominal,3:Nominal,4:Adverbial,5:Nominal,6:Connective,7:Final	사람과 멀어진 레저는 이미 레저가 아니기 때문이다.
+MH2_0146-s53	GenitiveHead:1>2,AccusativePredicate:2>3,GoAuxiliary:3>4,AdnominalHead:4>5		1:Genitive,2:Object,3:Connective,4:Adnominal,5:Final	환경문제의 본질을 왜곡하고 있다는 것이다.
+MH2_0181-s77	AccusativePredicate:2>3,AdnominalHead:3>4,GenitiveHead:5>6		1:Adverbial,2:Object,3:Adnominal,4:Nominal,5:Genitive,6:Adverbial,7:Final	물론 인간을 축소하는 것은 현재의 과학기술로는 불가능하다.
+MH2_0181-s110	GenitiveHead:1>2,AdnominalHead:3>4,AccusativePredicate:4>5		1:Genitive,2:Nominal,3:Adnominal,4:Object,5:Connective,6:Final	이집트의 피라미드는 이러한 기본기술을 사용하여 만들어졌다.
+MH2_0181-s160	ResultStateAuxiliary:1>2,AdnominalHead:2>3,AccusativePredicate:3>4		1:Connective,2:Adnominal,3:Object,4:Final	살아 있는 모기를 만든다.
+MH2_0181-s100	AdnominalHead:5>6,AccusativePredicate:6>7		1:Nominal,2:Nominal,3:Adverbial,4:Adverbial,5:Adnominal,6:Object,7:Final	이는 산업계는 물론 과학계에도 커다란 충격을 주었다.
+M2TA_064-s24	NominativePredicate:2>3,AdnominalHead:3>4,AdnominalHead:6>7		1:Nominal,2:Subject,3:Adnominal,4:Nominal,5:Adverbial,6:Adnominal,7:Final	역사와 문화가 오랜 민족은 이래서 좋은 것이다.
+M2TA_064-s45	AdnominalHead:3>4,AccusativePredicate:4>5		1:Adverbial,2:Adverbial,3:Adnominal,4:Object,5:Connective,6:Auxiliary	거기에 어서어서 새로운 불을 붙여야 한다.
+M2TA_064-s21	AdnominalHead:1>3,AdnominalHead:2>3,AdnominalHead:5>6		1:Adnominal,2:Adnominal,3:Nominal,4:Adverbial,5:Adnominal,6:Final	진정한 국민적 자존심은 여기서부터 비롯되는 것이다.
+MH2_0147-s61	AdnominalHead:2>3,GenitiveHead:3>4,AdnominalHead:6>7		1:Nominal,2:Adnominal,3:Genitive,4:Connective,5:Adverbial,6:Adnominal,7:Final	이것은 자연적 질서의 결과이기 때문에 자연적 선이다.
+MH2_0147-s66	GenitiveHead:4>5,AdnominalHead:5>6		1:Adverbial,2:Nominal,3:Adverbial,4:Genitive,5:Adnominal,6:Final	따라서 선은 바로 악으로부터의 자유일 뿐이다.
+MH2_0147-s114	AdnominalHead:3>4		1:Nominal,2:Adverbial,3:Adnominal,4:Nominal,5:Connective,6:Final	선 자체에 대한 정의는 불가능하다고 본다.
+MH2_0071-s211	AdnominalHead:1>2,GenitiveHead:4>5		1:Adnominal,2:Nominal,3:Nominal,4:Genitive,5:Adverbial,6:Adverbial,7:Final	이러한 현상은 문학과 역사의 경우에도 마찬가지로 나타난다.
+MH2_0071-s319	NominativePredicate:1>3,GoAuxiliary:3>4		1:Subject,2:Adverbial,3:Connective,4:Auxiliary,5:Nominal,6:Adverbial,7:Final	데리다가 직접 밝히고 있듯이 해체는 파괴와는 무관하다.
+MH2_0071-s217	GenitiveHead:4>5,AccusativePredicate:5>6		1:Adverbial,2:Nominal,3:Adverbial,4:Genitive,5:Object,6:Final	첫째, 역사는 어디까지나 텍스트의 형식을 취한다.
+MH2_0071-s408			1:Nominal,2:Adverbial,3:Connective,4:Auxiliary	저자는 작품에 선행되지 않는다.
+MH2_0176-s94			1:Nominal,2:Nominal,3:Adverbial,4:Final	개막식 풍경도 꽤나 이채로웠다.
+MH2_0176-s31	NominativePredicate:1>4,GenitiveHead:2>3,AccusativePredicate:3>4,VowelAuxiliary:4>5		1:Subject,2:Genitive,3:Object,4:Connective,5:Auxiliary	주님께서 나의 조국을 축복하여 주옵소서.
+MH2_0153-s9	GenitiveHead:3>4,NominativePredicate:4>5		1:Adverbial,2:Nominal,3:Genitive,4:Subject,5:Connective,6:Auxiliary	셋째, 외교사 연구의 방법론이 재조명되어야 한다.
+MH2_0011-s26			1:Nominal,2:Connective,3:Final	필자는 그렇다고 확신한다.
+MH2_0011-s1	NominativePredicate:2>3		1:Adverbial,2:Subject,3:Connective,4:Auxiliary	그러나 모두가 그렇지 않다.
+M2TA_074-s15	AccusativePredicate:1>3		1:Object,2:Adverbial,3:Final	이들을 차례로 살펴본다.
+M2TA_074-s18	AccusativePredicate:2>3,AdnominalHead:3>4,AdnominalHead:5>6		1:Adverbial,2:Object,3:Adnominal,4:Nominal,5:Adnominal,6:Nominal,7:Final	정보사회에서 세계체제를 장악할 수 있는 힘은 정보력이다.
+M2TA_074-s2	AdnominalHead:1>2		1:Adnominal,2:Nominal,3:Adverbial,4:Connective,5:Auxiliary	이러한 현상은 개인에게만 해당되지 않는다.
+M2TA_074-s4	DeterminerHead:1>2,AccusativePredicate:4>5		1:Determiner,2:Nominal,3:Adverbial,4:Object,5:Connective,6:Auxiliary	이들 분야는 단지 제조부문만을 의미하지 않는다.
+M2TA_068-s7	DeterminerHead:3>4,AdnominalHead:5>6,NominativePredicate:6>7		1:Adverbial,2:Adverbial,3:Determiner,4:Nominal,5:Adnominal,6:Subject,7:Final	그러나 현실적으로 몇 가지 어려운 문제들이 예상된다.
