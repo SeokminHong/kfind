@@ -99,11 +99,13 @@
 | `AnnotatedNominalSegmentation` | 원문 한자 주석과 일치하는 사전 명사의 정렬된 성분 범위를 확인한다. |
 | `BoundPredicateSuffix` | 체언·어근에 붙는 파생 용언 접미사와 독립 용언의 성분 범위를 확인한다. |
 
-이 대조는 초기 61개 분기의 제거를 확인한다. 이후에도
-`candidate_policy.rs`와 `StructureSelection`에 별도 조건이 있다.
-예를 들어 `has_adnominal_instead_of_topic`은 인접 의존 명사와
-뒤쪽 시간 구성을 근거로 다른 주제 후보를 배제할 수 있어 별도 감사
-대상이다. 구조 선택의 `Contradicted`도 위반과 구분해 해석한다.
+이 대조는 초기 61개 분기의 제거를 확인한다.
+`candidate_policy.rs`와 `StructureSelection`의 별도 조건도
+후속 검토 대상에 포함했다. 인접 의존 명사와 뒤쪽 시간 구성을
+근거로 주제 조사 후보를 배제하던 `has_adnominal_instead_of_topic`은
+[`b733aacc`의 대조](#의존-명사-앞의-관형형과-주제-조사)에서 제거했다.
+구조 선택의 `Contradicted`를 문법 위반으로 분류하려면 별도 형태
+근거가 필요하다.
 
 ## 검색 품질과 반환 범위
 
