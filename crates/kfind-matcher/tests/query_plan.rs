@@ -60,6 +60,93 @@ const VCP_BOUNDARY_FIXTURES: [VcpBoundaryFixture; 7] = [
 ];
 
 #[test]
+fn structural_present_declarative_requires_an_untensed_verb() {
+    let resource = component_resource_from_entries([
+        component_entry("막", "VV"),
+        component_entry("접", "VV"),
+        component_entry("막았", "VV+EP"),
+        component_entry("막겠", "VV+EP"),
+        component_entry("접었", "VV+EP"),
+        component_entry("접겠", "VV+EP"),
+        component_entry("았", "EP"),
+        component_entry("었", "EP"),
+        component_entry("겠", "EP"),
+        component_entry("는다", "EF"),
+        component_entry("는다고", "EC"),
+        component_entry("는다며", "EC"),
+        component_entry("는데", "EC"),
+        component_entry("는지", "EC"),
+        component_entry("는가", "EF"),
+    ]);
+    let mut lexicons = Lexicons::embedded().expect("embedded lexicons must be valid");
+    let full_data = LexiconData {
+        predicates: ["막다", "접다"]
+            .into_iter()
+            .map(|lemma| PredicateRecord {
+                lemma: lemma.to_owned(),
+                pos: DataFinePos::Vv,
+                alternation: DataAlternation::Regular,
+                flags: Default::default(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    lexicons
+        .load_full_pos(
+            &encode_pos_lexicon(&collect_pos_entries(&full_data)).expect("valid test POS"),
+        )
+        .expect("test full-POS lexicon must load");
+    let lexicons = Arc::new(lexicons);
+    for (lemma, negative, positive) in [
+        (
+            "막다",
+            ["막았는다", "막겠는다", "막았는다고"],
+            ["막는다", "막았는데", "막았다고"],
+        ),
+        (
+            "접다",
+            ["접었는다", "접겠는다", "접겠는다며"],
+            ["접는다", "접었는지", "접었는가"],
+        ),
+    ] {
+        for query in [format!("v:{lemma}"), lemma.to_owned()] {
+            let matcher = compile_with_lexicons_and_resource(
+                &query,
+                CompileOptions {
+                    normalization: NormalizationMode::Canonical,
+                    ..CompileOptions::default()
+                },
+                Arc::clone(&lexicons),
+                Arc::clone(&resource),
+            );
+            for (surface, expected) in negative
+                .into_iter()
+                .map(|surface| (surface, false))
+                .chain(positive.into_iter().map(|surface| (surface, true)))
+            {
+                let input = format!("먼저 ({surface}).");
+                for (text, token) in [
+                    (input.clone(), surface.to_owned()),
+                    (input.nfd().collect(), surface.nfd().collect()),
+                ] {
+                    let start = text.find(&token).expect("expected source token");
+                    let span = start..start + token.len();
+                    let actual: Vec<_> = matcher
+                        .find_all_with_meta(text.as_bytes())
+                        .into_iter()
+                        .map(|matched| matched.span)
+                        .collect();
+                    let expected: Vec<_> = expected.then_some(span).into_iter().collect();
+                    assert_eq!(actual, expected, "{query}: {text}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn counted_approximation_suffixes_keep_the_unit_and_independent_noun() {
     let resource = component_resource_from_entries([
         component_entry("병", "NNBC"),
