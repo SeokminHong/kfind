@@ -8,6 +8,8 @@ use rusqlite::{Connection, Result};
 
 use super::grams;
 
+mod boolean;
+
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 enum Condition {
     All,
@@ -23,6 +25,7 @@ pub(super) struct SearchSql {
 enum Lowered {
     All,
     None,
+    Boolean(String),
     Select {
         ctes: String,
         root: usize,
@@ -40,6 +43,10 @@ pub(super) fn candidate_ids(
         Lowered::None => SearchSql {
             statement: "SELECT NULL AS id WHERE 0".to_owned(),
             parameters: Vec::new(),
+        },
+        Lowered::Boolean(expression) => SearchSql {
+            statement: format!("SELECT rowid AS id FROM main.{fts}(?1)"),
+            parameters: vec![Value::Text(expression)],
         },
         Lowered::Select {
             ctes,
@@ -69,36 +76,39 @@ impl SearchSql {
         plan: &CandidatePlan<'_>,
         after_id: Option<i64>,
     ) -> Result<Self> {
-        Ok(
-            match lower(db, plan, "kfind_grams", usize::from(after_id.is_some()))? {
+        let sql = match lower(db, plan, "kfind_grams", usize::from(after_id.is_some()))? {
                 Lowered::All => Self::scan(after_id),
                 Lowered::None => Self {
                     statement: "SELECT id, body FROM main.kfind_documents WHERE 0".to_owned(),
                     parameters: Vec::new(),
                 },
+                Lowered::Boolean(expression) => Self::ordered(
+                    "SELECT q.rowid, d.body FROM main.kfind_grams(?1) AS q LEFT JOIN main.kfind_documents AS d ON d.id=q.rowid".to_owned(),
+                    "q.rowid",
+                    vec![Value::Text(expression)],
+                    after_id,
+                ),
                 Lowered::Select {
                     ctes,
                     root,
                     parameters,
                 } => {
-                    let sql = Self::ordered(
+                    Self::ordered(
                         format!(
                             "WITH {ctes} SELECT q.id, d.body FROM q{root} AS q LEFT JOIN main.kfind_documents AS d ON d.id=q.id"
                         ),
                         "q.id",
                         parameters,
                         after_id,
-                    );
-                    let max_sql =
-                        usize::try_from(db.limit(Limit::SQLITE_LIMIT_SQL_LENGTH)?).unwrap_or(0);
-                    if sql.statement.len() > max_sql {
-                        Self::scan(after_id)
-                    } else {
-                        sql
-                    }
+                    )
                 }
-            },
-        )
+            };
+        let max_sql = usize::try_from(db.limit(Limit::SQLITE_LIMIT_SQL_LENGTH)?).unwrap_or(0);
+        Ok(if sql.statement.len() > max_sql {
+            Self::scan(after_id)
+        } else {
+            sql
+        })
     }
 
     fn ordered(
@@ -126,10 +136,24 @@ fn lower(
     fts: &str,
     reserved_parameters: usize,
 ) -> Result<Lowered> {
+    let variable_limit =
+        usize::try_from(db.limit(Limit::SQLITE_LIMIT_VARIABLE_NUMBER)?).unwrap_or(0);
+    // SQLite can prepare internal FTS statements with two bindings.
+    if variable_limit < 2 {
+        return Ok(Lowered::All);
+    }
+    let max_parameters = variable_limit.saturating_sub(reserved_parameters);
+    if max_parameters != 0 {
+        let max_bytes = usize::try_from(db.limit(Limit::SQLITE_LIMIT_LENGTH)?).unwrap_or(0);
+        use boolean::Predicate;
+        match boolean::expression(plan, max_bytes) {
+            Predicate::All => return Ok(Lowered::All),
+            Predicate::Empty => return Ok(Lowered::None),
+            Predicate::Match(text) => return Ok(Lowered::Boolean(text)),
+            Predicate::Shared => {}
+        }
+    }
     let max_clauses = usize::try_from(db.limit(Limit::SQLITE_LIMIT_COMPOUND_SELECT)?).unwrap_or(0);
-    let max_parameters = usize::try_from(db.limit(Limit::SQLITE_LIMIT_VARIABLE_NUMBER)?)
-        .unwrap_or(0)
-        .saturating_sub(reserved_parameters);
     let mut terms = HashMap::new();
     let mut conditions = Vec::with_capacity(plan.nodes().len());
     let mut selects = Vec::new();
