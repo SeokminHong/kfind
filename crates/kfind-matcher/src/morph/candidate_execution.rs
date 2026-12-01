@@ -191,7 +191,7 @@ impl MorphMatcher {
                     )
                 {
                     normalized_consumed += particle.consumed_bytes;
-                    rule_path.extend(particle.rule_path);
+                    rule_path.extend_from_slice(&particle.rule_path);
                 }
                 if consumption_following[normalized_consumed..]
                     .strip_prefix('도')
@@ -814,15 +814,15 @@ impl MorphMatcher {
         })
     }
 
-    fn vowel_connective_topic(
+    fn vowel_connective_topic<'cache>(
         &self,
         haystack: &[u8],
         hit: &AnchorHit,
         pos: PredicatePos,
         connective: &str,
         topic_end: usize,
-        structural_cache: &mut StructuralCache<'_>,
-    ) -> Option<ParticleMatch> {
+        structural_cache: &'cache mut StructuralCache<'_>,
+    ) -> Option<&'cache ParticleMatch> {
         if !is_boundary_before(haystack, hit.span.start) {
             return None;
         }
@@ -831,7 +831,8 @@ impl MorphMatcher {
         if !resolver.has_vowel_auxiliary_inflection(&auxiliary, pos) {
             return None;
         }
-        if structural_cache.independent_nominal_head(resolver, connective)
+        let topic = structural_cache.vowel_topic(resolver, &self.particle_verifier, connective)?;
+        if topic.independent_nominal_head
             && context::previous_word_with_start(haystack, hit.span.start).is_some_and(
                 |(start, previous)| {
                     std::str::from_utf8(&haystack[start..hit.span.start])
@@ -843,8 +844,7 @@ impl MorphMatcher {
         {
             return None;
         }
-        self.particle_verifier
-            .verify_auxiliary_exact(connective, "는")
+        Some(&topic.particle)
     }
 }
 
