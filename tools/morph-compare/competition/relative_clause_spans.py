@@ -44,6 +44,18 @@ def evaluate(fixture, corpus, observations):
     for row in rows(fixture):
         start, predicate, head = (int(row[key]) for key in ("start", "predicate", "head"))
         actual = observed[row["id"]]
+        if "relative_constituents" in actual:
+            candidates = [
+                (int(bounds.split("..", 1)[0]), item.endswith("?"))
+                for item in actual["relative_constituents"].split(",")
+                if (bounds := item.removesuffix("?")).endswith(f"..{predicate}>{head}")
+            ]
+            totals["constituent_heads"] += bool(candidates)
+            totals["constituent_exact"] += any(left == start for left, _ in candidates)
+            totals["constituent_exact_without_conflict"] += (start, False) in candidates
+            if candidates and not any(left == start for left, _ in candidates):
+                totals["constituent_too_long"] += min(left for left, _ in candidates) < start
+                totals["constituent_too_short"] += min(left for left, _ in candidates) > start
         confirmed = set(edges(actual["edges"]))
         relative = ("AdnominalHead", predicate, head)
         totals["heads"] += relative in confirmed

@@ -200,6 +200,59 @@ fn local_nominal_predicate_retains_its_head_on_the_same_path() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn relative_clause_extent_includes_nested_arguments_of_its_predicate_chain() {
+    let resolver = resolver_from_entries([
+        atomic("학생", "NNG"),
+        atomic("이", "JKS"),
+        atomic("의", "JKG"),
+        atomic("친구", "NNG"),
+        atomic("책", "NNG"),
+        atomic("을", "JKO"),
+        atomic("읽", "VV"),
+        atomic("지", "EC"),
+        atomic("않은", "VX+ETM"),
+        atomic("이유", "NNG"),
+        atomic("를", "JKO"),
+        atomic("몰랐다", "VV+EF"),
+    ]);
+    let text = "학생이 친구의 책을 읽지 않은 이유를 몰랐다";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 128, char::is_alphanumeric)
+        .unwrap();
+    let selected = [
+        (SyntaxRelation::GenitiveHead, "친구의", "책을"),
+        (SyntaxRelation::AccusativePredicate, "책을", "읽지"),
+        (SyntaxRelation::NegativeAuxiliary, "읽지", "않은"),
+        (SyntaxRelation::AdnominalHead, "않은", "이유를"),
+    ]
+    .map(|(relation, left, right)| {
+        graph
+            .relations
+            .iter()
+            .find(|edge| {
+                edge.relation == relation
+                    && &text[graph.paths[edge.left].token.clone()] == left
+                    && &text[graph.paths[edge.right].token.clone()] == right
+            })
+            .unwrap_or_else(|| panic!("missing {left} {relation:?} {right}: {graph:?}"))
+    });
+    let structure = graph.constituents(&selected).unwrap();
+    assert!(!structure.has_unresolved_relations);
+    assert_eq!(structure.relative_clauses.len(), 1);
+    let relative = &structure.relative_clauses[0];
+    assert_eq!(&text[relative.span.clone()], "친구의 책을 읽지 않은");
+    assert_eq!(
+        structure
+            .nominal_phrases
+            .iter()
+            .map(|phrase| &text[phrase.span.clone()])
+            .collect::<Vec<_>>(),
+        ["친구의 책을", "친구의 책을 읽지 않은 이유를"]
+    );
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_nominal_boundary_leaves_both_argument_attachments_open() {
     use crate::LocalSyntaxEvidence;
 

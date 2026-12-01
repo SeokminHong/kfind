@@ -23,6 +23,7 @@ mod support;
 
 #[cfg(feature = "syntax-diagnostics")]
 pub use local_syntax::{
+    LocalConstituents, LocalNominalPhrase, LocalRelativeCandidate, LocalRelativeClause,
     LocalSyntax, LocalSyntaxCompatibility, LocalSyntaxEvidence, LocalSyntaxPath,
     LocalSyntaxRelation, LocalSyntaxRole, LocalVowelConnective,
 };

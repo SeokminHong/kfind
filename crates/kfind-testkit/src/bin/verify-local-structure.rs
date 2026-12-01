@@ -71,12 +71,17 @@ fn source_window(text: &str, target: Range<usize>) -> Result<AnalysisWindow, Ana
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args = env::args().skip(1).collect::<Vec<_>>();
-    let (resource, fixture, projected) = match args.as_slice() {
-        [resource, fixture] => (resource, fixture, false),
-        [resource, fixture, flag] if flag == "--projected-inventory" => (resource, fixture, true),
+    let (resource, fixture, projected, constituents) = match args.as_slice() {
+        [resource, fixture] => (resource, fixture, false, false),
+        [resource, fixture, flag] if flag == "--projected-inventory" => {
+            (resource, fixture, true, false)
+        }
+        [resource, fixture, flag] if flag == "--relative-constituents" => {
+            (resource, fixture, false, true)
+        }
         _ => {
             return Err(
-                "usage: verify-local-structure COMPONENT FIXTURE [--projected-inventory]".into(),
+                "usage: verify-local-structure COMPONENT FIXTURE [--projected-inventory | --relative-constituents]".into(),
             );
         }
     };
@@ -88,10 +93,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     let fixture = fs::read_to_string(fixture)?;
     if fixture.lines().next() == Some(inventory::HEADER) {
-        inventory::verify(&resolver, &fixture, projected, &mut out)?;
+        inventory::verify(&resolver, &fixture, projected, constituents, &mut out)?;
         return Ok(());
     }
-    if projected || fixture.lines().next() != Some("id\trelation\tleft\tright\tjudgment\ttext") {
+    if projected
+        || constituents
+        || fixture.lines().next() != Some("id\trelation\tleft\tright\tjudgment\ttext")
+    {
         return Err("invalid local structure fixture header".into());
     }
     writeln!(
