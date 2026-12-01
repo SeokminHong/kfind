@@ -419,8 +419,9 @@
   `안팔아서`, `못했다` 안의 component로 열지 않고, source 파생 근거가 없는 `못하다` 안의
   명사 `못`도 열지 않는다. `공부하다`처럼 별도 source 분석이 정렬된 명사 component와 파생
   접미사를 선언한 경우에는 경쟁 용언 분석이 있어도 source component를 유지한다.
-  한 source 분석에 component가
-  정렬되지 않았더라도, 두 음절 이상인 체언 뒤에 `XSV`, `XSA` 또는 용언 source edge가 붙어
+  지정사와 어미의 결합이 성립하는 뒤 성분은 체언 뒤의 파생 용언 경쟁 경로와
+  별도로 검증한다. 한 source 분석에 component가 정렬되지 않았더라도,
+  두 음절 이상인 체언 뒤에 `XSV`, `XSA` 또는 용언 source edge가 붙어
   완전한 별도 path를 이루고 더 긴 whole 용언 분석도 있으면 보수적 runtime 파생 근거로
   인정한다. 따라서 `시작했습니다`, `진정한`, `재미있어요`의 체언은 유지하되, 한 음절 체언은
   정렬된 source component 없이는 이 fallback을 사용하지 않는다. 이 판정은 runtime path
