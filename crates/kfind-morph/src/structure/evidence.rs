@@ -38,6 +38,7 @@ pub(super) struct TokenEvidence {
     pub(super) has_whole_nominal_source_components: bool,
     pub(super) runtime_spans: Vec<Range<usize>>,
     pub(super) grammatical_nominal_suffixes: Box<[Range<usize>]>,
+    pub(super) nominal_honorific_suffix_start: Option<usize>,
     compound_predicate_components: Box<[PredicateComponent]>,
     pub(super) attached_auxiliary_spans: Box<[Range<usize>]>,
     pub(super) nominal_copula_hosts: Box<[Range<usize>]>,
@@ -217,6 +218,7 @@ impl TokenEvidence {
         let mut has_whole_nominal_source_components = false;
         let mut runtime_spans = Vec::new();
         let mut grammatical_nominal_suffixes = Vec::new();
+        let mut nominal_honorific_suffix_start = None;
         let mut ordinal_counter_starts = Vec::new();
         let mut adnominal_ends = Vec::new();
         let mut inflected_predicate_ends = path_facts.split_predicate_ends;
@@ -236,9 +238,18 @@ impl TokenEvidence {
                 && edge.span.start > 0
                 && path_facts.nominal_prefix[edge.span.start][1]
                 && path_facts.particle_suffix[edge.span.end]
-                && matches!(&text[edge.span.clone()], "들" | "씩")
             {
-                grammatical_nominal_suffixes.push(edge.span.clone());
+                match &text[edge.span.clone()] {
+                    "들" | "씩" => grammatical_nominal_suffixes.push(edge.span.clone()),
+                    "분" if has_grammatical_particle_chain(
+                        &text[..edge.span.end],
+                        &text[edge.span.end..],
+                    ) =>
+                    {
+                        nominal_honorific_suffix_start = Some(edge.span.start);
+                    }
+                    _ => {}
+                }
             }
             if positions == [StructuralPos::NNBC]
                 && let Some(tail) = text[edge.span.end..].strip_prefix('째')
@@ -484,6 +495,7 @@ impl TokenEvidence {
             has_whole_nominal_source_components,
             runtime_spans,
             grammatical_nominal_suffixes: grammatical_nominal_suffixes.into_boxed_slice(),
+            nominal_honorific_suffix_start,
             compound_predicate_components,
             attached_auxiliary_spans,
             nominal_copula_hosts,

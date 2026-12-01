@@ -500,6 +500,7 @@ fn has_unverified_particle_suffix(
         && !suffix_units.iter().any(|unit| {
             unit.aligned_pos && unit.span.end == text.len() && unit.pos == DataFinePos::Mag
         })
+        && evidence.nominal_honorific_suffix_start != Some(host.end)
         && !has_grammatical_particle_chain(stem, suffix)
         && !has_nominal_copula_tail(text, host, text.len(), evidence)
 }
