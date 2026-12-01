@@ -1,5 +1,6 @@
 use kfind_morph::{
-    ConstraintResolver, verify_copula_surface_after_nominal, verify_predicate_continuation,
+    ConstraintResolver, ParticleVerifier, PredicatePos, verify_copula_surface_after_nominal,
+    verify_predicate_continuation,
 };
 use kfind_query::{
     AtomPlan, BoundaryPolicy, CandidateConsumption, CandidateDecision, CandidateProgram,
@@ -148,6 +149,47 @@ impl MorphMatcher {
             .is_some()
         {
             return false;
+        }
+        if boundary == BoundaryPolicy::Smart
+            && matches!(
+                branch.consumption,
+                CandidateConsumption::PredicateContinuation {
+                    pos: PredicatePos::Verb,
+                    ..
+                } | CandidateConsumption::StructuralPredicateEnding {
+                    pos: PredicatePos::Verb,
+                    ..
+                }
+            )
+        {
+            let is_action_itda = |origin: &kfind_query::Origin| {
+                atom.analyses
+                    .get(usize::from(origin.analysis_index))
+                    .is_some_and(|analysis| {
+                        analysis.lemma.as_ref() == "있다"
+                            && matches!(&analysis.morphology, kfind_query::Morphology::Predicate(predicate)
+                                if predicate.pos.is_action())
+                    })
+            };
+            if branch.origins.iter().any(is_action_itda)
+                && is_boundary_before(haystack, candidate.verified.token.start)
+                && self.constraint_resolver.as_ref().is_some_and(|resolver| {
+                    has_possibility_subject(
+                        haystack,
+                        candidate.verified.token.start,
+                        resolver,
+                        &self.particle_verifier,
+                    )
+                })
+            {
+                if branch.origins.iter().all(is_action_itda) {
+                    return false;
+                }
+                candidate
+                    .verified
+                    .origins
+                    .retain(|origin| !is_action_itda(origin));
+            }
         }
         if boundary == BoundaryPolicy::Smart
             && let CandidateConsumption::PredicateContinuation {
@@ -342,6 +384,35 @@ impl MorphMatcher {
                 && self.plan.atoms.len() > 1
                 && self.accepts_joined_nominal_phrase_component(haystack, candidate, branch, atom))
     }
+}
+
+fn has_possibility_subject(
+    haystack: &[u8],
+    predicate_start: usize,
+    resolver: &ConstraintResolver,
+    particles: &ParticleVerifier,
+) -> bool {
+    let Some((subject_start, subject)) = context::previous_word_on_line(haystack, predicate_start)
+    else {
+        return false;
+    };
+    let Some(tail) = subject.strip_prefix('수') else {
+        return false;
+    };
+    (tail.is_empty()
+        || particles.verify_auxiliary_exact("수", tail).is_some()
+        || particles.verify_exact("수", tail).is_some_and(|matched| {
+            matched
+                .rule_path
+                .first()
+                .is_some_and(|rule| rule.as_str() == "particle.subject")
+        }))
+        && context::previous_word_on_line(haystack, subject_start).is_some_and(|(_, modifier)| {
+            resolver.has_predicate_adnominal_analysis(&modifier)
+                || modifier
+                    .strip_suffix(['일', '인'])
+                    .is_some_and(|host| resolver.has_complete_nominal_surface(host))
+        })
 }
 
 fn has_object_marked_adverbial_connective(
