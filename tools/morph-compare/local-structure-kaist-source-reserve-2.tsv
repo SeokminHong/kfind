@@ -1,0 +1,44 @@
+id	edges	alternative_edges	roles	text
+MH2_0024-s360	AdnominalHead:2>3,NominativePredicate:3>4,AdnominalHead:4>5		1:Adverbial,2:Adnominal,3:Subject,4:Adnominal,5:Final	여기에 역사적 연구가 뒤따르는 것이다.
+MH2_0024-s153	AccusativePredicate:2>3,AdnominalHead:3>4		1:Nominal,2:Object,3:Adnominal,4:Nominal,5:Final	예술은 자연을 재현하는 것은 아니다.
+MH2_0028-s78	GenitiveHead:1>2,GenitiveHead:3>5		1:Genitive,2:Nominal,3:Genitive,4:Nominal,5:Adverbial,6:Adverbial,7:Final	몽골의 조상도 우리네 단군 할아버지처럼 하늘에서 내려왔다.
+MH2_0028-s164	AccusativePredicate:1>2,AdnominalHead:3>4,AdnominalHead:4>5		1:Object,2:Connective,3:Adnominal,4:Adnominal,5:Final	오보제를 지내고 돌아오는 길이라는 것이다.
+MH2_0028-s53	GenitiveHead:1>2,NominativePredicate:2>3,AdnominalHead:6>7,NominativePredicate:7>8		1:Genitive,2:Subject,3:Connective,4:Connective,5:Adverbial,6:Adnominal,7:Subject,8:Final	알코올의 함량이 낮아서 술이라기보다는 음료에 가까운 느낌이 든다.
+MH2_0092-s120	AdnominalHead:2>3,AccusativePredicate:3>4		1:Nominal,2:Adnominal,3:Object,4:Final	우도 훌륭한 선정을 폈다.
+MH2_0092-s234	DeterminerHead:1>2,GenitiveHead:3>4		1:Determiner,2:Nominal,3:Genitive,4:Adverbial,5:Adverbial,6:Adverbial,7:Adverbial,8:Final	이러한 경향은 철기의 보급과 함께 전국시대에 더욱 확장되었다.
+MH2_0092-s258	AdnominalHead:4>5,NominativePredicate:5>6		1:Adverbial,2:Adverbial,3:Adverbial,4:Adnominal,5:Subject,6:Final	따라서 전국시대에는 군사상으로도 커다란 변화가 뒤따랐다.
+MH2_0107-s64	GenitiveHead:1>2,AdnominalHead:3>4,NominativePredicate:4>5,AdnominalHead:5>6		1:Genitive,2:Adverbial,3:Adnominal,4:Subject,5:Adnominal,6:Nominal,7:Final	동물의 생활에서는 참자는 말이 있을 수 없다.
+MH2_0107-s54	GenitiveHead:1>2,AdnominalHead:4>5		1:Genitive,2:Nominal,3:Nominal,4:Adnominal,5:Adverbial,6:Nominal,7:Final	우리들의 생활은 염세관 같은 것과는 관계 없다.
+MH2_0112-s139	DeterminerHead:1>2,DeterminerHead:4>5,GenitiveHead:5>6,AccusativePredicate:6>7		1:Determiner,2:Adverbial,3:Connective,4:Determiner,5:Genitive,6:Object,7:Final	이 분석틀에 기초하여 세 개의 분석모형을 형성하였다.
+MH2_0112-s101	DeterminerHead:1>3,AdnominalHead:2>3,GenitiveHead:4>5,AccusativePredicate:5>6		1:Determiner,2:Adnominal,3:Nominal,4:Genitive,5:Object,6:Final	이 같은 사실들은 정부관리들의 명망을 높이었다.
+MH2_0045-s155	AdnominalHead:5>6		1:Adverbial,2:Adverbial,3:Connective,4:Nominal,5:Adnominal,6:Connective,7:Final	아니 어찌 보면 그는 타고난 선동가였는지 모른다.
+MH2_0045-s241	NominativePredicate:2>5,DeterminerHead:3>5,AdnominalHead:4>5		1:Adverbial,2:Subject,3:Determiner,4:Adnominal,5:Final	서방에서는 브렌진스키가 그 대표적 인물이었다.
+MH2_0072-s329	NominativePredicate:1>3,AccusativePredicate:2>3,GoAuxiliary:3>4		1:Subject,2:Object,3:Connective,4:Auxiliary	거의가 벤츠를 타고 있다.
+MH2_0072-s93	DeterminerHead:1>3,AdnominalHead:2>3,AdnominalHead:6>7,NominativePredicate:7>8		1:Determiner,2:Adnominal,3:Nominal,4:Adverbial,5:Adverbial,6:Adnominal,7:Subject,8:Final	이런 잔혹한 살상도 야마구치에는 별 거리낄 것이 없었다.
+MH2_0072-s16	AdnominalHead:3>4,AccusativePredicate:4>5		1:Nominal,2:Nominal,3:Adnominal,4:Object,5:Connective,6:Auxiliary	다오카 일행은 도망치는 히트맨을 붙잡지 못했다.
+MH2_0062-s339	AccusativePredicate:4>5,AdnominalHead:6>7		1:Adverbial,2:Adverbial,3:Adverbial,4:Object,5:Connective,6:Adnominal,7:Final	한국으로 하여금 처음으로 서머타임을 도입하도록 한 것이다.
+MH2_0062-s352	AdnominalHead:2>3,AccusativePredicate:5>7,AdnominalHead:7>8		1:Adverbial,2:Adnominal,3:Nominal,4:Adverbial,5:Object,6:Adverbial,7:Adnominal,8:Final	그에 대한 조건은 단지 광고를 동시에 수용하는 것이었다.
+MH2_0062-s191	DeterminerHead:1>2		1:Determiner,2:Nominal,3:Adverbial,4:Connective,5:Adverbial,6:Connective,7:Auxiliary	그 차이는 명백히 드러나고 동시에 놀라게도 한다.
+MH2_0034-s178	AccusativePredicate:3>4,AdnominalHead:6>7		1:Nominal,2:Adverbial,3:Object,4:Connective,5:Adverbial,6:Adnominal,7:Connective,8:Auxiliary	그것은 또한 성령을 통해 우리에게 주시는 은사이기도 하다.
+MH2_0034-s187	NominativePredicate:2>3,AdnominalHead:3>5,AdnominalHead:4>5,AccusativePredicate:5>6,AdnominalHead:6>7,NominativePredicate:7>8		1:Adverbial,2:Subject,3:Adnominal,4:Adnominal,5:Object,6:Adnominal,7:Subject,8:Final	넷째로, 하나님이 예비하신 놀라운 복을 누리는 삶이 된다.
+MH2_0051-s78	DeterminerHead:2>3,AccusativePredicate:4>5,AccusativePredicate:6>7		1:Adverbial,2:Determiner,3:Nominal,4:Object,5:Connective,6:Object,7:Final	하지만 이 전쟁은 죽음을 통해 인류를 통합시켰다.
+MH2_0051-s159	AdnominalHead:2>3,AccusativePredicate:3>4		1:Nominal,2:Adnominal,3:Object,4:Final	그는 안락한 생활을 갈망한다.
+MH2_0193-s152	AdnominalHead:5>6		1:Adverbial,2:Connective,3:Adverbial,4:Adverbial,5:Adnominal,6:Nominal,7:Final	책에 따라서는 꽤 엉뚱하게 기록한 것도 있습니다.
+MH2_0193-s54	GenitiveHead:5>6,AccusativePredicate:6>7		1:Adverbial,2:Nominal,3:Nominal,4:Adverbial,5:Genitive,6:Object,7:Final	즉, 아리안 민족은 일단 서쪽으로의 대이동을 개시했었습니다.
+MH2_0193-s157	AdnominalHead:2>3,AdnominalHead:4>5		1:Adverbial,2:Adnominal,3:Nominal,4:Adnominal,5:Final	그리 이상한 일은 아닐 것입니다.
+MH2_0032-s15	AccusativePredicate:2>5,GenitiveHead:3>4,AdnominalHead:6>7	AccusativePredicate:2>6	1:Adverbial,2:Object,3:Genitive,4:Adverbial,5:Connective,6:Adnominal,7:Connective,8:Final	또한 작품을 하나의 총체로 인식하고 구조화하는 노력이라 하겠다.
+MH2_0032-s101	NominativePredicate:3>4,AdnominalHead:4>5		1:Adverbial,2:Nominal,3:Subject,4:Adnominal,5:Adverbial,6:Final	마담보바리에서 그는 소설가가 사용한 시점에 주목한다.
+MH2_0032-s42	DeterminerHead:2>4		1:Adverbial,2:Determiner,3:Nominal,4:Nominal,5:Adnominal,6:Auxiliary	그러나 그 상호 관계는 주목할 만하다.
+MH2_0372-s121	AdnominalHead:5>6		1:Adverbial,2:Connective,3:Adverbial,4:Adverbial,5:Adnominal,6:Nominal,7:Connective,8:Final	약간 놀라면서 어떻게 그렇게 확신할 수 있느냐고 물었다.
+MH2_0372-s144			1:Nominal,2:Nominal,3:Nominal,4:Final	검사 가능성은 반증 가능성이다.
+MH2_0372-s15			1:Adverbial,2:Connective,3:Nominal,4:Connective,5:Auxiliary	철학에 있어서 방법은 중요하지 않다.
+M2TA_076-s16	NominativePredicate:2>5,AdnominalHead:5>6	NominativePredicate:2>3	1:Connective,2:Subject,3:Connective,4:Adverbial,5:Adnominal,6:Final	했더니, 농부가 웃으면서 이렇게 말했다는 것이다.
+M2TA_076-s14	GenitiveHead:1>4,AdnominalHead:2>4,AdnominalHead:4>5,DeterminerHead:6>7,NominativePredicate:7>8		1:Genitive,2:Adnominal,3:Nominal,4:Adnominal,5:Nominal,6:Determiner,7:Subject,8:Final	민법의 중심적 기본 개념인 권리는 그 대상이 물건이다.
+M2TA_086-s19	GenitiveHead:2>3		1:Nominal,2:Genitive,3:Connective,4:Nominal,5:Final	그것은 일종의 신경전이고 오기 싸움이었다.
+M2TA_086-s47	NominativePredicate:2>4		1:Nominal,2:Subject,3:Adverbial,4:Final	남자용 소변기가 바로 그것이었다.
+M2TA_086-s54	AccusativePredicate:2>3,AdnominalHead:3>6,AdnominalHead:4>6		1:Nominal,2:Object,3:Adnominal,4:Adnominal,5:Nominal,6:Final	그는 밥을 퍼주는 젊은 미남 총각이다.
+MH2_0081-s219	GenitiveHead:3>5,DeterminerHead:4>5,AccusativePredicate:5>7		1:Adverbial,2:Nominal,3:Genitive,4:Determiner,5:Object,6:Adverbial,7:Connective,8:Auxiliary	따라서 그는 자신의 모든 감각을 완전히 포기해야만 한다.
+MH2_0081-s239	GenitiveHead:1>2,NominativePredicate:3>4		1:Genitive,2:Adverbial,3:Subject,4:Final	세계의 시초에는 무가 있었다.
+MH2_0081-s89			1:Adverbial,2:Connective,3:Adverbial,4:Adverbial,5:Adverbial,6:Final	그리고 나서는 황제에게 다음과 같이 말했다.
+MH2_0105-s29	GenitiveHead:4>5,AccusativePredicate:5>6,NominativePredicate:3>6,AdnominalHead:6>7		1:Adverbial,2:Connective,3:Subject,4:Genitive,5:Object,6:Adnominal,7:Final	다시 말해서 상업주의가 대중문화의 성격을 규정하는 것이다.
+MH2_0105-s15	AdnominalHead:2>3,AdnominalHead:4>5,AccusativePredicate:5>6,GoAuxiliary:6>7		1:Adverbial,2:Adnominal,3:Adverbial,4:Adnominal,5:Object,6:Connective,7:Auxiliary	둘째, 수용자인 민중들에게 지속적인 적절함을 갖고 있다.
