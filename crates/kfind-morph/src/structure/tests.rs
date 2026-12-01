@@ -348,6 +348,46 @@ fn source_adverbial_case_cannot_borrow_another_standard_case_proof() {
     }));
 }
 
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn documented_variant_endings_keep_records_without_claiming_standard_roles() {
+    use crate::LocalSyntaxRole as Role;
+
+    let resolver = resolver_from_entries([
+        atomic("골", "VV"),
+        atomic("놀", "VV"),
+        atomic("가", "VV"),
+        atomic("랏다", "EC"),
+        atomic("ㄹ랏다", "EF"),
+        atomic("제", "EF"),
+        expression("골랐다", "VV+EP+EF", "고르/VV/*+았/EP/*+다/EF/*"),
+        expression("놀랐다", "VV+EP+EF", "놀라/VV/*+았/EP/*+다/EF/*"),
+    ]);
+    for (word, ending) in [
+        ("골랏다", "랏다"),
+        ("놀랏다", "랏다"),
+        ("가ㄹ랏다", "ㄹ랏다"),
+        ("가제", "제"),
+    ] {
+        let graph = resolver
+            .local_syntax(word, 0..word.len(), 32, char::is_alphanumeric)
+            .unwrap();
+        assert_eq!(graph.paths.len(), 1, "{word}");
+        let path = &graph.paths[0];
+        assert_eq!(path.role, Role::UnresolvedPredicate, "{word}");
+        assert_eq!(&word[path.records[1].0.clone()], ending, "{word}");
+    }
+    for word in ["골랐다", "놀랐다"] {
+        let graph = resolver
+            .local_syntax(word, 0..word.len(), 32, char::is_alphanumeric)
+            .unwrap();
+        assert!(
+            graph.paths.iter().any(|path| path.role == Role::Final),
+            "{word}"
+        );
+    }
+}
+
 #[test]
 fn local_argument_markers_require_the_nominal_allomorph() {
     let resolver = resolver_from_entries([

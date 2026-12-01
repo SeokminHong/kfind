@@ -1,0 +1,9 @@
+id	relation	left	right	judgment	text
+split-before-raw	AccusativePredicate	학생이편지를	접었다	absent	학생이편지를 꼼꼼히 접었다.
+split-before-edited	AccusativePredicate	편지를	접었다	present	학생이 편지를 꼼꼼히 접었다.
+unknown-middle-raw	AccusativePredicate	연필을	꺼냈다	absent	연필을 기횰킁 꺼냈다.
+unknown-middle-edited	AccusativePredicate	연필을	꺼냈다	present	연필을 조심히 꺼냈다.
+changed-target-raw	AccusativePredicate	옷을	골랏다	absent	학생이 옷을 꼼꼼히 골랏다.
+changed-target-edited	AccusativePredicate	옷을	골랐다	present	학생이 옷을 꼼꼼히 골랐다.
+extra-space-raw	AccusativePredicate	장난감을	바라봤다	present	아이가 장난감을 조용히  바라봤다.
+extra-space-edited	AccusativePredicate	장난감을	바라봤다	present	아이가 장난감을 조용히 바라봤다.
