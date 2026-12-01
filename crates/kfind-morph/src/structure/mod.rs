@@ -19,9 +19,9 @@ mod support;
 
 pub(crate) use probes::matches_interrogative_auxiliary_inflection;
 pub use probes::{
-    allows_daga_auxiliary_host, allows_go_auxiliary_host, is_negative_connective_marker,
-    matches_negative_auxiliary_inflection, requires_matching_negative_host_class,
-    requires_negative_connective,
+    allows_daga_auxiliary_host, allows_go_auxiliary_host, has_possible_negative_connective_tail,
+    is_negative_connective_marker, matches_negative_auxiliary_inflection,
+    requires_matching_negative_host_class, requires_negative_connective,
 };
 
 #[derive(Clone, Copy, Debug)]

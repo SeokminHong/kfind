@@ -191,7 +191,9 @@ pub(super) fn negative_connective_violation(
     }
     let (host_start, host) = context::previous_word_on_line(haystack, start)?;
     let earlier = context::normalized_token(haystack, evidence.start..host_start)?;
-    if contains_negative_marker(&earlier)
+    if earlier
+        .split(|ch: char| !crate::boundary::is_token_character(ch))
+        .any(|word| kfind_morph::has_possible_negative_connective_tail(word, requirement.particles))
         || requirement.resolver.separate_negative_host_pos(
             &host,
             requirement.particles,

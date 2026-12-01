@@ -80,6 +80,24 @@ pub fn is_negative_connective_marker(character: char) -> bool {
         || contracted_negative_connective(character).is_some()
 }
 
+/// Tests whether a token could end in a negative connective and optional particles.
+/// The stem need not be in the dictionary.
+#[must_use]
+pub fn has_possible_negative_connective_tail(
+    token: &str,
+    particles: &crate::ParticleVerifier,
+) -> bool {
+    token.char_indices().skip(1).any(|(start, ending)| {
+        let (host, tail) = token.split_at(start + ending.len_utf8());
+        if NEGATIVE_CONNECTIVE_ENDINGS.contains(&ending) {
+            accepts_negative_connective_particles(particles, host, tail)
+        } else {
+            contracted_negative_connective(ending).is_some()
+                && (tail.is_empty() || particles.verify_auxiliary_exact(host, tail).is_some())
+        }
+    })
+}
+
 struct AuxiliaryInflections {
     future: Vec<crate::SurfaceBranchSpec>,
     present_or_past: Vec<crate::SurfaceBranchSpec>,

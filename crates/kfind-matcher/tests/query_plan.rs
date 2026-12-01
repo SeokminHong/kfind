@@ -3427,6 +3427,21 @@ fn negative_auxiliary_preserves_only_licensed_host_origins() {
     let verb = compile("v:않다");
     for (input, surface, adj, aux_verb) in [
         ("곰탕이 끓지 않고 식었다.", "않고", false, true),
+        (
+            "장지갑이 옆에 있어도 곰탕이 끓지 않고 식었다.",
+            "않고",
+            false,
+            true,
+        ),
+        (
+            "오징어를 넣었지만 우물이 깊지 않았다.",
+            "않았다",
+            true,
+            true,
+        ),
+        ("흑진주를 건진 우물이 깊지 않았다.", "않았다", true, true),
+        ("흑진주가 든 우물이 깊지 않았다.", "않았다", true, false),
+        ("익진 곰탕이 끓지 않고 식었다.", "않고", true, true),
         ("곰탕은 끓지도 않았다.", "않았다", false, true),
         ("곰탕은 끓진 않았다.", "않았다", false, true),
         ("곰탕은 끓질 않았다.", "않았다", false, true),
