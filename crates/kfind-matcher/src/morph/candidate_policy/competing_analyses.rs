@@ -26,6 +26,7 @@ enum LocalConstraint {
     NegativeHostPartOfSpeech,
     DerivationalSuffixBoundary,
     AttachedResultStatePartOfSpeech,
+    BoundCaseParticleBoundary,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
     NominalPrefixRole,
@@ -260,6 +261,7 @@ pub(super) fn assess(
     branch: &CandidateProgram,
     atom: &AtomPlan,
     resolver: &ConstraintResolver,
+    particles: &ParticleVerifier,
 ) -> CompetitionAssessment {
     let end = candidate.consumed.end;
     let ends_token = is_boundary_after(haystack, end);
@@ -336,6 +338,20 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        if ends_token
+            && resolver.predicate_starts_inside_case_particle(
+                &word,
+                core.clone(),
+                source_positions,
+                particles,
+            )
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::BoundCaseParticleBoundary,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         if is_independent_doeda(branch, atom)
             && resolver.has_conflicting_doeda_suffix(&word, core.clone())
         {

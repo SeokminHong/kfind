@@ -460,6 +460,23 @@ impl ParticleVerifier {
         (matched.consumed_bytes == following.len()).then_some(matched)
     }
 
+    pub(crate) fn has_initial_case_crossing(
+        &self,
+        core: &str,
+        following: &str,
+        offset: usize,
+    ) -> bool {
+        self.longest_match(following, core.chars().next_back(), None, false)
+            .is_some_and(|first| {
+                first.role == ParticleRole::Case
+                    && 0 < offset
+                    && offset < first.surface.len()
+                    && self
+                        .verify_exact(core, following)
+                        .is_some_and(|matched| matched.rule_path.first() == Some(&first.rule_id))
+            })
+    }
+
     pub(crate) fn violates_single_allomorph(&self, core: &str, following: &str) -> bool {
         let Some(previous) = core.chars().next_back() else {
             return false;

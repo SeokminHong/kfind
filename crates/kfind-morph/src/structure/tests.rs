@@ -877,6 +877,47 @@ fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
 }
 
 #[test]
+fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
+    let entries = [
+        atomic("리듬", "NNG"),
+        atomic("체조", "NNG"),
+        atomic("단원", "NNG"),
+        atomic("학교", "NNG"),
+        atomic("돌아서", "VV"),
+    ];
+    let resolver = resolver_from_entries(entries.clone());
+    let with_compound = resolver_from_entries(entries.into_iter().chain([
+        // Exercise a source-aligned alternative across the same boundary.
+        expression("체조로서", "VV", "체조로/VV/*+서/VV/*"),
+    ]));
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    let particles = crate::ParticleVerifier::default();
+    for (text, prefix, expected) in [
+        ("리듬체조로서도", "리듬체조로", true),
+        ("단원으로서도", "단원으로", true),
+        ("학교에서도", "학교에", true),
+        ("단원로서도", "단원로", false),
+        ("학교에서도", "학교", false),
+        ("학교에서도는", "학교에", false),
+        ("돌아서도", "돌아", false),
+    ] {
+        let span = prefix.len()..prefix.len() + "서".len();
+        assert_eq!(
+            resolver.predicate_starts_inside_case_particle(text, span, verb, &particles),
+            expected,
+            "{text} at {prefix}"
+        );
+    }
+    let prefix = "체조로".len();
+    assert!(!with_compound.predicate_starts_inside_case_particle(
+        "체조로서도",
+        prefix..prefix + "서".len(),
+        verb,
+        &particles
+    ));
+}
+
+#[test]
 fn declared_nominal_predicate_tail_requires_aligned_pos_and_complete_ending() {
     use crate::PredicatePosSet;
 

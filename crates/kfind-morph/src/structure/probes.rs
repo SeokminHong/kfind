@@ -2037,6 +2037,35 @@ impl ConstraintResolver {
         )
     }
 
+    /// Checks a predicate start strictly inside the first verified case particle.
+    #[must_use]
+    pub fn predicate_starts_inside_case_particle(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+        source_positions: PredicatePosSet,
+        particles: &crate::ParticleVerifier,
+    ) -> bool {
+        let Some(prefix) = text.get(..anchor.start) else {
+            return false;
+        };
+        let Some(stem) = text.get(..anchor.end) else {
+            return false;
+        };
+        if anchor.is_empty() || source_positions == PredicatePosSet::EMPTY {
+            return false;
+        }
+        let overlaps_particle = prefix.char_indices().skip(1).any(|(start, _)| {
+            let (host, following) = text.split_at(start);
+            particles.has_initial_case_crossing(host, following, anchor.start - start)
+                && complete_nominal_host(&self.resource, host)
+        });
+        overlaps_particle
+            && !complete_connective_path(&self.resource, prefix)
+            && !self.has_exact_non_copula_predicate_surface(stem)
+            && !self.has_declared_compound_predicate_component(text, anchor, source_positions)
+    }
+
     /// Checks for a complete predicate crossing an unlicensed fused boundary.
     #[must_use]
     pub fn predicate_crosses_unfusible_connective(
