@@ -12,6 +12,9 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+contextual-evidence = ["kfind/contextual-evidence"]
+
 [dependencies]
 js-sys.workspace = true
 kfind.workspace = true

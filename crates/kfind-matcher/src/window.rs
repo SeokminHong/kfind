@@ -145,6 +145,16 @@ impl<'a> AnalysisWindowRef<'a> {
         &self.normalized
     }
 
+    #[cfg(feature = "contextual-evidence")]
+    pub(crate) fn original_span(&self, normalized: Range<usize>) -> Option<Range<usize>> {
+        original_span(
+            &self.raw_span,
+            &self.normalized,
+            self.normalized_to_raw.as_deref(),
+            normalized,
+        )
+    }
+
     pub(crate) fn normalized_span(&self, original: Range<usize>) -> Option<Range<usize>> {
         normalized_span(
             &self.raw_span,

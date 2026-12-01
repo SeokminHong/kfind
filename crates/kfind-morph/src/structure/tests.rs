@@ -299,6 +299,36 @@ fn local_nominal_boundary_leaves_both_argument_attachments_open() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn contextual_derivation_recovers_ha_only_on_an_attested_suffix_path() {
+    let resolver = resolver_from_entries([
+        atomic("분류", "NNG"),
+        atomic("배치", "NNG"),
+        atomic("정돈", "NNG"),
+        expression("했", "XSV+EP", "하/XSV/*+았/EP/*"),
+        expression("됐", "XSV+EP", "되/XSV/*+었/EP/*"),
+        atomic("다", "EF"),
+    ]);
+    for (text, expected) in [
+        ("분류했다", Some(("분류", PredicatePos::Verb))),
+        ("배치했다", Some(("배치", PredicatePos::Verb))),
+        ("정돈됐다", None),
+    ] {
+        let structure = resolver
+            .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        assert_eq!(
+            structure
+                .paths
+                .iter()
+                .find_map(|path| path.ha_derivation_root(text)),
+            expected,
+            "{text}"
+        );
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn distant_adnominal_head_retains_the_competing_marked_nominal() {
     use crate::LocalSyntaxEvidence;
 

@@ -179,7 +179,7 @@ pub(crate) fn matches_interrogative_auxiliary_inflection(text: &str) -> bool {
     matches_predicate_inflection(text, &auxiliary_inflections().interrogative)
 }
 
-fn matches_predicate_inflection(text: &str, forms: &[crate::SurfaceBranchSpec]) -> bool {
+pub(super) fn matches_predicate_inflection(text: &str, forms: &[crate::SurfaceBranchSpec]) -> bool {
     forms
         .iter()
         .any(|form| matches_predicate_branch(text, form))

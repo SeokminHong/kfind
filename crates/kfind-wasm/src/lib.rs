@@ -1,6 +1,8 @@
 //! JavaScript bindings for the kfind in-memory matcher.
 
 mod candidate_retrieval;
+#[cfg(feature = "contextual-evidence")]
+mod contextual;
 mod options;
 mod output;
 mod resources;

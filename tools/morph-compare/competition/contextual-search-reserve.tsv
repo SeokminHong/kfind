@@ -1,0 +1,11 @@
+id	query	pos	marked
+grind-and-go	갈다	verb	작업대에서 칼을 ‹간다›. 퇴근하면 기차역으로 ⟪간다⟫.
+pour-and-swell	붓다	verb	주전자에서 물을 ‹붓고› 난 뒤 한동안 움직이지 않았다. 저녁이 되자 발목이 ‹부었다›.
+count-and-strong-verb	세다	verb	경비원이 인원을 ‹세고› 기록표를 덮었다. 수도관의 수압이 ⟪세다⟫.
+count-and-strong-adjective	세다	adjective	경비원이 인원을 ⟪세고⟫ 기록표를 덮었다. 수도관의 수압이 ‹세다›.
+press-and-pause	누르다	verb	스위치를 ‹누르면› 장치가 잠시 멈춘다. 점검을 끝낸 뒤 같은 스위치를 다시 ‹눌렀다›.
+empty-and-emptied	비다	verb	음식이 담겼던 통이 금세 ‹비었다›. 일꾼은 ‹빈› 통을 창고에 들였다.
+ask-and-bury	묻다	verb	견학을 온 학생이 꽃 이름을 ‹묻고› 화단에 씨앗을 ‹묻었다›.
+close-relative-and-main	닫다	verb	마개를 ‹닫지› 않은 병은 오른쪽에 두었다. 직원이 창고 문을 ‹닫았다›.
+leak-and-count-quote	새다	verb	기사에는 “수도에서 물이 ‹샌다›”라고 적혀 있다. 참가자는 번호를 ⟪센다⟫.
+ambiguous-standalone	풀다		장비 담당자가 줄을 ‹풀었다›. 지원자는 준비한 문제를 ‹풀었다›.

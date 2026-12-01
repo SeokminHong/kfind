@@ -29,6 +29,8 @@ mod candidate_policy;
 mod candidate_retrieval;
 mod candidates;
 mod context;
+#[cfg(feature = "contextual-evidence")]
+mod contextual_evidence;
 mod copula;
 mod exact_token_graphs;
 mod fused_copula;
@@ -41,6 +43,11 @@ pub use candidate_retrieval::{CandidateExpr, CandidatePlan};
 pub use candidates::LocalAnalysisCandidate;
 use context::{
     StructuralCache, StructuralPreparation, StructuralRequest, needs_nominal_derivation,
+};
+#[cfg(feature = "contextual-evidence")]
+pub use contextual_evidence::{
+    ContextualAlternative, ContextualDisposition, ContextualMatch, ContextualQueryError,
+    ContextualRelativeClause, ContextualUnavailable, FrameSupport, PredicateIdentity,
 };
 use exact_token_graphs::PreparedExactTokenGraphs;
 use phrase::{PhraseMatchLimit, PhraseSelection};

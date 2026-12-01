@@ -1,0 +1,8 @@
+{"id":"repeated-object-explicit","query":"먹다","pos":"verb","text":"아이가 귤을 먹고 사과를 먹었다. 손님이 떡을 먹었다."}
+{"id":"repeated-object-auto","query":"먹다","text":"아이가 귤을 먹고 사과를 먹었다. 손님이 떡을 먹었다."}
+{"id":"relative-and-matrix","query":"읽다","pos":"verb","text":"학생이 읽은 책을 어머니도 읽었다. 아이가 읽지 않은 글을 펼쳤다."}
+{"id":"object-and-auxiliary","query":"보다","text":"아이가 바다를 봤다. 형은 동생이 읽어 본 책을 보았다."}
+{"id":"homograph-verb","query":"쓰다","pos":"verb","text":"엄마가 편지를 쓴 뒤에 쓴 약을 먹었다. 언니는 모자를 썼다."}
+{"id":"homograph-adjective","query":"쓰다","pos":"adjective","text":"엄마가 편지를 쓴 뒤에 쓴 약을 먹었다. 언니는 모자를 썼다."}
+{"id":"quoted","query":"걷다","pos":"verb","text":"친구가 골목을 걷고 있었다. “다리를 걷었어?”라는 말이 나왔다."}
+{"id":"unknown-neighbor","query":"읽다","text":"학생이 책을읽고 있다. 옆 사람은 편지를 읽었다."}
