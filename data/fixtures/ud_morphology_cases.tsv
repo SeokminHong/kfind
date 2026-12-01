@@ -3264,6 +3264,8 @@ regression.counted-conditional.verb-competitor	개다	verb	no-match	35	41	이렇
 regression.final-ya.pronoun	이다	adjective	smart-only-exact	11	20	너 지금 어디야?
 regression.final-ya.noun	이다	adjective	smart-only-exact	35	47	저기 코가 긴 동물이 바로 코끼리야.
 regression.final-ya.proper-name	이다	adjective	smart-only-exact	10	19	범인은 철수야.
+regression.final-ya.genitive-noun	이다	adjective	smart-only-exact	11	20	나는 네 친구야.
+regression.final-ya.genitive-profession	이다	adjective	smart-only-exact	17	26	저분은 우리 의사야.
 regression.final-ya.focus	이다	adjective	no-match-both	0	9	어디야 갈 수 있겠지만 지금은 쉬고 싶어.
 regression.final-ya.address	이다	adjective	no-match-both	0	12	코끼리야, 이리 와.
 regression.final-ya.address-at-end	이다	adjective	no-match-both	9	21	잘 자, 코끼리야.
