@@ -209,11 +209,22 @@ impl Matcher {
         input: &[u8],
         max_matches: usize,
     ) -> Result<Vec<RoutedMatch>, MatchLimitExceeded> {
-        self.inner.find_all_with_route_limit_and_diagnostics(
+        self.find_all_with_routes_limit_and_diagnostics(
             input,
             max_matches,
             &SearchDiagnostics::default(),
         )
+    }
+
+    /// Collects bounded routed matches and records structural verification diagnostics.
+    pub fn find_all_with_routes_limit_and_diagnostics(
+        &self,
+        input: &[u8],
+        max_matches: usize,
+        diagnostics: &SearchDiagnostics,
+    ) -> Result<Vec<RoutedMatch>, MatchLimitExceeded> {
+        self.inner
+            .find_all_with_route_limit_and_diagnostics(input, max_matches, diagnostics)
     }
 
     /// Collects routed matches and structural verification diagnostics.
@@ -223,8 +234,7 @@ impl Matcher {
         input: &[u8],
         diagnostics: &SearchDiagnostics,
     ) -> Vec<RoutedMatch> {
-        self.inner
-            .find_all_with_route_limit_and_diagnostics(input, usize::MAX, diagnostics)
+        self.find_all_with_routes_limit_and_diagnostics(input, usize::MAX, diagnostics)
             .expect("a match vector cannot exceed usize::MAX entries")
     }
 
