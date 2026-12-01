@@ -1,0 +1,108 @@
+id	edges	alternative_edges	roles	text
+train-s1131	AccusativePredicate:7>8,AdnominalHead:3>5		1:Adverbial,2:Adverbial,3:Adnominal,4:Nominal,5:Adverbial,6:Nominal,7:Object,8:Final	이날 앞서 열린 하이닉스 이사회에서는 신주 발행을 결의했다.
+train-s2824	GenitiveHead:2>3,AccusativePredicate:3>4		1:Nominal,2:Genitive,3:Object,4:Final	배우 장동건의 사진을 찾아라.
+train-s4365	AdnominalHead:5>6,NominativePredicate:6>7		1:Nominal,2:Adverbial,3:Adverbial,4:Adverbial,5:Adnominal,6:Subject,7:Final	경기 종목으로는 대개 다음과 같은 것들이 있다.
+train-s1727	AccusativePredicate:3>5		1:Nominal,2:Adverbial,3:Object,4:Adverbial,5:Final	삼사는 곧바로 임사홍을 맹렬하게 성토하였다.
+train-s3789	NominativePredicate:1>4		1:Subject,2:Adverbial,3:Adverbial,4:Connective,5:Nominal,6:Final	음식이 깔끔하게 잘 나오고 맛도 좋았습니다.
+train-s3762	NominativePredicate:3>5,GenitiveHead:2>3		1:Adverbial,2:Genitive,3:Subject,4:Connective,5:Connective,6:Auxiliary	그런데 제 인상이 그렇지 않은가 봐요.
+train-s659			1:Adverbial,2:Nominal,3:Adverbial,4:Final	또한 닭의장풀군은 외떡잎식물군에 속한다.
+train-s2698	AdnominalHead:2>3,GenitiveHead:3>4,AdnominalHead:5>6		1:Adverbial,2:Adnominal,3:Genitive,4:Nominal,5:Adnominal,6:Nominal,7:Final	하지만 비싼 가격의 제품만 있는 것은 아니다.
+train-s2680	GenitiveHead:2>3,GenitiveHead:4>5,NominativePredicate:5>6,GoAuxiliary:6>7		1:Nominal,2:Genitive,3:Adverbial,4:Genitive,5:Subject,6:Connective,7:Auxiliary	현재는 남해의 어업기지로서 전국의 어선들이 몰려들고 있다.
+train-s2736			1:Adverbial,2:Nominal,3:Nominal,4:Adverbial,5:Final	또한 세균은 생물학적 복원에도 사용된다.
+train-s1313	NominativePredicate:3>5		1:Adverbial,2:Nominal,3:Subject,4:Adverbial,5:Final	특히 하부 세차가 매우 만족스러웠습니다.
+train-s3726	AccusativePredicate:3>4,AdnominalHead:4>5,NominativePredicate:6>7		1:Connective,2:Connective,3:Object,4:Adnominal,5:Adverbial,6:Subject,7:Final	짜 맞춰 수사를 하는 과정에 눈물이 난다.
+train-s3925	AccusativePredicate:3>4,GoAuxiliary:4>5		1:Nominal,2:Adverbial,3:Object,4:Connective,5:Auxiliary	캠프 자마에 사령부를 두고 있다.
+train-s3704	DeterminerHead:1>2,GenitiveHead:4>6,AccusativePredicate:6>7		1:Determiner,2:Nominal,3:Nominal,4:Genitive,5:Nominal,6:Object,7:Final	그 후 잘푸와인들은 도시의 시우스 우상을 철거하였다.
+train-s3220	DeterminerHead:2>3		1:Adverbial,2:Determiner,3:Adverbial,4:Connective,5:Auxiliary	따라서 여러 분야에서 응용되고 있습니다.
+train-s2472	GenitiveHead:2>3,NominativePredicate:5>6		1:Adverbial,2:Genitive,3:Nominal,4:Adverbial,5:Subject,6:Final	하지만 옆의 한솥 때문에 입지가 위험하다.
+train-s3940	NominativePredicate:4>6		1:Nominal,2:Adverbial,3:Connective,4:Subject,5:Adverbial,6:Final	맛은 그럭저럭 괜찮았지만 사장이 진짜 불친절했어요.
+train-s1794	NominativePredicate:4>5,AdnominalHead:5>6,AccusativePredicate:6>8		1:Nominal,2:Nominal,3:Nominal,4:Subject,5:Adnominal,6:Object,7:Adverbial,8:Final	쿠도 신이치와 모리 란이 연애하는 것을 적극적으로 지지한다.
+train-s1755	DeterminerHead:1>2,AccusativePredicate:2>3		1:Determiner,2:Object,3:Connective,4:Connective,5:Auxiliary	그 의미를 물으면서 기도해야 합니다.
+train-s3047			1:Connective,2:Nominal,3:Adverbial,4:Final	그러면 작용은 다음과 같다.
+train-s2014	AdnominalHead:4>6,GenitiveHead:6>7,AccusativePredicate:7>8		1:Adverbial,2:Nominal,3:Nominal,4:Adnominal,5:Nominal,6:Genitive,7:Object,8:Final	당시 동국대학교 야구부 감독이었던 한대화 감독의 손을 거쳤다.
+train-s2111	GenitiveHead:1>2,AdnominalHead:4>5,AccusativePredicate:5>6		1:Genitive,2:Adverbial,3:Adverbial,4:Adnominal,5:Object,6:Final	선박등기부의 병구에는 선박관리인에 관한 사항을 기재한다.
+train-s3088	AdnominalHead:2>3		1:Adverbial,2:Adnominal,3:Nominal,4:Final	제일 큰 문제는 태도죠.
+train-s1298	DeterminerHead:3>4,NominativePredicate:6>7		1:Connective,2:Nominal,3:Determiner,4:Nominal,5:Connective,6:Subject,7:Final	가서 어탕 한 그릇 먹으면 속이 든든해요.
+train-s3658	GenitiveHead:2>3,NominativePredicate:3>4		1:Nominal,2:Genitive,3:Subject,4:Connective,5:Final	시장은 참가자들의 이익이 맞아떨어져야 유지된다.
+train-s349	AdnominalHead:3>4		1:Adverbial,2:Adverbial,3:Adnominal,4:Final	형이상학과 거의 동일한 의미이다.
+train-s3949	GenitiveHead:1>2,AdnominalHead:5>6		1:Genitive,2:Nominal,3:Adverbial,4:Adverbial,5:Adnominal,6:Nominal,7:Final	불가리아의 빵집이나 식당에서 흔히 볼 수 있다.
+train-s122	AdnominalHead:2>3		1:Adverbial,2:Adnominal,3:Nominal,4:Nominal,5:Final	지금까지 운행된 것은 아래 그대로이다.
+train-s2166	GenitiveHead:2>3,AccusativePredicate:3>4		1:Adverbial,2:Genitive,3:Object,4:Final	나루미와 의형제의 잔을 나눴다.
+train-s520	GenitiveHead:3>4,AccusativePredicate:4>5,VowelAuxiliary:5>6		1:Nominal,2:Nominal,3:Genitive,4:Object,5:Connective,6:Auxiliary	영화 다크나이트 라이즈의 예고편을 보여 주세요.
+train-s2814	DeterminerHead:1>2,GenitiveHead:4>5		1:Determiner,2:Nominal,3:Nominal,4:Genitive,5:Final	매 분기 어닝 서프라이즈의 연속이다.
+train-s4043	GenitiveHead:1>3,AdnominalHead:5>6,NominativePredicate:6>7		1:Genitive,2:Nominal,3:Adverbial,4:Adverbial,5:Adnominal,6:Subject,7:Final	우리들의 생활 무대에도 그와 같은 현상이 존재한다.
+train-s1122	GenitiveHead:5>7		1:Nominal,2:Nominal,3:Nominal,4:Nominal,5:Genitive,6:Nominal,7:Final	주 운행 열차는 그린 카고의 화물 열차이다.
+train-s4074			1:Nominal,2:Connective,3:Nominal,4:Final	밑반찬도 좋으므로 백반도 좋다.
+train-s2254	AccusativePredicate:5>6		1:Nominal,2:Adverbial,3:Nominal,4:Adverbial,5:Object,6:Final	이청용은 선덜랜드전에서 교체 명단에 이름을 올렸다.
+train-s1265	AdnominalHead:5>6,AccusativePredicate:6>8		1:Adverbial,2:Nominal,3:Adverbial,4:Adverbial,5:Adnominal,6:Object,7:Adverbial,8:Final	따라서 미국은 북쪽으로는 극히 적은 땅을 손에 넣었다.
+train-s665	GenitiveHead:2>3,AccusativePredicate:3>4		1:Nominal,2:Genitive,3:Object,4:Final	아파트도 변화의 물결을 탔다.
+train-s943	AccusativePredicate:4>5,AdnominalHead:5>6		1:Adverbial,2:Nominal,3:Adverbial,4:Object,5:Adnominal,6:Nominal,7:Final	그러나 그는 영원히 쿠마리를 만날 수 없다.
+train-s2978	AdnominalHead:3>5,NominativePredicate:5>6		1:Adverbial,2:Adverbial,3:Adnominal,4:Nominal,5:Subject,6:Final	무엇보다 손님에 대한 마음 씀씀이가 훈훈합니다.
+train-s2534	AdnominalHead:2>3,AdnominalHead:5>6,NominativePredicate:6>7		1:Nominal,2:Adnominal,3:Connective,4:Adverbial,5:Adnominal,6:Subject,7:Final	성격은 착한 편이며 진과 어울리는 일이 많다.
+train-s2326	AdnominalHead:2>3		1:Connective,2:Adnominal,3:Adverbial,4:Nominal,5:Adverbial,6:Final	아담하고 아름다운 외관에 풍경도 굉장히 좋습니다.
+train-s2856	GenitiveHead:2>5		1:Nominal,2:Genitive,3:Nominal,4:Nominal,5:Nominal,6:Final	판 페르시의 예비 팀 체류는 잠시였다.
+train-s2607	NominativePredicate:4>5,AdnominalHead:5>6,AdnominalHead:7>8,GenitiveHead:8>9		1:Adverbial,2:Nominal,3:Genitive,4:Subject,5:Adnominal,6:Nominal,7:Adnominal,8:Genitive,9:Final	최근 한국 기업들과의 협력이 활발해진 것도 이러한 전략의 일환이다.
+train-s3987	GenitiveHead:1>2,DeterminerHead:4>5,NominativePredicate:3>6,AccusativePredicate:5>6,AdnominalHead:6>7,GoAuxiliary:8>9		1:Genitive,2:Nominal,3:Subject,4:Determiner,5:Object,6:Adnominal,7:Adverbial,8:Connective,9:Auxiliary	한국의 영화배우 박상민이 이 자동차를 소유한 것으로 알려지고 있다.
+train-s2511	GenitiveHead:1>2,GenitiveHead:6>7		1:Genitive,2:Nominal,3:Nominal,4:Nominal,5:Adverbial,6:Genitive,7:Nominal,8:Final	둥지의 재료는 이끼나 풀뿌리 또는 짐승의 털 등이다.
+train-s3420	AdnominalHead:7>8		1:Nominal,2:Nominal,3:Adverbial,4:Connective,5:Nominal,6:Adverbial,7:Adnominal,8:Nominal,9:Final	지도는 작성 방법에 따라 실측도와 편찬도로 구분할 수 있다.
+train-s2690			1:Adverbial,2:Nominal,3:Nominal,4:Nominal,5:Final	한편 솔 바스는 포스터도 디자인하였다.
+train-s3626	GenitiveHead:2>3,AdnominalHead:5>6,NominativePredicate:6>7		1:Adverbial,2:Genitive,3:Nominal,4:Adverbial,5:Adnominal,6:Subject,7:Final	하지만 비중격의 절개 없이 수술하는 방법이 있다.
+train-s1450	AccusativePredicate:5>6,GoAuxiliary:6>7		1:Adverbial,2:Adverbial,3:Connective,4:Nominal,5:Object,6:Connective,7:Auxiliary	또한 유네스코와 협력하여 발트해 프로젝트를 진행하고 있다.
+train-s2857	AccusativePredicate:7>8		1:Nominal,2:Nominal,3:Nominal,4:Nominal,5:Nominal,6:Adnominal,7:Object,8:Final	두루치기 후 볶음밥과 김치말이 국수는 본 메뉴를 뛰어넘습니다.
+train-s2352	AdnominalHead:2>3		1:Adverbial,2:Adnominal,3:Nominal,4:Nominal,5:Nominal,6:Object,7:Connective,8:Connective,9:Final	이 같은 오류는 각종 인터넷 출처를 통해 반복하여 나타난다.
+train-s2048	GenitiveHead:1>2,GenitiveHead:3>4		1:Genitive,2:Nominal,3:Genitive,4:Adverbial,5:Connective,6:Adverbial,7:Final	코바늘의 굵기는 갈고리의 크기에 따라 호수로 표시한다.
+train-s3885	AccusativePredicate:3>4,NominativePredicate:7>8,AdnominalHead:8>9		1:Nominal,2:Connective,3:Object,4:Connective,5:Connective,6:Nominal,7:Subject,8:Adnominal,9:Final	산악 지대이며 해안을 끼고 있어 천연 자원이 풍부한 곳이다.
+train-s2109	DeterminerHead:1>2,GenitiveHead:3>4		1:Determiner,2:Nominal,3:Genitive,4:Adverbial,5:Connective,6:Adverbial,7:Final	이 지점은 빵의 맛에 있어서도 그저 그렇습니다.
+train-s2308			1:Adverbial,2:Adverbial,3:Nominal,4:Adverbial,5:Final	장보고와 함께 궁복과 정연으로 유명하였다.
+train-s2395	AdnominalHead:2>3		1:Adverbial,2:Adnominal,3:Nominal,4:Connective,5:Auxiliary	이에 구체적인 고소일은 제시하지 않았다.
+train-s4371	AccusativePredicate:3>4,GoAuxiliary:4>5,AdnominalHead:5>7,GenitiveHead:6>7,NominativePredicate:8>9		1:Nominal,2:Adverbial,3:Object,4:Connective,5:Adnominal,6:Genitive,7:Nominal,8:Subject,9:Final	하루는 창가에서 밖을 보고 있던 그의 아들 이카로스가 말하였다.
+train-s400	NominativePredicate:1>2		1:Subject,2:Connective,3:Nominal,4:Nominal,5:Connective,6:Adverbial,7:Adverbial,8:Final	그가 죽자 시리아 군대는 도망쳤으며 대부분 사막에서 멸망하였다.
+train-s658	DeterminerHead:1>2,GenitiveHead:2>3,NominativePredicate:3>4		1:Determiner,2:Genitive,3:Subject,4:Nominal,5:Final	그 지역의 후원자가 필요하기 때문이다.
+train-s1434	AdnominalHead:2>3		1:Adverbial,2:Adnominal,3:Nominal,4:Adverbial,5:Connective,6:Connective,7:Final	또한 죽은 귀신은 다시 환생해서 싸운다고 한다.
+train-s2045	GenitiveHead:3>5,AdnominalHead:4>5		1:Nominal,2:Nominal,3:Genitive,4:Adnominal,5:Adverbial,6:Final	가죽 장갑 등의 간단한 세탁에 이용된다.
+train-s1149	NominativePredicate:1>2,GenitiveHead:3>4,NominativePredicate:4>5		1:Subject,2:Connective,3:Genitive,4:Subject,5:Connective,6:Auxiliary	그것이 고착화되면 사람과의 분쟁이 끊이지 않습니다.
+train-s2924	AdnominalHead:2>3,AccusativePredicate:3>5,GoAuxiliary:5>6		1:Nominal,2:Adnominal,3:Object,4:Adverbial,5:Connective,6:Auxiliary	이젠 다가올 경기들을 긍정적으로 준비하고 있다.
+train-s2415	DeterminerHead:1>2,NominativePredicate:4>5,AdnominalHead:5>6		1:Determiner,2:Nominal,3:Nominal,4:Subject,5:Adnominal,6:Final	이 정원은 고보리 마사카즈가 설계한 것이다.
+train-s920	AccusativePredicate:2>3,AdnominalHead:4>5,GenitiveHead:6>7,NominativePredicate:7>8		1:Adverbial,2:Object,3:Connective,4:Adnominal,5:Nominal,6:Genitive,7:Subject,8:Final	같이 밥을 먹으러 간 동행인들 모두의 것이 그랬습니다.
+train-s3603	GenitiveHead:2>4,VowelAuxiliary:5>6		1:Nominal,2:Genitive,3:Nominal,4:Adverbial,5:Connective,6:Auxiliary	최근에는 토마토의 일대 산지로서도 알려져 있다.
+train-s3774	GoAuxiliary:3>4,AdnominalHead:8>9		1:Nominal,2:Adverbial,3:Connective,4:Connective,5:Adverbial,6:Connective,7:Adverbial,8:Adnominal,9:Final	대동강 하류에 위치하고 있고 동쪽으로 갈수록 점점 높아지는 지형이다.
+train-s1250	GenitiveHead:1>3		1:Genitive,2:Nominal,3:Nominal,4:Nominal,5:Adverbial,6:Final	그의 식물 표본집은 웬록 박물관에 전시되었다.
+train-s1430	NominativePredicate:1>2,AdnominalHead:2>3,NominativePredicate:6>7,VowelAuxiliary:7>8		1:Subject,2:Adnominal,3:Adverbial,4:Nominal,5:Adverbial,6:Subject,7:Connective,8:Auxiliary	역무원이 없는 무인역으로 승강장 남단에 지붕이 설치되어 있다.
+train-s1379	GenitiveHead:2>4,AdnominalHead:6>7		1:Nominal,2:Genitive,3:Nominal,4:Adverbial,5:Connective,6:Adnominal,7:Nominal,8:Final	이는 기업의 이익 창출과도 직결된다고 할 수 있다.
+train-s2741	GenitiveHead:2>4,NominativePredicate:4>5,GoAuxiliary:5>6		1:Nominal,2:Genitive,3:Nominal,4:Subject,5:Connective,6:Auxiliary	하반기 제약사들의 실적 전망이 엇갈리고 있다.
+train-s747			1:Nominal,2:Connective,3:Nominal,4:Connective,5:Nominal,6:Final	꽃은 관상화이고 종자는 흑색이며 관모는 갈색이다.
+train-s281	AdnominalHead:6>7,NominativePredicate:7>8		1:Adverbial,2:Nominal,3:Adverbial,4:Nominal,5:Nominal,6:Adnominal,7:Subject,8:Final	하지만 저소득 노인들에게 지하철 무임승차는 큰 도움이 된다.
+train-s1365	NominativePredicate:5>6		1:Nominal,2:Adverbial,3:Connective,4:Adverbial,5:Subject,6:Final	꽃은 절화로도 이용되며 관상용으로 인기가 있습니다.
+train-s1708	AccusativePredicate:5>6		1:Nominal,2:Nominal,3:Adverbial,4:Nominal,5:Object,6:Final	감리교 신학교 등에서 교편 생활을 하였다.
+train-s3747	GenitiveHead:2>3,GenitiveHead:3>4		1:Nominal,2:Genitive,3:Genitive,4:Adverbial,5:Final	야마부키 고등학교의 졸업생들의 대선배에 해당된다.
+train-s535	DeterminerHead:2>3,AccusativePredicate:3>5		1:Nominal,2:Determiner,3:Object,4:Adverbial,5:Final	양곡은 이 일을 갑훈과 의논하였다.
+train-s560	GenitiveHead:2>4,AdnominalHead:5>6		1:Adverbial,2:Genitive,3:Nominal,4:Adverbial,5:Adnominal,6:Final	실제로 음향학의 도플러 효과에서 유추된 것이다.
+train-s3339	AccusativePredicate:3>4,GoAuxiliary:4>5		1:Adverbial,2:Nominal,3:Object,4:Connective,5:Auxiliary	따로 어린이 도서관을 운영하고 있습니다.
+train-s3167	AdnominalHead:3>4,AccusativePredicate:4>6,GoAuxiliary:6>7		1:Adverbial,2:Adverbial,3:Adnominal,4:Object,5:Adverbial,6:Connective,7:Auxiliary	최근 트레이드로 영입한 안영명을 적극적으로 활용하고 있다.
+train-s1367	NominativePredicate:6>7		1:Nominal,2:Adverbial,3:Nominal,4:Nominal,5:Nominal,6:Subject,7:Nominal,8:Final	인구 증가로 조세 기반과 내수 시장이 확대되기 때문이다.
+train-s745	DeterminerHead:1>2,GenitiveHead:3>4		1:Determiner,2:Nominal,3:Genitive,4:Nominal,5:Connective,6:Final	모든 종은 정도의 차이는 있지만 잡식성이다.
+train-s3427	AdnominalHead:5>6		1:Adverbial,2:Nominal,3:Adverbial,4:Connective,5:Adnominal,6:Nominal,7:Final	그렇게 걱정 안 하셔도 될 것 같습니다.
+train-s698	GenitiveHead:2>4,NominativePredicate:4>6,GoAuxiliary:6>7		1:Adverbial,2:Genitive,3:Nominal,4:Subject,5:Adverbial,6:Connective,7:Auxiliary	오늘날에는 아래의 보조 기재들이 널리 이용되고 있다.
+train-s3650	NominativePredicate:3>4,AdnominalHead:4>5,AdnominalHead:6>7		1:Nominal,2:Adverbial,3:Subject,4:Adnominal,5:Adverbial,6:Adnominal,7:Final	일부는 상대적으로 규제가 적은 신흥국으로 진출할 것이다.
+train-s1963	AccusativePredicate:1>2,AdnominalHead:4>5,AccusativePredicate:5>6		1:Object,2:Connective,3:Auxiliary,4:Adnominal,5:Object,6:Connective,7:Subject,8:Final	입시를 이해하지 않으면 충분한 성적을 받아도 허사가 된다.
+train-s4306	GenitiveHead:1>3,NominativePredicate:8>9		1:Genitive,2:Nominal,3:Nominal,4:Connective,5:Nominal,6:Adverbial,7:Adverbial,8:Subject,9:Final	그의 연구 대상은 정치사로서 문화사나 경제사에는 거의 관심이 없었다.
+train-s3841	AdnominalHead:2>3,AdnominalHead:5>6		1:Adverbial,2:Adnominal,3:Nominal,4:Nominal,5:Adnominal,6:Nominal,7:Final	강릉에 있을 때는 여기만 찾을 것 같습니다.
+train-s1924	NominativePredicate:3>5,AdnominalHead:5>6		1:Adverbial,2:Nominal,3:Subject,4:Adverbial,5:Adnominal,6:Nominal,7:Final	겨울에는 최저 기온이 영하로 떨어지는 날도 있다.
+train-s3430	GenitiveHead:1>2,AccusativePredicate:2>3,AdnominalHead:5>6		1:Genitive,2:Object,3:Connective,4:Adverbial,5:Adnominal,6:Nominal,7:Final	가족들의 라이프스타일을 살려 취향대로 꾸밀 수도 있다.
+train-s2584	GenitiveHead:2>3,AccusativePredicate:6>7		1:Adverbial,2:Genitive,3:Adverbial,4:Connective,5:Nominal,6:Object,7:Final	이후 이탈리아의 로마에 정착하여 작품 활동을 계속하였다.
+train-s1120	GenitiveHead:3>4		1:Nominal,2:Nominal,3:Genitive,4:Final	다음은 현행 맞춤법과의 차이점이다.
+train-s3172	AccusativePredicate:3>4		1:Nominal,2:Nominal,3:Object,4:Connective,5:Adverbial,6:Final	쇼크 트루퍼들은 이를 생포하여 무기로 사용한다.
+train-s4140	AdnominalHead:1>3,AdnominalHead:5>7		1:Adnominal,2:Nominal,3:Adverbial,4:Connective,5:Adnominal,6:Nominal,7:Final	거친 스코틀랜드 축구에 적응하면서 얻은 생존 방식이다.
+train-s3665	AccusativePredicate:1>2,NominativePredicate:5>6		1:Object,2:Connective,3:Connective,4:Nominal,5:Subject,6:Connective,7:Auxiliary	공부를 더하고 싶었지만 집안 형편이 허락하지 않았다.
+train-s1156	AdnominalHead:4>5		1:Nominal,2:Nominal,3:Adverbial,4:Adnominal,5:Final	잠옷은 자기 전에 입는 옷이다.
+train-s4167	NominativePredicate:2>3,AdnominalHead:3>4,AccusativePredicate:4>5		1:Adverbial,2:Subject,3:Adnominal,4:Object,5:Connective,6:Auxiliary	하지만 병원이 깨끗하다는 느낌을 받지는 못했습니다.
+train-s3408	GenitiveHead:2>3,AdnominalHead:4>5		1:Nominal,2:Genitive,3:Adverbial,4:Adnominal,5:Final	부일장학회는 김지태의 재산으로 만들어진 장학회였다.
+train-s234	GenitiveHead:2>3,GoAuxiliary:4>5		1:Nominal,2:Genitive,3:Adverbial,4:Connective,5:Auxiliary	정부 형태의 개념으로 대치되고 있다.
+train-s30	GenitiveHead:2>3,NominativePredicate:3>4,VowelAuxiliary:4>5		1:Nominal,2:Genitive,3:Subject,4:Connective,5:Auxiliary	저서 우득록의 목판이 보존되어 있다.
+train-s3193	AccusativePredicate:3>4,GoAuxiliary:4>5,AdnominalHead:5>6,NominativePredicate:6>7		1:Adverbial,2:Nominal,3:Object,4:Connective,5:Adnominal,6:Subject,7:Final	전자랜드에서 백업 가드를 맡고 있는 임효성이 돋보였다.
+train-s3739	NominativePredicate:4>5		1:Connective,2:Nominal,3:Nominal,4:Subject,5:Final	체인점이라서 중국산 냉동 닭이 주종이다.
+train-s736	GenitiveHead:3>4,NominativePredicate:4>5		1:Nominal,2:Adverbial,3:Genitive,4:Subject,5:Final	꼬리 끝에는 갈색의 가로띠가 있다.
+train-s3790	NominativePredicate:3>4,VowelAuxiliary:4>5		1:Nominal,2:Nominal,3:Subject,4:Connective,5:Connective,6:Auxiliary	구호 아래 고민이 숨겨져 있어야 한다.
+train-s1864	GenitiveHead:1>2,AccusativePredicate:2>4		1:Genitive,2:Object,3:Adverbial,4:Final	민심의 요구를 충실하게 받들겠습니다.
+train-s4189	AccusativePredicate:4>5		1:Nominal,2:Nominal,3:Adverbial,4:Object,5:Final	오스트레일리아 팀은 혼계영에서도 우승을 한다.
+train-s340	AdnominalHead:4>5		1:Nominal,2:Nominal,3:Adverbial,4:Adnominal,5:Final	수댕이는 포켓몬스터 시리즈에 등장하는 포켓몬이다.
