@@ -7,6 +7,9 @@ repository.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+syntax-diagnostics = []
+
 [dependencies]
 kfind-data.workspace = true
 
