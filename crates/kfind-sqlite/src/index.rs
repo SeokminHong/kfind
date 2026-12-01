@@ -3,7 +3,8 @@ use std::ops::ControlFlow;
 
 use kfind::{Matcher, RoutedMatch, SearchDiagnostics};
 use rusqlite::functions::FunctionFlags;
-use rusqlite::{Connection, OptionalExtension, Result, params, params_from_iter};
+use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OptionalExtension, Result, Rows, params, params_from_iter};
 
 use crate::user_error;
 
@@ -11,6 +12,9 @@ use self::plan::SearchSql;
 
 mod grams;
 mod plan;
+mod source;
+
+pub use source::{CandidateIds, SourceIndex, SourceIndexSpec, register_source_index_writer};
 
 const FORMAT_VERSION: i64 = 1;
 const SCHEMA: &str = include_str!("index/schema.sql");
@@ -153,7 +157,7 @@ impl<'connection> IndexedStore<'connection> {
         &self,
         matcher: &Matcher,
         options: impl Into<SearchOptions>,
-        mut visit: impl FnMut(VerifiedDocument) -> ControlFlow<()>,
+        visit: impl FnMut(VerifiedDocument) -> ControlFlow<()>,
     ) -> Result<SearchStatus> {
         let options = options.into();
         let plan = match options.mode {
@@ -162,35 +166,68 @@ impl<'connection> IndexedStore<'connection> {
             }
             SearchMode::Scan => SearchSql::scan(options.after_id),
         };
-        let diagnostics = SearchDiagnostics::default();
         let mut stmt = self.db.prepare_cached(&plan.statement)?;
         let mut rows = stmt.query(params_from_iter(&plan.parameters))?;
-        let mut exhausted = true;
-        while let Some(row) = rows.next()? {
-            let body = row.get_ref(1)?.as_str().map_err(user_error)?;
-            let matches = matcher
-                .find_all_with_routes_limit_and_diagnostics(
-                    body.as_bytes(),
-                    options.max_matches_per_document.unwrap_or(usize::MAX),
-                    &diagnostics,
-                )
-                .map_err(user_error)?;
-            if !matches.is_empty()
-                && visit(VerifiedDocument {
-                    id: row.get(0)?,
-                    matches,
-                })
-                .is_break()
-            {
-                exhausted = false;
-                break;
-            }
-        }
-        Ok(SearchStatus {
-            exhausted,
-            structural_verification_incomplete: diagnostics.structural_verification_incomplete(),
-        })
+        verify_selected(
+            &mut rows,
+            matcher,
+            options.max_matches_per_document,
+            false,
+            visit,
+        )
     }
+}
+
+/// Verifies rows selected by caller-owned SQL.
+///
+/// Columns 0 and 1 must contain the integer ID and original TEXT. NULL
+/// originals are skipped. The caller owns deduplication, order and snapshot.
+pub fn verify_rows(
+    rows: &mut Rows<'_>,
+    matcher: &Matcher,
+    max_matches_per_document: Option<usize>,
+    visit: impl FnMut(VerifiedDocument) -> ControlFlow<()>,
+) -> Result<SearchStatus> {
+    verify_selected(rows, matcher, max_matches_per_document, true, visit)
+}
+
+fn verify_selected(
+    rows: &mut Rows<'_>,
+    matcher: &Matcher,
+    max_matches: Option<usize>,
+    nullable: bool,
+    mut visit: impl FnMut(VerifiedDocument) -> ControlFlow<()>,
+) -> Result<SearchStatus> {
+    let diagnostics = SearchDiagnostics::default();
+    let mut exhausted = true;
+    while let Some(row) = rows.next()? {
+        let body = row.get_ref(1)?;
+        if nullable && body == ValueRef::Null {
+            continue;
+        }
+        let body = body.as_str().map_err(user_error)?;
+        let matches = matcher
+            .find_all_with_routes_limit_and_diagnostics(
+                body.as_bytes(),
+                max_matches.unwrap_or(usize::MAX),
+                &diagnostics,
+            )
+            .map_err(user_error)?;
+        if !matches.is_empty()
+            && visit(VerifiedDocument {
+                id: row.get(0)?,
+                matches,
+            })
+            .is_break()
+        {
+            exhausted = false;
+            break;
+        }
+    }
+    Ok(SearchStatus {
+        exhausted,
+        structural_verification_incomplete: diagnostics.structural_verification_incomplete(),
+    })
 }
 
 fn register_grams(db: &Connection) -> Result<()> {
@@ -202,6 +239,9 @@ fn register_grams(db: &Connection) -> Result<()> {
             | FunctionFlags::SQLITE_INNOCUOUS,
         |context| {
             let raw = context.get_raw(0);
+            if raw == ValueRef::Null {
+                return Ok(String::new());
+            }
             raw.as_str().map(grams::terms).map_err(user_error)
         },
     )

@@ -166,3 +166,20 @@ transaction에서 적용되며 rollback도 함께 적용된다. 인덱스 포맷
 있다. 같은 snapshot의 여러 페이지에는 읽기 transaction 하나를 사용한다. 상한 초과와
 SQLite 중단은 오류로 전달한다. 검색 결과에는 실제 검증에서 관측한 구조 검증 불완전
 여부와 호출자의 조기 종료 여부가 포함된다.
+
+### SQLite 기존 테이블 인덱스
+
+`SourceIndex`는 호출자가 소유한 main schema의 rowid 테이블을 대상으로 한다.
+인덱스마다 이름, 단일 `INTEGER PRIMARY KEY` 열과 단일 TEXT 열을 지정한다.
+원문은 원래 테이블에서 읽으며 NULL 열은 검색 범위에서 제외한다. 복수 field는
+각각 인덱싱하고 검증한다.
+
+설치와 backfill은 쓰기 transaction 하나에서 이루어진다. 연결별 쓰기 초기화는
+`register_source_index_writer`를 사용한다. SQLite가 REPLACE의 암시적 삭제에도
+삭제 trigger를 실행하도록 쓰기 연결의 `recursive_triggers`가 켜져 있어야 한다.
+`open`은 포맷과 schema를 확인하며 `drop_index`는 인덱스가 만든 객체만 제거한다.
+
+`candidate_ids`는 ID를 반환하는 subquery와 바인딩을 제공한다. 전체로 완화된
+계획은 범위 SQL을 그대로 사용한다. 호출자는 tenant, 권한, 상태 등의 조건을 SQL에
+적용하고, 그 SQL이 돌려준 ID와 전체 원문만 `verify_rows`에 전달한다.
+결과 수 제한은 형태 검증 이후에 적용한다. 조회와 검증에 동일한 snapshot을 사용한다.
