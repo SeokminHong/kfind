@@ -69,6 +69,17 @@ node tools/morph-compare/replay-pud-negative-corrections.mjs target/ud-audit/neg
 채점기는 실행기가 실제 읽은 입력의 `fixture_sha256`과 명시 품사 검색 모드를
 검사합니다. 해시가 기록되지 않은 실행 결과는 해당 입력으로 다시 실행해야 합니다.
 
+`trace-reviewed-differences.mjs`는 잔여 사례표의 원문을 Node WASM으로 재실행하고
+각 형태 분석 출처, 원문 UTF-8 범위와 구조 검증 완료 여부를 한 행씩 출력합니다.
+기록의 경계 정책을 NFC·NFD에 적용하며 제품 오류 행에서는 Smart·Token·Any를
+모두 출력합니다. `reproduced`는 기록의 NFC 전체 반환 배열 일치 여부입니다.
+이 출력은 사례 검토 근거이며, CI의 엄격 검증은 `verify-gold`가 수행합니다.
+
+```sh
+node tools/morph-compare/trace-reviewed-differences.mjs "$audit" "$wasm_dir" \
+  "$lexicon" "$component" "$predicates" > "$trace"
+```
+
 ```sh
 python3 tools/morph-compare/score-ud-audit.py "$fixture" "$runner_output" --residual
 ```
