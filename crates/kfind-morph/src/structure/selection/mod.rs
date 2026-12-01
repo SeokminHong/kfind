@@ -357,10 +357,12 @@ impl StructureSelection {
                                 ))
                             || (spans.core.start == selected.start
                                 && spans.consumed.end == selected.end
-                                && evidence.units.all().iter().any(|unit| {
-                                    unit.span == (spans.core.end..selected.end)
-                                        && unit.pos.is_particle()
-                                }))
+                                && has_grammatical_particle_component(
+                                    &(spans.core.end..selected.end),
+                                    &spans.core,
+                                    text,
+                                    evidence,
+                                ))
                             || attached_nominal_suffix_is_supported(pattern, spans, evidence)
                             || ((nominal_component_is_supported(
                                 *allow_components,
