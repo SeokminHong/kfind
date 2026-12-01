@@ -9,6 +9,7 @@ use crate::boundary::{
     is_boundary_after, is_boundary_before, is_sentence_end_after, surrounding_token_span,
 };
 
+use super::candidate_policy::is_request_quotative;
 use super::{
     ADNOMINAL_RULE_IDS, ExecutedCandidate, MAX_CONSUMPTION_BYTES, MorphMatcher, context,
     is_short_source_particle, source_aligned_compound_predicate_position,
@@ -223,6 +224,20 @@ impl MorphMatcher {
                         break 'attached false;
                     };
                     let at_word_start = whole.start == core.start;
+                    // KRDict 62361 limits the request auxiliary to -어 달라 and -어 다오.
+                    if pos == PredicatePos::Verb
+                        && (matches!(trailing, "달라" | "다오") || is_request_quotative(trailing))
+                        && (at_word_start
+                            || source_aligned_compound_predicate_position(
+                                haystack,
+                                core,
+                                &(whole.start..candidate.consumed.end),
+                                source_positions,
+                                resolver,
+                            ))
+                    {
+                        break 'attached true;
+                    }
                     if at_word_start
                         && resolver
                             .has_fixed_vowel_auxiliary_connective(trailing, &self.particle_verifier)

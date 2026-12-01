@@ -405,13 +405,8 @@ fn decide_request_dalla(
 
     let span = surrounding_token_span(haystack, candidate.verified.core.clone());
     let token = context::normalized_token(haystack, start..span.end)?;
-    let request_quote = || {
-        token.strip_prefix('달').is_some_and(|ending| {
-            verifies_directive("달", ending, |rule| rule == "ending.directive-quotative")
-        })
-    };
     if span.start < start {
-        if !(token == "달라" || request_quote())
+        if !(token == "달라" || is_request_quotative(&token))
             || (is_request && candidate.consumed.end != span.end)
             || span.len() > super::MAX_CONSUMPTION_BYTES
         {
@@ -429,7 +424,7 @@ fn decide_request_dalla(
         };
     }
     if token != "달라" {
-        return (!is_request && request_quote()).then_some(false);
+        return (!is_request && is_request_quotative(&token)).then_some(false);
     }
     if !is_request {
         return None;
@@ -449,6 +444,13 @@ fn decide_request_dalla(
         return Some(true);
     }
     None
+}
+
+pub(super) fn is_request_quotative(text: &str) -> bool {
+    text.starts_with("달라")
+        && verifies_directive("달", &text["달".len()..], |rule| {
+            rule == "ending.directive-quotative"
+        })
 }
 
 fn verifies_directive(stem: &str, ending: &str, accepts_rule: impl FnOnce(&str) -> bool) -> bool {

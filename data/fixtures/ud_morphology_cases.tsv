@@ -4161,6 +4161,18 @@ regression.present-declarative.sealed-state-no-fallback-adjective	있다	adjecti
 regression.present-declarative.valid-request-host	달다	verb	smart-only-exact	13	19	이름을 써달라.
 regression.present-declarative.valid-state-host	있다	verb	smart-only-exact	10	16	배가 떠있다.
 regression.present-declarative.valid-quotative	가다	verb	smart-exact	0	9	간다고 말했다.
+regression.request-main-verb.eu-contraction	쓰다	verb	smart-only-exact	10	19	이름을 써달라.
+regression.request-main-verb.o-contraction	보다	verb	smart-only-exact	10	19	서류를 봐달라.
+regression.request-main-verb.quotative-go	쓰다	verb	smart-only-exact	10	22	이름을 써달라고 했다.
+regression.request-main-verb.quotative-myeo	보다	verb	smart-only-exact	10	22	현장을 봐달라며 부탁했다.
+regression.request-main-verb.suppletive	쓰다	verb	smart-only-exact	10	19	이름을 써다오.
+regression.request-main-verb.spaced	쓰다	verb	smart-only-exact	10	13	이름을 써 달라.
+regression.request-main-verb.no-causal	쓰다	verb	no-match	10	22	이름을 써서달라.
+regression.request-main-verb.no-declarative	가다	verb	no-match	7	19	집에 간다달라.
+regression.request-main-verb.simple-consonant	먹다	verb	smart-only-exact	10	22	과자를 먹어달라.
+regression.request-main-verb.two-syllable-compound	힘쓰다	verb	smart-only-exact	8	20	좀 더 힘써달라.
+regression.request-main-verb.long-simple	기다리다	verb	smart-only-exact	13	28	자리마다 기다려달라.
+regression.request-main-verb.no-past-request	보다	verb	no-match	10	22	서류를 봐달랐다.
 regression.stacked-result-state.contracted-on-verb	있다	verb	smart-only-exact	23	29	복도에 불이 켜져있다.
 regression.stacked-result-state.contracted-on-adjective	있다	adjective	no-match	23	29	복도에 불이 켜져있다.
 regression.stacked-result-state.contracted-slice-verb	있다	verb	smart-only-exact	37	43	도마 위에 양파가 얇게 썰려있다.
