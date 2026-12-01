@@ -6,6 +6,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 package_dir="$repo_root/packages/kfind"
 enriched_source="$repo_root/data/enriched/predicates.tsv"
 component_checksum="$repo_root/data/generated/morphology-component-compact.sha256"
+full_pos_checksum="$repo_root/data/generated/full-pos.sha256"
 
 "$repo_root/scripts/test-npm-package.sh"
 
@@ -46,6 +47,8 @@ npm pack --ignore-scripts --dry-run --json "$package_dir" | node -e '
     "node/kfind_bg.wasm",
     "node/package.json",
     "assets/MANIFEST.toml",
+    "assets/full-pos.bin",
+    "assets/full-pos.MANIFEST.toml",
     "assets/LICENSES/mecab-ko-dic-COPYING",
     "assets/predicates.enriched.MANIFEST.toml",
     "assets/LICENSES/NIKL-derived-data-NOTICE.md",
@@ -95,13 +98,25 @@ npm install \
   "${packed_tarballs[0]}" >/dev/null
 cp "$repo_root/scripts/test-npm-assets.mjs" \
   "$packed_consumer_dir/consumer/test-npm-assets.mjs"
-node "$packed_consumer_dir/consumer/test-npm-assets.mjs" "$enriched_source" "$component_checksum"
+node "$packed_consumer_dir/consumer/test-npm-assets.mjs" "$enriched_source" "$component_checksum" "$full_pos_checksum"
+
+# node:sqlite is available on the supported CI consumer (Node.js 24).
+if node -e 'require("node:sqlite")' 2>/dev/null; then
+  for file in sqlite-wasm.mjs sqlite-index.mjs search-page.mjs conformance.mjs smart-fixture.json; do
+    cp "$repo_root/tools/retrieval-prototype/$file" "$packed_consumer_dir/consumer/"
+  done
+  node "$packed_consumer_dir/consumer/sqlite-wasm.mjs"
+fi
 
 cp -R "$repo_root/scripts/fixtures/npm-spa/." \
   "$packed_consumer_dir/consumer"
 (
   cd "$packed_consumer_dir/consumer"
-  pnpm --silent dlx vite@8.1.4 build
+  npm install --ignore-scripts --no-audit --no-fund --no-save \
+    vite@8.1.4 vite-plugin-wasm@3.6.0 typescript@6.0.3
+  ./node_modules/.bin/tsc --strict --noEmit --target esnext \
+    --module esnext --moduleResolution bundler --lib esnext,dom src/main.ts
+  ./node_modules/.bin/vite build
 )
 node "$repo_root/scripts/test-npm-spa-assets.mjs" \
-  "$packed_consumer_dir/consumer/dist" "$enriched_source" "$component_checksum"
+  "$packed_consumer_dir/consumer/dist" "$enriched_source" "$component_checksum" "$full_pos_checksum"

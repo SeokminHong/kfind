@@ -2,15 +2,14 @@
 
 ## SQLite와 WASM
 
-Node.js의 `node:sqlite`가 있는 환경에서 원문 테이블과 별도 posting 테이블을
-같은 DB에 둡니다. 원문 쓰기와 posting 갱신은 같은 transaction에 실행합니다.
-검색 범위는 tenant와 field별로 적용하고, 후보를 ID 순서로 나누어 같은 read
-transaction에서 검증합니다. 후보 페이지 크기는 최종 결과 수를 제한하지 않습니다.
+Node.js의 `node:sqlite`와 FTS5 환경에서 기존 원문 테이블을 1–3 Unicode scalar
+gram으로 인덱싱하는 참조 예제입니다. 원문 쓰기와 posting 갱신은 같은 transaction에서
+실행합니다. 검색은 tenant와 field별로 범위를 적용합니다. CandidatePlan을 한 개의
+FTS Boolean 식으로 바인딩하고, 지원하지 않는 계획은 같은 권한 범위를 스캔합니다.
 
-저장소에서 패키지를 빌드한 뒤 별도 npm 프로젝트에 설치하고 다음 파일을
-복사합니다. `lexicon.bin`은 같은 kfind 버전의 full POS 빌드 결과입니다.
-레지스트리의 1.1.0에는 이 예제에 필요한 `candidatePlan`과
-`findAllWithDiagnostics`가 아직 없습니다.
+전체 리소스가 들어 있는 npm tarball을 설치하고 예제 파일을 소비자 프로젝트로
+복사합니다. 레지스트리의 1.1.0은 이 예제에 필요한 API와 full POS export가 추가되기
+전의 빌드입니다.
 
 ```sh
 # 저장소 루트
@@ -18,14 +17,36 @@ pnpm --dir packages/kfind run build
 npm pack ./packages/kfind --ignore-scripts
 
 # 별도 npm 프로젝트
-npm install /path/to/kfind-kfind-1.1.0.tgz
-node sqlite-wasm.mjs /path/to/lexicon.bin
+npm install /path/to/kfind-kfind-VERSION.tgz
+node sqlite-wasm.mjs
 ```
 
-함께 복사할 파일은 [sqlite-wasm.mjs](sqlite-wasm.mjs),
-[conformance.mjs](conformance.mjs), [smart-fixture.json](smart-fixture.json)입니다.
-예제는 패키지 asset을 명시적으로 읽고 Engine을 재사용합니다.
-동기 SQLite 실행에서는 취소를 페이지와 행 사이에서 확인합니다.
+함께 복사할 파일은 [sqlite-wasm.mjs](sqlite-wasm.mjs), [sqlite-index.mjs](sqlite-index.mjs),
+[search-page.mjs](search-page.mjs), [conformance.mjs](conformance.mjs),
+[smart-fixture.json](smart-fixture.json)입니다.
+
+## 검색창 결과와 페이지
+
+서비스 시작 시 세 asset을 읽어 Engine을 초기화합니다. 초기화 실패는 검색 서비스
+준비 상태로 전달하고, 사용자 질의의 컴파일 오류는 입력 옆에 표시합니다. 컴파일한
+matcher는 같은 검색 요청에서 재사용하고 작업이 끝나면 `free()`를 호출합니다.
+
+`searchPage`는 제목, 본문 순서로 읽고 각 field를 ID 오름차순으로 정렬합니다.
+Smart 검증 뒤 페이지당 결과 수를 적용합니다. Cursor의 `{ field, id }`를 같은 질의,
+권한 범위와 read snapshot에서 사용합니다. 독립 HTTP 요청 사이에 snapshot을 유지하기
+어렵다면 애플리케이션의 데이터 revision을 cursor에 묶고 갱신되었을 때 검색을 다시
+시작합니다. 수정일이나 일치 수로 순위를 매길 경우 해당 순서와 고유 tie-breaker를
+cursor에 포함하고 결과 제한 전에 그 정렬을 적용합니다. 질의 결과 순위는 애플리케이션이
+결정합니다.
+
+`page`는 계속할 수 있는 페이지 경계, `exhausted`는 후보 소진, `cancelled`와
+`incomplete`는 실행 미완료를 뜻합니다. 동기 SQLite는 SQL 실행 사이와 후보
+행 사이에서 취소를 확인합니다. `structuralVerificationIncomplete`는 그 페이지에서
+실제로 검사한 field의 진단입니다. 여러 페이지를 합칠 때는 이 값을 OR로 집계합니다.
+
+`highlight`는 JavaScript UTF-16 offset으로 원문을 나눕니다. 브라우저에는 일반
+구간을 text node로, 강조 구간을 `mark.textContent`로 넣습니다. Rust에서 받은
+UTF-8 byte offset을 JavaScript `slice`에 전달하려면 먼저 UTF-16 좌표로 변환합니다.
 
 ## 외부 어댑터 검증
 
@@ -35,7 +56,8 @@ node sqlite-wasm.mjs /path/to/lexicon.bin
 경우에만 generator의 반환값으로 `{ exhausted: true }`를 전달합니다. 같은
 snapshot에서 권한 범위에 속하는 원문을 fixture에 넣고, 오류와 중단은 호출자에게
 전파합니다. fixture의 기대 결과는 같은 Engine으로 각 field 전체를 검색해
-계산합니다. 일치·원문 위치·atom·route·provenance와 후보 revision을 비교합니다.
+계산합니다. 원문에 직접 적용한 CandidatePlan이 선택하는 field를 모두 반환했는지
+확인하고, 일치·원문 위치·atom·route·provenance와 후보 revision을 비교합니다.
 구조 검증 진단은 실제 검증한 field에 적용됩니다.
 
 ## PostgreSQL 후보 조회
