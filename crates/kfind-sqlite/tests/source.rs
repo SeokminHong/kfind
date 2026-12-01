@@ -253,6 +253,11 @@ fn source_validation_rejects_non_rowid_primary_keys_and_metadata_changes() {
     );
     let spec = SourceIndexSpec { name: "x", ..BODY };
     SourceIndex::create(&mut db, spec).unwrap();
+    let index = SourceIndex::open(&db, spec.name).unwrap();
+    db.execute("INSERT INTO kfind_source_78_fts(rowid,tokens) VALUES(99,kfind_gram_terms('원문 없는 posting'))", []).unwrap();
+    assert!(index.check_integrity().is_err());
+    index.rebuild().unwrap();
+    index.check_integrity().unwrap();
     db.execute("UPDATE kfind_source_78_meta SET version=0", [])
         .unwrap();
     assert!(
