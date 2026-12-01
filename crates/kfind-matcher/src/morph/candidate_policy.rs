@@ -55,6 +55,7 @@ impl MorphMatcher {
             && punctuated_particle::rejects(
                 haystack,
                 &candidate.consumed,
+                &candidate.verified.core,
                 branch,
                 atom,
                 &self.particle_verifier,

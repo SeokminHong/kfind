@@ -26,13 +26,15 @@ pub(super) fn assess_bound_affix(
         return None;
     }
     let surface = context::normalized_token(haystack, core.clone())?;
+    let quantity_approximation =
+        !starts_token && ConstraintResolver::is_quantity_approximation_suffix(&surface);
     let has_affix = if starts_token {
         ConstraintResolver::has_attested_nominal_prefix(&surface)
             || resolver.has_source_nominal_prefix(&surface)
     } else {
         resolver.has_source_nominal_suffix(&surface)
     };
-    if !has_affix {
+    if !has_affix && !quantity_approximation {
         return None;
     }
     let token =
@@ -57,16 +59,30 @@ pub(super) fn assess_bound_affix(
     } else {
         let prefix = context::normalized_token(haystack, token.start..core.start)?;
         let suffix = prefix.len()..prefix.len() + surface.len();
+        let counted_approximation = quantity_approximation
+            && word.get(suffix.start..).is_some_and(|tail| {
+                resolver.has_counted_quantity_approximation(
+                    &prefix,
+                    tail,
+                    context::previous_word_on_line(haystack, token.start)
+                        .as_ref()
+                        .map(|(_, count)| count.as_ref()),
+                )
+            })
+            && !resolver.has_declared_nominal_component_at(suffix.clone(), &word);
         let number_end = prefix.bytes().take_while(u8::is_ascii_digit).count();
-        if !(resolver.has_aligned_nominal_suffix(suffix.clone(), &word)
-            || (number_end != 0
-                && resolver
-                    .has_standalone_counted_unit(&prefix[..number_end], &prefix[number_end..])
-                && resolver.has_aligned_nominal_suffix(
-                    suffix.start - number_end..suffix.end - number_end,
-                    &word[number_end..],
-                )))
-        {
+        let aligned_suffix = has_affix
+            && (resolver.has_aligned_nominal_suffix(suffix.clone(), &word)
+                || (number_end != 0
+                    && resolver.has_standalone_counted_unit(
+                        &prefix[..number_end],
+                        &prefix[number_end..],
+                    )
+                    && resolver.has_aligned_nominal_suffix(
+                        suffix.start - number_end..suffix.end - number_end,
+                        &word[number_end..],
+                    )));
+        if !counted_approximation && !aligned_suffix {
             return None;
         }
         LocalConstraint::NominalSuffixRole

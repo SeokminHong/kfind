@@ -16,6 +16,7 @@ use super::super::{context, valid_utf8_suffix};
 pub(super) fn rejects(
     haystack: &[u8],
     span: &Range<usize>,
+    core: &Range<usize>,
     branch: &CandidateProgram,
     atom: &AtomPlan,
     particles: &ParticleVerifier,
@@ -72,7 +73,13 @@ pub(super) fn rejects(
     let Some((open, supplement)) = enclosure else {
         return previous_character(haystack, span.start - close.len_utf8()).is_some_and(
             |character| get_general_category(character) == GeneralCategory::DecimalNumber,
-        ) && particles.verify_exact("퍼센트", &suffix).is_some();
+        ) && (particles.verify_exact("퍼센트", &suffix).is_some()
+            || (matches!(
+                branch.consumption,
+                CandidateConsumption::NominalParticleChain { .. }
+            ) && context::normalized_token(haystack, core.clone())
+                .is_some_and(|core| ConstraintResolver::is_quantity_approximation_suffix(&core))
+                && ConstraintResolver::has_complete_quantity_approximation(&suffix)));
     };
     let backtick = close == '`';
     let quotative = !supplement && !backtick && suffix == "고";
