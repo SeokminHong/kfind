@@ -37,6 +37,7 @@ pub struct LocalSyntaxPath<'a> {
     pub records: Vec<(Range<usize>, ComponentAnalysisRef<'a>)>,
     pub generated_auxiliary: bool,
     pub generated_connective: Option<&'static LocalVowelConnective>,
+    nominal_predicate: bool,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -60,6 +61,9 @@ pub enum LocalSyntaxEvidence {
     MorphologySupported,
     UnresolvedInterveningToken,
     UnresolvedConnectiveEnding,
+    UnresolvedNominalBoundary,
+    UnresolvedNominalPredicate,
+    UnresolvedObjectGovernor,
     PossibleArgumentSharing,
 }
 
@@ -79,6 +83,8 @@ pub struct LocalSyntax<'a> {
     pub possible_shared_arguments: Vec<LocalSyntaxRelation>,
     /// Whether possible shared attachments fit in the remaining diagnostic budget.
     pub argument_sharing_complete: bool,
+    /// Whether possible attachments across a marked nominal phrase fit in the budget.
+    pub nominal_boundary_complete: bool,
 }
 
 impl LocalSyntax<'_> {
@@ -163,7 +169,12 @@ impl ConstraintResolver {
             } else if let Some(from) = start.take() {
                 let first = paths.len();
                 self.syntax_paths(text, from..at, &mut paths, limit)?;
-                tokens.push((from..at, first..paths.len()));
+                let token_paths = &paths[first..];
+                let competing_predicate = token_paths.iter().any(|path| path.nominal_predicate)
+                    && token_paths
+                        .iter()
+                        .any(|path| path.predicate_pos().is_some());
+                tokens.push((from..at, first..paths.len(), competing_predicate));
             }
         }
         let adjacent = |left: &Range<usize>, right: &Range<usize>| {
@@ -172,13 +183,15 @@ impl ConstraintResolver {
                 .all(|ch| ch.is_whitespace() && !is_syntax_line_break(ch))
         };
         let mut relations = Vec::new();
+        let mut across_nominal_phrases = Vec::new();
+        let mut nominal_boundary_complete = true;
         let mut sharing = Vec::new();
         let mut argument_sharing_complete = true;
         let sharing_capacity = limit - paths.len();
         use LocalSyntaxRole as Role;
         let touches_target =
             |span: &Range<usize>| span.start < target.end && target.start < span.end;
-        for (index, (span, source_paths)) in tokens.iter().enumerate() {
+        for (index, (span, source_paths, _)) in tokens.iter().enumerate() {
             for left in source_paths.clone() {
                 let role = paths[left].modifier_role(&text[span.clone()]);
                 if matches!(
@@ -195,8 +208,9 @@ impl ConstraintResolver {
                 let mut previous = span;
                 let mut through = Vec::new();
                 let mut evidence = LocalSyntaxEvidence::MorphologySupported;
+                let mut crossed_nominal_phrase = false;
                 let mut remaining = tokens[index + 1..].iter().peekable();
-                while let Some((next, destination_paths)) = remaining.next() {
+                while let Some((next, destination_paths, competing_predicate)) = remaining.next() {
                     if !adjacent(previous, next) {
                         break;
                     }
@@ -213,6 +227,13 @@ impl ConstraintResolver {
                                 SyntaxRelation::NominativePredicate
                             }
                             (Role::Object, Role::Adnominal | Role::Connective | Role::Final) => {
+                                if edge_evidence == LocalSyntaxEvidence::MorphologySupported
+                                    && (paths[right].predicate_pos()
+                                        == Some(PredicatePos::Adjective)
+                                        || paths[right].nominal_predicate)
+                                {
+                                    edge_evidence = LocalSyntaxEvidence::UnresolvedObjectGovernor;
+                                }
                                 SyntaxRelation::AccusativePredicate
                             }
                             (Role::Adnominal, _) if paths[right].has_nominal_head() => {
@@ -273,14 +294,29 @@ impl ConstraintResolver {
                             }
                             _ => continue,
                         };
+                        if edge_evidence == LocalSyntaxEvidence::MorphologySupported
+                            && *competing_predicate
+                            && paths[right].nominal_predicate
+                        {
+                            edge_evidence = LocalSyntaxEvidence::UnresolvedNominalPredicate;
+                        }
                         if touches_target(span) || touches_target(next) {
-                            if paths.len() + relations.len() == limit {
+                            let output = if crossed_nominal_phrase {
+                                &mut across_nominal_phrases
+                            } else {
+                                &mut relations
+                            };
+                            if output.len() == sharing_capacity {
+                                if crossed_nominal_phrase {
+                                    nominal_boundary_complete = false;
+                                    continue;
+                                }
                                 return Err(ConstraintUnavailable::NodeLimit {
                                     actual: limit.saturating_add(1),
                                     limit,
                                 });
                             }
-                            relations.push(LocalSyntaxRelation {
+                            output.push(LocalSyntaxRelation {
                                 relation,
                                 left,
                                 right,
@@ -302,7 +338,7 @@ impl ConstraintResolver {
                         {
                             let mut previous = next;
                             let mut intervening = Vec::new();
-                            for (shared, shared_paths) in remaining.clone() {
+                            for (shared, shared_paths, _) in remaining.clone() {
                                 if !adjacent(previous, shared) {
                                     break;
                                 }
@@ -365,7 +401,7 @@ impl ConstraintResolver {
                         .collect();
                     if transparent.is_empty() {
                         if matches!(role, Role::Subject | Role::Object)
-                            && let Some((head, head_paths)) = remaining.peek()
+                            && let Some((head, head_paths, _)) = remaining.peek()
                             && adjacent(next, head)
                         {
                             let modifiers: Vec<_> = destination_paths
@@ -376,13 +412,29 @@ impl ConstraintResolver {
                                 })
                                 .collect();
                             if !modifiers.is_empty() {
-                                let heads: Vec<_> = head_paths
+                                let mut heads: Vec<_> = head_paths
                                     .clone()
                                     .filter(|&path| {
                                         paths[path].role == Role::Adverbial
                                             && paths[path].has_nominal_head()
                                     })
                                     .collect();
+                                if heads.is_empty() {
+                                    heads.extend(head_paths.clone().filter(|&path| {
+                                        matches!(
+                                            (role, paths[path].role),
+                                            (Role::Subject, Role::Object)
+                                                | (Role::Object, Role::Subject)
+                                        )
+                                    }));
+                                    if !heads.is_empty() {
+                                        crossed_nominal_phrase = true;
+                                        if evidence == LocalSyntaxEvidence::MorphologySupported {
+                                            evidence =
+                                                LocalSyntaxEvidence::UnresolvedNominalBoundary;
+                                        }
+                                    }
+                                }
                                 if !heads.is_empty() {
                                     through.extend([Arc::from(modifiers), Arc::from(heads)]);
                                     previous = head;
@@ -408,9 +460,12 @@ impl ConstraintResolver {
         let available = sharing_capacity - relations.len();
         argument_sharing_complete &= sharing.len() <= available;
         sharing.truncate(available);
+        let available = available - sharing.len();
+        nominal_boundary_complete &= across_nominal_phrases.len() <= available;
+        relations.extend(across_nominal_phrases.into_iter().take(available));
         let unresolved_tokens = tokens
             .into_iter()
-            .filter_map(|(token, paths)| paths.is_empty().then_some(token))
+            .filter_map(|(token, paths, _)| paths.is_empty().then_some(token))
             .collect();
         Ok(LocalSyntax {
             paths,
@@ -418,6 +473,7 @@ impl ConstraintResolver {
             unresolved_tokens,
             possible_shared_arguments: sharing,
             argument_sharing_complete,
+            nominal_boundary_complete,
         })
     }
 }

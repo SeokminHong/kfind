@@ -114,6 +114,92 @@ fn split_compound_case_requires_an_aligned_nominal_prefix_and_particle() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn local_nominal_predicate_retains_its_head_on_the_same_path() {
+    use crate::LocalSyntaxCompatibility;
+
+    let resolver = resolver_from_entries([
+        atomic("선생", "NNG"),
+        atomic("이", "JKS"),
+        atomic("쓴", "VV+ETM"),
+        atomic("글", "NNG"),
+        atomic("이었다", "VCP+EP+EF"),
+    ]);
+    let text = "선생이 쓴 글이었다";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 32, char::is_alphanumeric)
+        .unwrap();
+    let modifier = graph
+        .relations
+        .iter()
+        .find(|edge| {
+            edge.relation == SyntaxRelation::AdnominalHead
+                && &text[graph.paths[edge.right].token.clone()] == "글이었다"
+        })
+        .unwrap();
+    let subject = graph
+        .relations
+        .iter()
+        .find(|edge| {
+            edge.relation == SyntaxRelation::NominativePredicate
+                && &text[graph.paths[edge.right].token.clone()] == "쓴"
+        })
+        .unwrap();
+    assert_eq!(subject.right, modifier.left);
+    assert_eq!(
+        graph.structure_compatibility(&[subject, modifier]),
+        LocalSyntaxCompatibility::Compatible
+    );
+    assert_eq!(graph.paths[modifier.right].records.len(), 2);
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn local_nominal_boundary_leaves_both_argument_attachments_open() {
+    use crate::LocalSyntaxEvidence;
+
+    let resolver = resolver_from_entries([
+        atomic("선생", "NNG"),
+        atomic("이", "JKS"),
+        atomic("쓴", "VV+ETM"),
+        atomic("글", "NNG"),
+        atomic("을", "JKO"),
+        atomic("찾았다", "VV+EF"),
+    ]);
+    let text = "선생이 쓴 글을 찾았다";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 32, char::is_alphanumeric)
+        .unwrap();
+    let outer = graph
+        .relations
+        .iter()
+        .find(|edge| {
+            edge.relation == SyntaxRelation::NominativePredicate
+                && &text[graph.paths[edge.right].token.clone()] == "찾았다"
+        })
+        .unwrap();
+    assert_eq!(
+        outer.evidence,
+        LocalSyntaxEvidence::UnresolvedNominalBoundary
+    );
+    assert_eq!(outer.through.len(), 2);
+    assert!(graph.nominal_boundary_complete);
+    let limited = resolver
+        .local_syntax(
+            text,
+            0..text.len(),
+            graph.paths.len() + graph.relations.len() - 1,
+            char::is_alphanumeric,
+        )
+        .unwrap();
+    assert!(!limited.nominal_boundary_complete);
+    assert!(limited.relations.iter().any(|edge| {
+        edge.relation == SyntaxRelation::NominativePredicate
+            && &text[limited.paths[edge.right].token.clone()] == "쓴"
+    }));
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn shared_object_preserves_its_connective_path_and_the_direct_edge_budget() {
     use crate::LocalSyntaxCompatibility;
 
