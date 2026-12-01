@@ -1,0 +1,21 @@
+id	edges	alternative_edges	roles	text
+locative-additive			1:Adverbial	서랍에도 열쇠가 들어 있다.
+locative-topic			1:Adverbial	광장에서는 음악이 울렸다.
+dative-topic			2:Adverbial	나는 조수에게는 이미 알렸다.
+dative-source-additive			1:Adverbial	너에게서도 소식을 듣고 싶다.
+instrumental-only			1:Adverbial	연필로만 그렸다.
+source-topic			1:Adverbial	마당에서부터는 걸어서 갔다.
+restriction-source			1:Adverbial	공책에서만 찾아보자.
+nominal-limit-topic			1:Adverbial	시청까지만 달린다.
+nominative-honorific	NominativePredicate:1>3		1:Subject	선생님께서는 직접 오셨다.
+nominative-honorific-add	NominativePredicate:1>2		1:Subject	연구자들께서도 참여하셨다.
+first-topic-only			1:Nominal	연구원도 참석했다.
+attached-coordinative-genitive	GenitiveHead:1>2		1:Genitive	나와의 약속은 기억해라.
+attached-locative-genitive	GenitiveHead:1>2		1:Genitive	프랑스에서의 생활은 평온했다.
+attached-limit-genitive	GenitiveHead:1>2		1:Genitive	지금까지의 판단을 다시 생각했다.
+first-focus-nominative	NominativePredicate:2>4	NominativePredicate:2>5	2:Subject	한 사람만이 끝까지 참고 견딘다.
+first-focus-object	AccusativePredicate:1>2		1:Object	작품만을 전시했다.
+compound-location-additive			1:Adverbial	재료창고에서도 안내를 받았다.
+competition-noun-suffix			1:Nominal	학교는 조용했다.
+wrong-order				친구에게도에서 들었다.
+wrong-allomorph				연필으로만 그렸다.

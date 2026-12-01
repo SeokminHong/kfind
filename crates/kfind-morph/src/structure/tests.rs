@@ -24,6 +24,58 @@ use std::sync::Arc;
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn local_case_chains_preserve_the_verified_case_through_auxiliary_particles() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("광장", "NNG"),
+        atomic("연필", "NNG"),
+        atomic("어르신", "NNG"),
+        atomic("친구", "NNG"),
+        atomic("에서", "JKB"),
+        atomic("에게", "JKB"),
+        atomic("로", "JKB"),
+        atomic("으로", "JKB"),
+        atomic("께서", "JKS"),
+        atomic("부터", "JX"),
+        atomic("도", "JX"),
+        atomic("는", "JX"),
+        atomic("만", "JX"),
+    ]);
+    for (word, role, pieces) in [
+        ("광장에서는", LocalSyntaxRole::Adverbial, 3),
+        ("광장에서부터는", LocalSyntaxRole::Adverbial, 4),
+        ("연필로만", LocalSyntaxRole::Adverbial, 3),
+        ("어르신께서", LocalSyntaxRole::Subject, 2),
+        ("어르신께서도", LocalSyntaxRole::Subject, 3),
+    ] {
+        let syntax = resolver
+            .local_syntax(word, 0..word.len(), 48, char::is_alphanumeric)
+            .unwrap();
+        assert!(
+            syntax
+                .paths
+                .iter()
+                .any(|path| { path.role == role && path.records.len() == pieces }),
+            "{word}"
+        );
+    }
+    for word in ["친구에게도에서", "연필으로만"] {
+        let syntax = resolver
+            .local_syntax(word, 0..word.len(), 48, char::is_alphanumeric)
+            .unwrap();
+        assert!(
+            syntax
+                .paths
+                .iter()
+                .all(|path| path.role != LocalSyntaxRole::Adverbial),
+            "{word}"
+        );
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn split_compound_case_requires_an_aligned_nominal_prefix_and_particle() {
     use crate::LocalSyntaxRole;
 
