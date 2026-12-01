@@ -1,0 +1,17 @@
+id	split	gold	competitor	token	text
+walk-route	dev	VV:걷다	VV:걸다	4	연구원은 오솔길을 천천히 걸었다.
+hang-frame	dev	VV:걸다	VV:걷다	5	연구원은 복도 벽에 액자를 걸었다.
+go-location	dev	VV:가다	VV:갈다	4	기자는 내일 박물관에 간다.
+grind-tool	dev	VV:갈다	VV:가다	4	요리사가 작업대에서 칼을 간다.
+buy-house	dev	VV:사다	VV:살다	3	그 집을 살 사람을 만났다.
+live-house	dev	VV:살다	VV:사다	3	그 집에 살 사람을 만났다.
+write-letter	dev	VV:쓰다	VA:쓰다	2	편지를 쓴 시간이 궁금하다.
+bitter-medicine	dev	VA:쓰다	VV:쓰다	2	이렇게 쓴 약은 처음이다.
+hear-voice	holdout	VV:듣다	VV:들다	3	학생들이 소식을 들었다.
+lift-basket	holdout	VV:들다	VV:듣다	3	학생들이 바구니를 들었다.
+count-pages	holdout	VV:세다	VA:세다	3	학생이 쪽수를 셌다.
+strong-wind	holdout	VA:세다	VV:세다	3	바람이 예상보다 셌다.
+attach-bell	holdout	VV:달다	VA:달다	2	방울을 단 고양이가 지나갔다.
+sweet-drink	holdout	VA:달다	VV:달다	2	유난히 단 음료를 피했다.
+ask-way	holdout	VV:묻다	VV:물다	4	학생이 사서에게 길을 물었다.
+bite-toy	holdout	VV:물다	VV:묻다	3	개가 장난감을 물었다.
