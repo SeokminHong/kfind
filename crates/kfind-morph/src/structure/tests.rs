@@ -200,6 +200,47 @@ fn local_nominal_boundary_leaves_both_argument_attachments_open() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn negative_auxiliary_through_an_attested_particle_retains_the_nominal_alternative() {
+    use crate::LocalSyntaxEvidence;
+
+    let resolver = resolver_from_entries([
+        atomic("감", "VV"),
+        atomic("감지", "NNG"),
+        atomic("접", "VV"),
+        atomic("지", "EC"),
+        atomic("는", "JX"),
+        atomic("를", "JX"),
+        atomic("를", "JKO"),
+        atomic("못했다", "VX+EF"),
+    ]);
+    for (text, expected) in [
+        ("접지는 못했다", LocalSyntaxEvidence::MorphologySupported),
+        ("감지를 못했다", LocalSyntaxEvidence::UnresolvedNegativeHost),
+    ] {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 32, char::is_alphanumeric)
+            .unwrap();
+        let edge = graph
+            .relations
+            .iter()
+            .find(|edge| edge.relation == SyntaxRelation::NegativeAuxiliary)
+            .expect("negative auxiliary candidate must be retained");
+        assert_eq!(edge.evidence, expected);
+        assert_eq!(
+            graph.paths[edge.left].records.last().unwrap().1.positions(),
+            [kfind_data::ComponentPos::JX]
+        );
+        if expected == LocalSyntaxEvidence::UnresolvedNegativeHost {
+            assert!(graph.paths.iter().any(|path| {
+                path.role == crate::LocalSyntaxRole::Object
+                    && path.token == graph.paths[edge.left].token
+            }));
+        }
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn adverbial_role_retains_the_verified_adjective_and_the_connective() {
     use crate::LocalSyntaxRole;
 
