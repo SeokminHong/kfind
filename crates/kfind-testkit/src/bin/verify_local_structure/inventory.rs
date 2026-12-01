@@ -6,12 +6,17 @@ pub(super) fn verify(
     resolver: &ConstraintResolver,
     fixture: &str,
     projected: bool,
+    constituents: bool,
     out: &mut impl Write,
 ) -> Result<(), Box<dyn Error>> {
-    writeln!(
+    write!(
         out,
         "id\tform\tedge_tp\tedge_fp\tedge_fn\talternative_edges\trole_tp\trole_fp\trole_fn\tpaths\telapsed_ns\tedges\troles\tunresolved_edges\tunresolved_roles\trecords\tthrough_references\tthrough_path_indices\tstored_through_path_indices\tpossible_shared_arguments\targument_sharing_complete\tnominal_boundary_complete"
     )?;
+    if constituents {
+        write!(out, "\trelative_constituents")?;
+    }
+    writeln!(out)?;
     let mut rows = Vec::new();
     'sentence: for row in fixture.lines().skip(1) {
         rows.clear();
@@ -60,6 +65,7 @@ pub(super) fn verify(
                 }
                 Err(error) => return Err(format!("{id}: {error:?}").into()),
             };
+            let relative = constituents.then(|| structure.relative_constituents());
             let elapsed = start.elapsed().as_nanos();
             let original_tokens = token_spans(&text).collect::<Vec<_>>();
             let mut ordinals = Vec::with_capacity(structure.paths.len());
@@ -169,7 +175,7 @@ pub(super) fn verify(
                 .iter()
                 .filter(|&&item| observed_roles.contains(item))
                 .count();
-            writeln!(
+            write!(
                 rows,
                 "{id}\t{form}\t{edge_tp}\t{}\t{}\t{alternative_count}\t{role_tp}\t{}\t{}\t{}\t{elapsed}\t{}\t{}\t{}\t{}\t{}\t{through_references}\t{through_path_indices}\t{stored_through_path_indices}\t{}\t{}\t{}",
                 observed_edges.len() - edge_tp - alternative_count,
@@ -186,6 +192,27 @@ pub(super) fn verify(
                 structure.argument_sharing_complete,
                 structure.nominal_boundary_complete,
             )?;
+            if let Some(relative) = relative {
+                let mut extents = BTreeSet::new();
+                for candidate in relative {
+                    let clause = candidate.clause;
+                    let original = window
+                        .original_span(clause.span)
+                        .ok_or("unaligned clause")?;
+                    let from = original_tokens
+                        .binary_search_by_key(&original.start, |token| token.start)
+                        .map_err(|_| "unaligned clause start")?
+                        + 1;
+                    extents.insert(format!(
+                        "{from}..{}>{}{}",
+                        ordinals[clause.predicate],
+                        ordinals[clause.head],
+                        if candidate.extent_uncertain { "?" } else { "" }
+                    ));
+                }
+                write!(rows, "\t{}", joined(&extents))?;
+            }
+            writeln!(rows)?;
             let observed = (
                 observed_edges,
                 observed_roles,
