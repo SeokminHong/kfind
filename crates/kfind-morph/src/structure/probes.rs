@@ -983,8 +983,10 @@ impl ConstraintResolver {
             text,
             &[StructuralPos::NP, StructuralPos::JKS],
         ) || text.strip_suffix(['이', '가']).is_some_and(|host| {
-            self.has_complete_nominal_surface(host)
-                && has_exact_sequence(&self.resource, &text[host.len()..], &[StructuralPos::JKS])
+            let marker = &text[host.len()..];
+            !super::lexical::PARTICLE_VERIFIER.violates_single_allomorph(host, marker)
+                && self.has_complete_nominal_surface(host)
+                && has_exact_sequence(&self.resource, marker, &[StructuralPos::JKS])
         })
     }
 
@@ -1000,8 +1002,10 @@ impl ConstraintResolver {
         else {
             return false;
         };
-        has_exact_sequence(&self.resource, host, &[StructuralPos::NNP])
-            && has_exact_sequence(&self.resource, &text[host.len()..], &[position])
+        let marker = &text[host.len()..];
+        !super::lexical::PARTICLE_VERIFIER.violates_single_allomorph(host, marker)
+            && has_exact_sequence(&self.resource, host, &[StructuralPos::NNP])
+            && has_exact_sequence(&self.resource, marker, &[position])
     }
 
     #[must_use]

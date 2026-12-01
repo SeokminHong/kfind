@@ -477,10 +477,12 @@ pub(super) fn has_complete_object_phrase(resource: &ComponentResource, text: &st
     let Some(host) = text.strip_suffix(['을', '를']) else {
         return false;
     };
+    let marker = &text[host.len()..];
     !host.is_empty()
+        && !PARTICLE_VERIFIER.violates_single_allomorph(host, marker)
         && (has_exact_fine_pos(resource, host, DataFinePos::is_nominal)
             || complete_nominal_host(resource, host))
-        && has_exact_sequence(resource, &text[host.len()..], &[StructuralPos::JKO])
+        && has_exact_sequence(resource, marker, &[StructuralPos::JKO])
 }
 
 pub(super) fn complete_nominal_host(resource: &ComponentResource, text: &str) -> bool {
