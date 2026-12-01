@@ -3,8 +3,8 @@ use std::ops::Range;
 
 use kfind_data::DataFinePos;
 use kfind_morph::{
-    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicatePos,
-    PredicateStemClass, RuleId, matches_negative_auxiliary_inflection,
+    ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier,
+    PredicatePos, PredicateStemClass, RuleId, matches_negative_auxiliary_inflection,
     verify_copula_surface_after_nominal, verify_predicate_continuation,
     verify_predicate_continuation_with_prefinal_context,
 };
@@ -16,8 +16,8 @@ use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::AnchorHit;
 use crate::boundary::{
-    is_boundary_after, is_boundary_before, is_sentence_end_after, next_character_with_end,
-    surrounding_token_span,
+    bounded_surrounding_token_span, is_boundary_after, is_boundary_before, is_sentence_end_after,
+    next_character_with_end, surrounding_token_span,
 };
 
 use super::{
@@ -105,6 +105,10 @@ impl MorphMatcher {
                 let following = valid_utf8_prefix(&haystack[hit.span.end..]);
                 let (consumption_anchor, consumption_following) =
                     normalized_consumption_text(anchor, following);
+                let original_offset = |offset| match &consumption_following {
+                    Cow::Borrowed(_) => Some(offset),
+                    Cow::Owned(normalized) => map_normalized_prefix(following, normalized, offset),
+                };
                 if let Cow::Owned(normalized_anchor) = &consumption_anchor
                     && ends_inside_normalized_syllable(normalized_anchor, &consumption_following)
                 {
@@ -249,28 +253,56 @@ impl MorphMatcher {
                     let particle = self
                         .particle_verifier
                         .verify_prefix(host, &consumption_following[normalized_consumed..]);
-                    if !particle.rule_path.first().is_some_and(|rule| {
-                        matches!(
-                            rule.as_str(),
-                            "particle.dative"
-                                | "particle.dative.deoreo"
-                                | "particle.dative.bogo"
-                                | "particle.source.egeseo"
-                                | "particle.source.hanteseo"
-                                | "particle.subject.honorific"
-                        )
-                    }) {
+                    if accepts_inanimate_host_particle(&particle.rule_path) {
                         normalized_consumed =
                             normalized_consumed.checked_add(particle.consumed_bytes)?;
                         rule_path.extend(particle.rule_path);
                     }
-                }
-                let consumed_bytes = match &consumption_following {
-                    Cow::Borrowed(_) => normalized_consumed,
-                    Cow::Owned(normalized) => {
-                        map_normalized_prefix(following, normalized, normalized_consumed)?
+                } else if consumption_following[normalized_consumed..]
+                    .starts_with(crate::is_token_character)
+                    && let Some((base_end, ending_rules)) = interrogative_particle_base(
+                        *continuation,
+                        &rule_path,
+                        &consumption_following[..normalized_consumed],
+                    )
+                {
+                    let base = &consumption_following[..base_end];
+                    let host = if base.is_empty() {
+                        consumption_anchor.as_ref()
+                    } else {
+                        base
+                    };
+                    let remaining = &consumption_following[base_end..];
+                    let tail_end = remaining
+                        .find(|character| !crate::is_token_character(character))
+                        .unwrap_or(remaining.len());
+                    if let Some(particle) = self
+                        .particle_verifier
+                        .verify_exact(host, &remaining[..tail_end])
+                        && base_end + particle.consumed_bytes > normalized_consumed
+                        && accepts_inanimate_host_particle(&particle.rule_path)
+                        && particle
+                            .rule_path
+                            .first()
+                            .is_some_and(|rule| rule.as_str() != "particle.plural")
+                        && !(branch.decision.is_structural()
+                            && base.ends_with('지')
+                            && original_offset(base_end + particle.consumed_bytes).is_some_and(
+                                |consumed| {
+                                    self.has_adjacent_negative_connective(
+                                        haystack,
+                                        hit.span.end + consumed,
+                                        *pos,
+                                    )
+                                },
+                            ))
+                    {
+                        normalized_consumed = base_end + particle.consumed_bytes;
+                        rule_path.truncate(ending_rules);
+                        rule_path.extend(particle.rule_path);
                     }
-                };
+                }
+                let consumed_bytes = original_offset(normalized_consumed)?;
                 let negative_with_particle = |rules: &[RuleId]| {
                     matches!(
                         rules,
@@ -1067,4 +1099,72 @@ fn continuation_nominal_host<'a>(rule_path: &[RuleId], consumed: &'a str) -> Opt
                 .map(|(start, _)| &consumed[start..])
         })
         .flatten()
+}
+
+fn accepts_inanimate_host_particle(rules: &[RuleId]) -> bool {
+    !rules.first().is_some_and(|rule| {
+        matches!(
+            rule.as_str(),
+            "particle.dative"
+                | "particle.dative.deoreo"
+                | "particle.dative.bogo"
+                | "particle.source.egeseo"
+                | "particle.source.hanteseo"
+                | "particle.subject.honorific"
+        )
+    })
+}
+
+fn interrogative_particle_base(
+    state: ContinuationState,
+    rules: &[RuleId],
+    consumed: &str,
+) -> Option<(usize, usize)> {
+    let ending_rules = rules
+        .iter()
+        .rposition(|rule| !rule.as_str().starts_with("particle."))
+        .map_or(0, |index| index + 1);
+    if ending_rules == 0 {
+        return (state == ContinuationState::Interrogative).then_some((0, 0));
+    }
+    let ending_last = match rules[ending_rules - 1].as_str() {
+        "ending.interrogative-nga" => '가',
+        "ending.interrogative-nji" | "ending.doubt-rieulji" | "ending.doubt-rieulneunji" => '지',
+        "ending.interrogative-nya" | "ending.interrogative-neunya" => '냐',
+        _ => return None,
+    };
+    // Prefinals precede this syllable. Any consumed particles follow it.
+    let base_end = if ending_rules == rules.len() {
+        consumed.ends_with(ending_last).then_some(consumed.len())?
+    } else {
+        consumed.find(ending_last)? + ending_last.len_utf8()
+    };
+    Some((base_end, ending_rules))
+}
+
+impl MorphMatcher {
+    fn has_adjacent_negative_connective(
+        &self,
+        haystack: &[u8],
+        end: usize,
+        pos: PredicatePos,
+    ) -> bool {
+        let Some(resolver) = self.constraint_resolver.as_ref() else {
+            return false;
+        };
+        context::next_word_with_end(haystack, end).is_some_and(|(next_end, next)| {
+            std::str::from_utf8(&haystack[end..next_end])
+                .is_ok_and(|tail| !tail.chars().any(kfind_morph::is_syntax_line_break))
+                && has_negative_auxiliary(&next, pos, Some(resolver))
+                && bounded_surrounding_token_span(haystack, end..end, MAX_CONSUMPTION_BYTES)
+                    .ok()
+                    .and_then(|span| context::normalized_token(haystack, span))
+                    .is_some_and(|host| {
+                        resolver.has_negative_connective_host_with_particles(
+                            &host,
+                            &self.particle_verifier,
+                        )
+                    })
+        })
+    }
 }

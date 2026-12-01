@@ -25,6 +25,14 @@ struct ContractSpanReview {
 }
 
 const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
+    // NIKL answer 315739 licenses a particle after an embedded -느냐 question.
+    // The clause 무엇을 했느냐 is the subject here, with additive 도.
+    ContractSpanReview {
+        query: "하다",
+        pos: FixturePos::Verb,
+        text: "무엇을 했느냐도 논점이다.",
+        spans: &[(10, 22)],
+    },
     // KRDict 58103 attests the temporal noun. NIKL FAQ 5807 explains omission of time 에.
     ContractSpanReview {
         query: "매일",
