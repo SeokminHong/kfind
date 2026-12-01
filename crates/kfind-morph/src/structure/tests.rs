@@ -62,6 +62,52 @@ fn split_compound_case_requires_an_aligned_nominal_prefix_and_particle() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn nominal_compound_preserves_a_competing_internal_case_boundary() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("동생", "NNG"),
+        atomic("이", "NNG"),
+        atomic("이", "JKS"),
+        atomic("창문", "NNG"),
+        atomic("을", "JKO"),
+        atomic("닫았다", "VV+EF"),
+        atomic("종", "NNG"),
+        atomic("종이", "NNG"),
+        atomic("상자", "NNG"),
+        atomic("를", "JKO"),
+        atomic("접었다", "VV+EF"),
+    ]);
+    for (text, target, expected) in [
+        (
+            "동생이창문을 닫았다",
+            "동생이창문을",
+            LocalSyntaxRole::UnresolvedParticle,
+        ),
+        ("종이상자를 접었다", "종이상자를", LocalSyntaxRole::Object),
+        ("동생이 창문을 닫았다", "창문을", LocalSyntaxRole::Object),
+    ] {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        let roles: Vec<_> = graph
+            .paths
+            .iter()
+            .filter(|path| &text[path.token.clone()] == target)
+            .map(|path| path.role)
+            .collect();
+        assert!(roles.contains(&expected), "{text}: {roles:?}");
+        if expected == LocalSyntaxRole::UnresolvedParticle {
+            assert!(
+                !roles.contains(&LocalSyntaxRole::Object),
+                "{text}: {roles:?}"
+            );
+        }
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn shared_object_preserves_its_connective_path_and_the_direct_edge_budget() {
     use crate::LocalSyntaxCompatibility;
 
