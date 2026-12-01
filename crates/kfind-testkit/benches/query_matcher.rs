@@ -908,5 +908,32 @@ fn component_entry(surface: &str, pos: &str, word_cost: i32) -> MecabSourceMorph
     }
 }
 
-criterion_group!(benches, query_compile, matcher_scan, structural_constraint);
+fn candidate_plan(criterion: &mut Criterion) {
+    let analyzer = analyzer();
+    let mut group = criterion.benchmark_group("candidate_plan");
+    for (name, query) in [
+        ("canonical_inflection", "v:걷다"),
+        ("grouped_32_paths", GROUPED_32_PATHS_QUERY),
+    ] {
+        let options = CompileOptions {
+            boundary: BoundaryPolicy::Any,
+            normalization: kfind_query::NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        };
+        let plan = compile_query(query, &options, &analyzer).unwrap();
+        let matcher = MorphMatcher::new(Arc::new(plan)).unwrap();
+        group.bench_function(name, |bencher| {
+            bencher.iter(|| black_box(&matcher).candidate_plan());
+        });
+    }
+    group.finish();
+}
+
+criterion_group!(
+    benches,
+    query_compile,
+    matcher_scan,
+    structural_constraint,
+    candidate_plan
+);
 criterion_main!(benches);

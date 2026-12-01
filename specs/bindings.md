@@ -115,6 +115,13 @@ let matches = matcher.find_all("사용자권한을 확인한다.".as_bytes());
 - root의 `PhraseMatch`, `VerifiedSpan`, `Origin`, `RuleId`와 compile option·오류는 1.x 안정
   계약이다. `QueryPlan`, candidate program·structural constraint 표현, `Lexicons`와 plan inspection은 `kfind::expert`의
   변경 가능한 저수준 API다.
+- `Matcher::candidate_plan()`은 인덱스가 일치 가능성이 있는 원문을 선별할 때 쓰는
+  `CandidatePlan`을 반환한다. `All`, `None`, `Contains`(원문 byte열 포함), `And`, `Or` 노드를
+  의존 노드가 먼저 오는 순서로 제공한다. 노드 번호는 해당 계획에서만 유효하다.
+  계획의 필요조건을 만족하지 않는 원문에는 matcher가 반환할 일치가 없다.
+  지원하지 않는 조건을 만나면 그 조건을 만족할 수 있는 원문 전체를 포함하도록 완화하거나
+  오류를 반환한다. 후보와 같은 snapshot의 전체 원문을 matcher로 검증해야 span과 route,
+  provenance를 얻을 수 있다. 구조 검증 진단은 실제 검증한 원문에 해당한다.
 - CI는 `kfind` crate의 공개 Rust API를 최신 1.x 정식 release tag와 비교해 1.x 호환성 파괴를 거절한다.
 - workspace 내부 crate는 게시하지 않으며 `kfind::expert` 외의 경로를 공개 API로 간주하지 않는다.
 - JavaScript API는 같은 profile을 `Kfind.withResources`, 같은 수명 주기를
