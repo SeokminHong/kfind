@@ -56,7 +56,6 @@ pub(in crate::structure) fn component_is_shadowed_by_predicate(
     support: StructuralEvidence,
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
-    text: &str,
     evidence: &TokenEvidence,
 ) -> bool {
     let runtime_adverb = support == StructuralEvidence::RuntimeComponent
@@ -71,15 +70,12 @@ pub(in crate::structure) fn component_is_shadowed_by_predicate(
     }
 
     let unsupported_runtime_component = support == StructuralEvidence::RuntimeComponent
-        && matches!(
-            pattern.fine_pos,
-            DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
-        )
-        && pattern.lexical_form.chars().count() == 1
+        && ((pattern.fine_pos.is_nominal() && pattern.lexical_form.as_ref() == "못")
+            || (matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
+                && pattern.lexical_form.chars().count() == 1))
         && evidence
             .runtime_nominal_derivation_spans
-            .contains(&spans.core)
-        && !has_nominal_copula_tail(text, &spans.core, spans.token.end, evidence);
+            .contains(&spans.core);
     let bare_adverb_prefix =
         runtime_adverb && spans.consumed.end == spans.core.end && spans.core.end < spans.token.end;
     (unsupported_runtime_component || runtime_adverb)

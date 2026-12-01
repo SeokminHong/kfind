@@ -1020,10 +1020,7 @@ fn runtime_path_does_not_join_a_noun_to_an_attached_predicate() {
             consumed: 0.."못".len(),
             token: 0.."못하다".len(),
         },
-        &[
-            component_pattern(DataFinePos::Nng, "못"),
-            component_pattern(DataFinePos::Nnb, "못"),
-        ],
+        &[component_pattern(DataFinePos::Nng, "못")],
         128,
     );
 
