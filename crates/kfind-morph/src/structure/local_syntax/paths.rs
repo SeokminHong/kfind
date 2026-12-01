@@ -469,7 +469,9 @@ impl ConstraintResolver {
                 edge.span.end == word.len()
                     && role(edge.positions, word.len()).is_some_and(|whole| whole != found)
             });
-            let found = if competing_whole {
+            let found = if competing_whole
+                || (found == Role::Object && has_competing_subject_boundary(self, &word[..split]))
+            {
                 Role::UnresolvedParticle
             } else {
                 found
@@ -593,4 +595,19 @@ fn nominal_prefix_edges<'g, 'a>(word: &str, graph: &'g EdgeGraph<'a>) -> Vec<Opt
         }
     }
     prefixes
+}
+
+fn has_competing_subject_boundary(resolver: &ConstraintResolver, stem: &str) -> bool {
+    stem.char_indices().skip(1).any(|(start, marker)| {
+        let end = start + marker.len_utf8();
+        if end == stem.len() || !matches!(marker, '이' | '가') {
+            return false;
+        }
+        // Either spelling can independently explain the case-looking syllable as part of a noun.
+        resolver.has_exact_independent_nominal_surface(&stem[..start])
+            && resolver.has_exact_common_noun_surface(&stem[end..])
+            && !resolver.has_exact_common_noun_surface(&stem[..end])
+            && !resolver.has_exact_common_noun_surface(&stem[start..])
+            && resolver.has_subject_marked_nominal(&stem[..end])
+    })
 }
