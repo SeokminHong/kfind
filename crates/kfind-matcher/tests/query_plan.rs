@@ -2952,15 +2952,15 @@ fn fused_copula_endings_restore_the_whole_token_in_search_order() {
         ..CompileOptions::default()
     };
     let matcher = compile_embedded_with_resource("이다", options, resource.clone());
-    let text = "갈까? 든 게 누굴까? 언젠가 봤는데 얼만데?";
+    let text = "갈까? 꽃을 든 게 누굴까? 출발 날짜가 언젠가 물어봤어. 그래서 얼만데?";
     let nfd: String = text.nfd().collect();
-    for (text, expected) in [
-        (text, vec!["누굴까".to_owned(), "얼만데".to_owned()]),
-        (
-            &nfd,
-            vec!["누굴까".nfd().collect(), "얼만데".nfd().collect()],
-        ),
-    ] {
+    let expected = ["누굴까", "언젠가", "얼만데"];
+    let expected_nfd: Vec<String> = expected
+        .iter()
+        .map(|surface| surface.nfd().collect())
+        .collect();
+    let expected_nfd: Vec<_> = expected_nfd.iter().map(String::as_str).collect();
+    for (text, expected) in [(text, expected.as_slice()), (&nfd, expected_nfd.as_slice())] {
         let matches = matcher.find_all_with_meta(text.as_bytes());
         assert_eq!(
             matches

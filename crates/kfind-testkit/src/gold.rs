@@ -74,6 +74,13 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "제가 말한 건 미래요.",
         spans: &[(18, 27)],
     },
+    // NIKL's abbreviation list records 언제인가 → 언젠가. 알다 accepts the indirect question.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "언젠가 알게 되겠지.",
+        spans: &[(0, 9)],
+    },
 ];
 
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {
