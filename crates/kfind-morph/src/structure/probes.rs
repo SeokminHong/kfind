@@ -2066,6 +2066,51 @@ impl ConstraintResolver {
             && !self.has_declared_compound_predicate_component(text, anchor, source_positions)
     }
 
+    /// Checks an attached predicate after a source-attested present declarative.
+    #[must_use]
+    pub fn predicate_follows_present_declarative(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+        source_positions: PredicatePosSet,
+    ) -> bool {
+        let (Some(prefix), Some(stem)) = (text.get(..anchor.start), text.get(..anchor.end)) else {
+            return false;
+        };
+        if !prefix
+            .strip_suffix('다')
+            .and_then(|host| host.chars().next_back())
+            .and_then(decompose_syllable)
+            .is_some_and(|host| host.jongseong == crate::hangul::JONG_NIEUN)
+        {
+            return false;
+        }
+        let mut terminal = false;
+        let mut open = false;
+        self.resource
+            .common_prefix_positions(prefix.as_bytes(), |end, positions| {
+                if end != prefix.len() {
+                    return;
+                }
+                let [first, endings @ ..] = positions else {
+                    return;
+                };
+                if !matches!(
+                    *first,
+                    StructuralPos::VV | StructuralPos::VA | StructuralPos::VX | StructuralPos::XSV
+                ) || !endings.iter().all(|pos| pos.is_ending())
+                {
+                    return;
+                }
+                terminal |= endings.last() == Some(&StructuralPos::EF);
+                open |= endings.is_empty() || endings.last() == Some(&StructuralPos::EC);
+            });
+        terminal
+            && !open
+            && !self.has_exact_non_copula_predicate_surface(stem)
+            && !self.has_declared_compound_predicate_component(text, anchor, source_positions)
+    }
+
     /// Checks for a complete predicate crossing an unlicensed fused boundary.
     #[must_use]
     pub fn predicate_crosses_unfusible_connective(

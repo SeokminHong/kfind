@@ -66,6 +66,51 @@ fn saisiot_compound_drops_only_the_incorrect_determiner_evidence() {
 }
 
 #[test]
+fn present_declaratives_preserve_the_terminal_ending_in_component_data() {
+    let source = concat!(
+        "간다,1,1,1,VV+EC,*,F,간다,Inflect,VV,EC,가/VV/*+ᆫ다/EC/*\n",
+        "간다,1,1,1,VV+EF,*,F,간다,Inflect,VV,EF,가/VV/*+ᆫ다/EF/*\n",
+        "먹는다,1,1,1,VV+EC,*,F,먹는다,Inflect,VV,EC,먹/VV/*+는다/EC/*\n",
+        "는다,1,1,1,EC,*,F,는다,*,*,*,*\n",
+        "쓴다,1,1,1,VV+ETM,*,F,쓴다,Inflect,VV,ETM,쓰/VV/*+ㄴ다/ETM/*\n",
+        "가더라도,1,1,1,VV+EC,*,F,가더라도,Inflect,VV,EC,가/VV/*+더라도/EC/*\n",
+    );
+    let extraction = crate::extract_mecab_source_morphology("fixture", source.as_bytes()).unwrap();
+    assert_eq!(
+        extraction
+            .entries()
+            .iter()
+            .filter(|entry| entry.pos == "VV+EC")
+            .count(),
+        3
+    );
+    let encoded = encode_component_resource([7; 32], extraction.entries()).unwrap();
+    let resource = decode_component_resource("fixture", encoded, &[7; 32]).unwrap();
+    for (surface, ending) in [
+        ("간다", "EF"),
+        ("먹는다", "EF"),
+        ("는다", "EF"),
+        ("쓴다", "EF"),
+        ("가더라도", "EC"),
+    ] {
+        let mut count = 0;
+        resource.common_prefix_analysis_refs(surface.as_bytes(), |end, analysis| {
+            if end == surface.len() {
+                assert_eq!(
+                    analysis.positions().last(),
+                    Some(&ComponentPos::parse(ending))
+                );
+                if let Some(part) = analysis.components().last() {
+                    assert_eq!(part.pos, ending);
+                }
+                count += 1;
+            }
+        });
+        assert_eq!(count, 1, "{surface}");
+    }
+}
+
+#[test]
 fn nominal_roles_can_share_a_surface_without_changing_component_analyses() {
     let source = "방,0,0,0,NNG,*,T,방,*,*,*,*\n";
     let extraction = crate::extract_mecab_source_morphology("fixture", source.as_bytes()).unwrap();

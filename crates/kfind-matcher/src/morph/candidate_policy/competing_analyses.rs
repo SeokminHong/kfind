@@ -27,6 +27,7 @@ enum LocalConstraint {
     DerivationalSuffixBoundary,
     AttachedResultStatePartOfSpeech,
     BoundCaseParticleBoundary,
+    AfterClosedPredicate,
     DeclaredCompoundPredicatePos,
     UnlicensedFusedConnective,
     NominalPrefixRole,
@@ -338,6 +339,16 @@ pub(super) fn assess(
         && let Some(word) = context::normalized_token(haystack, token.clone())
     {
         let core = prefix.len()..stem.len();
+        if has_separate_ending
+            && ends_token
+            && resolver.predicate_follows_present_declarative(&word, core.clone(), source_positions)
+        {
+            return CompetitionAssessment::Violated(CompetitionViolation {
+                constraint: LocalConstraint::AfterClosedPredicate,
+                analysis: candidate.consumed.clone(),
+                evidence: token,
+            });
+        }
         if ends_token
             && resolver.predicate_starts_inside_case_particle(
                 &word,
