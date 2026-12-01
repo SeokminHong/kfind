@@ -52,6 +52,7 @@ pub enum LocalSyntaxEvidence {
     MorphologySupported,
     UnresolvedInterveningToken,
     UnresolvedConnectiveEnding,
+    PossibleArgumentSharing,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -67,6 +68,9 @@ pub struct LocalSyntax<'a> {
     pub paths: Vec<LocalSyntaxPath<'a>>,
     pub relations: Vec<LocalSyntaxRelation>,
     pub unresolved_tokens: Vec<Range<usize>>,
+    pub possible_shared_arguments: Vec<LocalSyntaxRelation>,
+    /// Whether possible shared attachments fit in the remaining diagnostic budget.
+    pub argument_sharing_complete: bool,
 }
 
 impl LocalSyntax<'_> {
@@ -160,7 +164,12 @@ impl ConstraintResolver {
                 .all(|ch| ch.is_whitespace() && !is_syntax_line_break(ch))
         };
         let mut relations = Vec::new();
+        let mut sharing = Vec::new();
+        let mut argument_sharing_complete = true;
+        let sharing_capacity = limit - paths.len();
         use LocalSyntaxRole as Role;
+        let touches_target =
+            |span: &Range<usize>| span.start < target.end && target.start < span.end;
         for (index, (span, source_paths)) in tokens.iter().enumerate() {
             for left in source_paths.clone() {
                 let role = paths[left].modifier_role(&text[span.clone()]);
@@ -256,9 +265,7 @@ impl ConstraintResolver {
                             }
                             _ => continue,
                         };
-                        if (span.start < target.end && target.start < span.end)
-                            || (next.start < target.end && target.start < next.end)
-                        {
+                        if touches_target(span) || touches_target(next) {
                             if paths.len() + relations.len() == limit {
                                 return Err(ConstraintUnavailable::NodeLimit {
                                     actual: limit.saturating_add(1),
@@ -272,6 +279,65 @@ impl ConstraintResolver {
                                 through: through.clone(),
                                 evidence: edge_evidence,
                             });
+                        }
+                        if matches!(
+                            relation,
+                            SyntaxRelation::NominativePredicate
+                                | SyntaxRelation::AccusativePredicate
+                        ) && edge_evidence == LocalSyntaxEvidence::MorphologySupported
+                            && paths[right].role == Role::Connective
+                            && matches!(
+                                paths[right].connective_ending(text),
+                                Some("아" | "어" | "여" | "고")
+                            )
+                            && argument_sharing_complete
+                        {
+                            let mut previous = next;
+                            let mut intervening = Vec::new();
+                            for (shared, shared_paths) in remaining.clone() {
+                                if !adjacent(previous, shared) {
+                                    break;
+                                }
+                                let mut predicates = shared_paths.clone().filter(|&second| {
+                                    matches!(
+                                        paths[second].role,
+                                        Role::Adnominal | Role::Connective | Role::Final
+                                    ) && paths[second].predicate_pos().is_some_and(|pos| {
+                                        role == Role::Subject || pos == PredicatePos::Verb
+                                    })
+                                });
+                                if let Some(second) = predicates.next() {
+                                    if touches_target(span) || touches_target(shared) {
+                                        let mut through = through.clone();
+                                        through.push(Arc::from([right]));
+                                        through.extend(intervening);
+                                        for second in std::iter::once(second).chain(predicates) {
+                                            if sharing.len() == sharing_capacity {
+                                                argument_sharing_complete = false;
+                                                break;
+                                            }
+                                            sharing.push(LocalSyntaxRelation {
+                                                relation,
+                                                left,
+                                                right: second,
+                                                through: through.clone(),
+                                                evidence:
+                                                    LocalSyntaxEvidence::PossibleArgumentSharing,
+                                            });
+                                        }
+                                    }
+                                    break;
+                                }
+                                let adverbs: Vec<_> = shared_paths
+                                    .clone()
+                                    .filter(|&path| paths[path].role == Role::Adverbial)
+                                    .collect();
+                                if adverbs.is_empty() {
+                                    break;
+                                }
+                                intervening.push(Arc::from(adverbs));
+                                previous = shared;
+                            }
                         }
                     }
                     let mut transparent: Vec<usize> = destination_paths
@@ -331,6 +397,9 @@ impl ConstraintResolver {
                 }
             }
         }
+        let available = sharing_capacity - relations.len();
+        argument_sharing_complete &= sharing.len() <= available;
+        sharing.truncate(available);
         let unresolved_tokens = tokens
             .into_iter()
             .filter_map(|(token, paths)| paths.is_empty().then_some(token))
@@ -339,6 +408,8 @@ impl ConstraintResolver {
             paths,
             relations,
             unresolved_tokens,
+            possible_shared_arguments: sharing,
+            argument_sharing_complete,
         })
     }
 }

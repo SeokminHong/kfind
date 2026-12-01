@@ -10,7 +10,7 @@ pub(super) fn verify(
 ) -> Result<(), Box<dyn Error>> {
     writeln!(
         out,
-        "id\tform\tedge_tp\tedge_fp\tedge_fn\talternative_edges\trole_tp\trole_fp\trole_fn\tpaths\telapsed_ns\tedges\troles\tunresolved_edges\tunresolved_roles\trecords\tthrough_references\tthrough_path_indices\tstored_through_path_indices"
+        "id\tform\tedge_tp\tedge_fp\tedge_fn\talternative_edges\trole_tp\trole_fp\trole_fn\tpaths\telapsed_ns\tedges\troles\tunresolved_edges\tunresolved_roles\trecords\tthrough_references\tthrough_path_indices\tstored_through_path_indices\tpossible_shared_arguments\targument_sharing_complete"
     )?;
     let mut rows = Vec::new();
     'sentence: for row in fixture.lines().skip(1) {
@@ -116,6 +116,22 @@ pub(super) fn verify(
                 ));
             }
             unresolved_edges.retain(|edge| !observed_edges.contains(edge));
+            let possible_shared_arguments = structure
+                .possible_shared_arguments
+                .iter()
+                .map(|edge| {
+                    let via = edge
+                        .through
+                        .iter()
+                        .map(|paths| ordinals[paths[0]].to_string())
+                        .collect::<Vec<_>>()
+                        .join("+");
+                    format!(
+                        "{:?}:{}>{}/{}",
+                        edge.relation, ordinals[edge.left], ordinals[edge.right], via
+                    )
+                })
+                .collect::<BTreeSet<_>>();
             let through = structure.relations.iter().flat_map(|edge| &edge.through);
             let through_references = through.clone().count();
             let through_path_indices = through.clone().map(|paths| paths.len()).sum::<usize>();
@@ -138,7 +154,7 @@ pub(super) fn verify(
                 .count();
             writeln!(
                 rows,
-                "{id}\t{form}\t{edge_tp}\t{}\t{}\t{alternative_count}\t{role_tp}\t{}\t{}\t{}\t{elapsed}\t{}\t{}\t{}\t{}\t{}\t{through_references}\t{through_path_indices}\t{stored_through_path_indices}",
+                "{id}\t{form}\t{edge_tp}\t{}\t{}\t{alternative_count}\t{role_tp}\t{}\t{}\t{}\t{elapsed}\t{}\t{}\t{}\t{}\t{}\t{through_references}\t{through_path_indices}\t{stored_through_path_indices}\t{}\t{}",
                 observed_edges.len() - edge_tp - alternative_count,
                 expected_edges.len() - edge_tp,
                 observed_roles.len() - role_tp,
@@ -149,6 +165,8 @@ pub(super) fn verify(
                 joined(&unresolved_edges),
                 joined(&unresolved_roles),
                 joined(&records),
+                joined(&possible_shared_arguments),
+                structure.argument_sharing_complete,
             )?;
             let observed = (
                 observed_edges,
@@ -156,6 +174,8 @@ pub(super) fn verify(
                 unresolved_edges,
                 unresolved_roles,
                 records,
+                possible_shared_arguments,
+                structure.argument_sharing_complete,
             );
             if form == "NFC" {
                 nfc = Some(observed);
