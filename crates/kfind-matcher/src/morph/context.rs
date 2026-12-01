@@ -274,26 +274,6 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
             .is_some_and(|span| self.prepared.has_nominal_copula_host(&span))
     }
 
-    pub(super) fn has_unaligned_nominal_prefix_before_connective_ji(
-        &self,
-        span: Range<usize>,
-    ) -> bool {
-        self.current.normalized_span(span).is_some_and(|span| {
-            self.prepared
-                .has_unaligned_nominal_prefix_before_connective_ji(&span)
-        })
-    }
-
-    pub(super) fn has_unaligned_nominal_prefix_before_connective_go(
-        &self,
-        span: Range<usize>,
-    ) -> bool {
-        self.current.normalized_span(span).is_some_and(|span| {
-            self.prepared
-                .has_unaligned_nominal_prefix_before_connective_go(&span)
-        })
-    }
-
     pub(super) fn has_compound_nominal_prefix(
         &self,
         span: Range<usize>,
@@ -496,24 +476,6 @@ pub(super) fn previous_word_on_line(bytes: &[u8], at: usize) -> Option<(usize, C
     .then_some((start, word))
 }
 
-pub(super) fn has_connective_go_verb_frame(
-    haystack: &[u8],
-    whole: &Range<usize>,
-    core: &Range<usize>,
-    resolver: &ConstraintResolver,
-) -> bool {
-    previous_word_with_start(haystack, whole.start).is_some_and(|(start, previous)| {
-        resolver.has_object_marked_nominal(&previous)
-            || (resolver.has_nominal_oblique(&previous)
-                && previous_word(haystack, start)
-                    .is_some_and(|object| resolver.has_object_marked_nominal(&object))
-                && next_word(haystack, whole.end)
-                    .is_some_and(|next| resolver.has_progressive_auxiliary_inflection(&next))
-                && normalized_token(haystack, core.clone())
-                    .is_some_and(|stem| resolver.has_exact_action_predicate_surface(&stem)))
-    })
-}
-
 pub(super) fn previous_word_with_start(bytes: &[u8], at: usize) -> Option<(usize, Cow<'_, str>)> {
     let span = adjacent_token_span(
         bytes,
@@ -532,46 +494,6 @@ pub(super) fn previous_word_with_start(bytes: &[u8], at: usize) -> Option<(usize
 
 pub(super) fn next_word(bytes: &[u8], at: usize) -> Option<Cow<'_, str>> {
     next_word_with_end(bytes, at).map(|(_, word)| word)
-}
-
-pub(super) fn has_attached_ji_ending(
-    haystack: &[u8],
-    token: &Range<usize>,
-    ending_end: usize,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let Some(word) = normalized_token(haystack, token.start..ending_end) else {
-        return false;
-    };
-    if resolver.has_exact_nominal_surface(&word) || resolver.has_compound_noun_surface(&word) {
-        return false;
-    }
-    if ending_end < token.end
-        && normalized_token(haystack, token.clone()).is_some_and(|whole| {
-            resolver.has_exact_nominal_surface(&whole) || resolver.has_compound_noun_surface(&whole)
-        })
-    {
-        return false;
-    }
-    resolver.has_interrogative_ji_ending(&word)
-        || has_negative_connective_frame(haystack, token.end, &word, resolver)
-}
-
-pub(super) fn has_negative_connective_frame(
-    haystack: &[u8],
-    token_end: usize,
-    word: &str,
-    resolver: &ConstraintResolver,
-) -> bool {
-    next_word_on_line(haystack, token_end).is_some_and(|(_, next)| {
-        kfind_morph::matches_negative_auxiliary_inflection(
-            &next,
-            kfind_morph::PredicatePos::AuxiliaryVerb,
-        ) || kfind_morph::matches_negative_auxiliary_inflection(
-            &next,
-            kfind_morph::PredicatePos::AuxiliaryAdjective,
-        )
-    }) && resolver.has_negative_connective_host(word)
 }
 
 pub(super) fn accepts_pronoun_object(

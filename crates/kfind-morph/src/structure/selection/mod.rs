@@ -438,13 +438,20 @@ impl StructureSelection {
             }
             Self::RuntimeCompatible { graph_nominal_host } => match support.evidence {
                 StructuralEvidence::Whole => true,
-                StructuralEvidence::SourceComponent => !component_is_shadowed_by_predicate(
-                    support.evidence,
-                    pattern,
-                    spans,
-                    text,
-                    evidence,
-                ),
+                StructuralEvidence::SourceComponent => {
+                    (graph_nominal_host.is_some()
+                        || !pattern.fine_pos.is_nominal()
+                        || !evidence.has_complete_path
+                        || evidence
+                            .nominal_source_host_has_left_path(&spans.core, pattern.fine_pos))
+                        && !component_is_shadowed_by_predicate(
+                            support.evidence,
+                            pattern,
+                            spans,
+                            text,
+                            evidence,
+                        )
+                }
                 StructuralEvidence::RuntimeComponent => {
                     let overlaps_predicate_ending = graph_nominal_host.is_none()
                         && pattern.fine_pos == DataFinePos::Nnb

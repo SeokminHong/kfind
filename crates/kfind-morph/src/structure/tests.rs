@@ -4159,6 +4159,43 @@ fn predicate_ending_does_not_become_a_terminal_nominal_component() {
 }
 
 #[test]
+fn source_nominal_component_needs_a_path_to_its_host() {
+    let resolver = resolver_from_entries([
+        atomic("읽었는", "VV+EP+ETM"),
+        atomic("들었는", "VV+EP+ETM"),
+        atomic("기록", "NNG"),
+        atomic("읽었는지요", "VV+EP+EF"),
+        atomic("들었는지요", "VV+EP+EF"),
+        expression("지요", "NNG", "지/NNG/*+요/NNG/*"),
+    ]);
+    for (prefix, expected) in [
+        ("읽었는", false),
+        ("들었는", false),
+        ("기록", true),
+        ("", true),
+    ] {
+        let text = format!("{prefix}지요");
+        let core = prefix.len()..prefix.len() + "지".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core.clone(),
+                consumed: core,
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, "지")],
+            128,
+        );
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            expected,
+            "{text}"
+        );
+    }
+}
+
+#[test]
 fn glued_dependent_noun_after_an_adnominal_ending_remains_supported() {
     let resolver = resolver();
     let start = "공부한".len();

@@ -646,6 +646,33 @@ impl TokenEvidence {
         })
     }
 
+    pub(super) fn nominal_source_host_has_left_path(
+        &self,
+        span: &Range<usize>,
+        pos: DataFinePos,
+    ) -> bool {
+        let mut has_declared_host = false;
+        for (component, _) in &self.nominal_source_components {
+            if component.component_start != span.start
+                || component.component_end != span.end
+                || component.pos != pos
+            {
+                continue;
+            }
+            if component.host_start == 0
+                || self.units.contains_on_component_path(
+                    &(component.host_start..component.host_end),
+                    &(0..component.host_end),
+                    |unit| unit.pos.is_nominal(),
+                )
+            {
+                return true;
+            }
+            has_declared_host = true;
+        }
+        !has_declared_host
+    }
+
     fn nominal_source_component(
         &self,
         host: &Range<usize>,
