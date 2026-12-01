@@ -138,15 +138,13 @@ impl MorphMatcher {
             return false;
         }
         if boundary == BoundaryPolicy::Smart
-            && (competing_analyses::terminal_ending_violation(haystack, candidate, branch)
-                .is_some()
-                || competing_analyses::adnominal_particle_violation(
-                    haystack,
-                    candidate,
-                    branch,
-                    &self.particle_verifier,
-                )
-                .is_some())
+            && competing_analyses::ending_boundary_violation(
+                haystack,
+                candidate,
+                branch,
+                &self.particle_verifier,
+            )
+            .is_some()
         {
             return false;
         }

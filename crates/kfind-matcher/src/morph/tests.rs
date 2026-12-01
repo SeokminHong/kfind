@@ -896,6 +896,31 @@ fn identical_verified_spans_merge_origins_independent_of_branch_order() {
 }
 
 #[test]
+fn a_terminal_boundary_violation_does_not_remove_an_independent_match() {
+    let mut branch = exact_branch("오리", false);
+    branch.set_boundary(proof(true, false, false));
+    let nominal = origin(0, &[]);
+    let prospective = origin(1, &["ending.prospective-final"]);
+    branch.origins = vec![nominal.clone(), prospective.clone()];
+    let input = "오리구이";
+    let with_nominal = matcher(vec![atom(BoundaryPolicy::Smart, vec![branch.clone()])], 24);
+    let span = 0.."오리".len();
+    let matched = with_nominal.find_at_with_meta(input.as_bytes(), 0).unwrap();
+    assert_eq!(matched.span, span);
+    assert_eq!(matched.atoms[0].origins, [nominal]);
+    assert_eq!(with_nominal.find_span_at(input.as_bytes(), 0), Some(span));
+
+    branch.origins = vec![prospective];
+    let terminal_only = matcher(vec![atom(BoundaryPolicy::Smart, vec![branch])], 24);
+    assert_eq!(terminal_only.find_span_at(input.as_bytes(), 0), None);
+    assert!(
+        terminal_only
+            .find_at_with_meta(input.as_bytes(), 0)
+            .is_none()
+    );
+}
+
+#[test]
 fn phrase_join_preserves_order_and_unicode_scalar_gap() {
     let first = atom(
         BoundaryPolicy::Smart,

@@ -111,57 +111,80 @@ pub(super) fn copula_attachment_violation(
     None
 }
 
-pub(super) fn terminal_ending_violation(
+pub(super) fn ending_boundary_violation(
     haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-) -> Option<CompetitionViolation> {
-    let end = candidate.consumed.end;
-    let closes_token = |rule: &kfind_morph::RuleId| {
-        matches!(
-            rule.as_str(),
-            "ending.prospective-final"
-                | "ending.humble-wa"
-                | "ending.archaic-honorific-sa"
-                | "ending.interrogative-na"
-                | "ending.connective-na"
-        )
-    };
-    if !candidate.uses_ending(branch, closes_token) || is_boundary_after(haystack, end) {
-        return None;
-    }
-    let (next_end, _) = next_character_with_end(haystack, end)?;
-    Some(CompetitionViolation {
-        constraint: LocalConstraint::TerminalEndingBoundary,
-        analysis: candidate.consumed.clone(),
-        evidence: end..next_end,
-    })
-}
-
-pub(super) fn adnominal_particle_violation(
-    haystack: &[u8],
-    candidate: &ExecutedCandidate,
+    candidate: &mut ExecutedCandidate,
     branch: &CandidateProgram,
     particles: &ParticleVerifier,
 ) -> Option<CompetitionViolation> {
     let end = candidate.consumed.end;
-    if is_boundary_after(haystack, end)
-        || !candidate.uses_ending(branch, |rule| ADNOMINAL_RULE_IDS.contains(&rule.as_str()))
-    {
+    if is_boundary_after(haystack, end) {
         return None;
     }
-    let token =
-        bounded_surrounding_token_span(haystack, candidate.consumed.clone(), MAX_CONSUMPTION_BYTES)
-            .ok()?;
-    let evidence = end..token.end;
-    let host = context::normalized_token(haystack, candidate.consumed.clone())?;
-    let suffix = context::normalized_token(haystack, evidence.clone())?;
-    particles.verify_exact(&host, &suffix)?;
+
+    let (next_end, _) = next_character_with_end(haystack, end)?;
+    let generated = branch
+        .origins
+        .iter()
+        .filter_map(|origin| origin.rule_path.last());
+    let executed = candidate.suffix_rules.last();
+    let is_adnominal = |rule: &kfind_morph::RuleId| ADNOMINAL_RULE_IDS.contains(&rule.as_str());
+    let adnominal_tail =
+        if executed.map_or_else(|| generated.clone().any(is_adnominal), is_adnominal) {
+            adnominal_particle_tail(haystack, &candidate.consumed, particles)
+        } else {
+            None
+        };
+    let rejects = |rule: &kfind_morph::RuleId| match rule.as_str() {
+        "ending.prospective-final"
+        | "ending.humble-wa"
+        | "ending.archaic-honorific-sa"
+        | "ending.interrogative-na"
+        | "ending.connective-na" => Some((LocalConstraint::TerminalEndingBoundary, next_end)),
+        _ if is_adnominal(rule) => {
+            adnominal_tail.map(|end| (LocalConstraint::AdnominalParticleAttachment, end))
+        }
+        _ => None,
+    };
+    let (constraint, evidence_end) = if let Some(rule) = executed {
+        rejects(rule)?
+    } else {
+        let first = generated.filter_map(rejects).next()?;
+        if branch
+            .origins
+            .iter()
+            .all(|origin| origin.rule_path.last().and_then(rejects).is_some())
+        {
+            first
+        } else {
+            candidate
+                .verified
+                .origins
+                .retain(|origin| origin.rule_path.last().and_then(rejects).is_none());
+            return None;
+        }
+    };
     Some(CompetitionViolation {
-        constraint: LocalConstraint::AdnominalParticleAttachment,
+        constraint,
         analysis: candidate.consumed.clone(),
-        evidence,
+        evidence: end..evidence_end,
     })
+}
+
+fn adnominal_particle_tail(
+    haystack: &[u8],
+    consumed: &Range<usize>,
+    particles: &ParticleVerifier,
+) -> Option<usize> {
+    let token =
+        bounded_surrounding_token_span(haystack, consumed.clone(), MAX_CONSUMPTION_BYTES).ok()?;
+    if consumed.end >= token.end {
+        return None;
+    }
+    let host = context::normalized_token(haystack, consumed.clone())?;
+    let suffix = context::normalized_token(haystack, consumed.end..token.end)?;
+    particles.verify_exact(&host, &suffix)?;
+    Some(token.end)
 }
 
 pub(super) struct NegativeHostRequirement<'a> {
@@ -511,16 +534,17 @@ fn is_independent_doeda(branch: &CandidateProgram, atom: &AtomPlan) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use kfind_morph::RuleId;
+    use kfind_morph::{ParticleVerifier, RuleId};
     use kfind_query::{BoundaryProof, CandidateDecision, CoreMapping, Origin, VerifiedSpan};
 
     use super::{
         CandidateConsumption, CandidateProgram, CompetitionViolation, ExecutedCandidate,
-        LocalConstraint, copula_attachment_boundary, terminal_ending_violation,
+        LocalConstraint, copula_attachment_boundary, ending_boundary_violation,
     };
 
     #[test]
     fn terminal_boundary_checks_only_the_consumed_analysis() {
+        let particles = ParticleVerifier::default();
         let mut branch = CandidateProgram {
             anchor: Box::from("하".as_bytes()),
             core_mapping: CoreMapping::WholeAnchor,
@@ -551,29 +575,48 @@ mod tests {
             evidence: 6..9,
         });
         assert_eq!(
-            terminal_ending_violation("하나요?".as_bytes(), &candidate, &branch),
+            ending_boundary_violation("하나요?".as_bytes(), &mut candidate, &branch, &particles),
             expected
         );
-        assert!(terminal_ending_violation("하나?".as_bytes(), &candidate, &branch).is_none());
+        assert!(
+            ending_boundary_violation("하나?".as_bytes(), &mut candidate, &branch, &particles)
+                .is_none()
+        );
 
         candidate.consumed.end = 9;
-        assert!(terminal_ending_violation("하나요?".as_bytes(), &candidate, &branch).is_none());
+        assert!(
+            ending_boundary_violation("하나요?".as_bytes(), &mut candidate, &branch, &particles)
+                .is_none()
+        );
 
         candidate.consumed.end = 6;
         candidate.suffix_rules.clear();
         assert_eq!(
-            terminal_ending_violation("하나만".as_bytes(), &candidate, &branch),
+            ending_boundary_violation("하나만".as_bytes(), &mut candidate, &branch, &particles),
             expected
         );
         branch.origins.push(Origin {
             analysis_index: 1,
             rule_path: Vec::new(),
         });
-        assert!(terminal_ending_violation("하나만".as_bytes(), &candidate, &branch).is_none());
+        candidate.verified.origins.clone_from(&branch.origins);
+        assert!(
+            ending_boundary_violation("하나만".as_bytes(), &mut candidate, &branch, &particles)
+                .is_none()
+        );
+        assert_eq!(candidate.verified.origins, branch.origins[1..]);
+
+        branch.origins[1]
+            .rule_path
+            .push(RuleId::from("ending.future-adnominal"));
+        let check =
+            ending_boundary_violation("하나만".as_bytes(), &mut candidate, &branch, &particles);
+        assert_eq!(check, expected);
     }
 
     #[test]
     fn prospective_final_checks_executed_and_generated_endings() {
+        let particles = ParticleVerifier::default();
         for (token, stem, ending) in [
             ("오리구이", "오", "오리"),
             ("살리라고", "살", "살리라"),
@@ -611,22 +654,30 @@ mod tests {
                     ..ending.len() + token[ending.len()..].chars().next().unwrap().len_utf8(),
             });
             assert_eq!(
-                terminal_ending_violation(token.as_bytes(), &candidate, &branch),
+                ending_boundary_violation(token.as_bytes(), &mut candidate, &branch, &particles),
                 expected
             );
 
             candidate.suffix_rules.clear();
             assert_eq!(
-                terminal_ending_violation(token.as_bytes(), &candidate, &branch),
+                ending_boundary_violation(token.as_bytes(), &mut candidate, &branch, &particles),
                 expected
             );
-            assert!(terminal_ending_violation(ending.as_bytes(), &candidate, &branch).is_none());
+            assert!(
+                ending_boundary_violation(ending.as_bytes(), &mut candidate, &branch, &particles)
+                    .is_none()
+            );
 
             branch.origins.push(Origin {
                 analysis_index: 1,
                 rule_path: vec![RuleId::from("ending.prospective-quotative")],
             });
-            assert!(terminal_ending_violation(token.as_bytes(), &candidate, &branch).is_none());
+            candidate.verified.origins.clone_from(&branch.origins);
+            assert!(
+                ending_boundary_violation(token.as_bytes(), &mut candidate, &branch, &particles)
+                    .is_none()
+            );
+            assert_eq!(candidate.verified.origins, branch.origins[1..]);
         }
     }
 
