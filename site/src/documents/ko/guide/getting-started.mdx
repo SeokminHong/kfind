@@ -39,7 +39,7 @@ Node.js 20 이상에서는 다음 명령으로 같은 표제어를 검색할 수
 printf '길을 걸었다.\n' | npx @kfind/kfind@1.1.0 --pos verb 걷다
 ```
 
-애플리케이션에서 문자열을 검색하려면 [JavaScript API](/reference/javascript)를 사용합니다. 패키지에는 full POS 사전이 없으며, API에 필요한 추가 리소스는 호출자가 bytes로 전달합니다.
+애플리케이션에서 문자열을 검색하려면 [JavaScript API](/reference/javascript)를 사용합니다. 패키지의 full POS, enriched predicate와 component를 읽어 Engine에 전달합니다. [npm 리소스](/reference/resources#npm-assets)
 
 ## 품사, 구와 대안 검색 [#pos-and-phrase]
 

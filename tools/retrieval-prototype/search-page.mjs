@@ -6,6 +6,7 @@ export function searchPage(matcher, retrieve, scope, { after, limit, signal }) {
   let structuralVerificationIncomplete = false;
   try {
     while (true) {
+      signal?.throwIfAborted();
       const next = candidates.next();
       if (next.done) return { hits, structuralVerificationIncomplete, status: next.value.exhausted ? "exhausted" : "incomplete" };
       const original = next.value;

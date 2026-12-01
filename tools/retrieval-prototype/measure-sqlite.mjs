@@ -29,7 +29,7 @@ try {
   db.exec(`CREATE TABLE documents(id INTEGER PRIMARY KEY, tenant INTEGER NOT NULL,
             revision INTEGER NOT NULL, title TEXT, body TEXT); BEGIN`);
   const insert = db.prepare("INSERT INTO documents VALUES (?,1,1,NULL,?)");
-  for (const row of source.prepare("SELECT id, body FROM documents ORDER BY id LIMIT ?").iterate(count)) {
+  for (const row of source.prepare("SELECT id, body FROM documents WHERE id BETWEEN 1 AND ? ORDER BY id").iterate(count)) {
     insert.run(row.id, row.body);
   }
   db.exec("COMMIT");

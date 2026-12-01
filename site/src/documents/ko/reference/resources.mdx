@@ -26,11 +26,12 @@ import {
   fullPosFileUrl,
 } from '@kfind/kfind/assets';
 
-const [componentResponse, enrichedResponse, fullPosResponse] = await Promise.all([
-  fetch(componentResourceFileUrl),
-  fetch(enrichedPredicatesFileUrl),
-  fetch(fullPosFileUrl),
-]);
+const [componentResponse, enrichedResponse, fullPosResponse] =
+  await Promise.all([
+    fetch(componentResourceFileUrl),
+    fetch(enrichedPredicatesFileUrl),
+    fetch(fullPosFileUrl),
+  ]);
 if (!componentResponse.ok || !enrichedResponse.ok || !fullPosResponse.ok) {
   throw new Error('failed to load kfind resources');
 }

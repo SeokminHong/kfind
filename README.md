@@ -72,6 +72,8 @@ npm install @kfind/kfind@1.1.0
 
 검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는
 `fullPosFileUrl`을 지원하는 npm 빌드에서 패키지의 Smart 리소스를 시작할 때 읽습니다.
+이 export가 없는 설치에서는 [DB 통합 가이드](tools/retrieval-prototype/README.md)의
+tarball 설치 경로를 사용합니다.
 
 ```js
 import { readFile } from "node:fs/promises";

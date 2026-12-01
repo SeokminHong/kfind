@@ -58,6 +58,11 @@ try {
     yield { id: outside.id, field: "body", revision: outside.revision, body: outside.body };
     return { exhausted: true };
   }), /wrong scope or original revision/);
+  // Both literal anchors are present, but a newline prevents the phrase from matching.
+  const separated = { id: 10, tenant: 1, revision: 1, title: null, body: "데이터\n처리" };
+  await assert.rejects(checkRetrieval(engine, {
+    queries: [{ text: "데이터 처리" }], documents: [separated],
+  }, scope, function* () { return { exhausted: true }; }), /required candidate missing/);
 
   index.save({ id: 9, tenant: 1, revision: 1, title: null, body: "가".repeat(90) + "권한" });
   // Hold the same read snapshot for all pages of this search.
@@ -75,6 +80,19 @@ try {
       assert.equal(searchPage(matcher, index.retrieve, scope, {
         limit: 1, signal: AbortSignal.abort(),
       }).status, "cancelled");
+      const controller = new AbortController();
+      const interrupted = searchPage(matcher, function* (...args) {
+        const candidates = index.retrieve(...args);
+        try {
+          yield candidates.next().value;
+          controller.abort();
+          return candidates.next().value;
+        } finally {
+          candidates.return();
+        }
+      }, scope, { limit: 100, signal: controller.signal });
+      assert.equal(interrupted.status, "cancelled");
+      assert.equal(interrupted.hits.length, 1);
       const [hit] = full.hits;
       console.log(highlight(hit.body, hit.matches[0]));
     } finally {
