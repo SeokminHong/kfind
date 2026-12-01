@@ -53,13 +53,13 @@ UD morphology	regression.negative-ji.vowel-sound-noun	나	noun	Smart	no-match	23
 UD morphology	regression.negative-ji.vowel-sound-pronoun	나	pronoun	Smart	no-match	23..29	23..26	23..26 나	7	부정 연결 어미와 동형 체언의 범위를 대조했다. 별도 체언에 붙는 뒤 음절의 소속 및 절 생략을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	기계에서 소리가 나지 않았다.
 UD morphology	regression.negative-ji.vowel-harm-noun	가	noun	Smart	no-match	30..36	30..33	30..33 가	7	부정 연결 어미와 동형 체언의 범위를 대조했다. 별도 체언에 붙는 뒤 음절의 소속 및 절 생략을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	다른 사람에게 피해가 가지 않도록 했다.
 UD morphology	regression.negative-ji.vowel-stop-noun	서	noun	Smart	no-match	23..29	23..26	23..26 서	7	부정 연결 어미와 동형 체언의 범위를 대조했다. 별도 체언에 붙는 뒤 음절의 소속 및 절 생략을 가를 근거가 부족하다.	부정 연결과 동형 활용의 출처	버스가 정류장에 서지 못했다.
-UD morphology	regression.adnominal-bound-head.injury-topic	입	noun	Smart	no-match	10..16	10..16	10..16 입은	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		피해를 입은 것으로 알려졌다.
-UD morphology	regression.adnominal-bound-head.giving-topic	주	noun	Smart	no-match	10..16	10..16	10..16 주는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		선물을 주는 것이 관례다.
-UD morphology	regression.adnominal-bound-head.playing-topic	노	noun	Smart	no-match	0..6	0..6	0..6 노는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		노는 것을 좋아했다.
-UD morphology	regression.adnominal-bound-head.copula-topic	노	noun	Smart	no-match	10..16	10..16	10..16 노는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		그때는 노는 것이었다.
-UD morphology	regression.adnominal-bound-head.elapsed-topic	가	noun	Smart	no-match	30..36	30..36	30..36 가는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		제일 가까운 병원까지 가는 데 걸리는 시간 좀 알려줘
-UD morphology	regression.adnominal-bound-head.elapsed-locative-topic	가	noun	Smart	no-match	16..22	16..22	16..22 가는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		연습실까지 가는 데에 시간이 걸렸다.
-UD morphology	regression.adnominal-bound-head.elapsed-other-topic	노	noun	Smart	no-match	13..19	13..19	13..19 노는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		아이들이 노는 데 걸린 시간을 쟀다.
+UD morphology	regression.adnominal-bound-head.injury-topic	입	noun	Smart	no-match	10..16	10..16	10..16 입은	7	앞 용언의 관형형과 뒤 의존 명사 결합을 확인했다. 동형 체언 뒤 보조사의 절 귀속과 피수식 성분 생략을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	피해를 입은 것으로 알려졌다.
+UD morphology	regression.adnominal-bound-head.giving-topic	주	noun	Smart	no-match	10..16	10..16	10..16 주는	7	앞 용언의 관형형과 뒤 의존 명사 결합을 확인했다. 동형 체언 뒤 보조사의 절 귀속과 피수식 성분 생략을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	선물을 주는 것이 관례다.
+UD morphology	regression.adnominal-bound-head.playing-topic	노	noun	Smart	no-match	0..6	0..6	0..6 노는	7	앞 용언의 관형형과 뒤 의존 명사 결합을 확인했다. 동형 체언 뒤 보조사의 절 귀속과 피수식 성분 생략을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	노는 것을 좋아했다.
+UD morphology	regression.adnominal-bound-head.copula-topic	노	noun	Smart	no-match	10..16	10..16	10..16 노는	7	앞 용언의 관형형과 뒤 의존 명사 결합을 확인했다. 동형 체언 뒤 보조사의 절 귀속과 피수식 성분 생략을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	그때는 노는 것이었다.
+UD morphology	regression.adnominal-bound-head.elapsed-topic	가	noun	Smart	no-match	30..36	30..36	30..36 가는	7	앞 용언의 관형형과 뒤 의존 명사 결합을 확인했다. 동형 체언 뒤 보조사의 절 귀속과 피수식 성분 생략을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	제일 가까운 병원까지 가는 데 걸리는 시간 좀 알려줘
+UD morphology	regression.adnominal-bound-head.elapsed-locative-topic	가	noun	Smart	no-match	16..22	16..22	16..22 가는	7	앞 용언의 관형형과 뒤 의존 명사 결합을 확인했다. 동형 체언 뒤 보조사의 절 귀속과 피수식 성분 생략을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	연습실까지 가는 데에 시간이 걸렸다.
+UD morphology	regression.adnominal-bound-head.elapsed-other-topic	노	noun	Smart	no-match	13..19	13..19	13..19 노는	7	앞 용언의 관형형과 뒤 의존 명사 결합을 확인했다. 동형 체언 뒤 보조사의 절 귀속과 피수식 성분 생략을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	아이들이 노는 데 걸린 시간을 쟀다.
 UD morphology	regression.pronoun-object.not-happen	나다	verb	Smart	no-match	13..16	13..16	13..16 날	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		아버지는 날 좋아하지 않아.
 UD morphology	regression.pronoun-object.not-fly	날다	verb	Smart	no-match	13..16	13..16	13..16 날	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		아버지는 날 좋아하지 않아.
 UD morphology	regression.pronoun-object.not-hang	널다	verb	Smart	no-match	13..16	13..16	13..16 널	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		아이들이 널 믿는다.
@@ -274,12 +274,12 @@ UD morphology	regression.calendar-day.quoted-occurrence	나다	verb	Smart	no-mat
 UD morphology	regression.calendar-day.quoted-flight	날다	verb	Smart	no-match	13..16	13..16	13..16 날	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		‘과학의 날’을 기념했다.
 UD morphology	regression.calendar-day.scheduled-occurrence	나다	verb	Smart	no-match	7..10	7..10	7..10 날	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		같은 날 음악회도 열렸다.
 UD morphology	regression.calendar-day.scheduled-flight	날다	verb	Smart	no-match	7..10	7..10	7..10 날	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		같은 날 음악회도 열렸다.
-UD morphology	regression.scope-nominal.connective	내	noun	Smart	no-match	7..10	7..10	7..10 내	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		보니 내 가방이었다.
-UD morphology	regression.scope-nominal.subject	내	noun	Smart	no-match	10..13	10..13	10..13 내	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		친구가 내 가방을 찾았다.
-UD morphology	regression.scope-nominal.topic	내	noun	Smart	no-match	7..10	7..10	7..10 내	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		일은 내 힘으로 끝낸다.
-UD morphology	regression.scope-nominal.copula-connective	내	noun	Smart	no-match	16..19	16..19	16..19 내	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		언제쯤이면 내 차례일까?
-UD morphology	regression.scope-nominal.subject-before-adverb	내	noun	Smart	no-match	0..3	0..3	0..3 내	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		내 곧 전화하리다.
-UD morphology	regression.scope-nominal.subject-after-object	내	noun	Smart	no-match	11..14	11..14	11..14 내	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		그 일을 내 어찌 잊으리오.
+UD morphology	regression.scope-nominal.connective	내	noun	Smart	no-match	7..10	7..10	7..10 내	7	대명사의 관형 또는 주어 범위를 대조했다. 동형 명사의 소속을 가를 조사 및 성분 경계가 부족하다.	명사 수식과 동형 연결·명사형	보니 내 가방이었다.
+UD morphology	regression.scope-nominal.subject	내	noun	Smart	no-match	10..13	10..13	10..13 내	7	대명사의 관형 또는 주어 범위를 대조했다. 동형 명사의 소속을 가를 조사 및 성분 경계가 부족하다.	명사 수식과 동형 연결·명사형	친구가 내 가방을 찾았다.
+UD morphology	regression.scope-nominal.topic	내	noun	Smart	no-match	7..10	7..10	7..10 내	7	대명사의 관형 또는 주어 범위를 대조했다. 동형 명사의 소속을 가를 조사 및 성분 경계가 부족하다.	명사 수식과 동형 연결·명사형	일은 내 힘으로 끝낸다.
+UD morphology	regression.scope-nominal.copula-connective	내	noun	Smart	no-match	16..19	16..19	16..19 내	7	대명사의 관형 또는 주어 범위를 대조했다. 동형 명사의 소속을 가를 조사 및 성분 경계가 부족하다.	명사 수식과 동형 연결·명사형	언제쯤이면 내 차례일까?
+UD morphology	regression.scope-nominal.subject-before-adverb	내	noun	Smart	no-match	0..3	0..3	0..3 내	7	대명사의 관형 또는 주어 범위를 대조했다. 동형 명사의 소속을 가를 조사 및 성분 경계가 부족하다.	명사 수식과 동형 연결·명사형	내 곧 전화하리다.
+UD morphology	regression.scope-nominal.subject-after-object	내	noun	Smart	no-match	11..14	11..14	11..14 내	7	대명사의 관형 또는 주어 범위를 대조했다. 동형 명사의 소속을 가를 조사 및 성분 경계가 부족하다.	명사 수식과 동형 연결·명사형	그 일을 내 어찌 잊으리오.
 UD morphology	regression.nominal-before-numeral.counter	한	noun	Smart	no-match	0..3	0..3	0..3 한	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		한 번만 확인했다.
 UD morphology	regression.nominal-before-numeral.genitive	한	noun	Smart	no-match	0..3	0..3	0..3 한	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		한 아이의 학부모로서 참석했다.
 UD morphology	regression.water-treatment.purification-component	수	noun	Smart	no-match	3..6	3..6, 41..44	3..6 수	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		정수 및 폐수 처리에도 활용할 수 있는 흡착 소재를 개발했다.
@@ -324,11 +324,11 @@ UD morphology	regression.derived-ha.attached-adnominal	차다	verb	Smart	no-matc
 UD morphology	regression.derived-ha.attached-nominal-particle	지다	verb	Smart	no-match	7..25	7..13	7..13 지지	6	교정 표기 지지한 이유는. 원문과 교정문의 반환을 각각 기록했다.	붙여 쓴 어절의 띄어쓰기 검토	그를 지지한이유는 분명했다.
 UD morphology	regression.derived-ha.attached-dependent-noun	감다	verb	Smart	no-match	13..25	13..19	13..19 감지	6	교정 표기 감지할 수. 원문과 교정문의 반환을 각각 기록했다.	붙여 쓴 어절의 띄어쓰기 검토	움직임을 감지할수 있었다.
 UD morphology	regression.derived-ha.connective-go.joined-head	보다	verb	Smart	no-match	20..26	20..26	20..26 보고	6	교정 표기 보고한 것을. 원문과 교정문의 반환을 각각 기록했다.	붙여 쓴 어절의 띄어쓰기 검토	경찰은 상황을 보고한것을 확인했다.
-UD morphology	regression.nominalization-adverb.request	조다	verb	Smart	no-match	7..10	7..10	7..10 좀	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		사진 좀 보여줘.
-UD morphology	regression.nominalization-adverb.attachment	조다	verb	Smart	no-match	7..10	7..10	7..10 좀	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		가게 좀 찾아줘.
-UD morphology	regression.nominalization-adverb.degree	조다	verb	Smart	no-match	13..16	13..16	13..16 좀	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		이야기를 좀 더 해 주세요.
-UD morphology	regression.nominalization-adverb.adnominal	조다	verb	Smart	no-match	4..7	4..7	4..7 좀	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		돈 좀 번 것 같아요.
-UD morphology	regression.nominalization-adverb.adverbial-copula	조다	verb	Smart	no-match	10..13	10..13	10..13 좀	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		가격은 좀 별로였지만 괜찮았다.
+UD morphology	regression.nominalization-adverb.request	조다	verb	Smart	no-match	7..10	7..10	7..10 좀	7	독립 부사와 동사 명사형의 출처를 확인했다. 원문에 명사형의 조사 생략 및 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	사진 좀 보여줘.
+UD morphology	regression.nominalization-adverb.attachment	조다	verb	Smart	no-match	7..10	7..10	7..10 좀	7	독립 부사와 동사 명사형의 출처를 확인했다. 원문에 명사형의 조사 생략 및 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	가게 좀 찾아줘.
+UD morphology	regression.nominalization-adverb.degree	조다	verb	Smart	no-match	13..16	13..16	13..16 좀	7	독립 부사와 동사 명사형의 출처를 확인했다. 원문에 명사형의 조사 생략 및 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	이야기를 좀 더 해 주세요.
+UD morphology	regression.nominalization-adverb.adnominal	조다	verb	Smart	no-match	4..7	4..7	4..7 좀	7	독립 부사와 동사 명사형의 출처를 확인했다. 원문에 명사형의 조사 생략 및 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	돈 좀 번 것 같아요.
+UD morphology	regression.nominalization-adverb.adverbial-copula	조다	verb	Smart	no-match	10..13	10..13	10..13 좀	7	독립 부사와 동사 명사형의 출처를 확인했다. 원문에 명사형의 조사 생략 및 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	가격은 좀 별로였지만 괜찮았다.
 UD morphology	regression.pronoun-topic.clause-adverb	나다	verb	Smart	no-match	0..6	0..6	0..6 나는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		나는 어쨌든 결정을 내렸다.
 UD morphology	regression.pronoun-topic.second-clause-adverb	날다	verb	Smart	no-match	0..6	0..6	0..6 나는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		나는 또한 비밀번호를 알아냈다.
 UD morphology	regression.pronoun-topic.finite-past	나다	verb	Smart	no-match	0..6	0..6	0..6 나는	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		나는 걸었다.
@@ -503,15 +503,15 @@ UD morphology	regression.stacked-result-state.spaced-park-adjective	있다	adjec
 UD morphology	regression.han-adnominal-chain.predicate-and-cardinal	하다	verb	Smart	smart-only-exact	57..63	17..20, 57..63	17..20 한	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		생일을 맞은 한 신입사원의 가족이 인사를 하고 있다.
 UD morphology	regression.han-adnominal-chain.passive-and-dative	하다	verb	Smart	smart-only-exact	41..47	14..17, 41..47	14..17 한	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		어제 뽑힌 한 작가에게 문의를 하고 있다.
 UD morphology	regression.han-adnominal-chain.passive-and-object	하다	verb	Smart	smart-only-exact	47..53	17..20, 47..53	17..20 한	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		한쪽이 눌린 한 상자를 내놓으라고 했다.
-UD morphology	regression.nominal-topic-copula.only-one	가다	verb	Smart	no-match	24..30	24..30	24..30 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		스키 용품을 파는 가게는 하나뿐이다.
-UD morphology	regression.nominal-topic-copula.counter	가다	verb	Smart	no-match	24..30	24..30	24..30 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		골목에서 문을 연 가게는 두 곳뿐이다.
-UD morphology	regression.nominal-topic-copula.genitive	가다	verb	Smart	no-match	4..10	4..10	4..10 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		이 가게는 시장의 첫 매장이다.
-UD morphology	regression.nominal-topic-copula.past	가다	verb	Smart	no-match	21..27	21..27	21..27 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		골목 안에 있는 가게는 식료품점이었다.
-UD morphology	regression.nominal-topic-copula.auxiliary	가다	verb	Smart	smart-only-exact	10..16	10..16, 30..36	30..36 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		학교에 가게는 됐지만 가게는 하나뿐이다.
-UD morphology	regression.nominal-topic-copula.additive	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		가게도 부모님의 사업장이다.
-UD morphology	regression.nominal-topic-copula.focus-chain	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		가게만은 제 소유다.
-UD morphology	regression.nominal-topic-copula.inclusive	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		가게까지 부모님의 사업장이다.
-UD morphology	regression.nominal-topic-copula.nominal-genitive	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		가게마저 우리 동네의 명소예요.
+UD morphology	regression.nominal-topic-copula.only-one	가다	verb	Smart	no-match	24..30	24..30	24..30 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	스키 용품을 파는 가게는 하나뿐이다.
+UD morphology	regression.nominal-topic-copula.counter	가다	verb	Smart	no-match	24..30	24..30	24..30 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	골목에서 문을 연 가게는 두 곳뿐이다.
+UD morphology	regression.nominal-topic-copula.genitive	가다	verb	Smart	no-match	4..10	4..10	4..10 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	이 가게는 시장의 첫 매장이다.
+UD morphology	regression.nominal-topic-copula.past	가다	verb	Smart	no-match	21..27	21..27	21..27 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	골목 안에 있는 가게는 식료품점이었다.
+UD morphology	regression.nominal-topic-copula.auxiliary	가다	verb	Smart	smart-only-exact	10..16	10..16, 30..36	30..36 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	학교에 가게는 됐지만 가게는 하나뿐이다.
+UD morphology	regression.nominal-topic-copula.additive	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	가게도 부모님의 사업장이다.
+UD morphology	regression.nominal-topic-copula.focus-chain	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	가게만은 제 소유다.
+UD morphology	regression.nominal-topic-copula.inclusive	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	가게까지 부모님의 사업장이다.
+UD morphology	regression.nominal-topic-copula.nominal-genitive	가다	verb	Smart	no-match	0..6	0..6	0..6 가게	7	명사 가게와 동사 가다의 -게 연결형을 확인했다. 다른 서술의 생략 및 후행 보조사의 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	가게마저 우리 동네의 명소예요.
 UD morphology	regression.future-adnominal-auxiliary.final-rival	나다	verb	Smart	no-match	24..30	24..30	24..30 남을	7	같은 표면의 관형형과 -ㅁ 명사형 뒤 목적격 조사를 대조했다. 후행 용언과 절의 귀속 또는 다른 생략을 확정할 근거가 부족하다.	부정 연결과 동형 활용의 출처	이 작품은 역사에 남을 만하다.
 UD morphology	regression.future-adnominal-auxiliary.adnominal-rival	나다	verb	Smart	no-match	27..33	27..33	27..33 남을	7	같은 표면의 관형형과 -ㅁ 명사형 뒤 목적격 조사를 대조했다. 후행 용언과 절의 귀속 또는 다른 생략을 확정할 근거가 부족하다.	부정 연결과 동형 활용의 출처	이번 회의는 기록에 남을 법한 이야기로 마무리됐다.
 UD morphology	regression.future-adnominal-auxiliary.derived-modifier	나다	verb	Smart	no-match	17..23	17..23	17..23 남을	7	같은 표면의 관형형과 -ㅁ 명사형 뒤 목적격 조사를 대조했다. 후행 용언과 절의 귀속 또는 다른 생략을 확정할 근거가 부족하다.	부정 연결과 동형 활용의 출처	그는 후대에 남을 만한 훌륭한 작품을 감상했다.
@@ -519,12 +519,12 @@ UD morphology	regression.future-adnominal-auxiliary.copular-modifier	나다	verb
 UD morphology	regression.future-adnominal-auxiliary.existential	나다	verb	Smart	no-match	10..16	10..16	10..16 남을	7	같은 표면의 관형형과 -ㅁ 명사형 뒤 목적격 조사를 대조했다. 후행 용언과 절의 귀속 또는 다른 생략을 확정할 근거가 부족하다.	부정 연결과 동형 활용의 출처	후대에 남을 만한 기록이 있다.
 UD morphology	regression.future-adnominal-auxiliary.other-lexeme-rival	살다	verb	Smart	no-match	10..16	10..16	10..16 삶을	7	같은 표면의 관형형과 -ㅁ 명사형 뒤 목적격 조사를 대조했다. 후행 용언과 절의 귀속 또는 다른 생략을 확정할 근거가 부족하다.	부정 연결과 동형 활용의 출처	생선을 삶을 뻔했다.
 UD morphology	regression.future-adnominal-auxiliary.actual-range	나다	verb	Smart	smart-only-exact	62..68	10..16, 62..68	10..16 남을	7	같은 표면의 관형형과 -ㅁ 명사형 뒤 목적격 조사를 대조했다. 후행 용언과 절의 귀속 또는 다른 생략을 확정할 근거가 부족하다.	부정 연결과 동형 활용의 출처	기억에 남을 만한 일이 있다. 화분에서 새싹이 남을 지켜봤다.
-UD morphology	regression.future-adnominal-copula.past-rival	나다	verb	Smart	no-match	27..33	27..33	27..33 남을	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		이 영화는 오랫동안 남을 기록이었다.
-UD morphology	regression.future-adnominal-copula.present-rival	남	noun	Smart	no-match	27..33	27..33	27..33 남을	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		이 영화는 오랫동안 남을 기록이다.
-UD morphology	regression.future-adnominal-copula.contracted-rival	살다	verb	Smart	no-match	23..29	23..29	23..29 삶을	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		그날은 정어리를 삶을 기회였다.
-UD morphology	regression.future-adnominal-copula.single-syllable-head	나다	verb	Smart	no-match	13..19	13..19	13..19 남을	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		누군가가 남을 곳이다.
-UD morphology	regression.future-adnominal-copula.competing-nominal-object	남	noun	Smart	smart-only-exact	0..6	0..6, 35..41	35..41 남을	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		남을 도운 이 영화는 오래 남을 작품이었다.
-UD morphology	regression.future-adnominal-copula.competing-nominalizer	나다	verb	Smart	smart-only-exact	51..57	10..16, 51..57	10..16 남을	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		후대에 남을 기록이다. 화분에 새싹이 남을 관찰했다.
+UD morphology	regression.future-adnominal-copula.past-rival	나다	verb	Smart	no-match	27..33	27..33	27..33 남을	7	뒤 명사를 수식하는 관형형과 동일 범위의 명사·목적격 또는 명사형·목적격 출처를 대조했다. 원문의 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	이 영화는 오랫동안 남을 기록이었다.
+UD morphology	regression.future-adnominal-copula.present-rival	남	noun	Smart	no-match	27..33	27..33	27..33 남을	7	뒤 명사를 수식하는 관형형과 동일 범위의 명사·목적격 또는 명사형·목적격 출처를 대조했다. 원문의 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	이 영화는 오랫동안 남을 기록이다.
+UD morphology	regression.future-adnominal-copula.contracted-rival	살다	verb	Smart	no-match	23..29	23..29	23..29 삶을	7	뒤 명사를 수식하는 관형형과 동일 범위의 명사·목적격 또는 명사형·목적격 출처를 대조했다. 원문의 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	그날은 정어리를 삶을 기회였다.
+UD morphology	regression.future-adnominal-copula.single-syllable-head	나다	verb	Smart	no-match	13..19	13..19	13..19 남을	7	뒤 명사를 수식하는 관형형과 동일 범위의 명사·목적격 또는 명사형·목적격 출처를 대조했다. 원문의 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	누군가가 남을 곳이다.
+UD morphology	regression.future-adnominal-copula.competing-nominal-object	남	noun	Smart	smart-only-exact	0..6	0..6, 35..41	35..41 남을	7	뒤 명사를 수식하는 관형형과 동일 범위의 명사·목적격 또는 명사형·목적격 출처를 대조했다. 원문의 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	남을 도운 이 영화는 오래 남을 작품이었다.
+UD morphology	regression.future-adnominal-copula.competing-nominalizer	나다	verb	Smart	smart-only-exact	51..57	10..16, 51..57	10..16 남을	7	뒤 명사를 수식하는 관형형과 동일 범위의 명사·목적격 또는 명사형·목적격 출처를 대조했다. 원문의 절 귀속을 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	후대에 남을 기록이다. 화분에 새싹이 남을 관찰했다.
 UD morphology	regression.negative-auxiliary-pos.simple-state-verb	않다	verb	Smart	no-match	14..20	14..20	14..20 않고	7	보조 용언의 선행 품사, 사전 동형 어간과 독립 용언 출처가 같은 범위에 관여한다. 기존 확인은 개별 출처의 추가 입증을 요구한다.	부정 연결과 보조 용언 품사	물이 깊지 않고 맑았다.
 UD morphology	regression.negative-auxiliary-pos.derived-action-adjective	않다	adjective	Smart	no-match	23..29	23..29	23..29 않고	7	보조 용언의 선행 품사, 사전 동형 어간과 독립 용언 출처가 같은 범위에 관여한다. 기존 확인은 개별 출처의 추가 입증을 요구한다.	부정 연결과 보조 용언 품사	요구가 이행되지 않고 기한이 끝났다.
 UD morphology	regression.negative-auxiliary-pos.particle-state-verb	않다	verb	Smart	no-match	27..33	27..33	27..33 않다	7	보조 용언의 선행 품사, 사전 동형 어간과 독립 용언 출처가 같은 범위에 관여한다. 기존 확인은 개별 출처의 추가 입증을 요구한다.	부정 연결과 보조 용언 품사	저 길이 가파르지도 않다.
@@ -629,12 +629,12 @@ UD morphology	regression.short-negation-adnominal-rival.obligation	알다	verb	S
 UD morphology	regression.short-negation-adnominal-rival.occurrence	알다	verb	Smart	no-match	24..27	24..27	24..27 안	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		오리 냄새가 전혀 안 나고 육수가 담백하네요.
 UD morphology	regression.short-negation-adnominal-rival.final	알다	verb	Smart	no-match	23..26	23..26	23..26 안	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		저희는 파스타를 안 먹습니다.
 UD morphology	regression.short-negation-adnominal-rival.connected	알다	verb	Smart	no-match	10..13	10..13	10..13 안	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		끼니를 안 챙겨서 아팠다.
-UD morphology	regression.nominal-modifier-head.sleep-adverb	자다	verb	Smart	no-match	14..17	14..17	14..17 잘	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		그는 밥을 잘 먹었다.
-UD morphology	regression.nominal-modifier-head.sleep-connective	자다	verb	Smart	no-match	14..17	14..17	14..17 잘	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		그는 짐을 잘 챙겨서 돌아갔다.
-UD morphology	regression.nominal-modifier-head.sleep-coordinating	자다	verb	Smart	no-match	14..17	14..17	14..17 잘	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		그는 밥을 잘 먹고 돌아갔다.
-UD morphology	regression.nominal-modifier-head.dish-adverb	덜다	verb	Smart	no-match	14..17	14..17	14..17 덜	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		그는 밥을 덜 먹었다.
-UD morphology	regression.nominal-modifier-head.increase-adverb	늘다	verb	Smart	no-match	10..13	10..13	10..13 늘	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		아이는 늘 웃는다.
-UD morphology	regression.nominal-modifier-head.road-adjective	길다	adjective	Smart	no-match	0..3	0..3	0..3 길	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		길 막혀?
+UD morphology	regression.nominal-modifier-head.sleep-adverb	자다	verb	Smart	no-match	14..17	14..17	14..17 잘	7	원문의 부사 또는 체언과 동형 용언 활용을 대조했다. 동형 용언이 별도 절에 속하는지 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	그는 밥을 잘 먹었다.
+UD morphology	regression.nominal-modifier-head.sleep-connective	자다	verb	Smart	no-match	14..17	14..17	14..17 잘	7	원문의 부사 또는 체언과 동형 용언 활용을 대조했다. 동형 용언이 별도 절에 속하는지 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	그는 짐을 잘 챙겨서 돌아갔다.
+UD morphology	regression.nominal-modifier-head.sleep-coordinating	자다	verb	Smart	no-match	14..17	14..17	14..17 잘	7	원문의 부사 또는 체언과 동형 용언 활용을 대조했다. 동형 용언이 별도 절에 속하는지 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	그는 밥을 잘 먹고 돌아갔다.
+UD morphology	regression.nominal-modifier-head.dish-adverb	덜다	verb	Smart	no-match	14..17	14..17	14..17 덜	7	원문의 부사 또는 체언과 동형 용언 활용을 대조했다. 동형 용언이 별도 절에 속하는지 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	그는 밥을 덜 먹었다.
+UD morphology	regression.nominal-modifier-head.increase-adverb	늘다	verb	Smart	no-match	10..13	10..13	10..13 늘	7	원문의 부사 또는 체언과 동형 용언 활용을 대조했다. 동형 용언이 별도 절에 속하는지 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	아이는 늘 웃는다.
+UD morphology	regression.nominal-modifier-head.road-adjective	길다	adjective	Smart	no-match	0..3	0..3	0..3 길	7	원문의 부사 또는 체언과 동형 용언 활용을 대조했다. 동형 용언이 별도 절에 속하는지 가를 근거가 부족하다.	명사 수식과 동형 연결·명사형	길 막혀?
 UD morphology	regression.postnominal-hana.gloves	하다	verb	Smart	no-match	14..20	14..20	14..20 하나	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		아이 장갑 하나 사려고 근처 상점에 갔다.
 UD morphology	regression.postnominal-hana.seat	하다	verb	Smart	no-match	30..36	30..36	30..36 하나	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		학교는 연구실 자리를 하나 내줄 것이다.
 UD morphology	regression.postnominal-hana.alternative	하다	verb	Smart	no-match	23..29	23..29	23..29 하나	7	원문의 추가 범위를 재현했다. 이 범위의 문법성·원천 표기 또는 평가 정렬에 관한 독립 판정 근거가 아직 부족하다.		사위에게 가게나 하나 내주는 사람이 없을까.
