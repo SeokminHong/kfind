@@ -10,15 +10,15 @@ Homebrew 배포물은 native CLI와 `full-POS`, `enriched predicate`, `compact c
 
 npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니다. `enriched predicate`와 `compact component`는 포함하지만 `full-POS`는 포함하지 않습니다.
 
-| 항목      | 네이티브 CLI                | npm 경량 CLI                                               |
-| --------- | --------------------------- | ---------------------------------------------------------- |
-| 파일 탐색 | Git ignore, glob, 파일 유형 | 고정 디렉터리 제외, ignore 파일 미적용                     |
-| 입력      | 스트리밍, 명시적 인코딩     | UTF-8 파일·stdin 전체 적재                                 |
-| 사전      | full POS 사용 가능          | enriched predicate·compact component 포함, full POS 미포함 |
-| 일반 출력 | 일치한 줄과 선택적 문맥     | `path:line:column:surface`                                 |
-| JSON      | 줄·이벤트 단위              | 개별 일치 단위                                             |
-| offset    | byte, encoding 필드 확인    | UTF-16 code unit                                           |
-| 부가 기능 | TUI, 집계, agent 설치       | 검색 옵션만 지원                                           |
+| 항목      | 네이티브 CLI                | npm 경량 CLI                           |
+| --------- | --------------------------- | -------------------------------------- |
+| 파일 탐색 | Git ignore, glob, 파일 유형 | 고정 디렉터리 제외, ignore 파일 미적용 |
+| 입력      | 스트리밍, 명시적 인코딩     | UTF-8 파일·stdin 전체 적재             |
+| 검색 사전 | full POS 사용 가능          | embedded                               |
+| 일반 출력 | 일치한 줄과 선택적 문맥     | `path:line:column:surface`             |
+| JSON      | 줄·이벤트 단위              | 개별 일치 단위                         |
+| offset    | byte, encoding 필드 확인    | UTF-16 code unit                       |
+| 부가 기능 | TUI, 집계, agent 설치       | 검색 옵션만 지원                       |
 
 npm CLI는 `.git`, `node_modules`, `target`과 탐색 루트 기준 `site/build`를 제외하고 symlink를 따라가지 않습니다. 나머지 숨김 디렉터리나 ignore 파일에 적힌 파일도 검색 대상이 될 수 있습니다. 큰 파일은 입력 전체를 메모리에 적재하므로 네이티브 CLI를 사용합니다.
 

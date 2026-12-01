@@ -6,11 +6,9 @@
 
 Full POS `lexicon.bin`은 넓은 표제어·세부 품사를 제공합니다. Enriched TSV는 검증된 용언 alternation·derivation을 제공합니다. Compact KFC는 `smart` plan이 원문 token 내부의 같은 품사 구성 요소 span과 인접 token 구조를 검증하는 index입니다.
 
-npm 패키지는 enriched와 compact를 포함하지만 full POS는 포함하지 않습니다.
-
 ## npm asset export [#npm-assets]
 
-`@kfind/kfind/assets`는 `componentResourceFileUrl`과 `enrichedPredicatesFileUrl`을 같은 패키지 안의 `URL`로 제공합니다. 복사 기반 배포 도구에서는 raw subpath `@kfind/kfind/assets/morphology-component-compact.kfc`와 `@kfind/kfind/assets/predicates.enriched.tsv`도 사용할 수 있습니다.
+`@kfind/kfind/assets`는 `fullPosFileUrl`, `enrichedPredicatesFileUrl`, `componentResourceFileUrl`을 같은 패키지의 정적 asset URL로 제공합니다. 파일 복사 방식은 `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, `@kfind/kfind/assets/morphology-component-compact.kfc`를 사용할 수 있습니다.
 
 Resolver는 파일을 다운로드하거나 route를 만들지 않습니다. 애플리케이션이 필요한 리소스만 서빙하고, 읽은 KFC byte 배열과 TSV 텍스트를 `Kfind.withResources`에 전달합니다.
 
@@ -25,17 +23,21 @@ import { Kfind } from '@kfind/kfind';
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
+  fullPosFileUrl,
 } from '@kfind/kfind/assets';
 
-const [componentResponse, enrichedResponse] = await Promise.all([
-  fetch(componentResourceFileUrl),
-  fetch(enrichedPredicatesFileUrl),
-]);
-if (!componentResponse.ok || !enrichedResponse.ok) {
+const [componentResponse, enrichedResponse, fullPosResponse] =
+  await Promise.all([
+    fetch(componentResourceFileUrl),
+    fetch(enrichedPredicatesFileUrl),
+    fetch(fullPosFileUrl),
+  ]);
+if (!componentResponse.ok || !enrichedResponse.ok || !fullPosResponse.ok) {
   throw new Error('failed to load kfind resources');
 }
 
 const engine = Kfind.withResources({
+  fullPos: new Uint8Array(await fullPosResponse.arrayBuffer()),
   component: new Uint8Array(await componentResponse.arrayBuffer()),
   enrichedPredicates: await enrichedResponse.text(),
 });

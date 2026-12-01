@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
 
+function accepts(plan, text) {
+  assert.equal(plan.version, 1);
+  const values = [];
+  for (const node of plan.nodes) {
+    switch (node.kind) {
+      case "all": values.push(true); break;
+      case "none": values.push(false); break;
+      case "contains": values.push(text.includes(node.text)); break;
+      case "and": values.push(node.children.every(child => values[child])); break;
+      case "or": values.push(node.children.some(child => values[child])); break;
+      default: assert.fail("unknown candidate node");
+    }
+  }
+  return values[plan.root];
+}
+
 // retrieve yields full original fields, then returns { exhausted }. It may be async.
 export async function checkRetrieval(engine, fixture, scope, retrieve) {
+  const runs = [];
   for (const { text, options } of fixture.queries) {
     const matcher = engine.compile(text, options);
     try {
@@ -16,13 +33,15 @@ export async function checkRetrieval(engine, fixture, scope, retrieve) {
         if (result.matches.length) expected.set(key, result.matches);
       }
       const actual = new Map();
+      const plan = matcher.candidatePlan();
       const seen = new Set();
-      const iterator = retrieve(matcher.candidatePlan(), scope);
+      const iterator = retrieve(plan, scope);
       try {
         while (true) {
           const next = await iterator.next();
           if (next.done) {
             assert.equal(next.value?.exhausted, true, "candidate retrieval did not finish");
+            runs.push({ text, ...next.value });
             break;
           }
           const original = next.value;
@@ -36,9 +55,13 @@ export async function checkRetrieval(engine, fixture, scope, retrieve) {
       } finally {
         await iterator.return?.();
       }
+      for (const [key, original] of originals) {
+        if (accepts(plan, original.body)) assert.ok(seen.has(key), `required candidate missing: ${key}`);
+      }
       assert.deepEqual(actual, expected, text);
     } finally {
       matcher.free();
     }
   }
+  return runs;
 }

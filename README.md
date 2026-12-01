@@ -42,7 +42,7 @@ WASM 기반 경량 CLI를 제공하며, 네이티브 실행 파일을 내려받�
 | 항목      | 네이티브 CLI                 | npm 경량 CLI                     |
 | --------- | ---------------------------- | -------------------------------- |
 | 파일 탐색 | ignore 규칙, glob, 파일 유형 | 정해진 디렉터리 제외, UTF-8 파일 |
-| 사전      | full POS 사용 가능           | full POS 미포함                  |
+| 검색 사전 | full POS 사용 가능           | embedded                         |
 | 입력 처리 | 스트리밍                     | 파일·stdin 전체 적재             |
 | 일반 출력 | 일치한 줄, 선택적 문맥       | 일치한 부분 문자열               |
 | JSON      | 줄·이벤트 단위               | 개별 일치 단위                   |
@@ -70,16 +70,18 @@ JavaScript와 TypeScript에서는 WebAssembly 패키지를 설치합니다.
 npm install @kfind/kfind@1.1.0
 ```
 
-검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는 같은 릴리즈의
-full POS `lexicon.bin`과 npm 패키지의 Smart 리소스를 시작할 때 읽습니다.
+검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는
+`fullPosFileUrl`을 지원하는 npm 빌드에서 패키지의 Smart 리소스를 시작할 때 읽습니다.
+이 export가 없는 설치에서는 [DB 통합 가이드](tools/retrieval-prototype/README.md)의
+tarball 설치 경로를 사용합니다.
 
 ```js
 import { readFile } from "node:fs/promises";
 import { Kfind } from "@kfind/kfind";
-import { componentResourceFileUrl, enrichedPredicatesFileUrl } from "@kfind/kfind/assets";
+import { componentResourceFileUrl, enrichedPredicatesFileUrl, fullPosFileUrl } from "@kfind/kfind/assets";
 
 const engine = Kfind.withResources({
-  fullPos: await readFile("lexicon.bin"),
+  fullPos: await readFile(fullPosFileUrl),
   enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
   component: await readFile(componentResourceFileUrl),
 });

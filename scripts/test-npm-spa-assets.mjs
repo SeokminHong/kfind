@@ -8,9 +8,10 @@ import { resolve } from "node:path";
 const distDirectory = process.argv[2];
 const enrichedSourcePath = process.argv[3];
 const componentChecksumPath = process.argv[4];
-if (!distDirectory || !enrichedSourcePath || !componentChecksumPath) {
+const fullPosChecksumPath = process.argv[5];
+if (!distDirectory || !enrichedSourcePath || !componentChecksumPath || !fullPosChecksumPath) {
   throw new Error(
-    "usage: test-npm-spa-assets.mjs DIST_DIRECTORY ENRICHED_SOURCE COMPONENT_CHECKSUM",
+    "usage: test-npm-spa-assets.mjs DIST_DIRECTORY ENRICHED_SOURCE COMPONENT_CHECKSUM FULL_POS_CHECKSUM",
   );
 }
 
@@ -36,6 +37,14 @@ const entryScript = exactlyOne(
   ),
   "SPA entry script",
 );
+const fullPosAsset = exactlyOne(
+  assetNames.filter((name) => name.startsWith("full-pos-") && name.endsWith(".bin")),
+  "bundled full POS asset",
+);
+assert.equal(
+  createHash("sha256").update(await readFile(resolve(assetsDirectory, fullPosAsset))).digest("hex"),
+  (await readFile(fullPosChecksumPath, "utf8")).trim(),
+);
 
 const componentAssetPath = resolve(assetsDirectory, componentAsset);
 const enrichedAssetPath = resolve(assetsDirectory, enrichedAsset);
@@ -48,6 +57,8 @@ const entrySource = await readFile(
 );
 assert(entrySource.includes(componentAsset));
 assert(entrySource.includes(enrichedAsset));
+assert(entrySource.includes(fullPosAsset));
+assert(entrySource.includes("__wbindgen_start"), "bundler removed WASM initialization");
 
 const routes = new Map([
   [

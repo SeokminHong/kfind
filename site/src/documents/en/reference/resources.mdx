@@ -6,11 +6,9 @@
 
 Full-POS `lexicon.bin` supplies broad lemmas and detailed POS; enriched TSV supplies verified predicate alternation and derivation. Compact KFC lets a `smart` plan verify same-POS component spans inside source tokens and adjacent-token structure.
 
-The npm package includes enriched and compact resources but not full POS.
-
 ## npm asset exports [#npm-assets]
 
-`@kfind/kfind/assets` exposes `componentResourceFileUrl` and `enrichedPredicatesFileUrl` as `URL` values inside the same package. Copy-based deployment tools can also use the raw subpaths `@kfind/kfind/assets/morphology-component-compact.kfc` and `@kfind/kfind/assets/predicates.enriched.tsv`.
+`@kfind/kfind/assets` exposes `fullPosFileUrl`, `enrichedPredicatesFileUrl`, and `componentResourceFileUrl` as static asset URLs in the same package. Copy-based tools can use `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, and `@kfind/kfind/assets/morphology-component-compact.kfc`.
 
 The resolver neither downloads files nor creates routes. The application serves only the resources it needs and passes the KFC bytes and TSV text to `Kfind.withResources`.
 
@@ -25,17 +23,21 @@ import { Kfind } from '@kfind/kfind';
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
+  fullPosFileUrl,
 } from '@kfind/kfind/assets';
 
-const [componentResponse, enrichedResponse] = await Promise.all([
-  fetch(componentResourceFileUrl),
-  fetch(enrichedPredicatesFileUrl),
-]);
-if (!componentResponse.ok || !enrichedResponse.ok) {
+const [componentResponse, enrichedResponse, fullPosResponse] =
+  await Promise.all([
+    fetch(componentResourceFileUrl),
+    fetch(enrichedPredicatesFileUrl),
+    fetch(fullPosFileUrl),
+  ]);
+if (!componentResponse.ok || !enrichedResponse.ok || !fullPosResponse.ok) {
   throw new Error('failed to load kfind resources');
 }
 
 const engine = Kfind.withResources({
+  fullPos: new Uint8Array(await fullPosResponse.arrayBuffer()),
   component: new Uint8Array(await componentResponse.arrayBuffer()),
   enrichedPredicates: await enrichedResponse.text(),
 });

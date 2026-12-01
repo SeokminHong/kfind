@@ -10,15 +10,15 @@ The Homebrew distribution installs the native CLI together with the full-POS, en
 
 The `@kfind/kfind` package exposes the browser API and a Node.js CLI. It includes enriched predicates and the compact component resource, but not the full-POS resource.
 
-| Feature             | Native CLI                          | Lightweight npm CLI                                             |
-| ------------------- | ----------------------------------- | --------------------------------------------------------------- |
-| File traversal      | Git ignore, globs, file types       | Fixed directory exclusions, no ignore files                     |
-| Input               | Streaming, explicit encoding        | Entire UTF-8 file or stdin loaded into memory                   |
-| Lexicons            | Full POS available                  | Enriched predicates and compact component included; no full POS |
-| Text output         | Matching lines and optional context | `path:line:column:surface`                                      |
-| JSON                | Line and event records              | One record per match                                            |
-| Offsets             | Bytes; check the encoding field     | UTF-16 code units                                               |
-| Additional features | TUI, counts, agent installation     | Search options only                                             |
+| Feature             | Native CLI                          | Lightweight npm CLI                           |
+| ------------------- | ----------------------------------- | --------------------------------------------- |
+| File traversal      | Git ignore, globs, file types       | Fixed directory exclusions, no ignore files   |
+| Input               | Streaming, explicit encoding        | Entire UTF-8 file or stdin loaded into memory |
+| Search lexicon      | Full POS available                  | Embedded                                      |
+| Text output         | Matching lines and optional context | `path:line:column:surface`                    |
+| JSON                | Line and event records              | One record per match                          |
+| Offsets             | Bytes; check the encoding field     | UTF-16 code units                             |
+| Additional features | TUI, counts, agent installation     | Search options only                           |
 
 The npm CLI excludes `.git`, `node_modules`, `target`, and `site/build` relative to the traversal root, and does not follow symlinks. Other hidden directories and files listed in ignore files may be searched. Use the native CLI for large files because npm loads each input entirely into memory.
 

@@ -7,18 +7,25 @@ import { createServer } from "node:http";
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
+  fullPosFileUrl,
 } from "@kfind/kfind/assets";
 
 const componentResourcePath = "/morphology-component-compact.kfc";
 const enrichedSourcePath = process.argv[2];
 const componentChecksumPath = process.argv[3];
+const fullPosChecksumPath = process.argv[4];
 assert(
-  enrichedSourcePath && componentChecksumPath,
-  "usage: test-npm-assets.mjs ENRICHED_SOURCE COMPONENT_CHECKSUM",
+  enrichedSourcePath && componentChecksumPath && fullPosChecksumPath,
+  "usage: test-npm-assets.mjs ENRICHED_SOURCE COMPONENT_CHECKSUM FULL_POS_CHECKSUM",
 );
 
 assert.equal(componentResourceFileUrl.protocol, "file:");
 assert.equal(enrichedPredicatesFileUrl.protocol, "file:");
+assert.equal(fullPosFileUrl.protocol, "file:");
+assert.equal(
+  createHash("sha256").update(await readFile(fullPosFileUrl)).digest("hex"),
+  (await readFile(fullPosChecksumPath, "utf8")).trim(),
+);
 
 const componentResourceStat = await stat(componentResourceFileUrl);
 const componentChecksum = (await readFile(componentChecksumPath, "utf8")).trim();
