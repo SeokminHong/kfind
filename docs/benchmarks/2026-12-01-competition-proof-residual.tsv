@@ -703,9 +703,7 @@ interrogative endings	regression.fused-question.object	이다	adjective	Smart	no
 interrogative endings	regression.fused-question.object-polite	이다	adjective	Smart	no-match	20..29	20..29	20..29 걸까요	7	걸다의 의문형과 지정사 축약이 겹친다. 앞 목적격의 소속과 축약형에 필요한 선행 관형구의 생략은 미판정이다.	별도 어미·논항 검사의 잔여 분류	여기에 액자를 걸까요?
 interrogative endings	changa-predicate-context	차다	adjective	Smart	no-match	13..19	13..19	13..19 찬가	7	명사 내부의 동형 의문형은 생성되지만 독립 의문절의 경계와 생략을 입증하지 못했다.	별도 어미·논항 검사의 잔여 분류	합창단이 찬가 한 곡을 불렀다.
 interrogative endings	changa-noun-context	찬가	noun	Smart	no-match	7..13	7..13	7..13 찬가	7	추측 보조 용언과 앞 의문형의 결합은 확인했다. 독립 동사 보다와 목적격이 생략된 명사 해석을 같은 문장에서 확인할 근거가 부족하다.	별도 어미·논항 검사의 잔여 분류	물이 찬가 보다.
-interrogative endings	changa-sipda-noun	찬가	noun	Smart	no-match	7..13	7..13	7..13 찬가	1	보조 형용사 싶다는 앞 용언의 의문·추측형을 요구한다. 이 문장의 찬가는 차다의 의문형이며 독립 명사 출처의 결합은 성립하지 않는다.	별도 어미·논항 검사의 잔여 분류	물이 찬가 싶다.
 interrogative endings	changa-boda-polite-noun	찬가	noun	Smart	no-match	7..13	7..13	7..13 찬가	7	추측 보조 용언과 앞 의문형의 결합은 확인했다. 독립 동사 보다와 목적격이 생략된 명사 해석을 같은 문장에서 확인할 근거가 부족하다.	별도 어미·논항 검사의 잔여 분류	물이 찬가 봐요.
-interrogative endings	changa-sipda-past-noun	찬가	noun	Smart	no-match	7..13	7..13	7..13 찬가	1	보조 형용사 싶다는 앞 용언의 의문·추측형을 요구한다. 이 문장의 찬가는 차다의 의문형이며 독립 명사 출처의 결합은 성립하지 않는다.	별도 어미·논항 검사의 잔여 분류	물이 찬가 싶었다.
 interrogative endings	danga-predicate-context	달다	adjective	Smart	no-match	17..23	17..23	17..23 단가	7	명사 내부의 동형 의문형은 생성되지만 독립 의문절의 경계와 생략을 입증하지 못했다.	별도 어미·논항 검사의 잔여 분류	이번 계약의 단가 조정은 끝났다.
 interrogative endings	danga-auxiliary-noun	단가	noun	Smart	no-match	42..48	42..48	42..48 단가	7	추측 보조 용언과 앞 의문형의 결합은 확인했다. 독립 동사 보다와 목적격이 생략된 명사 해석을 같은 문장에서 확인할 근거가 부족하다.	별도 어미·논항 검사의 잔여 분류	손님이 물을 타는 걸 보니 차가 단가 보다.
 prospective endings	garya-copula-context	이다	adjective	Smart	no-match	43..49	43..49	43..49 가랴	7	동사와 지정사 계열의 활용 형태가 같은 범위를 지지한다. 이동 성분의 귀속이나 글자 명칭의 인용 여부는 원문만으로 확정하기 어렵다.	별도 어미·논항 검사의 잔여 분류	눈보라가 치는데 내가 거기까지 가랴?

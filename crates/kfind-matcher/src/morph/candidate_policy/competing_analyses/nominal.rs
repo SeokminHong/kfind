@@ -8,6 +8,37 @@ use super::{
     MAX_CONSUMPTION_BYTES, context,
 };
 
+pub(super) fn assess_speculative_auxiliary_host(
+    haystack: &[u8],
+    candidate: &ExecutedCandidate,
+    branch: &CandidateProgram,
+    resolver: &ConstraintResolver,
+) -> Option<CompetitionAssessment> {
+    let core = &candidate.verified.core;
+    if !matches!(
+        branch.consumption,
+        CandidateConsumption::NominalParticleChain { .. }
+    ) || candidate.consumed != *core
+        || !(branch.anchor.ends_with("가".as_bytes()) || branch.anchor.ends_with("가".as_bytes()))
+        || !is_boundary_before(haystack, core.start)
+        || !is_boundary_after(haystack, core.end)
+    {
+        return None;
+    }
+    let (end, auxiliary) = context::next_word_on_line(haystack, core.end)?;
+    if !ConstraintResolver::has_sipda_inflection(&auxiliary) {
+        return None;
+    }
+    let word = context::normalized_token(haystack, core.clone())?;
+    resolver.has_nga_interrogative(&word).then(|| {
+        CompetitionAssessment::Violated(CompetitionViolation {
+            constraint: LocalConstraint::NominalWithoutSpeculativeAuxiliaryHost,
+            analysis: core.clone(),
+            evidence: core.end..end,
+        })
+    })
+}
+
 pub(super) fn assess_bound_affix(
     haystack: &[u8],
     candidate: &ExecutedCandidate,

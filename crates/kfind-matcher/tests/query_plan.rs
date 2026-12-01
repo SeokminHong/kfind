@@ -3423,6 +3423,56 @@ fn aspirated_negative_connective_needs_a_following_auxiliary_in_smart_search() {
 }
 
 #[test]
+fn speculative_auxiliary_requires_a_predicate_host() {
+    let resource = component_resource_from_entries([
+        component_entry("찬", "VA+ETM"),
+        component_entry("짠", "VA+ETM"),
+        component_entry("좁은", "VA+ETM"),
+        component_entry("찬가", "NNG"),
+        component_entry("짠가", "NNP"),
+        component_entry("좁은가", "NNP"),
+        component_entry("를", "JKO"),
+    ]);
+    for (query, input, separate) in [
+        (
+            "찬가",
+            "물이 찬가 싶었다. 찬가를 부르고 싶다.",
+            Some("찬가를"),
+        ),
+        ("짠가", "국물이 짠가 싶어서 간을 봤다.", None),
+        ("좁은가", "이 방이 좁은가 싶은데 다시 보자.", None),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            &format!("n:{query}"),
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let decomposed: String = input.nfd().collect();
+        for (text, noun) in [
+            (input, separate.map(str::to_owned)),
+            (
+                decomposed.as_str(),
+                separate.map(|word| word.nfd().collect::<String>()),
+            ),
+        ] {
+            let expected = noun.map(|target| {
+                let start = text.find(&target).expect("independent noun");
+                start..start + target.len()
+            });
+            let spans: Vec<_> = matcher
+                .find_all_with_meta(text.as_bytes())
+                .into_iter()
+                .map(|matched| matched.span)
+                .collect();
+            assert_eq!(spans, expected.as_slice(), "{query}: {text}");
+        }
+    }
+}
+
+#[test]
 fn negative_auxiliary_requires_a_possible_preceding_connective() {
     let resource = component_resource_from_entries([
         component_entry("세수", "NNG"),
