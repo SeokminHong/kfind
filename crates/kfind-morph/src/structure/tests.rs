@@ -361,6 +361,91 @@ fn adverbial_role_retains_the_verified_adjective_and_the_connective() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn plural_particle_chain_keeps_its_nominal_stem_and_case() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("시인", "NNG"),
+        atomic("손님", "NNG"),
+        atomic("고양이", "NNG"),
+        atomic("들", "XSN"),
+        atomic("은", "JX"),
+        atomic("도", "JX"),
+        atomic("을", "JKO"),
+        atomic("에게", "JKB"),
+        atomic("들에게", "XSN+JKB"),
+        atomic("물", "NNG"),
+        atomic("들", "VV"),
+        atomic("었다", "EP+EF"),
+    ]);
+    for (token, role) in [
+        ("시인들은", LocalSyntaxRole::Nominal),
+        ("고양이들을", LocalSyntaxRole::Object),
+        ("손님들에게도", LocalSyntaxRole::Adverbial),
+        ("시인들", LocalSyntaxRole::Nominal),
+    ] {
+        let graph = resolver
+            .local_syntax(token, 0..token.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        assert!(
+            graph.paths.iter().any(|path| {
+                path.role == role
+                    && path.records[0].1.positions() == [kfind_data::ComponentPos::NNG]
+                    && path.records[1].1.positions()[0] == kfind_data::ComponentPos::XSN
+            }),
+            "{token}: {:?}",
+            graph.paths
+        );
+    }
+
+    let token = "물들었다";
+    let graph = resolver
+        .local_syntax(token, 0..token.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    assert!(
+        !graph
+            .paths
+            .iter()
+            .any(|path| path.role == LocalSyntaxRole::Nominal)
+    );
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn nominal_components_of_an_unresolved_word_do_not_prove_a_modifier_attachment() {
+    use crate::LocalSyntaxEvidence;
+
+    let resolver = resolver_from_entries([
+        atomic("새", "MM"),
+        atomic("주체", "NNG"),
+        atomic("의식", "NNG"),
+        atomic("교과서", "NNG"),
+    ]);
+    for (token, expected) in [
+        ("주체의식", LocalSyntaxEvidence::UnresolvedBareCompoundHead),
+        ("교과서", LocalSyntaxEvidence::MorphologySupported),
+    ] {
+        let text = format!("새 {token}");
+        let graph = resolver
+            .local_syntax(&text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        let relation = graph
+            .relations
+            .iter()
+            .find(|edge| edge.relation == SyntaxRelation::DeterminerHead)
+            .unwrap();
+        let head = &graph.paths[relation.right];
+        assert_eq!(relation.evidence, expected);
+        assert_eq!(&text[head.token.clone()], token);
+        assert_eq!(
+            graph.unresolved_tokens.contains(&head.token),
+            expected == LocalSyntaxEvidence::UnresolvedBareCompoundHead
+        );
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn shared_object_preserves_its_connective_path_and_the_direct_edge_budget() {
     use crate::LocalSyntaxCompatibility;
 

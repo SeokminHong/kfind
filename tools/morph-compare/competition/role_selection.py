@@ -53,6 +53,7 @@ def samples(fixture, observations):
         gold = roles(row["roles"])
         actual = observed[row["id"]]
         candidates = roles(actual["roles"])
+        unconfirmed = roles(actual["unresolved_roles"])
         token_count = len(re.findall(r"\w+", row["text"]))
         confirmed, uncertain = (evidence(actual[key]) for key in ("edges", "unresolved_edges"))
         for at, expected in gold.items():
@@ -74,6 +75,8 @@ def samples(fixture, observations):
                 features.add("first")
             if at == token_count:
                 features.add("last")
+            if allowed and allowed <= unconfirmed[at]:
+                features.add("unconfirmed-morphology")
             yield row["id"], at, next(iter(expected)), allowed, confirmed[at], uncertain[at], features
 
 
@@ -81,7 +84,7 @@ def fit(dataset):
     sizes = Counter()
     occurrences = defaultdict(Counter)
     for _, _, expected, choices, _, _, features in dataset:
-        if expected not in choices:
+        if expected not in choices or "unconfirmed-morphology" in features:
             continue
         sizes[expected] += 1
         occurrences[expected].update(features)
@@ -119,7 +122,8 @@ def linear_scores(weights, features, choices):
 
 def fit_linear(dataset):
     known = [(expected, sorted(choices), sorted(features | {"bias"}))
-             for _, _, expected, choices, _, _, features in dataset if expected in choices]
+             for _, _, expected, choices, _, _, features in dataset
+             if expected in choices and "unconfirmed-morphology" not in features]
     classes = sorted({choice for _, choices, _ in known for choice in choices})
     weights = defaultdict(Counter)
     for _ in range(120):
@@ -160,6 +164,8 @@ def assess(dataset, learned, weights):
             for minimum in (0.5, 0.7, 0.8, 0.9, 0.95, 0.97, 0.99):
                 options[f"{name}_{minimum:g}"] = best if confidence >= minimum else None
         for method, selected in options.items():
+            if "unconfirmed-morphology" in features:
+                selected = None
             counts = result[method]
             counts["valid_candidate"] += expected in choices
             counts["lost_valid"] += selected is not None and selected != expected and expected in choices
