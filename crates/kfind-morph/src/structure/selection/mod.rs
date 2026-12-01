@@ -493,11 +493,13 @@ fn has_unverified_particle_suffix(
 ) -> bool {
     let stem = &text[host.clone()];
     let suffix = &text[host.end..];
-    evidence
-        .units
-        .starting_at(host.end)
+    let suffix_units = evidence.units.starting_at(host.end);
+    suffix_units
         .iter()
         .any(|unit| unit.span.end == text.len() && unit.pos.is_particle())
+        && !suffix_units.iter().any(|unit| {
+            unit.aligned_pos && unit.span.end == text.len() && unit.pos == DataFinePos::Mag
+        })
         && !has_grammatical_particle_chain(stem, suffix)
         && !has_nominal_copula_tail(text, host, text.len(), evidence)
 }

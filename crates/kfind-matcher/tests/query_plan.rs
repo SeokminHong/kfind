@@ -3790,7 +3790,7 @@ fn copula_reporting_and_ro_endings_preserve_explicit_and_omitted_spans() {
 }
 
 #[test]
-fn common_copula_endings_distinguish_connectives_politeness_and_address() {
+fn common_copula_endings_preserve_vowel_contraction_and_attached_alternatives() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
         CompileOptions::default(),
@@ -3813,7 +3813,8 @@ fn common_copula_endings_distinguish_connectives_politeness_and_address() {
             component_entry("이자", "NNG"),
         ]),
     );
-    let text = "학생이자 어디니? 학생이에요. 모자예요. 영숙이예요. 동생이야. 뭐야? 차례네. 집예요. 아니예요. 철수야! 집이야 언제든 비어 있다. 친구네 갔다. 하다니. 하시지요. 이자 비용이 올랐다.";
+    // 철수야 can be an address or a predicate with an omitted subject.
+    let text = "학생이자 어디니? 학생이에요. 모자예요. 영숙이예요. 동생이야. 뭐야? 차례네. 집예요. 아니예요. 철수야! 학생야. 집이야 언제든 비어 있다. 친구네 갔다. 하다니. 하시지요. 이자 비용이 올랐다.";
     assert_eq!(
         matcher
             .find_all_with_meta(text.as_bytes())
@@ -3828,7 +3829,8 @@ fn common_copula_endings_distinguish_connectives_politeness_and_address() {
             "영숙이예요",
             "이야",
             "뭐야",
-            "차례네"
+            "차례네",
+            "철수야"
         ],
     );
 }
