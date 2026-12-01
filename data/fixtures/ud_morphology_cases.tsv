@@ -2338,6 +2338,14 @@ regression.polite-nominal.numeric-head-other-match	주	noun	smart-only-exact	36	
 regression.polite-nominal.numeric-head-question	주	noun	smart-only-exact	4	7	몇 주요? 15일 정도 걸려요.
 regression.polite-nominal.numeric-head-coordinated	주	noun	smart-only-exact	26	29	앨버타는 캐나다의 주요, 3대 밀 생산지다.
 regression.polite-nominal.coordinated-copula	주	noun	smart-only-exact	26	29	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
+regression.polite-nominal.following-nominal	해	noun	smart-only-exact	4	7	저 해요 오른쪽을 봐 주세요.
+regression.polite-nominal.following-nominal-predicate	수	noun	smart-only-exact	4	7	그 수요 세 자리 숫자입니다.
+regression.polite-nominal.following-attached-count	주	noun	smart-only-exact	4	7	몇 주요 15일 정도 걸려요.
+regression.polite-nominal.following-adverb	해	noun	smart-only-exact	4	7	저 해요 지금 오른쪽을 봐 주세요.
+regression.polite-nominal.whole-demand	수요	noun	smart-only-exact	4	13	그 수요가 세 배로 늘었어요.
+regression.polite-nominal.whole-determiner-control	주요	determiner	smart-only-exact	4	10	그 주요 항목을 다시 검토했어요.
+regression.polite-nominal.whole-song-control	가요	noun	smart-only-exact	4	10	그 가요 2곡을 골랐어요.
+regression.polite-nominal.no-homograph-control	학교	noun	smart-only-exact	0	6	학교요 교무실에서 만나요.
 regression.enumerative-copula.before-auxiliary	이다	adjective	smart-exact	26	32	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
 regression.enumerative-copula.nominalized-coordinate	이다	adjective	smart-exact	47	56	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
 regression.enumerative-copula.auxiliary-is-not-copula	이다	adjective	no-match	60	63	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
