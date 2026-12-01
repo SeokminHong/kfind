@@ -1,8 +1,13 @@
 id	relation	left	right	judgment	text
 experience	VowelAuxiliary	신어	봤다	present	손님이 새 신발을 신어 봤다.
 attempt	VowelAuxiliary	풀어	보세요	present	다음 문제를 다른 방식으로 풀어 보세요.
+irregular-attempt	VowelAuxiliary	골라	봤다	present	과일을 골라 봤다.
+irregular-experience	VowelAuxiliary	들어	봤다	present	새 연주를 들어 봤다.
 independent-seeing	VowelAuxiliary	적어	봤다	absent	편지에 이름을 적어 봉투를 닫고, 나는 창밖을 봤다.
 independent-looking	VowelAuxiliary	돌아와	보세요	absent	여행에서 돌아와, 먼저 이 사진을 보세요.
+simultaneous-reading	VowelAuxiliary	읽으며	봤다	absent	안내문을 읽으며 봤다.
+simultaneous-listening	VowelAuxiliary	들으며	봤다	absent	안내를 들으며 봤다.
+simultaneous-search	VowelAuxiliary	살피며	봤다	absent	사방을 살피며 봤다.
 state	ResultStateAuxiliary	켜져	있었다	present	새벽에도 복도의 조명이 켜져 있었다.
 progressive	GoAuxiliary	찾고	있었다	present	담당자가 서가에서 자료를 찾고 있었다.
 separate-predicate	GoAuxiliary	닫고	있었다	absent	그는 서랍을 닫고, 필요한 열쇠는 주머니에 있었다.

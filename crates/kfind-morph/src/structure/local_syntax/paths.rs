@@ -1,0 +1,267 @@
+use std::ops::Range;
+
+use kfind_data::ComponentPos as Pos;
+
+use crate::structure::graph::{Edge, EdgeGraph};
+use crate::structure::lexical::{
+    PARTICLE_VERIFIER, has_verified_genitive, separate_terminal_ending_allowed,
+    terminal_ending_position,
+};
+use crate::structure::{ConstraintResolver, ConstraintUnavailable};
+use crate::{PredicatePos, PredicatePosSet};
+
+use super::{LocalSyntaxPath, LocalSyntaxRole};
+
+impl LocalSyntaxPath<'_> {
+    pub(super) fn predicate_pos(&self) -> Option<PredicatePos> {
+        self.records.iter().find_map(|(_, record)| {
+            record.positions().iter().find_map(|pos| match *pos {
+                Pos::VV | Pos::XSV => Some(PredicatePos::Verb),
+                Pos::VA | Pos::XSA => Some(PredicatePos::Adjective),
+                _ => None,
+            })
+        })
+    }
+
+    pub(super) fn connective_ending<'t>(&self, text: &'t str) -> Option<&'t str> {
+        let (span, record) = self.records.last()?;
+        if record.positions() == [Pos::EC] {
+            return text.get(span.clone());
+        }
+        let component = record.components().last()?;
+        (component.pos == "EC" && component.span.end == span.len())
+            .then(|| &text[span.start + component.span.start..span.end])
+    }
+
+    pub(super) fn has_generated_vowel_connective(&self, text: &str, pos: PredicatePos) -> bool {
+        self.records.len() == 1
+            && known_vowel_connectives()
+                .get(&text[self.token.clone()])
+                .is_some_and(|positions| positions.contains(pos))
+    }
+}
+
+fn known_vowel_connectives() -> &'static std::collections::HashMap<Box<str>, PredicatePosSet> {
+    static FORMS: std::sync::OnceLock<std::collections::HashMap<Box<str>, PredicatePosSet>> =
+        std::sync::OnceLock::new();
+    FORMS.get_or_init(|| {
+        let sources = [
+            (
+                "data/lexicon/predicates.tsv",
+                include_str!("../../../../../data/lexicon/predicates.tsv"),
+            ),
+            (
+                "data/enriched/predicates.tsv",
+                include_str!("../../../../../data/enriched/predicates.tsv"),
+            ),
+        ];
+        let mut forms = std::collections::HashMap::<Box<str>, PredicatePosSet>::new();
+        for (name, source) in sources {
+            let (records, _) = kfind_data::parse_predicates_tsv(name, source)
+                .expect("validated predicate lexicon");
+            for entry in records
+                .iter()
+                .filter_map(crate::PredicateEntry::from_lexicon_record)
+            {
+                for surface in crate::predicate::vowel_connective_surfaces(&entry) {
+                    forms
+                        .entry(surface.into_boxed_str())
+                        .and_modify(|positions| *positions |= PredicatePosSet::one(entry.pos))
+                        .or_insert(PredicatePosSet::one(entry.pos));
+                }
+            }
+        }
+        forms
+    })
+}
+
+impl ConstraintResolver {
+    pub(super) fn syntax_paths<'a>(
+        &'a self,
+        text: &str,
+        span: Range<usize>,
+        paths: &mut Vec<LocalSyntaxPath<'a>>,
+        limit: usize,
+    ) -> Result<(), ConstraintUnavailable> {
+        let word = &text[span.clone()];
+        use LocalSyntaxRole as Role;
+        let initial = paths.len();
+        let mut observed = 0;
+        let mut add = |role, records, generated_auxiliary| {
+            observed += 1;
+            if paths.len() < limit {
+                paths.push(LocalSyntaxPath {
+                    token: span.clone(),
+                    role,
+                    records,
+                    generated_auxiliary,
+                });
+            }
+        };
+        let subject = self.has_subject_marked_nominal(word);
+        let object = self.has_object_marked_nominal(word);
+        let adnominal = crate::structure::relations::has_adnominal_final(word);
+        let verified_tail =
+            |tail: &str, prefix: &str| PARTICLE_VERIFIER.verify_exact(prefix, tail).is_some();
+        let predicate_role = |first: Pos, last: Pos| match (first, last) {
+            (Pos::VX, Pos::EF | Pos::EC | Pos::ETM) => Some(Role::Auxiliary),
+            (_, Pos::ETM) if adnominal => Some(Role::Adnominal),
+            (_, Pos::EC) => Some(Role::Connective),
+            (_, Pos::EF) => Some(Role::Final),
+            _ => None,
+        };
+        let role = |positions: &[Pos], split: usize| {
+            let first = *positions.first()?;
+            let last = *positions.last()?;
+            if let [
+                Pos::NNG | Pos::XR,
+                derivation @ (Pos::XSV | Pos::XSA),
+                endings @ ..,
+            ] = positions
+                && let Some(last) = terminal_ending_position(endings)
+            {
+                return predicate_role(*derivation, last);
+            }
+            if first.is_nominal_tag() {
+                return match last {
+                    Pos::JKS if subject => Some(Role::Subject),
+                    Pos::JKO if object => Some(Role::Object),
+                    Pos::JKS | Pos::JKO => None,
+                    Pos::JKG => Some(Role::Genitive),
+                    Pos::JKB => Some(Role::Adverbial),
+                    _ if last.is_nominal_tag() || last.is_particle() => Some(Role::Nominal),
+                    _ => None,
+                };
+            }
+            if first.is_predicate() {
+                return predicate_role(first, terminal_ending_position(&positions[1..])?);
+            }
+            match (first, last, split == word.len()) {
+                (Pos::MM, Pos::MM, true) => Some(Role::Determiner),
+                (Pos::MAG, Pos::MAG, true) => Some(Role::Adverbial),
+                _ => None,
+            }
+        };
+        let separated_role = |first: Pos, last: Pos, split: usize| {
+            if matches!(last, Pos::EF | Pos::EC) && &word[split..] == "제" {
+                return Some(Role::UnresolvedPredicate);
+            }
+            predicate_role(first, last)
+        };
+        let graph = EdgeGraph::collect(&self.resource, word, limit)?;
+        let original_record = |edge: &Edge<'a>| {
+            let record = edge
+                .analysis
+                .expect("edges collected from the component resource");
+            (
+                span.start + edge.span.start..span.start + edge.span.end,
+                record,
+            )
+        };
+        let terminal_role = |first: Pos, edge: &Edge<'_>| {
+            let last = terminal_ending_position(edge.positions)?;
+            (edge.span.end == word.len()
+                && separate_terminal_ending_allowed(
+                    &self.resource,
+                    &word[..edge.span.start],
+                    &word[edge.span.clone()],
+                    edge.positions,
+                ))
+            .then(|| separated_role(first, last, edge.span.start))
+            .flatten()
+        };
+
+        for head in graph.starting_at(0) {
+            let end = head.span.end;
+            if end == word.len() {
+                if let Some(found) = role(head.positions, end) {
+                    add(found, vec![original_record(head)], false);
+                }
+                continue;
+            }
+            let Some((&first, rest)) = head.positions.split_first() else {
+                continue;
+            };
+            let suffixes = graph.starting_at(end);
+            if first.is_nominal_tag() && rest.iter().all(|tag| tag.is_nominal_tag()) {
+                let (prefix, tail) = word.split_at(end);
+                for suffix in suffixes.iter().filter(|edge| edge.span.end == word.len()) {
+                    let [last] = suffix.positions else {
+                        continue;
+                    };
+                    let verified = if *last == Pos::JKG {
+                        has_verified_genitive(prefix, tail)
+                    } else {
+                        last.is_particle() && verified_tail(tail, prefix)
+                    };
+                    if verified && let Some(found) = role(&[first, *last], end) {
+                        add(
+                            found,
+                            vec![original_record(head), original_record(suffix)],
+                            false,
+                        );
+                    }
+                }
+            }
+
+            let mut add_predicate =
+                |pos, root: Option<&Edge<'a>>, stem: &Edge<'a>, endings: &[Pos]| {
+                    let mut add_path = |role, rest: &[&Edge<'a>]| {
+                        let records = root
+                            .into_iter()
+                            .chain([stem])
+                            .chain(rest.iter().copied())
+                            .map(original_record)
+                            .collect();
+                        add(role, records, false);
+                    };
+                    if stem.span.end == word.len() {
+                        if let Some(found) = terminal_ending_position(endings)
+                            .and_then(|last| predicate_role(pos, last))
+                        {
+                            add_path(found, &[]);
+                        }
+                        return;
+                    }
+                    if endings.iter().any(|tag| *tag != Pos::EP) {
+                        return;
+                    }
+                    for suffix in graph.starting_at(stem.span.end) {
+                        if let Some(found) = terminal_role(pos, suffix) {
+                            add_path(found, &[suffix]);
+                        } else if !suffix.positions.is_empty()
+                            && suffix.positions.iter().all(|tag| *tag == Pos::EP)
+                        {
+                            for ending in graph.starting_at(suffix.span.end) {
+                                if let Some(found) = terminal_role(pos, ending) {
+                                    add_path(found, &[suffix, ending]);
+                                }
+                            }
+                        }
+                    }
+                };
+            if first.is_predicate() {
+                add_predicate(first, None, head, rest);
+            } else if matches!(first, Pos::NNG | Pos::XR) && rest.is_empty() {
+                for stem in suffixes {
+                    if let [derivation @ (Pos::XSV | Pos::XSA), endings @ ..] = stem.positions {
+                        add_predicate(*derivation, Some(head), stem, endings);
+                    }
+                }
+            }
+        }
+        if self.has_go_auxiliary_form(word)
+            || self.has_vowel_auxiliary_inflection(word, PredicatePos::Verb)
+            || self.has_vowel_auxiliary_inflection(word, PredicatePos::Adjective)
+        {
+            add(Role::Auxiliary, Vec::new(), true);
+        }
+        if initial + observed > limit {
+            return Err(ConstraintUnavailable::NodeLimit {
+                actual: initial + observed,
+                limit,
+            });
+        }
+        Ok(())
+    }
+}

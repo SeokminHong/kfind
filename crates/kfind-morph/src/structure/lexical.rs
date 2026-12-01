@@ -42,6 +42,13 @@ pub(super) fn has_grammatical_particle_chain(host: &str, particle: &str) -> bool
     PARTICLE_VERIFIER.verify_exact(host, particle).is_some()
 }
 
+#[cfg(any(test, feature = "syntax-diagnostics"))]
+pub(super) fn has_verified_genitive(host: &str, tail: &str) -> bool {
+    PARTICLE_VERIFIER.verify_exact(host, tail).is_some_and(|matched| {
+        matches!(matched.rule_path.as_slice(), [rule] if rule.as_str() == "particle.genitive")
+    })
+}
+
 pub(super) fn predicate_pos_matches(actual: &str, expected: PredicatePos) -> bool {
     match expected {
         PredicatePos::Verb => actual == "VV",
@@ -316,11 +323,8 @@ pub(super) fn complete_inflected_ending(
     accepts: impl Fn(StructuralPos) -> bool,
 ) -> bool {
     let suffix = &text[prefix_end..];
-    let is_complete = |positions: &[StructuralPos]| {
-        positions.split_last().is_some_and(|(last, prefinals)| {
-            accepts(*last) && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
-        })
-    };
+    let is_complete =
+        |positions: &[StructuralPos]| terminal_ending_position(positions).is_some_and(&accepts);
     if suffix.is_empty() {
         return is_complete(endings);
     }
@@ -331,14 +335,41 @@ pub(super) fn complete_inflected_ending(
             resource.common_prefix_positions(tail.as_bytes(), |length, positions| {
                 complete |= length == tail.len()
                     && is_complete(positions)
-                    && (tail != "을"
-                        || positions.last() != Some(&StructuralPos::ETM)
-                        || supports_separate_adnominal_eul(resource, &text[..prefix_end + split]));
+                    && separate_terminal_ending_allowed(
+                        resource,
+                        &text[..prefix_end + split],
+                        tail,
+                        positions,
+                    );
             });
             complete
                 && (split == 0
                     || complete_suffix(resource, &suffix[..split], |pos| pos == StructuralPos::EP))
         })
+}
+
+pub(super) fn terminal_ending_position(positions: &[StructuralPos]) -> Option<StructuralPos> {
+    let (&last, prefinals) = positions.split_last()?;
+    (last.is_ending()
+        && last != StructuralPos::EP
+        && prefinals.iter().all(|&pos| pos == StructuralPos::EP))
+    .then_some(last)
+}
+
+pub(super) fn separate_terminal_ending_allowed(
+    resource: &ComponentResource,
+    host: &str,
+    tail: &str,
+    positions: &[StructuralPos],
+) -> bool {
+    match (tail, positions) {
+        // The source lists these standalone prefinals as clause endings too.
+        ("시" | "으시" | "았" | "었" | "였" | "겠", [StructuralPos::EF | StructuralPos::EC]) => {
+            false
+        }
+        ("을", [StructuralPos::ETM]) => supports_separate_adnominal_eul(resource, host),
+        _ => true,
+    }
 }
 
 fn supports_separate_adnominal_eul(resource: &ComponentResource, stem: &str) -> bool {

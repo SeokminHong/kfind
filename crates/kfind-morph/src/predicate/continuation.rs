@@ -20,6 +20,17 @@ pub(crate) fn has_complete_resultative_inflection(text: &str) -> bool {
         .is_some_and(|matched| matched.consumed_bytes == text.len())
 }
 
+#[cfg(feature = "syntax-diagnostics")]
+pub(crate) fn has_resultative_vowel_connective(text: &str) -> bool {
+    auxiliary::verify_resultative(0, text).is_some_and(|matched| {
+        matched.consumed_bytes == text.len()
+            && matched
+                .rule_path
+                .last()
+                .is_some_and(|rule| rule.as_str() == "ending.aoeo")
+    })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PredicateContinuationMatch {
     /// Byte offset of the verified token end in `anchor + following`.

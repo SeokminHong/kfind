@@ -1,0 +1,160 @@
+use super::*;
+
+pub(super) const HEADER: &str = "id\tedges\talternative_edges\troles\ttext";
+
+pub(super) fn verify(
+    resolver: &ConstraintResolver,
+    fixture: &str,
+    out: &mut impl Write,
+) -> Result<(), Box<dyn Error>> {
+    writeln!(
+        out,
+        "id\tform\tedge_tp\tedge_fp\tedge_fn\talternative_edges\trole_tp\trole_fp\trole_fn\tpaths\telapsed_ns\tedges\troles\tunresolved_edges\tunresolved_roles\trecords\tthrough_references\tthrough_path_indices\tstored_through_path_indices"
+    )?;
+    for row in fixture.lines().skip(1) {
+        let [id, edges, alternatives, roles, text]: [&str; 5] = row
+            .split('\t')
+            .collect::<Vec<_>>()
+            .try_into()
+            .map_err(|_| "invalid full local structure inventory row")?;
+        let expected_edges = entries(edges);
+        let alternatives = entries(alternatives);
+        let expected_roles = entries(roles);
+        if !expected_edges.is_disjoint(&alternatives) {
+            return Err(format!("{id}: required and alternative edges overlap").into());
+        }
+        let mut nfc = None;
+        for (form, text) in [
+            ("NFC", text.nfc().collect::<String>()),
+            ("NFD", text.nfd().collect::<String>()),
+        ] {
+            let window = AnalysisWindow::extract(
+                text.as_bytes(),
+                0..text.len(),
+                DEFAULT_ANALYSIS_WINDOW_LIMITS,
+            )?;
+            let start = std::time::Instant::now();
+            let structure = resolver
+                .local_syntax(
+                    window.normalized(),
+                    0..window.normalized().len(),
+                    DEFAULT_LATTICE_NODE_LIMIT,
+                    is_token_character,
+                )
+                .map_err(|error| format!("{id}: {error:?}"))?;
+            let elapsed = start.elapsed().as_nanos();
+            let original_tokens = token_spans(&text).collect::<Vec<_>>();
+            let mut ordinals = Vec::with_capacity(structure.paths.len());
+            let mut observed_roles = BTreeSet::new();
+            let mut unresolved_roles = BTreeSet::new();
+            let mut records = BTreeSet::new();
+            for path in &structure.paths {
+                let span = window
+                    .original_span(path.token.clone())
+                    .ok_or("unaligned path")?;
+                let index = original_tokens
+                    .binary_search_by_key(&span.start, |token| token.start)
+                    .map_err(|_| format!("{id}: unaligned token start"))?;
+                if original_tokens[index] != span {
+                    return Err(format!("{id}: path is not an original token").into());
+                }
+                let ordinal = index + 1;
+                ordinals.push(ordinal);
+                let roles = if path.role == LocalSyntaxRole::UnresolvedPredicate {
+                    &mut unresolved_roles
+                } else {
+                    &mut observed_roles
+                };
+                roles.insert(format!("{ordinal}:{:?}", path.role));
+                let segments = path
+                    .records
+                    .iter()
+                    .map(|(span, record)| {
+                        format!(
+                            "{}..{}:{}",
+                            span.start - path.token.start,
+                            span.end - path.token.start,
+                            record.pos()
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("+");
+                records.insert(format!("{ordinal}:{:?}={segments}", path.role));
+            }
+            let mut observed_edges = BTreeSet::new();
+            let mut unresolved_edges = BTreeSet::new();
+            for edge in &structure.relations {
+                let edges = if edge.evidence == LocalSyntaxEvidence::MorphologySupported {
+                    &mut observed_edges
+                } else {
+                    &mut unresolved_edges
+                };
+                edges.insert(format!(
+                    "{:?}:{}>{}",
+                    edge.relation, ordinals[edge.left], ordinals[edge.right]
+                ));
+            }
+            unresolved_edges.retain(|edge| !observed_edges.contains(edge));
+            let through = structure.relations.iter().flat_map(|edge| &edge.through);
+            let through_references = through.clone().count();
+            let through_path_indices = through.clone().map(|paths| paths.len()).sum::<usize>();
+            let mut seen = std::collections::HashSet::new();
+            let stored_through_path_indices = through
+                .filter(|paths| seen.insert(paths.as_ptr()))
+                .map(|paths| paths.len())
+                .sum::<usize>();
+            let edge_tp = expected_edges
+                .iter()
+                .filter(|&&item| observed_edges.contains(item))
+                .count();
+            let alternative_count = alternatives
+                .iter()
+                .filter(|&&item| observed_edges.contains(item))
+                .count();
+            let role_tp = expected_roles
+                .iter()
+                .filter(|&&item| observed_roles.contains(item))
+                .count();
+            writeln!(
+                out,
+                "{id}\t{form}\t{edge_tp}\t{}\t{}\t{alternative_count}\t{role_tp}\t{}\t{}\t{}\t{elapsed}\t{}\t{}\t{}\t{}\t{}\t{through_references}\t{through_path_indices}\t{stored_through_path_indices}",
+                observed_edges.len() - edge_tp - alternative_count,
+                expected_edges.len() - edge_tp,
+                observed_roles.len() - role_tp,
+                expected_roles.len() - role_tp,
+                structure.paths.len(),
+                joined(&observed_edges),
+                joined(&observed_roles),
+                joined(&unresolved_edges),
+                joined(&unresolved_roles),
+                joined(&records),
+            )?;
+            let observed = (
+                observed_edges,
+                observed_roles,
+                unresolved_edges,
+                unresolved_roles,
+                records,
+            );
+            if form == "NFC" {
+                nfc = Some(observed);
+            } else if nfc.as_ref() != Some(&observed) {
+                return Err(format!("{id}: inventory differs between NFC and NFD").into());
+            }
+        }
+    }
+    out.flush()?;
+    Ok(())
+}
+
+fn entries(value: &str) -> BTreeSet<&str> {
+    value.split(',').filter(|item| !item.is_empty()).collect()
+}
+
+fn joined(values: &BTreeSet<String>) -> String {
+    values
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(",")
+}

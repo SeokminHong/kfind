@@ -1,8 +1,8 @@
-use super::ConstraintResolver;
 use super::lexical::{
-    complete_connective_path, derived_inflected_path, has_grammatical_particle_chain,
+    complete_connective_path, derived_inflected_path, has_verified_genitive,
     predicate_inflected_path,
 };
+use super::{ConstraintResolver, is_syntax_line_break};
 use crate::hangul::{JONG_NIEUN, JONG_RIEUL, decompose_syllable};
 use kfind_data::ComponentPos;
 
@@ -68,10 +68,9 @@ impl ConstraintResolver {
         if left.is_empty()
             || right.is_empty()
             || separator.is_empty()
-            || !separator.chars().all(|character| {
-                character.is_whitespace()
-                    && !matches!(character, '\n' | '\r' | '\u{2028}' | '\u{2029}')
-            })
+            || !separator
+                .chars()
+                .all(|character| character.is_whitespace() && !is_syntax_line_break(character))
         {
             return evidence;
         }
@@ -80,8 +79,7 @@ impl ConstraintResolver {
                 evidence.relations.push(SyntaxRelation::AdnominalHead);
             }
             if left.strip_suffix('의').is_some_and(|host| {
-                self.has_complete_nominal_surface(host)
-                    && has_grammatical_particle_chain(host, "의")
+                self.has_complete_nominal_surface(host) && has_verified_genitive(host, "의")
             }) {
                 evidence.relations.push(SyntaxRelation::GenitiveHead);
             }
