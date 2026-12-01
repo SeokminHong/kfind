@@ -34,6 +34,7 @@ enum LocalConstraint {
     NominalSuffixRole,
     AnnotatedNominalSegmentation,
     BoundPredicateSuffix,
+    NominalInsideNegativeConnective,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -445,6 +446,9 @@ pub(super) fn assess(
         }
     }
     nominal::assess_nominal_annotation(haystack, candidate, branch, resolver)
+        .or_else(|| {
+            nominal::assess_negative_connective(haystack, candidate, branch, resolver, particles)
+        })
         .or_else(|| nominal::assess_bound_affix(haystack, candidate, branch, resolver))
         .or_else(|| {
             modifier::directive_after_stranded_adnominal(haystack, candidate, branch, resolver)
