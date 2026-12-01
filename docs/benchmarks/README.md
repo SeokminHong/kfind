@@ -447,6 +447,11 @@ D3로 렌더링하고 같은 profile 순서로 성능 표를 만든다. 승인
 일반 posting과 혼합 방식을 같은 문서·질의에서 비교한다. SQLite 버전을 고정하기 위해
 benchmark runner는 bundled SQLite를 빌드한다.
 
+기존 원문 검색의 규모, gram 전략, SQL 계획과 동시 읽기·쓰기 실험은
+[`scale` 실행기와 corpus 계약](2026-12-01-sqlite-retrieval-scale.md)에서 재현할 수
+있다. PostgreSQL 묶음 실행은
+[후보 묶음 실행](2026-12-01-postgresql-candidate-batches.md)을 따른다.
+
 ```console
 bash scripts/benchmark-sqlite-retrieval.sh
 ```
