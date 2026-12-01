@@ -768,6 +768,44 @@ fn source_ending_path_composes_split_prefinal_and_nominalizer_particle_edges() {
 }
 
 #[test]
+fn past_after_gess_uses_eoss_in_a_source_ending_path() {
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let resource = component_resource_from_entries([
+        component_entry("닫았", "VV+EP"),
+        component_entry("보냈", "VV+EP"),
+        component_entry("읽겠", "VV+EP"),
+        component_entry("겠", "EP"),
+        component_entry("았", "EP"),
+        component_entry("였", "EP"),
+        component_entry("었", "EP"),
+        component_entry("다", "EF"),
+    ]);
+    for (query, invalid_a, invalid_yeo, valid) in [
+        ("닫다", "닫았겠았다", "닫았겠였다", "닫았겠다"),
+        ("보내다", "보냈겠았다", "보냈겠였다", "보냈겠다"),
+        ("읽다", "읽겠았다", "읽겠였다", "읽겠다"),
+    ] {
+        let matcher =
+            compile_with_full_pos_and_resource(query, options.clone(), Arc::clone(&resource));
+        for text in [invalid_a, invalid_yeo, valid] {
+            for input in [text.to_owned(), text.nfd().collect()] {
+                assert_eq!(
+                    matcher
+                        .find_at_with_meta(input.as_bytes(), 0)
+                        .map(|found| found.span),
+                    (text == valid).then_some(0..input.len()),
+                    "{query}: {input}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn source_prefinal_tail_checks_the_same_syllable_in_nfc_and_nfd() {
     let resource = component_resource_from_entries([
         component_entry("접", "VV"),

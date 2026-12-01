@@ -1,7 +1,9 @@
 use std::ops::Range;
 
 use kfind_data::DataFinePos;
-use kfind_morph::{ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, RuleId};
+use kfind_morph::{
+    ConstraintResolver, ContinuationState, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, RuleId,
+};
 use kfind_query::{CandidateConsumption, CandidateProgram, Lexicons};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
@@ -472,7 +474,8 @@ impl MorphMatcher {
                 | kfind_morph::ContinuationState::Eu
         ) && !has_adnominal_rule
             && !ends_in_final_ending(candidate, branch)
-            && licensed_source_ending_surface(&normalized_trailing);
+            && licensed_source_ending_surface(&normalized_trailing)
+            && !has_incompatible_past_after_gess(continuation, &normalized_trailing);
         let source_ending_trailing = source_continuation
             && resolver.supports_ending_suffix_path(
                 &normalized_trailing,
@@ -815,6 +818,18 @@ pub(super) fn licensed_source_ending_surface(surface: &str) -> bool {
         || EU_INITIAL_ENDINGS
             .iter()
             .any(|ending| surface.starts_with(ending))
+}
+
+fn has_incompatible_past_after_gess(state: ContinuationState, suffix: &str) -> bool {
+    let after_gess = match state {
+        ContinuationState::Future => Some(suffix),
+        ContinuationState::Past => suffix
+            .strip_prefix('었')
+            .unwrap_or(suffix)
+            .strip_prefix('겠'),
+        _ => None,
+    };
+    after_gess.is_some_and(|tail| tail.starts_with(['았', '였']))
 }
 
 fn is_structural_suffix_particle(
