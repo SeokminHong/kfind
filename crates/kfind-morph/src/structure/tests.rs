@@ -251,6 +251,46 @@ fn adnominal_auxiliary_path_can_support_both_relations() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn overt_argument_can_cross_an_adnominal_marked_adverbial_phrase() {
+    use crate::LocalSyntaxEvidence;
+
+    let resolver = resolver_from_entries([
+        atomic("원고", "NNG"),
+        atomic("를", "JKO"),
+        atomic("교수", "NNG"),
+        atomic("가", "JKS"),
+        expression("정한", "VV+ETM", "정하/VV/*+ᆫ/ETM/*"),
+        atomic("날짜", "NNG"),
+        atomic("에", "JKB"),
+        expression("제출했다", "VV+EF", "제출하/VV/*+았다/EF/*"),
+    ]);
+    let text = "원고를 교수가 정한 날짜에 제출했다";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    let target = text.find("제출했다").unwrap();
+    let relation = graph
+        .relations
+        .iter()
+        .find(|edge| {
+            edge.relation == SyntaxRelation::AccusativePredicate
+                && graph.paths[edge.left].token.start == 0
+                && graph.paths[edge.right].token.start == target
+        })
+        .expect("the adverbial phrase permits a later predicate");
+    assert_eq!(relation.evidence, LocalSyntaxEvidence::MorphologySupported);
+    assert_eq!(relation.through.len(), 3);
+    for (paths, expected) in relation.through.iter().zip(["교수가", "정한", "날짜에"]) {
+        assert!(
+            paths
+                .iter()
+                .all(|&path| &text[graph.paths[path].token.clone()] == expected)
+        );
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_predicate_paths_preserve_the_derived_stem_records() {
     use crate::LocalSyntaxRole;
 

@@ -178,7 +178,8 @@ impl ConstraintResolver {
                 let mut previous = span;
                 let mut through = Vec::new();
                 let mut evidence = LocalSyntaxEvidence::MorphologySupported;
-                for (next, destination_paths) in &tokens[index + 1..] {
+                let mut remaining = tokens[index + 1..].iter().peekable();
+                while let Some((next, destination_paths)) = remaining.next() {
                     if !adjacent(previous, next) {
                         break;
                     }
@@ -289,6 +290,33 @@ impl ConstraintResolver {
                         })
                         .collect();
                     if transparent.is_empty() {
+                        if matches!(role, Role::Subject | Role::Object)
+                            && let Some((head, head_paths)) = remaining.peek()
+                            && adjacent(next, head)
+                        {
+                            let modifiers: Vec<_> = destination_paths
+                                .clone()
+                                .filter(|&path| {
+                                    paths[path].modifier_role(&text[next.clone()])
+                                        == Role::Adnominal
+                                })
+                                .collect();
+                            if !modifiers.is_empty() {
+                                let heads: Vec<_> = head_paths
+                                    .clone()
+                                    .filter(|&path| {
+                                        paths[path].role == Role::Adverbial
+                                            && paths[path].has_nominal_head()
+                                    })
+                                    .collect();
+                                if !heads.is_empty() {
+                                    through.extend([Arc::from(modifiers), Arc::from(heads)]);
+                                    previous = head;
+                                    remaining.next();
+                                    continue;
+                                }
+                            }
+                        }
                         transparent.extend(
                             destination_paths
                                 .clone()
