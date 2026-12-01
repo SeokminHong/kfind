@@ -1172,6 +1172,7 @@ macro_rules! rieul_endings {
             suffix(concat!($prefix, "지"), &[$($prior,)* "ending.doubt-rieulji"]),
             suffix(concat!($prefix, "지는"), &[$($prior,)* "ending.doubt-rieulji", "particle.topic"]),
             suffix(concat!($prefix, "지와"), &[$($prior,)* "ending.doubt-rieulji", "particle.comitative"]),
+            suffix(concat!($prefix, "지의"), &[$($prior,)* "ending.doubt-rieulji", "particle.genitive"]),
             suffix(concat!($prefix, "지에"), &[$($prior,)* "ending.doubt-rieulji", "particle.locative"]),
             suffix(concat!($prefix, "지에는"), &[$($prior,)* "ending.doubt-rieulji", "particle.locative", "particle.topic"]),
             suffix(concat!($prefix, "지에도"), &[$($prior,)* "ending.doubt-rieulji", "particle.locative", "particle.additive"]),
@@ -1179,6 +1180,7 @@ macro_rules! rieul_endings {
             suffix(concat!($prefix, "는지"), &[$($prior,)* "ending.doubt-rieulneunji"]),
             suffix(concat!($prefix, "는지는"), &[$($prior,)* "ending.doubt-rieulneunji", "particle.topic"]),
             suffix(concat!($prefix, "는지와"), &[$($prior,)* "ending.doubt-rieulneunji", "particle.comitative"]),
+            suffix(concat!($prefix, "는지의"), &[$($prior,)* "ending.doubt-rieulneunji", "particle.genitive"]),
             suffix(concat!($prefix, "는지에"), &[$($prior,)* "ending.doubt-rieulneunji", "particle.locative"]),
             suffix(concat!($prefix, "는지에는"), &[$($prior,)* "ending.doubt-rieulneunji", "particle.locative", "particle.topic"]),
             suffix(concat!($prefix, "는지에도"), &[$($prior,)* "ending.doubt-rieulneunji", "particle.locative", "particle.additive"]),
@@ -1356,6 +1358,7 @@ macro_rules! question {
             suffix(concat!($surface, "며"), &[$($prior,)* "ending.quotative-nyamyeo"]),
             suffix(concat!($surface, "면서"), &[$($prior,)* "ending.quotative-nyamyeo"]),
             suffix(concat!($surface, "는"), &[$($prior,)* $rule, "particle.topic"]),
+            suffix(concat!($surface, "의"), &[$($prior,)* $rule, "particle.genitive"]),
         ]
     };
 }
@@ -1422,6 +1425,7 @@ const SIGET_NEUNYA: &[Suffix] = question!(
 );
 
 const INTERROGATIVE: &[Suffix] = &[
+    suffix("의", &["particle.genitive"]),
     suffix("고", &["ending.quotative-go"]),
     suffix("고요", &["ending.quotative-go", "ending.polite-yo"]),
     suffix("느니", &["ending.quotative-nyaneuni"]),
@@ -1472,6 +1476,7 @@ macro_rules! nieun_questions {
             suffix(concat!($prefix, "가는"), &[$($prior,)* "ending.interrogative-nga", "particle.topic"]),
             suffix(concat!($prefix, "가도"), &[$($prior,)* "ending.interrogative-nga", "particle.additive"]),
             suffix(concat!($prefix, "가와"), &[$($prior,)* "ending.interrogative-nga", "particle.comitative"]),
+            suffix(concat!($prefix, "가의"), &[$($prior,)* "ending.interrogative-nga", "particle.genitive"]),
             suffix(concat!($prefix, "가에"), &[$($prior,)* "ending.interrogative-nga", "particle.locative"]),
             suffix(concat!($prefix, "가에는"), &[$($prior,)* "ending.interrogative-nga", "particle.locative", "particle.topic"]),
             suffix(concat!($prefix, "가에도"), &[$($prior,)* "ending.interrogative-nga", "particle.locative", "particle.additive"]),
@@ -1480,6 +1485,7 @@ macro_rules! nieun_questions {
             suffix(concat!($prefix, "지"), &[$($prior,)* "ending.interrogative-nji"]),
             suffix(concat!($prefix, "지는"), &[$($prior,)* "ending.interrogative-nji", "particle.topic"]),
             suffix(concat!($prefix, "지와"), &[$($prior,)* "ending.interrogative-nji", "particle.comitative"]),
+            suffix(concat!($prefix, "지의"), &[$($prior,)* "ending.interrogative-nji", "particle.genitive"]),
             suffix(concat!($prefix, "지에"), &[$($prior,)* "ending.interrogative-nji", "particle.locative"]),
             suffix(concat!($prefix, "지에는"), &[$($prior,)* "ending.interrogative-nji", "particle.locative", "particle.topic"]),
             suffix(concat!($prefix, "지에도"), &[$($prior,)* "ending.interrogative-nji", "particle.locative", "particle.additive"]),
