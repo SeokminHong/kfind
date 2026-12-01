@@ -70,7 +70,10 @@ pub(in crate::structure) fn component_is_shadowed_by_predicate(
     }
 
     let unsupported_runtime_component = support == StructuralEvidence::RuntimeComponent
-        && matches!(pattern.fine_pos, DataFinePos::Nng | DataFinePos::Nnp)
+        && matches!(
+            pattern.fine_pos,
+            DataFinePos::Nng | DataFinePos::Nnp | DataFinePos::Nnb
+        )
         && pattern.lexical_form.chars().count() == 1
         && evidence
             .runtime_nominal_derivation_spans

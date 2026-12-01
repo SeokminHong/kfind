@@ -89,6 +89,9 @@ regression.native-bound-prefix.calendar-date	날	noun	smart-only-exact	10	13	달
 regression.native-bound-prefix.idle-work	군	noun	no-match	13	16	불필요한 군일을 줄였다.
 regression.native-bound-prefix.idle-work-whole	군일	noun	smart-only-exact	13	22	불필요한 군일을 줄였다.
 regression.native-bound-prefix.military	군	noun	smart-only-exact	0	6	군은 장비를 정리했다.
+regression.nominal-derivation-source-alignment.nail	못	noun	smart-only-exact	20	23	목수가 판자에 못질했다.
+regression.nominal-derivation-source-alignment.negative	못	noun	no-match	10	13	예전만 못하다.
+regression.nominal-derivation-source-alignment.bound-root	길	noun	no-match	26	29	여행하기에 날짜가 길하다.
 regression.determined-compound.parliament-initial	원내	noun	smart-only-exact	4	10	전 원내대표 등의 후보가 나왔다.
 regression.determined-compound.parliament-final	대표	noun	smart-only-exact	10	16	전 원내대표 등의 후보가 나왔다.
 regression.determined-compound.parliament-whole	원내대표	noun	smart-only-exact	4	16	전 원내대표 등의 후보가 나왔다.
