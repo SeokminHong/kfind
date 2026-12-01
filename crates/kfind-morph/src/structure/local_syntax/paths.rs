@@ -5,12 +5,12 @@ use std::sync::OnceLock;
 
 use kfind_data::ComponentPos as Pos;
 
-use crate::PredicatePos;
 use crate::structure::graph::{Edge, EdgeGraph};
 use crate::structure::lexical::{
     PARTICLE_VERIFIER, separate_terminal_ending_allowed, terminal_ending_position,
 };
 use crate::structure::{ConstraintResolver, ConstraintUnavailable};
+use crate::{ParticleKind, ParticleMatch, ParticleRole, PredicatePos};
 
 use super::{LocalSyntaxPath, LocalSyntaxRole, LocalVowelConnective};
 
@@ -238,21 +238,25 @@ impl ConstraintResolver {
             .then(|| separated_role(first, last, edge.span.start))
             .flatten()
         };
-        let particle_role = |first: Pos, last: Pos, split: usize| {
-            let (prefix, tail) = word.split_at(split);
-            let verified = PARTICLE_VERIFIER.verify_exact(prefix, tail)?;
-            match (last, verified.rule_path.as_slice()) {
-                (Pos::JKG, [rule]) if rule.as_str() == "particle.genitive" => Some(Role::Genitive),
-                (Pos::JKG, _) => None,
-                (Pos::JKB, [rule])
-                    if matches!(rule.as_str(), "particle.subject" | "particle.genitive") =>
-                {
-                    Some(Role::UnresolvedParticle)
-                }
-                _ => role(&[first, last], split),
+        let particle_role = |first: Pos, last: Pos, split: usize, verified: &ParticleMatch| match (
+            last,
+            verified.rule_path.as_slice(),
+        ) {
+            (Pos::JKS, [rule]) if rule.as_str() == "particle.subject.honorific" => {
+                Some(Role::Subject)
             }
+            (Pos::JKG, [rule]) if rule.as_str() == "particle.genitive" => Some(Role::Genitive),
+            (Pos::JKG, _) => None,
+            (Pos::JKB, [rule])
+                if matches!(rule.as_str(), "particle.subject" | "particle.genitive") =>
+            {
+                Some(Role::UnresolvedParticle)
+            }
+            _ => role(&[first, last], split),
         };
 
+        let particle_suffixes = OnceCell::new();
+        let mut previous_verification = (0, OnceCell::new(), OnceCell::new());
         for head in graph.starting_at(0) {
             let end = head.span.end;
             if end == word.len() {
@@ -266,6 +270,15 @@ impl ConstraintResolver {
             };
             let suffixes = graph.starting_at(end);
             if first.is_nominal_tag() && rest.iter().all(|tag| tag.is_nominal_tag()) {
+                if previous_verification.0 != end {
+                    previous_verification = (end, OnceCell::new(), OnceCell::new());
+                }
+                let verified = || {
+                    previous_verification
+                        .1
+                        .get_or_init(|| PARTICLE_VERIFIER.verify_exact(&word[..end], &word[end..]))
+                        .as_ref()
+                };
                 for suffix in suffixes.iter().filter(|edge| edge.span.end == word.len()) {
                     let [last] = suffix.positions else {
                         continue;
@@ -273,12 +286,37 @@ impl ConstraintResolver {
                     if !last.is_particle() {
                         continue;
                     }
-                    if let Some(found) = particle_role(first, *last, end) {
+                    if let Some(found) =
+                        verified().and_then(|matched| particle_role(first, *last, end, matched))
+                    {
                         add(
                             found,
                             vec![original_record(head), original_record(suffix)],
                             false,
                         );
+                    }
+                }
+                let chain_role = previous_verification.2.get_or_init(|| {
+                    suffixes
+                        .iter()
+                        .any(|edge| {
+                            (edge.span.end < word.len() || edge.positions.len() > 1)
+                                && is_particle_edge(edge)
+                        })
+                        .then(|| verified().and_then(verified_case_chain_role))
+                        .flatten()
+                });
+                if let Some(found) = *chain_role {
+                    let suffixes =
+                        particle_suffixes.get_or_init(|| particle_suffix_edges(word.len(), &graph));
+                    if suffixes[end].is_some() {
+                        let mut records = vec![original_record(head)];
+                        let mut at = end;
+                        while let Some(edge) = suffixes[at] {
+                            records.push(original_record(edge));
+                            at = edge.span.end;
+                        }
+                        add(found, records, false);
                     }
                 }
             }
@@ -348,7 +386,10 @@ impl ConstraintResolver {
             if prefixes[split].is_none() {
                 continue;
             }
-            let Some(found) = particle_role(Pos::NNG, *last, split) else {
+            let Some(found) = PARTICLE_VERIFIER
+                .verify_exact(&word[..split], &word[split..])
+                .and_then(|matched| particle_role(Pos::NNG, *last, split, &matched))
+            else {
                 continue;
             };
             let mut records = vec![original_record(suffix)];
@@ -405,6 +446,48 @@ impl ConstraintResolver {
         }
         Ok(())
     }
+}
+
+fn verified_case_chain_role(matched: &ParticleMatch) -> Option<LocalSyntaxRole> {
+    use LocalSyntaxRole as Role;
+    if matched.rule_path.len() < 2 {
+        return None;
+    }
+    let model = PARTICLE_VERIFIER.model();
+    matched.rule_path.iter().rev().find_map(|rule| {
+        let kind = model
+            .allomorphs
+            .iter()
+            .find(|form| form.rule_id == *rule && form.role == ParticleRole::Case)?
+            .kind;
+        match kind {
+            ParticleKind::Subject | ParticleKind::HonorificSubject => Some(Role::Subject),
+            ParticleKind::Object => Some(Role::Object),
+            ParticleKind::Possessive => Some(Role::Genitive),
+            ParticleKind::Dative
+            | ParticleKind::Locative
+            | ParticleKind::Source
+            | ParticleKind::Instrumental => Some(Role::Adverbial),
+            _ => None,
+        }
+    })
+}
+
+fn is_particle_edge(edge: &Edge<'_>) -> bool {
+    !edge.positions.is_empty() && edge.positions.iter().all(|pos| pos.is_particle())
+}
+
+fn particle_suffix_edges<'g, 'a>(
+    end: usize,
+    graph: &'g EdgeGraph<'a>,
+) -> Vec<Option<&'g Edge<'a>>> {
+    let mut suffixes = vec![None; end + 1];
+    for edge in graph.edges().iter().rev() {
+        if (edge.span.end == end || suffixes[edge.span.end].is_some()) && is_particle_edge(edge) {
+            suffixes[edge.span.start].get_or_insert(edge);
+        }
+    }
+    suffixes
 }
 
 fn nominal_prefix_edges<'g, 'a>(word: &str, graph: &'g EdgeGraph<'a>) -> Vec<Option<&'g Edge<'a>>> {
