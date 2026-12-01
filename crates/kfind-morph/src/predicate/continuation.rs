@@ -10,7 +10,9 @@ mod humble;
 mod reo;
 mod report;
 mod trial;
-pub(super) use hao::{HAO_ENDINGS, HONORIFIC_HAO_AFTER_ACTION, HONORIFIC_HAO_ENDINGS, SOSEO};
+pub(super) use hao::{
+    HAO_ENDINGS, HAO_U, HONORIFIC_HAO_AFTER_ACTION, HONORIFIC_HAO_ENDINGS, SOSEO,
+};
 pub(super) use reo::is_copula_reo_ending;
 
 pub(crate) fn has_complete_resultative_inflection(text: &str) -> bool {

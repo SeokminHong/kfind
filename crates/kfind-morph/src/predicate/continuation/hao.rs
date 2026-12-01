@@ -37,7 +37,7 @@ const HONORIFIC_PAST_HAO_ENDINGS: &[Suffix] =
 const HONORIFIC_FUTURE_HAO_ENDINGS: &[Suffix] =
     hao_endings!("시겠으", ["ending.honorific", "ending.future"]);
 const HAO_SO: Suffix = suffix("소", &["ending.hao-final-so"]);
-pub(super) const HAO_U: Suffix = suffix("우", &["ending.hao-final-u"]);
+pub(in crate::predicate) const HAO_U: Suffix = suffix("우", &["ending.hao-final-u"]);
 pub(in crate::predicate) const SOSEO: Suffix = suffix("소서", &["ending.entreaty-soseo"]);
 const SOIDA: Suffix = suffix("소이다", &["ending.hao-final-soida"]);
 const SOEDA: Suffix = suffix("쇠다", &["ending.hao-final-soida"]);
@@ -74,7 +74,9 @@ fn takes_bare_u(stem: &str) -> bool {
         .is_some_and(|last| {
             matches!(
                 last.jongseong,
-                crate::hangul::JONG_BIEUP_SIOT | crate::hangul::JONG_SSANGSIOT
+                crate::hangul::JONG_RIEUL
+                    | crate::hangul::JONG_BIEUP_SIOT
+                    | crate::hangul::JONG_SSANGSIOT
             )
         })
 }

@@ -1021,6 +1021,8 @@ fn compile_rieul_eu_endings(
     );
     for suffix in continuation::HAO_ENDINGS
         .iter()
+        // -우 attaches to the original ㄹ-final stem in StemEnding.
+        .filter(|suffix| suffix.surface != continuation::HAO_U.surface)
         .chain([&continuation::SOSEO])
     {
         push_branch(

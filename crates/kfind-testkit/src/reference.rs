@@ -1683,7 +1683,9 @@ fn reference_simple_continuation(
             .is_some_and(|last| {
                 matches!(
                     last.jongseong,
-                    kfind_morph::hangul::JONG_BIEUP_SIOT | kfind_morph::hangul::JONG_SSANGSIOT
+                    kfind_morph::hangul::JONG_RIEUL
+                        | kfind_morph::hangul::JONG_BIEUP_SIOT
+                        | kfind_morph::hangul::JONG_SSANGSIOT
                 )
             })
     }

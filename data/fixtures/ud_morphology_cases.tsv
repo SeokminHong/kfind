@@ -2365,6 +2365,10 @@ regression.final-ending.propositive-common-noun	피다	verb	no-match	0	12	피자
 regression.final-ending.hao-nominal-compound	열다	verb	no-match	0	18	여우주연상을 받았다.
 regression.final-ending.hao-concessive	가다	verb	smart-only-exact	14	20	나는 먼저 가오마는 조심하시오.
 regression.final-ending.hao-u	가다	verb	smart-only-exact	14	20	나는 먼저 가우.
+regression.final-ending.hao-u-retains-rieul	살다	verb	smart-only-exact	17	23	여기서 오래 살우.
+regression.final-ending.hao-u-retains-other-rieul	알다	verb	smart-only-exact	18	24	그 일은 이미 알우?
+regression.final-ending.hao-u-rejects-dropped-rieul	살다	verb	no-match	7	13	먼저 사우.
+regression.final-ending.hao-u-preserves-vowel-stem	사다	verb	smart-only-exact	7	13	먼저 사우.
 regression.final-ending.hao-u-adverb-before-adnominal	매다	verb	no-match	10	16	점성이 매우 높은 경향이 있다.
 regression.final-ending.hao-u-adverb-before-adnominal-positive	매우	adverb	smart-exact	10	16	점성이 매우 높은 경향이 있다.
 regression.final-ending.hao-u-adverb-before-object	매다	verb	no-match	0	6	매우 높은 담을 허물었다.
