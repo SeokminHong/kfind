@@ -8,6 +8,7 @@ members = [
   "crates/kfind-morph",
   "crates/kfind-query",
   "crates/kfind-search",
+  "crates/kfind-sqlite",
   "crates/kfind-testkit",
 ]
 resolver = "3"
