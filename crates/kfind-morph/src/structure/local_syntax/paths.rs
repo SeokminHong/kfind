@@ -11,6 +11,9 @@ use crate::{PredicatePos, PredicatePosSet};
 
 use super::{LocalSyntaxPath, LocalSyntaxRole};
 
+const VARIANT_ENDINGS: &[(&str, &str, &str)] =
+    &include!("../../../../../data/rules/syntax-variant-endings.rs");
+
 impl LocalSyntaxPath<'_> {
     pub(super) fn modifier_role(&self, word: &str) -> LocalSyntaxRole {
         if self.role == LocalSyntaxRole::Auxiliary
@@ -167,7 +170,11 @@ impl ConstraintResolver {
             }
         };
         let separated_role = |first: Pos, last: Pos, split: usize| {
-            if matches!(last, Pos::EF | Pos::EC) && &word[split..] == "제" {
+            if matches!(last, Pos::EF | Pos::EC)
+                && VARIANT_ENDINGS
+                    .iter()
+                    .any(|(surface, _, _)| *surface == &word[split..])
+            {
                 return Some(Role::UnresolvedPredicate);
             }
             predicate_role(first, last)

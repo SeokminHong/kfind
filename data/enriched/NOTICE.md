@@ -17,6 +17,7 @@
 - `data/rules/nikl-prefix-ha-derivation-hosts.rs`의 접두 파생 명사와 `-하다` 결합
 - `data/lexicon/predicates.tsv`의 `앞다투다` 동사 항목 (한국어기초사전 66877)
 - `tools/nikl-lexicon/predicate_frames.py export`로 별도 생성하는 한국어기초사전 문형
+- `data/rules/syntax-variant-endings.rs`의 우리말샘 옛말 어미와 해당 원천 ID
 
 가공 과정은 필요한 표제어·품사·활용형·관련 형태와 source ID의 추출, Unicode
 정규화, 동형이의 identity 보존, 중복 제거, 현대어·문법 범주 분류와 여러 사전의
