@@ -32,6 +32,12 @@ pub use probes::{
 #[cfg(feature = "syntax-diagnostics")]
 pub use relations::{AdjacentSyntaxEvidence, SyntaxRelation};
 
+/// A hard line boundary in a local syntax window, including Unicode separators.
+#[must_use]
+pub fn is_syntax_line_break(character: char) -> bool {
+    matches!(character, '\n' | '\r' | '\u{2028}' | '\u{2029}')
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct BoundedTokenContext<'a> {
     pub previous: Option<&'a str>,

@@ -1,7 +1,8 @@
 use std::ops::Range;
 
 use kfind_morph::{
-    CoarsePos, ConstraintResolver, FinePos, ParticleVerifier, verify_copula_surface_after_nominal,
+    CoarsePos, ConstraintResolver, FinePos, ParticleVerifier, is_syntax_line_break,
+    verify_copula_surface_after_nominal,
 };
 use kfind_query::{AtomPlan, CandidateConsumption, CandidateDecision, CandidateProgram};
 use unicode_general_category::{GeneralCategory, get_general_category};
@@ -116,12 +117,7 @@ pub(super) fn rejects(
             .map(|enclosed| ("", enclosed))
     } else {
         let opener = if open == '"' && line_start_visible {
-            let last = memchr::memrchr(b'"', line.as_bytes());
-            last.filter(|&index| {
-                memchr::memchr_iter(b'"', &line.as_bytes()[..index])
-                    .count()
-                    .is_multiple_of(2)
-            })
+            paired_ascii_double_quote_opener(line)
         } else {
             matching_opener(line, open, close)
         };
@@ -201,6 +197,38 @@ fn quote_opener(close: char) -> Option<char> {
         '\'' | '"' => Some(close),
         _ => None,
     }
+}
+
+pub(super) fn enclosing_direct_quote(
+    haystack: &[u8],
+    clause: Range<usize>,
+    close_end: usize,
+    close: char,
+) -> Option<Range<usize>> {
+    if !matches!(close, '”' | '’' | '"') {
+        return None;
+    }
+    let prefix = valid_utf8_suffix(&haystack[..clause.end]);
+    let line = prefix.rsplit(is_syntax_line_break).next()?;
+    let line_start = clause.end - line.len();
+    let opening_offset = if close == '"' {
+        if line.len() == prefix.len() && prefix.len() != clause.end {
+            return None;
+        }
+        paired_ascii_double_quote_opener(line)?
+    } else {
+        matching_opener(line, quote_opener(close)?, close)?
+    };
+    let opener = line_start + opening_offset;
+    (opener < clause.start).then_some(opener..close_end)
+}
+
+fn paired_ascii_double_quote_opener(line: &str) -> Option<usize> {
+    memchr::memrchr(b'"', line.as_bytes()).filter(|&index| {
+        memchr::memrchr_iter(b'"', &line.as_bytes()[..index])
+            .count()
+            .is_multiple_of(2)
+    })
 }
 
 fn paired_backtick_contents(line: &str) -> Option<&str> {

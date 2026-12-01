@@ -1,10 +1,14 @@
+use std::ops::Range;
+
 use kfind_morph::{
     ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, has_final, has_rieul_final,
+    is_syntax_line_break,
 };
 use kfind_query::{CandidateConsumption, CandidateProgram};
 
 use crate::boundary::{is_boundary_after, is_boundary_before, next_character_with_end};
 
+use super::super::punctuated_particle::enclosing_direct_quote;
 use super::{
     ADNOMINAL_RULE_IDS, CompetitionAssessment, CompetitionViolation, ExecutedCandidate,
     LocalConstraint, context,
@@ -49,42 +53,50 @@ pub(super) fn directive_after_stranded_adnominal(
         }
     }
     let (start, previous) = context::previous_word_on_line(haystack, span.start)?;
-    if !previous.ends_with('을') {
+    if !previous.ends_with('을')
+        || std::str::from_utf8(&haystack[start..span.start])
+            .ok()?
+            .contains(is_syntax_line_break)
+    {
         return None;
     }
     if !resolver.has_required_separate_adnominal_ending(&previous, DEFAULT_LATTICE_NODE_LIMIT) {
         return None;
     }
-    let end = report_clause_end(haystack, start, span.end, resolver)?;
+    let evidence = report_clause_extent(haystack, start, span.end, resolver)?;
     Some(CompetitionViolation {
         constraint: LocalConstraint::AdnominalClauseAttachment,
         analysis: span.clone(),
-        evidence: start..end,
+        evidence,
     })
 }
 
-fn report_clause_end(
+fn report_clause_extent(
     haystack: &[u8],
     start: usize,
     mut previous_end: usize,
     resolver: &ConstraintResolver,
-) -> Option<usize> {
+) -> Option<Range<usize>> {
     loop {
         let (end, word) = context::next_word_on_line(haystack, previous_end)?;
         if end - start > crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
             || std::str::from_utf8(&haystack[previous_end..end])
                 .ok()?
-                .contains(['\u{2028}', '\u{2029}'])
+                .contains(is_syntax_line_break)
         {
             return None;
         }
-        let clause_ends = end == haystack.len()
-            || next_character_with_end(haystack, end)
-                .is_some_and(|(_, ch)| matches!(ch, '.' | '?' | '!' | '。' | '？' | '！'));
-        if clause_ends {
+        let clause = start..end;
+        let closed = match next_character_with_end(haystack, end) {
+            None if end == haystack.len() => Some(clause),
+            Some((_, '.' | '?' | '!' | '。' | '？' | '！')) => Some(clause),
+            Some((close_end, close)) => enclosing_direct_quote(haystack, clause, close_end, close),
+            None => None,
+        };
+        if let Some(closed) = closed {
             return resolver
                 .has_final_predicate_without_nominal_head(&word)
-                .then_some(end);
+                .then_some(closed);
         }
         if !resolver.is_adverb_without_nominal_or_clause_path(&word) {
             return None;
