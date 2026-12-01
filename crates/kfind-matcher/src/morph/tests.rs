@@ -18,6 +18,73 @@ use unicode_normalization::UnicodeNormalization;
 use super::trailing::licensed_source_ending_surface;
 use super::*;
 
+#[cfg(feature = "contextual-evidence")]
+#[test]
+fn contextual_search_preserves_each_smart_return_and_reads_its_own_context() {
+    use kfind_data::DataFinePos;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let resource = encode_component_resource(
+        source,
+        &[
+            component_entry("아이", "NNG", 0),
+            component_entry("손님", "NNG", 0),
+            component_entry("사과", "NNG", 0),
+            component_entry("가", "JKS", 0),
+            component_entry("이", "JKS", 0),
+            component_entry("를", "JKO", 0),
+            component_expression_entry("먹었다", "VV+EP+EF", "먹/VV/*+었/EP/*+다/EF/*", 0),
+        ],
+    )
+    .unwrap();
+    let resource = Arc::new(decode_component_resource("test", resource, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let plan = Arc::new(compile_query("먹다", &options, &analyzer).unwrap());
+    let matcher = if plan.requires_component_resource() || plan.has_optional_component_programs() {
+        MorphMatcher::with_component_resource(plan, resource).unwrap()
+    } else {
+        MorphMatcher::new(plan).unwrap()
+    };
+    let nfc = "아이가 사과를 먹었다. 손님이 사과를 먹었다.";
+    for text in [nfc.to_owned(), nfc.nfd().collect()] {
+        let smart = matcher.find_all_with_meta(text.as_bytes());
+        let contextual = matcher
+            .find_all_with_contextual_evidence(&text, Some(&resolver), None)
+            .unwrap();
+        assert_eq!(contextual.len(), 2, "{text}");
+        for ((hit, expected), subject) in
+            contextual.into_iter().zip(smart).zip(["아이가", "손님이"])
+        {
+            assert_eq!(hit.matched, expected);
+            let alternative = hit
+                .alternatives
+                .unwrap()
+                .into_iter()
+                .find(|candidate| {
+                    candidate.predicate.as_ref().is_some_and(|predicate| {
+                        predicate.lemma.as_ref() == "먹다" && predicate.pos == DataFinePos::Vv
+                    })
+                })
+                .expect("the actual source path recovers the predicate");
+            assert_eq!(alternative.supports_query_origin, Some(true));
+            assert_eq!(alternative.observed_subjects.len(), 1);
+            assert_eq!(
+                text[alternative.observed_subjects[0].clone()]
+                    .nfc()
+                    .collect::<String>(),
+                subject
+            );
+        }
+    }
+}
+
 #[test]
 fn predicate_continuation_extends_token_and_provenance() {
     let allowed = rules(&["ending.polite-declarative"]);

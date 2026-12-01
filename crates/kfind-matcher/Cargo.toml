@@ -7,6 +7,9 @@ repository.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+contextual-evidence = ["kfind-morph/syntax-diagnostics"]
+
 [dependencies]
 aho-corasick.workspace = true
 grep-matcher.workspace = true
