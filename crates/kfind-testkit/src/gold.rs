@@ -81,6 +81,13 @@ const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
         text: "언젠가 알게 되겠지.",
         spans: &[(0, 9)],
     },
+    // KRDict 59392 attests the noun 보고. The subject particle before 있다 can be omitted.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "매일 보고 있다.",
+        spans: &[(3, 6)],
+    },
 ];
 
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {
@@ -599,6 +606,7 @@ mod tests {
             entry("매", "NNG", 0),
             entry("매일", "MAG", 0),
             entry("매일", "NNG", 0),
+            entry("보고", "NNG", 0),
             entry("아니", "VCN", 0),
             entry("라", "EC", 0),
             entry("일", "VCP+ETM", 0),

@@ -5,7 +5,7 @@ use crate::boundary::{is_boundary_after, is_boundary_before, next_character_with
 
 use super::{
     ADNOMINAL_RULE_IDS, CompetitionAssessment, CompetitionViolation, ExecutedCandidate,
-    LocalConstraint, context, uses_ending,
+    LocalConstraint, context,
 };
 
 #[inline(never)]
@@ -31,7 +31,7 @@ pub(super) fn directive_after_stranded_adnominal(
     if !(overt_eu || suffix == "라고") {
         return None;
     }
-    if !uses_ending(candidate, branch, quote_rule) {
+    if !candidate.uses_ending(branch, quote_rule) {
         if !matches!(
             branch.consumption,
             CandidateConsumption::StructuralPredicateEnding { .. }

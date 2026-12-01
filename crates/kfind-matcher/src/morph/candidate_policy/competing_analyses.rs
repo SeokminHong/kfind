@@ -113,7 +113,7 @@ pub(super) fn terminal_ending_violation(
                 | "ending.connective-na"
         )
     };
-    if !uses_ending(candidate, branch, closes_token) || is_boundary_after(haystack, end) {
+    if !candidate.uses_ending(branch, closes_token) || is_boundary_after(haystack, end) {
         return None;
     }
     let (next_end, _) = next_character_with_end(haystack, end)?;
@@ -132,9 +132,7 @@ pub(super) fn adnominal_particle_violation(
 ) -> Option<CompetitionViolation> {
     let end = candidate.consumed.end;
     if is_boundary_after(haystack, end)
-        || !uses_ending(candidate, branch, |rule| {
-            ADNOMINAL_RULE_IDS.contains(&rule.as_str())
-        })
+        || !candidate.uses_ending(branch, |rule| ADNOMINAL_RULE_IDS.contains(&rule.as_str()))
     {
         return None;
     }
@@ -277,7 +275,7 @@ pub(super) fn assess(
                     | "ending.nominalizer-gi"
             )
         };
-        if uses_ending(candidate, branch, requires_word_boundary)
+        if candidate.uses_ending(branch, requires_word_boundary)
             && let Ok(token) = bounded_surrounding_token_span(
                 haystack,
                 candidate.consumed.clone(),
@@ -389,9 +387,7 @@ fn internal_connective_derivation_violation(
         return None;
     };
     let core = &candidate.verified.core;
-    if !uses_ending(candidate, branch, |rule| {
-        rule.as_str() == "ending.connective-doe"
-    }) {
+    if !candidate.uses_ending(branch, |rule| rule.as_str() == "ending.connective-doe") {
         return None;
     }
     let token =
@@ -414,23 +410,6 @@ fn internal_connective_derivation_violation(
             analysis: candidate.consumed.clone(),
             evidence: token,
         })
-}
-
-fn uses_ending(
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
-    accepts: impl Fn(&kfind_morph::RuleId) -> bool,
-) -> bool {
-    candidate.suffix_rules.last().map_or_else(
-        || {
-            !branch.origins.is_empty()
-                && branch
-                    .origins
-                    .iter()
-                    .all(|origin| origin.rule_path.last().is_some_and(&accepts))
-        },
-        &accepts,
-    )
 }
 
 fn opens_group(character: char) -> bool {

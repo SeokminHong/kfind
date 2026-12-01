@@ -3,7 +3,7 @@ use std::ops::Range;
 
 use kfind_data::DataFinePos;
 use kfind_morph::{ConstraintResolver, verify_copula_surface_after_nominal};
-use kfind_query::{CandidateConsumption, CandidateProgram};
+use kfind_query::{CandidateConsumption, CandidateProgram, Lexicons};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::boundary::{is_sentence_end_after, surrounding_token_span};
@@ -51,7 +51,13 @@ impl MorphMatcher {
             return false;
         };
         let token = token.nfc().collect::<String>();
-        if resolver.has_whole_modifier(&token) {
+        if resolver.has_whole_modifier(&token)
+            && !(candidate.uses_ending(branch, |ending| {
+                Lexicons::is_adnominal_ending_rule(ending.as_str())
+            }) && context::next_word_on_line(haystack, whole.end).is_some_and(|(_, head)| {
+                resolver.has_attested_nominal_with_verified_particles(&head)
+            }))
+        {
             return false;
         }
         let Some(host) = haystack

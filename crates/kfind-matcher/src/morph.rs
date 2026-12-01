@@ -2197,6 +2197,21 @@ struct ExecutedCandidate {
     verified: VerifiedSpan,
 }
 
+impl ExecutedCandidate {
+    fn uses_ending(&self, branch: &CandidateProgram, accepts: impl Fn(&RuleId) -> bool) -> bool {
+        self.suffix_rules.last().map_or_else(
+            || {
+                !branch.origins.is_empty()
+                    && branch
+                        .origins
+                        .iter()
+                        .all(|origin| origin.rule_path.last().is_some_and(&accepts))
+            },
+            &accepts,
+        )
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 struct ProgramRef {
     atom_index: usize,
