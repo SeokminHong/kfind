@@ -2,7 +2,10 @@
 
 mod index;
 
-pub use index::{IndexedStore, SearchMode, SearchOptions, SearchStatus, VerifiedDocument};
+pub use index::{
+    CandidateIds, IndexedStore, SearchMode, SearchOptions, SearchStatus, SourceIndex,
+    SourceIndexSpec, VerifiedDocument, register_source_index_writer, verify_rows,
+};
 
 use std::error::Error;
 use std::fmt;
