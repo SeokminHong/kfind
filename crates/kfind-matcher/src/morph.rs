@@ -834,6 +834,40 @@ impl MorphMatcher {
         }
         let whole = surrounding_token_span(haystack, candidate.verified.core.clone());
         let core = &candidate.verified.core;
+        if matches!(
+            branch.consumption,
+            CandidateConsumption::NominalParticleChain { .. }
+        ) && core.start == whole.start
+            && candidate.consumed.end < whole.end
+            && (candidate.consumed == *core
+                || matches!(candidate.suffix_rules.as_slice(), [rule]
+                    if rule.as_str() == "particle.plural"))
+            && patterns.iter().any(|pattern| {
+                pattern.fine_pos == DataFinePos::Nng
+                    && pattern.component_capability.allows_source()
+                    && ConstraintResolver::has_attested_nominal_predicate_component(
+                        &pattern.lexical_form,
+                        || context::normalized_token(haystack, whole.clone()),
+                    )
+            })
+        {
+            if candidate.consumed == *core {
+                return true;
+            }
+            if let Some(tail) =
+                context::normalized_token(haystack, candidate.consumed.end..whole.end)
+                && let Some(preceding) =
+                    context::normalized_token(haystack, candidate.consumed.clone())
+                        .and_then(|host| host.chars().next_back())
+                && !verify_copula_surface_after_nominal(preceding, &tail)
+                && verify_copula_surface_after_nominal(preceding, &format!("이{tail}"))
+                && context::normalized_token(haystack, whole.clone())
+                    .is_some_and(|word| !resolver.has_exact_nominal_surface(&word))
+            {
+                candidate.retain_nominal_core(branch);
+                return true;
+            }
+        }
         if whole.start < core.start
             && candidate.consumed.start == core.start
             && candidate.consumed.end == whole.end
@@ -1515,11 +1549,7 @@ impl MorphMatcher {
             structural_cache.record_unavailable();
         }
         if accepted && trim_particle {
-            candidate.verified.token = candidate.verified.core.clone();
-            if !candidate.verified.origins.is_empty() {
-                candidate.verified.origins.clone_from(&branch.origins);
-            }
-            candidate.suffix_rules.clear();
+            candidate.retain_nominal_core(branch);
         } else if accepted && attached_auxiliary {
             candidate.verified.token.end = consumed_end;
         }
@@ -2198,6 +2228,14 @@ struct ExecutedCandidate {
 }
 
 impl ExecutedCandidate {
+    fn retain_nominal_core(&mut self, branch: &CandidateProgram) {
+        self.verified.token = self.verified.core.clone();
+        if !self.verified.origins.is_empty() {
+            self.verified.origins.clone_from(&branch.origins);
+        }
+        self.suffix_rules.clear();
+    }
+
     fn uses_ending(&self, branch: &CandidateProgram, accepts: impl Fn(&RuleId) -> bool) -> bool {
         self.suffix_rules.last().map_or_else(
             || {

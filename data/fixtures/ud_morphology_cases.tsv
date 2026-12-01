@@ -4933,3 +4933,14 @@ regression.attached-predicate.separate-coordinate	덮다	verb	smart-only-exact	2
 regression.attached-predicate.missing-final-space	달리다	verb	no-match	16	25	문을 닫았다달렸다.
 regression.attached-predicate.missing-present-adnominal-space	달리다	verb	no-match	13	22	빨리 걷는달렸다.
 regression.attached-predicate.separate-final	달리다	verb	smart-only-exact	18	27	문을 닫았다. 달렸다.
+regression.predicate-nominal-component.connective	힘	noun	smart-only-exact	13	16	환자들은 힘들고 어려운 일을 마쳤다.
+regression.predicate-nominal-component.parallel-connective	멍	noun	smart-only-exact	10	13	무릎은 멍들고 부어올랐다.
+regression.predicate-nominal-component.other-predicate-stem	겁	noun	smart-only-exact	10	13	아이가 겁내고 울었다.
+regression.predicate-nominal-component.past	힘	noun	smart-only-exact	24	27	가방을 옮기는 데 힘들었다.
+regression.predicate-nominal-component.adnominal-allomorph	멍	noun	smart-only-exact	0	3	멍든 무릎을 살폈다.
+regression.predicate-nominal-component.honorific-allomorph	힘	noun	smart-only-exact	10	13	일하기 힘드신 분들은 쉬세요.
+regression.predicate-nominal-component.standalone-plural	힘	noun	only-exact	14	23	서로 다른 힘들이 균형을 이뤘다.
+regression.predicate-nominal-component.separate-predicate	힘	noun	only-exact	0	6	힘이 많이 들었다.
+regression.predicate-nominal-component.unusual-subject	멍	noun	smart-only-exact	10	13	구름도 멍들고 있었다.
+regression.predicate-nominal-component.whole-adjective	힘들다	adjective	only-exact	13	22	환자들은 힘들고 어려운 일을 마쳤다.
+regression.predicate-nominal-component.whole-verb	멍들다	verb	only-exact	10	19	무릎은 멍들고 부어올랐다.

@@ -32,6 +32,8 @@ static PREFIX_HA_DERIVATION_HOSTS: &[&str] =
 const BEFORE_REFERENCE_HEADS: &[&str] =
     include!("../../../../data/rules/krdict-before-reference-heads.rs");
 static DOEDA_HOSTS: &[&str] = include!("../../../../data/rules/nikl-doeda-hosts.rs");
+const NOMINAL_PREDICATE_COMPONENTS: &[(&str, &str, PredicatePos)] =
+    include!("../../../../data/rules/nikl-nominal-predicate-components.rs");
 
 include!("../../../../data/rules/krdict-nominal-frames.rs");
 include!("../../../../data/rules/krdict-auxiliary-frames.rs");
@@ -149,6 +151,47 @@ fn matches_predicate_inflection(text: &str, forms: &[crate::SurfaceBranchSpec]) 
     forms
         .iter()
         .any(|form| matches_predicate_branch(text, form))
+}
+
+impl ConstraintResolver {
+    /// Checks whether a documented nominal component starts a complete predicate inflection.
+    #[must_use]
+    pub fn has_attested_nominal_predicate_component<S: AsRef<str>>(
+        noun: &str,
+        normalized_surface: impl FnOnce() -> Option<S>,
+    ) -> bool {
+        static FORMS: std::sync::OnceLock<Vec<Vec<crate::SurfaceBranchSpec>>> =
+            std::sync::OnceLock::new();
+        let start = NOMINAL_PREDICATE_COMPONENTS.partition_point(|&(head, _, _)| head < noun);
+        if NOMINAL_PREDICATE_COMPONENTS
+            .get(start)
+            .is_none_or(|&(head, _, _)| head != noun)
+        {
+            return false;
+        }
+        let Some(surface) = normalized_surface() else {
+            return false;
+        };
+        let surface = surface.as_ref();
+        NOMINAL_PREDICATE_COMPONENTS[start..]
+            .iter()
+            .take_while(|&&(head, _, _)| head == noun)
+            .enumerate()
+            .any(|(offset, _)| {
+                let forms = FORMS.get_or_init(|| {
+                    NOMINAL_PREDICATE_COMPONENTS
+                        .iter()
+                        .map(|&(_, lemma, pos)| {
+                            let entry =
+                                crate::PredicateEntry::new(lemma, pos, LexicalAlternation::Regular);
+                            crate::generate_predicate_branches(&entry)
+                                .expect("valid dictionary compound predicate")
+                        })
+                        .collect()
+                });
+                matches_predicate_inflection(surface, &forms[start + offset])
+            })
+    }
 }
 
 fn curated_irregular_branches() -> &'static [(LexicalAlternation, crate::SurfaceBranchSpec)] {
