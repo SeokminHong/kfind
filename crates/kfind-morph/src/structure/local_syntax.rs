@@ -7,7 +7,12 @@ use super::lexical::ends_in_vowel_connective_surface;
 use super::{ConstraintResolver, ConstraintUnavailable, SyntaxRelation, is_syntax_line_break};
 use crate::{LexicalAlternation, PredicatePos, matches_negative_auxiliary_inflection};
 
+mod constituents;
 mod paths;
+
+pub use constituents::{
+    LocalConstituents, LocalNominalPhrase, LocalRelativeCandidate, LocalRelativeClause,
+};
 
 /// The role a token's morphology can support before choosing a syntactic head.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
