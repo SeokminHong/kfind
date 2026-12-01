@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use kfind_morph::{ConstraintResolver, ParticleVerifier, PredicatePos};
 use kfind_query::{CandidateConsumption, CandidateProgram};
 
@@ -51,23 +53,11 @@ pub(super) fn assess_negative_connective(
     })
 }
 
-pub(super) fn assess_speculative_auxiliary_host(
+fn assess_speculative_auxiliary_host(
     haystack: &[u8],
-    candidate: &ExecutedCandidate,
-    branch: &CandidateProgram,
+    core: &Range<usize>,
     resolver: &ConstraintResolver,
 ) -> Option<CompetitionAssessment> {
-    let core = &candidate.verified.core;
-    if !matches!(
-        branch.consumption,
-        CandidateConsumption::NominalParticleChain { .. }
-    ) || candidate.consumed != *core
-        || !(branch.anchor.ends_with("가".as_bytes()) || branch.anchor.ends_with("가".as_bytes()))
-        || !is_boundary_before(haystack, core.start)
-        || !is_boundary_after(haystack, core.end)
-    {
-        return None;
-    }
     let (end, auxiliary) = context::next_word_on_line(haystack, core.end)?;
     if !ConstraintResolver::has_sipda_inflection(&auxiliary) {
         return None;
@@ -82,7 +72,7 @@ pub(super) fn assess_speculative_auxiliary_host(
     })
 }
 
-pub(super) fn assess_bound_affix(
+pub(super) fn assess_nominal_boundary(
     haystack: &[u8],
     candidate: &ExecutedCandidate,
     branch: &CandidateProgram,
@@ -97,6 +87,12 @@ pub(super) fn assess_bound_affix(
     }
     let starts_token = is_boundary_before(haystack, core.start);
     if starts_token && is_boundary_after(haystack, core.end) {
+        if candidate.consumed == *core
+            && (branch.anchor.ends_with("가".as_bytes())
+                || branch.anchor.ends_with("가".as_bytes()))
+        {
+            return assess_speculative_auxiliary_host(haystack, core, resolver);
+        }
         return None;
     }
     let surface = context::normalized_token(haystack, core.clone())?;
