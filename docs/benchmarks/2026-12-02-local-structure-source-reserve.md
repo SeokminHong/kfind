@@ -27,3 +27,18 @@ Korean-Kaist 2.18 train의 17문서에서 40문장을 골라 수작업으로 주
 [Kaist 원천](https://github.com/UniversalDependencies/UD_Korean-Kaist/blob/r2.18/ko_kaist-ud-train.conllu) ·
 [CC BY-SA 4.0](https://github.com/UniversalDependencies/UD_Korean-Kaist/blob/r2.18/LICENSE.txt) ·
 [주석 TSV](../../tools/morph-compare/local-structure-kaist-source-reserve.tsv)
+
+## 두 번째 보존 분할
+
+같은 고정 원천의 다른 17문서에서 43문장의 어절 역할 271개,
+필수 관계 103개와 허용 관계 2개를 수작업으로 주석했다.
+명사화된 인용 문장, 관형절 안의 논항과 밖의 명사구, 연결절의
+공유 관계, 보조 용언을 포함한다. 첫 보존 분할과 앞선 Kaist
+평가 분할에서 사용한 문서가 없고, 고정 71,941행과 NFC 원문이
+겹치지 않는다. NFC·NFD 한도와 어절 번호를 원천에서 확인했다.
+판정 결과를 조회하기 전에 주석과 표적을 고정했다.
+
+두 보존 분할은 총 34문서, 83문장, 어절 역할 524개,
+필수 관계 189개와 허용 관계 6개다. 두 번째 주석 SHA-256은
+`32e5a96702aa93af07fdeb3947cb4eaf819e15bea36cdd43bd326160be598613`이다.
+[두 번째 주석 TSV](../../tools/morph-compare/local-structure-kaist-source-reserve-2.tsv)
