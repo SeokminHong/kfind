@@ -3423,6 +3423,55 @@ fn aspirated_negative_connective_needs_a_following_auxiliary_in_smart_search() {
 }
 
 #[test]
+fn possibility_subject_keeps_independent_itda_roles() {
+    let resource = component_resource_from_entries([
+        component_entry("옮길", "VV+ETM"),
+        component_entry("미끄러지는", "VV+ETM"),
+        component_entry("어긴", "VV+ETM"),
+        component_entry("있", "VV"),
+        component_entry("있", "VA"),
+        component_entry("다", "EF"),
+    ]);
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let verb = compile_embedded_with_resource("v:있다", options.clone(), Arc::clone(&resource));
+    let adjective = compile_embedded_with_resource("adj:있다", options, resource);
+    for (text, modal) in [
+        ("짐을 옮길 수가 있다. 잠시 거기 있자.", "있다"),
+        (
+            "여기서는 미끄러지는 수도 있습니다. 잠시 거기 있자.",
+            "있습니다",
+        ),
+        ("먼저 약속을 어긴 수는 있었다. 잠시 거기 있자.", "있었다"),
+    ] {
+        let decomposed: String = text.nfd().collect();
+        for (source, expected_adjective, expected_verb) in [
+            (text, modal.to_owned(), "있자".to_owned()),
+            (
+                decomposed.as_str(),
+                modal.nfd().collect(),
+                "있자".nfd().collect(),
+            ),
+        ] {
+            for (matcher, expected) in [(&verb, expected_verb), (&adjective, expected_adjective)] {
+                let start = source.find(&expected).expect("expected predicate form");
+                assert_eq!(
+                    matcher
+                        .find_all_with_meta(source.as_bytes())
+                        .into_iter()
+                        .map(|matched| matched.span)
+                        .collect::<Vec<_>>(),
+                    [start..start + expected.len()],
+                    "{expected}: {source}",
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn negative_auxiliary_requires_a_possible_preceding_connective() {
     let resource = component_resource_from_entries([
         component_entry("세수", "NNG"),
