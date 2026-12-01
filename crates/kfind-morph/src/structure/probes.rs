@@ -3350,6 +3350,18 @@ impl ConstraintResolver {
             })
     }
 
+    /// Observes a whole-token adverb and checks for paths that can end its scope.
+    #[must_use]
+    pub fn is_adverb_without_nominal_or_clause_path(&self, text: &str) -> bool {
+        self.has_exact_adverb_surface(text)
+            && !self.has_exact_conjunctive_adverb(text)
+            && !self.has_nominal_with_optional_particles(text)
+            && !self.has_explicit_copula_after_nominal(text)
+            && !self.has_predicate_adnominal_analysis(text)
+            && self.final_predicate_paths(text) == (false, false)
+            && !super::lexical::complete_connective_path(&self.resource, text)
+    }
+
     /// Verifies a finite predicate and preserves alternative nominal hosts and copula splits.
     #[must_use]
     #[inline(never)]

@@ -50,21 +50,45 @@ pub(super) fn directive_after_stranded_adnominal(
     if !previous.ends_with('을') {
         return None;
     }
-    let (end, final_word) = context::next_word_on_line(haystack, span.end)?;
-    let clause_ends = end == haystack.len()
-        || next_character_with_end(haystack, end)
-            .is_some_and(|(_, ch)| matches!(ch, '.' | '?' | '!' | '。' | '？' | '！'));
-    if !clause_ends
-        || !resolver.has_required_separate_adnominal_ending(&previous, DEFAULT_LATTICE_NODE_LIMIT)
-        || !resolver.has_final_predicate_without_nominal_head(&final_word)
-    {
+    if !resolver.has_required_separate_adnominal_ending(&previous, DEFAULT_LATTICE_NODE_LIMIT) {
         return None;
     }
+    let end = report_clause_end(haystack, start, span.end, resolver)?;
     Some(CompetitionViolation {
         constraint: LocalConstraint::AdnominalClauseAttachment,
         analysis: span.clone(),
         evidence: start..end,
     })
+}
+
+fn report_clause_end(
+    haystack: &[u8],
+    start: usize,
+    mut previous_end: usize,
+    resolver: &ConstraintResolver,
+) -> Option<usize> {
+    loop {
+        let (end, word) = context::next_word_on_line(haystack, previous_end)?;
+        if end - start > crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
+            || std::str::from_utf8(&haystack[previous_end..end])
+                .ok()?
+                .contains(['\u{2028}', '\u{2029}'])
+        {
+            return None;
+        }
+        let clause_ends = end == haystack.len()
+            || next_character_with_end(haystack, end)
+                .is_some_and(|(_, ch)| matches!(ch, '.' | '?' | '!' | '。' | '？' | '！'));
+        if clause_ends {
+            return resolver
+                .has_final_predicate_without_nominal_head(&word)
+                .then_some(end);
+        }
+        if !resolver.is_adverb_without_nominal_or_clause_path(&word) {
+            return None;
+        }
+        previous_end = end;
+    }
 }
 
 pub(super) fn observe_nominal_head(
