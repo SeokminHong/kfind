@@ -5,7 +5,7 @@ use kfind_data::ComponentAnalysisRef;
 
 use super::lexical::ends_in_vowel_connective_surface;
 use super::{ConstraintResolver, ConstraintUnavailable, SyntaxRelation, is_syntax_line_break};
-use crate::PredicatePos;
+use crate::{LexicalAlternation, PredicatePos};
 
 mod paths;
 
@@ -36,6 +36,14 @@ pub struct LocalSyntaxPath<'a> {
     pub role: LocalSyntaxRole,
     pub records: Vec<(Range<usize>, ComponentAnalysisRef<'a>)>,
     pub generated_auxiliary: bool,
+    pub generated_connective: Option<&'static LocalVowelConnective>,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub struct LocalVowelConnective {
+    pub lemma: Box<str>,
+    pub pos: PredicatePos,
+    pub alternation: LexicalAlternation,
 }
 
 #[derive(Clone, Debug)]
@@ -245,7 +253,7 @@ impl ConstraintResolver {
                                             && crate::predicate::has_resultative_vowel_connective(tail) => {}
                                     None
                                         if relation != SyntaxRelation::GoAuxiliary
-                                            && host.is_some_and(|pos| paths[left].has_generated_vowel_connective(text, pos)) => {}
+                                            && paths[left].generated_connective.is_some() => {}
                                     Some(_) => continue,
                                     None => {
                                         edge_evidence =
