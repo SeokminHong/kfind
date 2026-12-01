@@ -1,6 +1,7 @@
 use crate::structure::StructuralEvidence;
 use crate::structure::evidence::{TokenEvidence, minimum_unit_path};
-use crate::structure::selection::components::modifier_led_nominal_component_is_on_preferred_path;
+use crate::structure::lexical::has_grammatical_particle_chain;
+use crate::structure::selection::components::modifier_led_nominal_component_is_on_component_path;
 use crate::{CandidateSpans, MorphContinuation, QueryMorphPattern};
 use kfind_data::DataFinePos;
 use std::ops::Range;
@@ -23,9 +24,18 @@ pub(in crate::structure) fn runtime_position_is_supported(
         pattern.fine_pos,
         DataFinePos::Np | DataFinePos::Nr | DataFinePos::Mm | DataFinePos::Mag
     );
-    let unsupported_modifier = pattern.fine_pos == DataFinePos::Mm
-        && spans.core != spans.token
-        && !has_preferred_modifier_tail(&spans.core, &spans.token, evidence);
+    let attached_modifier = pattern.fine_pos == DataFinePos::Mm && spans.core != spans.token;
+    let attached_pronoun = pattern.fine_pos == DataFinePos::Np
+        && spans.consumed == spans.core
+        && has_nominal_tail::<true>(&spans.core, &spans.token, evidence);
+    let unsupported_attachment = (attached_modifier || attached_pronoun)
+        && !(attached_modifier
+            && (evidence.has_numeral_sequence
+                || evidence
+                    .ordinal_counter_starts
+                    .binary_search(&spans.core.end)
+                    .is_ok()))
+        && !has_attached_nominal_head(pattern, spans, text, evidence);
     let modifier_inside_longer_analysis = pattern.fine_pos == DataFinePos::Mm
         && starts_token
         && spans.core.end < spans.token.end
@@ -168,7 +178,7 @@ pub(in crate::structure) fn runtime_position_is_supported(
                     || (unit.span.start < spans.core.start && unit.span.end >= spans.core.end))
         })
         && !glued_dependent_noun
-        && !modifier_led_nominal_component_is_on_preferred_path(
+        && !modifier_led_nominal_component_is_on_component_path(
             &spans.core,
             &spans.token,
             text,
@@ -176,7 +186,7 @@ pub(in crate::structure) fn runtime_position_is_supported(
         );
 
     (!leading_only || starts_token)
-        && !unsupported_modifier
+        && !unsupported_attachment
         && !modifier_inside_longer_analysis
         && !pronoun_inside_predicate
         && !trailing_predicate_subspan
@@ -191,20 +201,46 @@ pub(in crate::structure) fn runtime_position_is_supported(
         && !terminal_nominal_in_predicate_frame
 }
 
+fn has_attached_nominal_head(
+    pattern: &QueryMorphPattern,
+    spans: &CandidateSpans,
+    text: &str,
+    evidence: &TokenEvidence,
+) -> bool {
+    evidence
+        .units
+        .starting_at(spans.core.start)
+        .iter()
+        .any(|unit| {
+            unit.span == spans.core
+                && unit.pos == pattern.fine_pos
+                && unit.evidence == StructuralEvidence::SourceComponent
+        })
+        || evidence
+            .units
+            .starting_at(spans.core.end)
+            .iter()
+            .any(|unit| {
+                unit.aligned_pos
+                    && unit.pos.is_nominal()
+                    && (unit.span.end == spans.token.end
+                        || (unit.span.end < spans.token.end
+                            && has_grammatical_particle_chain(
+                                &text[unit.span.clone()],
+                                &text[unit.span.end..spans.token.end],
+                            )))
+            })
+}
+
 pub(super) fn has_complete_nominal_tail(
     core: &Range<usize>,
     token: &Range<usize>,
     evidence: &TokenEvidence,
 ) -> bool {
-    if core.start != token.start || core.end >= token.end {
-        return false;
-    }
-    let span = core.end..token.end;
-    let tails = nominal_tail_costs::<false>(&span, evidence);
-    first_nominal_tail_cost::<false>(&span, &tails, evidence).is_some()
+    has_nominal_tail::<false>(core, token, evidence)
 }
 
-fn has_preferred_modifier_tail(
+fn has_nominal_tail<const ALIGNED: bool>(
     core: &Range<usize>,
     token: &Range<usize>,
     evidence: &TokenEvidence,
@@ -212,63 +248,34 @@ fn has_preferred_modifier_tail(
     if core.start != token.start || core.end >= token.end {
         return false;
     }
+
     let span = core.end..token.end;
-    let tails = nominal_tail_costs::<true>(&span, evidence);
-    let Some(modifier_tail) = first_nominal_tail_cost::<true>(&span, &tails, evidence) else {
-        return false;
-    };
-    !evidence.units.starting_at(token.start).iter().any(|unit| {
-        unit.aligned_pos
-            && unit.pos.is_nominal()
-            && unit.span.end > core.end
-            && unit.span.end <= token.end
-            && tails[unit.span.end - core.end]
-                .is_some_and(|nominal_tail| nominal_tail < modifier_tail)
-    })
-}
-
-fn first_nominal_tail_cost<const ALIGNED: bool>(
-    span: &Range<usize>,
-    tails: &[Option<usize>],
-    evidence: &TokenEvidence,
-) -> Option<usize> {
-    evidence
-        .units
-        .starting_at(span.start)
-        .iter()
-        .filter(|unit| {
-            (!ALIGNED || unit.aligned_pos) && unit.pos.is_nominal() && unit.span.end <= span.end
-        })
-        .filter_map(|unit| tails[unit.span.end - span.start].map(|count| count + 1))
-        .min()
-}
-
-fn nominal_tail_costs<const ALIGNED: bool>(
-    span: &Range<usize>,
-    evidence: &TokenEvidence,
-) -> Vec<Option<usize>> {
-    // A zero-cost suffix contains only particles, so another particle can precede it.
-    let mut tails = vec![None; span.len() + 1];
-    tails[span.len()] = Some(0);
-    for offset in (1..span.len()).rev() {
-        tails[offset] = evidence
+    // A nominal chain may end in particles, but a particle cannot precede another nominal.
+    let mut nominal_tail = vec![false; span.len() + 1];
+    let mut particle_tail = vec![false; span.len() + 1];
+    nominal_tail[span.len()] = true;
+    particle_tail[span.len()] = true;
+    let units_at = |start| {
+        evidence
             .units
-            .starting_at(span.start + offset)
+            .starting_at(start)
             .iter()
             .filter(|unit| (!ALIGNED || unit.aligned_pos) && unit.span.end <= span.end)
-            .filter_map(|unit| {
-                let count = tails[unit.span.end - span.start]?;
-                if unit.pos.is_nominal() {
-                    Some(count + 1)
-                } else if unit.pos.is_particle() && count == 0 {
-                    Some(0)
-                } else {
-                    None
-                }
-            })
-            .min();
+    };
+    for offset in (1..span.len()).rev() {
+        for unit in units_at(span.start + offset) {
+            let end = unit.span.end - span.start;
+            if unit.pos.is_nominal() && nominal_tail[end] {
+                nominal_tail[offset] = true;
+            }
+            if unit.pos.is_particle() && particle_tail[end] {
+                particle_tail[offset] = true;
+                nominal_tail[offset] = true;
+            }
+        }
     }
-    tails
+    units_at(span.start)
+        .any(|unit| unit.pos.is_nominal() && nominal_tail[unit.span.end - span.start])
 }
 
 pub(in crate::structure) fn attached_auxiliary_is_supported(
@@ -288,7 +295,7 @@ pub(in crate::structure) fn attached_auxiliary_is_supported(
         })
 }
 
-pub(super) fn whole_predicate_continuation(
+fn whole_predicate_continuation(
     pattern: &QueryMorphPattern,
     spans: &CandidateSpans,
     evidence: &TokenEvidence,

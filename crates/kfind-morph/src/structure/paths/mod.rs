@@ -1,5 +1,10 @@
 use crate::hangul::{JONG_NONE, replace_final};
+use crate::predicate::a_or_eo_seo_suffix;
 use crate::structure::graph::EdgeGraph;
+use crate::structure::lexical::{
+    ends_in_vowel_connective_surface, has_grammatical_particle_chain,
+    is_unfusible_connective_syllable,
+};
 use kfind_data::ComponentPos as StructuralPos;
 use std::ops::Range;
 
@@ -22,6 +27,7 @@ const AFTER_CONNECTIVE: u8 = 8;
 const LINKED_PREDICATE: u8 = 16;
 const GI_NOMINALIZER: u8 = 32;
 const COPULAR_PREDICATE: u8 = 64;
+const OPEN_PREDICATE: u8 = PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE;
 
 pub(in crate::structure) struct NominalPathFacts {
     pub(in crate::structure) particle_hosts: Box<[Range<usize>]>,
@@ -36,6 +42,8 @@ pub(in crate::structure) struct CommonPathFacts {
     pub(in crate::structure) exact_nominal_end: Vec<bool>,
     pub(in crate::structure) has_bound_go: bool,
     pub(in crate::structure) terminal_predicate_edge_start: Option<usize>,
+    pub(in crate::structure) split_predicate_ends: Vec<usize>,
+    pub(in crate::structure) terminal_ending_positions: Vec<usize>,
 }
 
 impl CommonPathFacts {
@@ -48,6 +56,8 @@ impl CommonPathFacts {
         let terminal_start = text.strip_suffix('고').map(str::len);
         let mut has_final_before_terminal = false;
         let mut terminal_predicate_edge_start = None;
+        let mut split_predicate_ends = Vec::new();
+        let mut terminal_ending_positions = Vec::new();
         for start in 0..text.len() {
             for edge in graph.starting_at(start) {
                 let positions = graph.positions(edge);
@@ -77,6 +87,22 @@ impl CommonPathFacts {
                         matches!(positions, [pos] if pos.is_nominal());
                 }
                 let state = predicate_path[start];
+                if state & OPEN_PREDICATE != 0
+                    && let [
+                        prefinals @ ..,
+                        last @ (StructuralPos::EC | StructuralPos::EF | StructuralPos::ETM),
+                    ] = positions
+                    && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
+                {
+                    if edge.span.end == text.len() {
+                        let positions = text[edge.span.clone()]
+                            .char_indices()
+                            .map(|(offset, _)| start + offset);
+                        terminal_ending_positions.extend(positions);
+                    } else if *last != StructuralPos::EC {
+                        split_predicate_ends.push(edge.span.end);
+                    }
+                }
                 predicate_path[edge.span.end] |= linked_prefix_flags(start, state, positions);
                 if (nominal_prefix[start][1]
                     && matches!(positions, [StructuralPos::VCP, prefinals @ ..]
@@ -87,8 +113,7 @@ impl CommonPathFacts {
                     predicate_path[edge.span.end] |= COPULAR_PREDICATE;
                 }
                 if edge.span.end == text.len() || terminal_start == Some(edge.span.end) {
-                    let predicate = state
-                        & (PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE);
+                    let predicate = state & OPEN_PREDICATE;
                     let endings = match positions {
                         [head, endings @ ..]
                             if (start == 0 || state & AFTER_CONNECTIVE != 0)
@@ -180,8 +205,79 @@ impl CommonPathFacts {
                 };
                 if let Some(ends_in_connective) = ends_in_connective {
                     if ends_in_connective {
+                        // An EC tag on an ending prefix does not license a fused
+                        // predicate. A vowel connective or an independently aligned
+                        // compound can still supply the join.
+                        if positions == [StructuralPos::EC]
+                            && edge.span.end < text.len()
+                            && !matches!(surface, "아" | "어" | "여" | "게")
+                            && graph.starting_at(start).iter().any(|other| {
+                                other.span.end == text.len()
+                                    && matches!(
+                                        graph.positions(other),
+                                        [StructuralPos::EC
+                                            | StructuralPos::EF
+                                            | StructuralPos::ETM]
+                                    )
+                            })
+                        {
+                            continue;
+                        }
+                        // These ending analyses do not license an attached predicate.
+                        // An aligned compound can still supply the join independently.
+                        if positions == [StructuralPos::EC]
+                            && matches!(surface, "다" | "는" | "았" | "었" | "였")
+                            && graph.starting_at(start).iter().any(|other| {
+                                other.span.end == edge.span.end
+                                    && matches!(
+                                        (surface, graph.positions(other)),
+                                        ("다", [StructuralPos::EF])
+                                            | ("는", [StructuralPos::ETM])
+                                            | ("았" | "었" | "였", [StructuralPos::EP])
+                                    )
+                            })
+                        {
+                            continue;
+                        }
+                        // A fused one-syllable predicate can license an internal join
+                        // through an aligned ending or a possible vowel contraction.
+                        if start == 0
+                            && edge.span.end < text.len()
+                            && matches!(
+                                positions,
+                                [StructuralPos::VV | StructuralPos::VA, StructuralPos::EC]
+                            )
+                            && is_unfusible_connective_syllable(surface)
+                            && graph.components(edge).next().is_none()
+                        {
+                            continue;
+                        }
                         predicate_boundaries[edge.span.end] = PredicateBoundary::Connective;
                         predicate_path[edge.span.end] |= AFTER_CONNECTIVE;
+                        let tail = &text[edge.span.end..];
+                        if tail.starts_with('서')
+                            && ends_in_vowel_connective_surface(surface)
+                            && matches!(
+                                positions,
+                                [
+                                    StructuralPos::VV | StructuralPos::VA | StructuralPos::VX,
+                                    StructuralPos::EC,
+                                ]
+                            )
+                            && let Some(ending) = a_or_eo_seo_suffix(tail)
+                            && graph.starting_at(start).iter().any(|extended| {
+                                let boundary = extended.span.end.saturating_sub(edge.span.end);
+                                (boundary == '서'.len_utf8() || boundary == ending.len())
+                                    && graph.positions(extended) == positions
+                            })
+                            && (ending.len() == tail.len()
+                                || has_grammatical_particle_chain(ending, &tail[ending.len()..]))
+                        {
+                            let positions = ending
+                                .char_indices()
+                                .map(|(offset, _)| edge.span.end + offset);
+                            terminal_ending_positions.extend(positions);
+                        }
                     } else {
                         predicate_path[edge.span.end] |= PREDICATE;
                     }
@@ -209,9 +305,7 @@ impl CommonPathFacts {
         }
 
         let has_bound_go = terminal_start.is_some_and(|start| {
-            let continues = predicate_path[start]
-                & (PREDICATE | DERIVED_PREDICATE | LINKED_PREDICATE | COPULAR_PREDICATE)
-                != 0;
+            let continues = predicate_path[start] & OPEN_PREDICATE != 0;
             graph.starting_at(start).iter().any(|edge| {
                 edge.span.end == text.len()
                     && ((continues && graph.positions(edge) == [StructuralPos::EC])
@@ -220,6 +314,8 @@ impl CommonPathFacts {
             })
         });
 
+        terminal_ending_positions.sort_unstable();
+        terminal_ending_positions.dedup();
         Self {
             nominal_prefix,
             ending_suffix,
@@ -228,6 +324,8 @@ impl CommonPathFacts {
             exact_nominal_end,
             has_bound_go,
             terminal_predicate_edge_start,
+            split_predicate_ends,
+            terminal_ending_positions,
         }
     }
 

@@ -87,29 +87,6 @@ impl<T> StartGraph<T> {
 
 pub(super) type UnitGraph = StartGraph<Unit>;
 
-#[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
-pub(super) struct UnitPathCost {
-    units: usize,
-    runtime_components: usize,
-}
-
-impl UnitPathCost {
-    pub(super) fn append(self, unit: &Unit) -> Self {
-        Self {
-            units: self.units + 1,
-            runtime_components: self.runtime_components
-                + usize::from(unit.evidence != StructuralEvidence::SourceComponent),
-        }
-    }
-
-    pub(super) fn combine(self, suffix: Self) -> Self {
-        Self {
-            units: self.units + suffix.units,
-            runtime_components: self.runtime_components + suffix.runtime_components,
-        }
-    }
-}
-
 impl StartGraph<Unit> {
     pub(super) fn minimum_path_len(
         &self,
@@ -141,83 +118,51 @@ impl StartGraph<Unit> {
         costs[span.len()]
     }
 
-    pub(super) fn contains_on_preferred_path(
+    pub(super) fn contains_on_component_path(
         &self,
         core: &Range<usize>,
         selected: &Range<usize>,
-        accepts: impl Copy + Fn(&Unit) -> bool,
+        accepts: impl Fn(&Unit) -> bool,
     ) -> bool {
-        if core.start < selected.start
-            || core.end > selected.end
-            || core.is_empty()
-            || selected.is_empty()
-        {
+        if core.start < selected.start || core.end > selected.end || core.is_empty() {
             return false;
         }
         let eligible = |unit: &Unit| {
-            unit.span.end <= selected.end
+            unit.aligned_pos
                 && accepts(unit)
                 && matches!(
                     unit.evidence,
                     StructuralEvidence::SourceComponent | StructuralEvidence::RuntimeComponent
                 )
         };
-
-        let span_len = selected.len();
-        let mut prefix_costs = vec![None; span_len + 1];
-        prefix_costs[0] = Some(UnitPathCost::default());
-        for offset in 0..span_len {
-            let Some(prefix) = prefix_costs[offset] else {
-                continue;
-            };
-            for unit in self
-                .starting_at(selected.start + offset)
-                .iter()
-                .filter(|unit| eligible(unit))
-            {
-                let end = unit.span.end - selected.start;
-                let candidate = prefix.append(unit);
-                if prefix_costs[end].is_none_or(|current| candidate < current) {
-                    prefix_costs[end] = Some(candidate);
-                }
-            }
-        }
-        let Some(best) = prefix_costs[span_len] else {
-            return false;
-        };
-
-        let mut suffix_costs = vec![None; span_len + 1];
-        suffix_costs[span_len] = Some(UnitPathCost::default());
-        for offset in (0..span_len).rev() {
-            for unit in self
-                .starting_at(selected.start + offset)
-                .iter()
-                .filter(|unit| eligible(unit))
-            {
-                let end = unit.span.end - selected.start;
-                let Some(suffix) = suffix_costs[end] else {
-                    continue;
-                };
-                let candidate = UnitPathCost::default().append(unit).combine(suffix);
-                if suffix_costs[offset].is_none_or(|current| candidate < current) {
-                    suffix_costs[offset] = Some(candidate);
-                }
-            }
-        }
-
-        let core_start = core.start - selected.start;
-        let core_end = core.end - selected.start;
-        self.starting_at(core.start)
+        if !self
+            .starting_at(core.start)
             .iter()
-            .filter(|unit| unit.span == *core && eligible(unit))
-            .any(|unit| {
-                let (Some(prefix), Some(suffix)) =
-                    (prefix_costs[core_start], suffix_costs[core_end])
-                else {
-                    return false;
-                };
-                prefix.append(unit).combine(suffix) == best
-            })
+            .any(|unit| unit.span == *core && eligible(unit))
+        {
+            return false;
+        }
+
+        let mut reachable = vec![false; selected.len() + 1];
+        for span in [selected.start..core.start, core.end..selected.end] {
+            reachable[span.start - selected.start] = true;
+            for start in span.clone() {
+                if !reachable[start - selected.start] {
+                    continue;
+                }
+                for unit in self
+                    .starting_at(start)
+                    .iter()
+                    .filter(|unit| unit.span.end <= span.end && eligible(unit))
+                {
+                    reachable[unit.span.end - selected.start] = true;
+                }
+            }
+            if !reachable[span.end - selected.start] {
+                return false;
+            }
+        }
+        true
     }
 }
 #[derive(Debug)]

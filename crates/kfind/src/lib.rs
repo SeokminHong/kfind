@@ -589,7 +589,7 @@ mod tests {
     }
 
     #[test]
-    fn any_checks_the_competing_determiner_of_a_pronoun_topic_contraction() {
+    fn any_preserves_a_pronoun_topic_contraction_with_a_competing_determiner() {
         let options = CompileOptions {
             boundary: BoundaryPolicy::Any,
             ..CompileOptions::default()
@@ -600,7 +600,7 @@ mod tests {
         let plain = plain_engine.compile("pro:저", &options).unwrap();
         for (input, expected) in [
             ("전 약간 비린 느낌이었어요.", Some("전")),
-            ("전 정권 인사를 조사했다.", None),
+            ("전 정권 인사를 조사했다.", Some("전")),
             ("운전 중입니다.", None),
         ] {
             let found = matcher.find_all(input.as_bytes());
@@ -611,10 +611,22 @@ mod tests {
             assert_eq!(spans, expected.into_iter().collect::<Vec<_>>(), "{input}");
             assert!(plain.find_all(input.as_bytes()).is_empty(), "{input}");
         }
+        // "전" can modify "정권", and the uncontracted "저는" can precede
+        // the independently complete object phrase "정권 인사를".
+        let determiner = engine.compile("det:전", &options).unwrap();
+        let ambiguous = "전 정권 인사를 조사했다.";
+        assert_eq!(
+            determiner
+                .find_all(ambiguous.as_bytes())
+                .iter()
+                .map(|hit| &ambiguous[hit.span.clone()])
+                .collect::<Vec<_>>(),
+            ["전"],
+        );
     }
 
     #[test]
-    fn smart_context_selects_maeil_by_structural_arrangement() {
+    fn smart_context_preserves_independent_maeil_readings() {
         let engine = contextual_engine();
         let copular = "독수리가 아니라 매일 수도 있어";
         assert_eq!(matched_surfaces(&engine, "n:매", copular), ["매"]);
@@ -624,17 +636,10 @@ mod tests {
         assert_eq!(matched_surfaces(&engine, "이다", copular), ["일"]);
 
         let repeated = "매일 매일 보고 싶어";
-        for query in ["n:매", "n:매일"] {
-            assert!(matched_surfaces(&engine, query, repeated).is_empty());
+        assert!(matched_surfaces(&engine, "n:매", repeated).is_empty());
+        for query in ["매일", "n:매일", "adv:매일"] {
+            assert_eq!(matched_surfaces(&engine, query, repeated), ["매일", "매일"]);
         }
-        assert_eq!(
-            matched_surfaces(&engine, "매일", repeated),
-            ["매일", "매일"]
-        );
-        assert_eq!(
-            matched_surfaces(&engine, "adv:매일", repeated),
-            ["매일", "매일"]
-        );
 
         let object = "그는 집념으로 매일을 보내고 있었다.";
         assert_eq!(matched_surfaces(&engine, "매일", object), ["매일을"]);
@@ -667,7 +672,14 @@ mod tests {
         text.extend(std::iter::repeat_n(b' ', 300));
         text.extend_from_slice("매일 매일".as_bytes());
 
-        assert!(matcher.find_all(&text).is_empty());
+        assert_eq!(
+            matcher
+                .find_all(&text)
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect::<Vec<_>>(),
+            [301..307, 308..314]
+        );
     }
 
     #[test]

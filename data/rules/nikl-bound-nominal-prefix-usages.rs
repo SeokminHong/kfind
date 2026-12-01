@@ -5,19 +5,11 @@
 // 대부분의 분석: 국립국어원 2020-01-16, 어휘의미 말뭉치 연구 분석 사업.
 // https://www.korean.go.kr/common/download.do?c_file_name=bdda5df5-1772-4ee2-8d3a-e31143cfe99a.pdf&file_path=reportData
 &[
-    // '구운'이 굳어진 합성어와 접두사 '군-'의 결합 어휘.
-    // 군감자·군고구마: https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=261&pageIndex=1&qna_seq=321212
-    // 군만두: https://korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=322024
-    // 군밤: https://www.korean.go.kr/front/mcfaq/mcfaqView.do?mcfaq_seq=8012
     // 접두사 '군-': https://www.korean.go.kr/nkview/nklife/2001_2/2001_0211.pdf
     (
         "군",
         &[
-            "군감자",
-            "군고구마",
-            "군만두",
             "군말",
-            "군밤",
             "군불",
             "군살",
             "군소리",

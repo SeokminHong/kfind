@@ -1,7 +1,7 @@
 use crate::{ContinuationState, PredicatePos, RuleId, has_final, has_rieul_final};
 use kfind_data::{
-    COPULA_RA_SUFFIXES, COPULA_REPORTING_AND_RO_ENDINGS, COPULA_STEM_ENDINGS, CopulaOmission,
-    EndingSurface as Suffix,
+    COPULA_RA_SUFFIXES, COPULA_RAN, COPULA_REPORTING_AND_RO_ENDINGS, COPULA_STEM_ENDINGS,
+    CopulaOmission, EndingSurface as Suffix,
 };
 
 mod auxiliary;
@@ -10,7 +10,9 @@ mod humble;
 mod reo;
 mod report;
 mod trial;
-pub(super) use hao::{HAO_ENDINGS, HONORIFIC_HAO_AFTER_ACTION, HONORIFIC_HAO_ENDINGS, SOSEO};
+pub(super) use hao::{
+    HAO_ENDINGS, HAO_U, HONORIFIC_HAO_AFTER_ACTION, HONORIFIC_HAO_ENDINGS, SOSEO,
+};
 pub(super) use reo::is_copula_reo_ending;
 
 pub(crate) fn has_complete_resultative_inflection(text: &str) -> bool {
@@ -32,7 +34,6 @@ const YAJI_POLITE: Suffix = suffix("야지요", &["ending.necessity-yaji-polite"
 const YAJI_CONTRACTED: Suffix = suffix("야죠", &["ending.necessity-yaji-polite"]);
 pub(super) const YAJI_ENDINGS: &[Suffix] = &[YAJI, YAJI_POLITE, YAJI_CONTRACTED];
 // The abbreviated adnominal also participates in omission and particle competition.
-const COPULA_RAN: Suffix = suffix("란", &["ending.copula-quotative-adnominal"]);
 
 const GO_YO: Suffix = suffix("고요", &["ending.connective-go"]);
 const COLLOQUIAL_GU: Suffix = suffix("구", &["ending.connective-go"]);
@@ -197,6 +198,14 @@ const A_OR_EO_SEO_SUFFIXES: &[Suffix] = &[
     suffix("서야", &["ending.aoeo-seoya"]),
 ];
 
+pub(crate) fn a_or_eo_seo_suffix(following: &str) -> Option<&'static str> {
+    A_OR_EO_SEO_SUFFIXES
+        .iter()
+        .map(|suffix| suffix.surface)
+        .filter(|suffix| following.starts_with(suffix))
+        .max_by_key(|suffix| suffix.len())
+}
+
 const GUN: Suffix = suffix("군", &["ending.final-gun"]);
 const GUN_YO: Suffix = suffix("군요", &["ending.final-gun", "ending.polite-yo"]);
 const NEUN_GUN: Suffix = suffix("군", &["ending.final-neun-exclamative"]);
@@ -284,9 +293,10 @@ pub(super) const STEM_FIXED_ENDINGS: &[Suffix] = &[
     DAGA,
 ];
 
-macro_rules! daganeun_endings {
+macro_rules! daga_particle_endings {
     ($prefix:literal $(, $prior:literal)*) => {
         &[
+            suffix(concat!($prefix, "다가도"), &[$($prior,)* "ending.connective-daga", "particle.additive"]),
             suffix(concat!($prefix, "다가는"), &[$($prior,)* "ending.connective-daganeun"]),
             suffix(concat!($prefix, "다간"), &[$($prior,)* "ending.connective-daganeun"]),
             suffix(concat!($prefix, "단"), &[$($prior,)* "ending.connective-daganeun"]),
@@ -294,27 +304,27 @@ macro_rules! daganeun_endings {
     };
 }
 
-const DAGANEUN_ENDINGS: &[Suffix] = daganeun_endings!("");
-const SI_DAGANEUN_ENDINGS: &[Suffix] = daganeun_endings!("시", "ending.honorific");
-const SYEOT_DAGANEUN_ENDINGS: &[Suffix] =
-    daganeun_endings!("셨", "ending.honorific", "ending.past");
-const SIGET_DAGANEUN_ENDINGS: &[Suffix] =
-    daganeun_endings!("시겠", "ending.honorific", "ending.future");
+const DAGA_PARTICLE_ENDINGS: &[Suffix] = daga_particle_endings!("");
+const SI_DAGA_PARTICLE_ENDINGS: &[Suffix] = daga_particle_endings!("시", "ending.honorific");
+const SYEOT_DAGA_PARTICLE_ENDINGS: &[Suffix] =
+    daga_particle_endings!("셨", "ending.honorific", "ending.past");
+const SIGET_DAGA_PARTICLE_ENDINGS: &[Suffix] =
+    daga_particle_endings!("시겠", "ending.honorific", "ending.future");
 
-fn starts_with_daganeun(following: &str) -> bool {
-    following.starts_with("다간") || following.starts_with("다가는") || following.starts_with('단')
+fn starts_with_daga_particle(following: &str) -> bool {
+    DAGA_PARTICLE_ENDINGS
+        .iter()
+        .any(|suffix| following.starts_with(suffix.surface))
 }
 const DEON_RECOLLECTION: &[Suffix] = &[
     suffix("던가", &["ending.retrospective-question-deon"]),
     suffix("던감", &["ending.retrospective-question-deon"]),
-    suffix("던들", &["ending.retrospective-connective-deon"]),
     suffix("던지", &["ending.retrospective-connective-deon"]),
 ];
 const COPULA_DEON: &[Suffix] = &[
     suffix("던", &["ending.retrospective-adnominal"]),
     suffix("던가", &["ending.retrospective-question-deon"]),
     suffix("던감", &["ending.retrospective-question-deon"]),
-    suffix("던들", &["ending.retrospective-connective-deon"]),
     suffix("던지", &["ending.retrospective-connective-deon"]),
 ];
 
@@ -415,9 +425,10 @@ const HONORIFIC_IMMEDIATE: Suffix = suffix(
     "시자마자",
     &["ending.honorific", "ending.connective-jamaja"],
 );
-const NEGATIVE_TOPIC: Suffix = suffix("진", &["ending.connective-ji", "particle.topic"]);
-const NEGATIVE_OBJECT: Suffix = suffix("질", &["ending.connective-ji", "particle.object"]);
-const NEGATIVE_WITH_PARTICLE: &[Suffix] = &[
+pub(super) const NEGATIVE_TOPIC: Suffix = suffix("진", &["ending.connective-ji", "particle.topic"]);
+pub(super) const NEGATIVE_OBJECT: Suffix =
+    suffix("질", &["ending.connective-ji", "particle.object"]);
+pub(super) const NEGATIVE_WITH_PARTICLE: &[Suffix] = &[
     suffix("지도", &["ending.connective-ji", "particle.additive"]),
     suffix("지는", &["ending.connective-ji", "particle.topic"]),
     suffix("지를", &["ending.connective-ji", "particle.object"]),
@@ -578,14 +589,18 @@ const PAST_SUFFIXES: &[Suffix] = &[
 ];
 
 const GEOTDA: &[Suffix] = &[suffix("것다", &["ending.geotda"])];
-const GOSEO: &[Suffix] = &[
-    suffix("고서", &["ending.connective-goseo"]),
-    suffix("고서야", &["ending.connective-goseo"]),
-];
-const HONORIFIC_GOSEO: &[Suffix] = &[
-    suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
-    suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
-];
+macro_rules! goseo_endings {
+    ($prefix:literal $(, $prior:literal)*) => {
+        &[
+            suffix(concat!($prefix, "고서"), &[$($prior,)* "ending.connective-goseo"]),
+            suffix(concat!($prefix, "고서야"), &[$($prior,)* "ending.connective-goseo"]),
+            suffix(concat!($prefix, "고서는"), &[$($prior,)* "ending.connective-goseo", "particle.topic"]),
+        ]
+    };
+}
+
+const GOSEO: &[Suffix] = goseo_endings!("");
+const HONORIFIC_GOSEO: &[Suffix] = goseo_endings!("시", "ending.honorific");
 
 const MAE: Suffix = suffix("매", &["ending.connective-mae"]);
 const EUMAE: Suffix = suffix("으매", &["ending.connective-mae"]);
@@ -1267,7 +1282,7 @@ macro_rules! all_directive_endings {
             $prefix,
             &[$($prior,)* "ending.directive-ra"],
             &[$($prior,)* "ending.directive-quotative"];
-            "거나", "거든", "거든요", "거들랑", "고", "고요", "기에", "나", "는", "는구나", "는군", "는군요", "는데", "는데요", "느니", "니", "니까", "니까는", "니까요", "니깐", "니요", "더군", "더군요", "더니", "더라", "던", "던가", "던데", "던데요", "데", "든지", "며", "면", "면서", "손", "오", "지", "죠"
+                "거나", "거든", "거든요", "거들랑", "고", "고요", "기에", "나", "네", "는", "는구나", "는군", "는군요", "는데", "는데요", "느니", "니", "니까", "니까는", "니까요", "니깐", "니요", "더군", "더군요", "더니", "더라", "던", "던가", "던데", "던데요", "데", "든지", "며", "면", "면서", "손", "오", "지", "죠"
         )
     };
 }
@@ -1443,6 +1458,12 @@ macro_rules! nieun_questions {
         &[
             suffix(concat!($prefix, "가"), &[$($prior,)* "ending.interrogative-nga"]),
             suffix(concat!($prefix, "가를"), &[$($prior,)* "ending.interrogative-nga", "particle.object"]),
+            suffix(concat!($prefix, "가는"), &[$($prior,)* "ending.interrogative-nga", "particle.topic"]),
+            suffix(concat!($prefix, "가도"), &[$($prior,)* "ending.interrogative-nga", "particle.additive"]),
+            suffix(concat!($prefix, "가와"), &[$($prior,)* "ending.interrogative-nga", "particle.comitative"]),
+            suffix(concat!($prefix, "가에"), &[$($prior,)* "ending.interrogative-nga", "particle.locative"]),
+            suffix(concat!($prefix, "가에는"), &[$($prior,)* "ending.interrogative-nga", "particle.locative", "particle.topic"]),
+            suffix(concat!($prefix, "가에도"), &[$($prior,)* "ending.interrogative-nga", "particle.locative", "particle.additive"]),
             suffix(concat!($prefix, "가요"), &[$($prior,)* "ending.interrogative-nga", "ending.polite-yo"]),
             suffix(concat!($prefix, "감"), &[$($prior,)* "ending.interrogative-ngam"]),
             suffix(concat!($prefix, "지"), &[$($prior,)* "ending.interrogative-nji"]),
@@ -2911,30 +2932,30 @@ fn verify_simple_continuation(
             &[suffix("으이", &["ending.familiar-final-i"])]
         }
         ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future
-            if starts_with_daganeun(following) =>
+            if starts_with_daga_particle(following) =>
         {
-            DAGANEUN_ENDINGS
+            DAGA_PARTICLE_ENDINGS
         }
         ContinuationState::Eu
             if following
                 .strip_prefix('시')
-                .is_some_and(starts_with_daganeun) =>
+                .is_some_and(starts_with_daga_particle) =>
         {
-            SI_DAGANEUN_ENDINGS
+            SI_DAGA_PARTICLE_ENDINGS
         }
         ContinuationState::Eu
             if following
                 .strip_prefix('셨')
-                .is_some_and(starts_with_daganeun) =>
+                .is_some_and(starts_with_daga_particle) =>
         {
-            SYEOT_DAGANEUN_ENDINGS
+            SYEOT_DAGA_PARTICLE_ENDINGS
         }
         ContinuationState::Eu
             if following
                 .strip_prefix("시겠")
-                .is_some_and(starts_with_daganeun) =>
+                .is_some_and(starts_with_daga_particle) =>
         {
-            SIGET_DAGANEUN_ENDINGS
+            SIGET_DAGA_PARTICLE_ENDINGS
         }
         ContinuationState::Eu if pos.is_action() && following.starts_with('마') => &[PROMISE_MA],
         ContinuationState::StemEnding
@@ -3652,6 +3673,17 @@ fn verify_simple_continuation(
                         | "ending.colloquial-rieulramyeon"
                 )
             ) || dapsigo
+                || suffix
+                    .rules
+                    .ends_with(&["ending.connective-daga", "particle.additive"])
+                || suffix
+                    .rules
+                    .ends_with(&["ending.connective-goseo", "particle.topic"])
+                || (suffix
+                    .rules
+                    .last()
+                    .is_some_and(|rule| rule.starts_with("particle."))
+                    && suffix.rules.contains(&"ending.interrogative-nga"))
                 || suffix.surface.ends_with("든가")
                 || matches!(suffix.surface, "자나" | "자손")
                 || (suffix.rules.last() == Some(&"ending.connective-go")
@@ -3987,6 +4019,72 @@ mod tests {
                     .any(|rule| rule.as_str() == "ending.connective-daganeun")),
                 "accepted an internal connective ending in {text}",
             );
+        }
+    }
+
+    #[test]
+    fn dagado_consumes_the_particle_at_the_end_of_the_token() {
+        let expected = ["ending.connective-daga", "particle.additive"].map(RuleId::from);
+        for (state, pos, anchor, ending) in [
+            (
+                ContinuationState::StemEnding,
+                PredicatePos::Verb,
+                "읽",
+                "다가도",
+            ),
+            (
+                ContinuationState::StemEnding,
+                PredicatePos::Adjective,
+                "괜찮",
+                "다가도",
+            ),
+            (
+                ContinuationState::StemEnding,
+                PredicatePos::Copula,
+                "이",
+                "다가도",
+            ),
+            (
+                ContinuationState::Past,
+                PredicatePos::Verb,
+                "읽었",
+                "다가도",
+            ),
+            (
+                ContinuationState::Future,
+                PredicatePos::Verb,
+                "읽겠",
+                "다가도",
+            ),
+            (
+                ContinuationState::Eu,
+                PredicatePos::Verb,
+                "읽으",
+                "시다가도",
+            ),
+            (
+                ContinuationState::Eu,
+                PredicatePos::Verb,
+                "읽으",
+                "셨다가도",
+            ),
+            (
+                ContinuationState::Eu,
+                PredicatePos::Verb,
+                "읽으",
+                "시겠다가도",
+            ),
+        ] {
+            let text = format!("{ending}, 뒤 절");
+            let found = verify_predicate_continuation(state, pos, anchor, &text)
+                .expect("connective ending with a particle");
+            assert_eq!(found.consumed_bytes, ending.len(), "{anchor}{text}");
+            assert!(found.rule_path.ends_with(&expected));
+
+            // An attached topic marker is intentionally invalid in this particle chain.
+            let text = format!("{ending}는");
+            let found = verify_predicate_continuation(state, pos, anchor, &text);
+            assert!(found.is_none_or(|matched| matched.consumed_bytes < ending.len()));
         }
     }
 

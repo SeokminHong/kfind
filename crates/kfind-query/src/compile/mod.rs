@@ -215,7 +215,7 @@ pub fn compile_query(
         let mut effective = normalized.clone();
         effective.forced_pos = effective.forced_pos.or(options.global_pos);
         let analyses = analyzer
-            .analyze_atom(&effective, options.expand == ExpandMode::Literal)
+            .analyze_atom(&effective, options)
             .map_err(|error| {
                 CompileError::new(Some(atom_index), CompileErrorKind::Analyze(error))
             })?;
@@ -982,12 +982,6 @@ fn compile_predicate_with_generated(
         let dictionary_adverbial = rule_path
             .iter()
             .any(|rule| rule.as_str() == DICTIONARY_ADVERBIAL_I_RULE_ID);
-        let short_prohibitive = rule_path.last().is_some_and(|rule| {
-            matches!(
-                rule.as_str(),
-                "ending.prohibitive-short" | "ending.prohibitive-short-polite"
-            )
-        });
         let smart_left = predicate.alternation != kfind_morph::LexicalAlternation::Copula
             && !(analysis.source == AnalysisSource::Forced
                 && rule_path
@@ -1021,7 +1015,6 @@ fn compile_predicate_with_generated(
                 || predicate.alternation == kfind_morph::LexicalAlternation::Copula
                 || exact_component
                 || structural_future_adnominal
-                || short_prohibitive
             {
                 DraftDecision::Structural(ComponentCapability::SourceAndRuntime)
             } else {
@@ -1030,6 +1023,9 @@ fn compile_predicate_with_generated(
         });
     }
     if structural_fallback {
+        let takes_present_neun = predicate.lemma.strip_suffix('다').is_some_and(|stem| {
+            kfind_morph::predicate::allows_present_adnominal_neun(predicate, stem)
+        });
         let owned_stems;
         let fallback_stems = if let Some(stems) = generated_fallback_stems {
             stems
@@ -1094,7 +1090,14 @@ fn compile_predicate_with_generated(
                 consumption: CandidateConsumption::StructuralPredicateEnding {
                     pos: predicate.pos.execution(),
                     source_positions: PredicatePosSet::one(predicate.pos),
-                    flags: predicate.flags,
+                    flags: if !takes_present_neun
+                        && (validate_anchor
+                            || base_state == kfind_morph::ContinuationState::StemEnding)
+                    {
+                        predicate.flags | kfind_morph::PredicateFlags::NO_PLAIN_PRESENT_NEUN
+                    } else {
+                        predicate.flags
+                    },
                     base_state,
                     validate_anchor,
                     stem_class,

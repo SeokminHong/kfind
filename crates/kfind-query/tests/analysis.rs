@@ -7,8 +7,9 @@ use kfind_data::{
 };
 use kfind_morph::{CoarsePos, FinePos, LexicalAlternation};
 use kfind_query::{
-    AnalysisSource, CandidateConsumption, CompileOptions, ExpandMode, LexiconQueryAnalyzer,
-    Lexicons, Morphology, QueryAnalyzer, QueryAtom, QueryDiagnostic, compile_query,
+    AnalysisSource, CandidateConsumption, CompileOptionOverrides, CompileOptions, ExpandMode,
+    LexiconQueryAnalyzer, Lexicons, Morphology, QueryAnalyzer, QueryAtom, QueryDiagnostic,
+    compile_query,
 };
 
 fn atom(value: &str) -> QueryAtom {
@@ -17,6 +18,83 @@ fn atom(value: &str) -> QueryAtom {
         forced_pos: None,
         quoted_literal: false,
     }
+}
+
+#[test]
+fn verified_predicate_corrections_apply_to_inference_and_old_full_pos_rows() {
+    let corrected = [
+        ("같다", DataFinePos::Vv, CoarsePos::Verb),
+        ("깨끗하다", DataFinePos::Vv, CoarsePos::Verb),
+        ("맛있다", DataFinePos::Vv, CoarsePos::Verb),
+        ("충실하다", DataFinePos::Vv, CoarsePos::Verb),
+        ("늙다", DataFinePos::Va, CoarsePos::Adjective),
+        ("듣다", DataFinePos::Va, CoarsePos::Adjective),
+        ("웃다", DataFinePos::Va, CoarsePos::Adjective),
+        ("읽다", DataFinePos::Va, CoarsePos::Adjective),
+    ];
+    let old_data = LexiconData {
+        predicates: corrected
+            .iter()
+            .map(|&(lemma, pos, _)| PredicateRecord {
+                lemma: lemma.to_owned(),
+                pos,
+                alternation: DataAlternation::Regular,
+                flags: BTreeSet::new(),
+                overrides: Vec::new(),
+                derivations: Vec::new(),
+            })
+            .collect(),
+        ..LexiconData::default()
+    };
+    let old_pos = encode_pos_lexicon(&collect_pos_entries(&old_data)).unwrap();
+    for full_pos in [None, Some(old_pos.as_slice())] {
+        let lexicons = Lexicons::embedded_with(full_pos, None).unwrap();
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+        for (lemma, _, pos) in corrected {
+            let mut forced = atom(lemma);
+            forced.forced_pos = Some(pos);
+            assert!(analyzer.analyze(&forced).unwrap().is_empty(), "{lemma}");
+        }
+        for lemma in ["깨끗하다", "충실하다"] {
+            let analyses = analyzer.analyze(&atom(lemma)).unwrap();
+            assert!(
+                matches!(analyses.as_slice(), [analysis] if analysis.fine_pos == FinePos::Adjective)
+            );
+        }
+        for (lemma, pos) in [
+            ("플러그인하다", CoarsePos::Verb),
+            ("듣다", CoarsePos::Verb),
+            ("못하다", CoarsePos::Verb),
+            ("못하다", CoarsePos::Adjective),
+        ] {
+            let mut forced = atom(lemma);
+            forced.forced_pos = Some(pos);
+            assert!(!analyzer.analyze(&forced).unwrap().is_empty(), "{lemma}");
+        }
+    }
+}
+
+#[test]
+fn verified_predicate_corrections_preserve_literal_and_user_pos() {
+    let mut lexicons = Lexicons::embedded().unwrap();
+    let literal_options = CompileOptions {
+        expand: ExpandMode::Literal,
+        ..CompileOptions::default()
+    };
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons.clone()));
+    let literal = compile_query("v:깨끗하다", &literal_options, &analyzer).unwrap();
+    assert!(!literal.atoms[0].programs.is_empty());
+
+    let user = parse_user_lexicon_toml(
+        "user.toml",
+        "[[predicate]]\nlemma = \"깨끗하다\"\npos = \"verb\"\nalternation = \"Ha\"\n",
+        lexicons.rules(),
+    )
+    .unwrap();
+    lexicons.merge_user(&user);
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+    let plan = compile_query("v:깨끗하다", &CompileOptions::default(), &analyzer).unwrap();
+    assert!(!plan.atoms[0].programs.is_empty());
 }
 
 #[test]
@@ -37,6 +115,57 @@ fn embedded_lexicon_preserves_multiple_predicate_analyses() {
         alternations,
         BTreeSet::from([LexicalAlternation::Regular, LexicalAlternation::DToL])
     );
+}
+
+#[test]
+fn negative_auxiliary_lexicon_retains_pos_provenance_in_query_programs() {
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    for (query, pos, expected) in [
+        (
+            "않다",
+            CoarsePos::Adjective,
+            &[FinePos::AuxiliaryAdjective][..],
+        ),
+        (
+            "않다",
+            CoarsePos::Verb,
+            &[FinePos::Verb, FinePos::AuxiliaryVerb][..],
+        ),
+        (
+            "아니하다",
+            CoarsePos::Adjective,
+            &[FinePos::AuxiliaryAdjective][..],
+        ),
+        (
+            "못하다",
+            CoarsePos::Adjective,
+            &[FinePos::Adjective, FinePos::AuxiliaryAdjective][..],
+        ),
+    ] {
+        let options = CompileOptions::resolve(CompileOptionOverrides {
+            pos: Some(pos),
+            ..CompileOptionOverrides::default()
+        })
+        .unwrap();
+        let plan = compile_query(query, &options, &analyzer).unwrap();
+        let atom = &plan.atoms[0];
+        let actual = atom
+            .analyses
+            .iter()
+            .map(|analysis| analysis.fine_pos)
+            .collect::<BTreeSet<_>>();
+        assert_eq!(actual, expected.iter().copied().collect(), "{query}");
+        for (index, analysis) in atom.analyses.iter().enumerate() {
+            assert!(
+                atom.programs.iter().any(|program| program
+                    .origins
+                    .iter()
+                    .any(|origin| usize::from(origin.analysis_index) == index)),
+                "{query} {:?}",
+                analysis.fine_pos
+            );
+        }
+    }
 }
 
 #[test]

@@ -361,16 +361,19 @@ fn encode_resource(
     entries: &[MecabSourceMorphologyEntry],
     roles: Option<&[u8]>,
 ) -> Result<Vec<u8>, DataError> {
-    if entries.is_empty() {
-        return Err(build_error("component entries are empty"));
-    }
     let mut grouped = BTreeMap::<String, Vec<MecabSourceMorphologyEntry>>::new();
     for entry in entries {
         let surface = entry.surface.nfc().collect::<String>();
         if surface.is_empty() {
             return Err(build_error("component entry surface is empty"));
         }
+        if crate::mecab::is_mistagged_saisiot_determiner(&surface, &entry.pos) {
+            continue;
+        }
         grouped.entry(surface).or_default().push(entry.clone());
+    }
+    if grouped.is_empty() {
+        return Err(build_error("component entries are empty"));
     }
     for analyses in grouped.values_mut() {
         analyses.sort_unstable();

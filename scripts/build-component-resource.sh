@@ -48,15 +48,12 @@ fi
 
 install -m 0644 "${source_directory}/COPYING" "${stage}/LICENSES/mecab-ko-dic-COPYING"
 cat >"${stage}/MANIFEST.toml" <<EOF
-schema_version = 7
+schema_version = 5
 kfind_version = "${component_version}"
 source = "${FULL_POS_SOURCE_NAME}"
 source_url = "${FULL_POS_SOURCE_URL}"
 source_sha256 = "${FULL_POS_SOURCE_SHA256}"
 source_license = "Apache-2.0"
-nominal_roles_source = "krdict"
-nominal_roles_source_sha256 = "a8ab7d044d4f6341e0f217db63f38f4d18beed3e1f153130f6cb4e9494fea1d6"
-nominal_roles_license = "CC-BY-SA-2.0-KR"
 nominal_prefixes_source = "stdict"
 nominal_prefixes_source_sha256 = "880b31447146df5879c076012b21d4cc3c0c24e70fd91be7fc73f7ff7da34d52"
 nominal_prefixes_license = "CC-BY-SA-2.0-KR"

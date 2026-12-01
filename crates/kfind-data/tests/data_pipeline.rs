@@ -852,6 +852,39 @@ fn mecab_extractor_does_not_promote_reviewed_inflected_aliases() {
 }
 
 #[test]
+fn mecab_extractor_corrects_attested_verb_stems_and_keeps_homographs() {
+    let csv = concat!(
+        "늙,1804,3572,5494,VA,*,T,늙,*,*,*,*\n",
+        "늙,2420,3578,3468,VV,*,T,늙,*,*,*,*\n",
+        "듣,1804,3572,5702,VA,*,T,듣,*,*,*,*\n",
+        "듣,2420,3578,3238,VV,*,T,듣,*,*,*,*\n",
+        "웃,1804,3572,7042,VA,*,T,웃,*,*,*,*\n",
+        "웃,2420,3578,4605,VV,*,T,웃,*,*,*,*\n",
+        "읽,1804,3572,4967,VA,*,T,읽,*,*,*,*\n",
+        "읽,2420,3578,2127,VV,*,T,읽,*,*,*,*\n",
+        "적,1804,3572,3832,VA,*,T,적,*,*,*,*\n",
+        "적,2420,3578,4880,VV,*,T,적,*,*,*,*\n",
+        "익,1804,3572,6091,VA,*,T,익,*,*,*,*\n",
+        "익,2420,3578,5768,VV,*,T,익,*,*,*,*\n",
+    );
+    let lexicon = extract_mecab_ko_dic("predicate.csv", Cursor::new(csv))
+        .unwrap()
+        .into_pos_lexicon();
+    let decoded = decode_pos_lexicon(&encode_pos_lexicon(&lexicon).unwrap()).unwrap();
+
+    for lemma in ["늙다", "듣다", "웃다", "읽다"] {
+        assert!(
+            decoded.lookup_fine_pos(lemma).eq([DataFinePos::Vv]),
+            "{lemma}"
+        );
+    }
+    for lemma in ["적다", "익다"] {
+        let positions: Vec<_> = decoded.lookup_fine_pos(lemma).collect();
+        assert_eq!(positions, [DataFinePos::Vv, DataFinePos::Va], "{lemma}");
+    }
+}
+
+#[test]
 fn mecab_extractor_rejects_contextual_copula_surfaces() {
     let csv = concat!(
         "이,1,1,1,VCP,*,F,이,*,*,*,*\n",

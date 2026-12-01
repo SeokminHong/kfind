@@ -7,11 +7,13 @@ use kfind_data::ParticleTransitionRule;
 use crate::RuleId;
 use crate::hangul::{decompose_syllable, has_final, has_rieul_final};
 
-const CONTRACTED_CASE_TOPICS: [(&str, &str, &str); 4] = [
+const CONTRACTED_CASE_TOPICS: [(&str, &str, &str); 6] = [
     ("엔", "에", "particle.locative"),
     ("에선", "에서", "particle.source"),
     ("선", "서", "particle.source"),
     ("보단", "보다", "particle.comparison.boda"),
+    ("으론", "으로", "particle.direction"),
+    ("론", "로", "particle.direction"),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -458,6 +460,50 @@ impl ParticleVerifier {
         (matched.consumed_bytes == following.len()).then_some(matched)
     }
 
+    pub(crate) fn has_initial_case_crossing(
+        &self,
+        core: &str,
+        following: &str,
+        offset: usize,
+    ) -> bool {
+        self.longest_match(following, core.chars().next_back(), None, false)
+            .is_some_and(|first| {
+                first.role == ParticleRole::Case
+                    && 0 < offset
+                    && offset < first.surface.len()
+                    && self
+                        .verify_exact(core, following)
+                        .is_some_and(|matched| matched.rule_path.first() == Some(&first.rule_id))
+            })
+    }
+
+    pub(crate) fn violates_single_allomorph(&self, core: &str, following: &str) -> bool {
+        let Some(previous) = core.chars().next_back() else {
+            return false;
+        };
+        // A longer tail can admit other splits or an unsupported particle chain.
+        if decompose_syllable(previous).is_none()
+            || !following.chars().next().is_some_and(|character| {
+                following.len() == character.len_utf8() && decompose_syllable(character).is_some()
+            })
+            || (self.model.allow_plural && following == "들")
+            || CONTRACTED_CASE_TOPICS
+                .iter()
+                .any(|(short, _, _)| *short == following)
+        {
+            return false;
+        }
+        let mut forms = self
+            .model
+            .allomorphs
+            .iter()
+            .filter(|form| form.surface.as_ref() == following);
+        forms.next().is_some_and(|first| {
+            !first.condition.accepts(previous)
+                && forms.all(|form| !form.condition.accepts(previous))
+        })
+    }
+
     /// Verifies a non-empty particle chain whose every rule is auxiliary.
     #[must_use]
     pub fn verify_auxiliary_exact(&self, core: &str, following: &str) -> Option<ParticleMatch> {
@@ -876,6 +922,27 @@ mod tests {
                 .consumed_bytes,
             "들선".len(),
         );
+    }
+
+    #[test]
+    fn contracted_directional_topics_preserve_the_particle_allomorph() {
+        let verifier = ParticleVerifier::default();
+        for (host, short, full) in [
+            ("차", "론", "로는"),
+            ("길", "론", "로는"),
+            ("집", "으론", "으로는"),
+        ] {
+            let contraction = verifier.verify_exact(host, short).expect(short);
+            let expansion = verifier.verify_exact(host, full).expect(full);
+            assert_eq!(contraction.rule_path, expansion.rule_path);
+            assert_eq!(contraction.consumed_bytes, short.len());
+        }
+        for (host, suffix) in [("차", "으론"), ("길", "으론"), ("집", "론")] {
+            assert!(
+                verifier.verify_exact(host, suffix).is_none(),
+                "{host}{suffix}"
+            );
+        }
     }
 
     #[test]

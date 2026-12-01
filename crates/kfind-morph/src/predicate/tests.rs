@@ -701,7 +701,7 @@ fn complete_copula_surface_requires_an_exact_generated_inflection() {
 
 #[test]
 fn nominal_copula_contraction_depends_on_the_preceding_syllable() {
-    for surface in ["다", "였다", "였고", "여서"] {
+    for surface in ["다", "였다", "였고", "여서", "야"] {
         assert!(
             verify_copula_surface_after_nominal('표', surface),
             "{surface}"
@@ -712,7 +712,7 @@ fn nominal_copula_contraction_depends_on_the_preceding_syllable() {
         );
     }
     for preceding in ['표', '학'] {
-        for surface in ["이다", "이었다", "인", "일"] {
+        for surface in ["이다", "이었다", "인", "일", "이야"] {
             assert!(
                 verify_copula_surface_after_nominal(preceding, surface),
                 "{preceding}{surface}"

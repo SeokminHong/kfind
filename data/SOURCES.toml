@@ -10,7 +10,7 @@ license_file = "COPYING"
 extractor_api = "kfind_data::extract_mecab_ko_dic"
 extract_command = "cargo run -p kfind-data --bin kfind-data-extract-mecab -- data/generated/lexicon.bin mecab-ko-dic-2.1.1-20180720/*.csv"
 extracted_fields = ["surface", "part-of-speech"]
-artifact_sha256 = "8caf44ab3dea4c155cec9cba0e31fb18961187b0edb71a7e477e528d9a3adf02"
+artifact_sha256 = "83dbefd455b04d9e8a00e059f34711ec6e31cfb9dcf4f48a72f27c12654a94d0"
 artifact_stats_path = "STATS.toml"
 artifact_license_path = "LICENSES/mecab-ko-dic-COPYING"
 distribution_policy = "The artifact contains normalized headwords and POS only. Runtime analysis tables are excluded; core morphology metadata takes precedence."
@@ -65,48 +65,6 @@ artifact_sha256 = "fc0767b227f9df78dc6d9b920ee13c5fb371ef5cac6b6ff07fae9c1136cb1
 sources = ["krdict", "stdict", "opendict"]
 license = "CC-BY-SA-2.0-KR"
 generator_command = "scripts/audit-nikl-endings.sh"
-
-[[artifact]]
-path = "rules/krdict-spatial-destinations.tsv"
-artifact_sha256 = "559f79cd63480e265803d3093862573136796c26cbe4a239cbdf39b9e8b90339"
-sources = ["krdict"]
-license = "CC-BY-SA-2.0-KR"
-generator_command = "python3 tools/nikl-lexicon/audit_argument_nouns.py <krdict> --nominal-role spatial"
-
-[[artifact]]
-path = "rules/krdict-person-nouns.tsv"
-artifact_sha256 = "1b10c1deebc958a3b320bccb3d6858e71e4d67f2491f5573e0680543d2d96e8b"
-sources = ["krdict"]
-license = "CC-BY-SA-2.0-KR"
-generator_command = "python3 tools/nikl-lexicon/audit_argument_nouns.py <krdict> --nominal-role person"
-
-[[artifact]]
-path = "rules/krdict-scheduled-nouns.tsv"
-artifact_sha256 = "1e4ae1981b9e62cbc47efc1276c491c14092d6f6a2c227f2844ce51b0f4559f1"
-sources = ["krdict"]
-license = "CC-BY-SA-2.0-KR"
-generator_command = "python3 tools/nikl-lexicon/audit_argument_nouns.py <krdict> --nominal-role schedule"
-
-[[artifact]]
-path = "rules/krdict-temporal-nouns.tsv"
-artifact_sha256 = "0601c7c40c9c078680e3881e288ab35cbb6651714f5987ee8ffb1d67a33a7563"
-sources = ["krdict"]
-license = "CC-BY-SA-2.0-KR"
-generator_command = "python3 tools/nikl-lexicon/audit_argument_nouns.py <krdict> --nominal-role temporal"
-
-[[artifact]]
-path = "rules/krdict-ha-objects.tsv"
-artifact_sha256 = "6ef5f7173731f780a5adadb59d475947808e9a4b244b18379fc7e7f1a0c1b23b"
-sources = ["krdict"]
-license = "CC-BY-SA-2.0-KR"
-generator_command = "python3 tools/nikl-lexicon/audit_argument_nouns.py <krdict> --nominal-role action"
-
-[[artifact]]
-path = "rules/krdict-frame-nouns.tsv"
-artifact_sha256 = "fdb7667666cc9e2e3aeb2599c34815821ec5abe9bab5c148a6b47f43cd619807"
-sources = ["krdict"]
-license = "CC-BY-SA-2.0-KR"
-generator_command = "python3 tools/nikl-lexicon/audit_argument_nouns.py <krdict> --frame-nouns"
 
 [[artifact]]
 path = "rules/nikl-modern-particles.tsv"

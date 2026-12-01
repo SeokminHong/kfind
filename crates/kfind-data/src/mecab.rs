@@ -17,6 +17,13 @@ const TRANSLITERATED_PLACE_ANALYSES: &[(&str, &str)] =
 const SUPERSEDED_PREDICATE_POS: &[(&str, &str, Option<&str>)] =
     include!("../../../data/rules/mecab-predicate-pos-corrections.rs");
 
+const SAISIOT_FORMS_MISTAGGED_AS_DETERMINERS: &[&str] =
+    include!("../../../data/rules/mecab-saisiot-determiner-surfaces.rs");
+
+pub(crate) fn is_mistagged_saisiot_determiner(surface: &str, pos: &str) -> bool {
+    pos == "MM" && SAISIOT_FORMS_MISTAGGED_AS_DETERMINERS.contains(&surface)
+}
+
 /// Identifies a source predicate tag superseded by attested standard dictionary evidence.
 #[must_use]
 pub fn has_superseded_mecab_predicate_pos(surface: &str, source_pos: &str) -> bool {
@@ -227,6 +234,10 @@ pub fn extract_mecab_ko_dic(
             continue;
         }
         let mut lemma = original.nfc().collect::<String>();
+        if is_mistagged_saisiot_determiner(&lemma, pos.as_str()) {
+            skipped_analysis_rows += 1;
+            continue;
+        }
         normalized_headwords += usize::from(lemma != original);
         if pos.is_predicate() && !lemma.ends_with('다') {
             lemma.push('다');

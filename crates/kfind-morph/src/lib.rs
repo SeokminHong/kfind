@@ -41,6 +41,10 @@ pub use predicate::{
 };
 pub use structure::{
     BoundedTokenContext, ConstraintDecision, ConstraintOutcome, ConstraintResolver,
-    ConstraintUnavailable, PreparedStructuralContext, PreparedTokenGraph, ProductPolicy,
-    StructuralEvidence, matches_negative_auxiliary_inflection,
+    ConstraintUnavailable, ConstraintViolation, PartialConstraintViolation,
+    PreparedStructuralContext, PreparedTokenGraph, ProductPolicy, StructuralConstraint,
+    StructuralEvidence, allows_daga_auxiliary_host, allows_go_auxiliary_host,
+    has_possible_negative_connective_tail, is_negative_connective_marker,
+    matches_negative_auxiliary_inflection, requires_matching_negative_host_class,
+    requires_negative_connective,
 };

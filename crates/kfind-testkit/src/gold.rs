@@ -17,6 +17,87 @@ use kfind_query::{
 const FIXTURE_SOURCE: &str = "data/fixtures/morphology_cases.tsv";
 const MORPHOLOGY_CASES: &str = include_str!("../../../data/fixtures/morphology_cases.tsv");
 
+struct ContractSpanReview {
+    query: &'static str,
+    pos: FixturePos,
+    text: &'static str,
+    spans: &'static [(usize, usize)],
+}
+
+const CONTRACT_SPAN_REVIEWS: &[ContractSpanReview] = &[
+    // KRDict 58103 attests the temporal noun. NIKL FAQ 5807 explains omission of time 에.
+    ContractSpanReview {
+        query: "매일",
+        pos: FixturePos::Noun,
+        text: "매일 매일 보고 싶어",
+        spans: &[(0, 6), (7, 13)],
+    },
+    // KRDict 86107 licenses -오- after a vowel and before an ending starting with ㅁ.
+    ContractSpanReview {
+        query: "나다",
+        pos: FixturePos::Verb,
+        text: "물이 안 나오면 시청에까지 쫓아간다.",
+        spans: &[(11, 20)],
+    },
+    // KRDict 85132 attests connective -ㄴ데. The subject of 그렇다 may be omitted.
+    ContractSpanReview {
+        query: "그렇다",
+        pos: FixturePos::Adjective,
+        text: "그런데, 문제가 생겼다.",
+        spans: &[(0, 9)],
+    },
+    // The dictionary compound 산-길 aligns the noun 길 before the host's particle.
+    ContractSpanReview {
+        query: "길",
+        pos: FixturePos::Noun,
+        text: "산길을 천천히 걸었다.",
+        spans: &[(3, 9)],
+    },
+    // NIKL answer 302568 analyzes 뭐라고 해도 with the omitted copula stem 이-.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "뭐라고 해도 소용없다.",
+        spans: &[(0, 9)],
+    },
+    // NIKL 336679 confirms vowel-final omission of 이-. In answer to 범인이 누구야?,
+    // 철수야! is a complete copular predicate with an omitted subject.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "철수야!",
+        spans: &[(0, 9)],
+    },
+    // KRDict 71125 attests the numeral 이 and 86535 its reporting ending -래.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "왜 이래?",
+        spans: &[(4, 10)],
+    },
+    // KRDict 15745 attests the grade 미 and 86537 the reporting ending -래요.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "제가 말한 건 미래요.",
+        spans: &[(18, 27)],
+    },
+    // NIKL's abbreviation list records 언제인가 → 언젠가. 알다 accepts the indirect question.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "언젠가 알게 되겠지.",
+        spans: &[(0, 9)],
+    },
+    // KRDict 59392 attests the noun 보고. The subject particle before 있다 can be omitted.
+    ContractSpanReview {
+        query: "이다",
+        pos: FixturePos::Copula,
+        text: "매일 보고 있다.",
+        spans: &[(3, 6)],
+    },
+];
+
 pub fn load_morphology_cases() -> Result<(Vec<MorphologyCase>, Vec<DataWarning>), DataError> {
     parse_morphology_cases_tsv(FIXTURE_SOURCE, MORPHOLOGY_CASES)
 }
@@ -107,6 +188,38 @@ impl GoldHarness {
         )
     }
 
+    pub fn evaluate_reviewed_spans(
+        &self,
+        case: &MorphologyCase,
+    ) -> Result<Option<ReviewedGoldSpans>, GoldCaseError> {
+        let Some(review) = CONTRACT_SPAN_REVIEWS.iter().find(|review| {
+            case.expected == ExpectedMatch::NoMatch
+                && case.pos == review.pos
+                && case.query == review.query
+                && case.text == review.text
+        }) else {
+            return Ok(None);
+        };
+        let actual = self
+            .find_lemma_matches(
+                &case.query,
+                &case.text,
+                fixture_coarse_pos(case.pos),
+                BoundaryPolicy::Smart,
+            )?
+            .into_iter()
+            .map(|matched| matched.span)
+            .collect();
+        Ok(Some(ReviewedGoldSpans {
+            expected: review
+                .spans
+                .iter()
+                .map(|&(start, end)| start..end)
+                .collect(),
+            actual,
+        }))
+    }
+
     pub fn evaluate_auto(&self, case: &MorphologyCase) -> Result<GoldCaseOutcome, GoldCaseError> {
         self.evaluate_with_pos(case, None)
     }
@@ -187,6 +300,11 @@ impl GoldHarness {
     }
 }
 
+pub struct ReviewedGoldSpans {
+    pub expected: Vec<Range<usize>>,
+    pub actual: Vec<Range<usize>>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GoldCaseOutcome {
     pub expected_match: bool,
@@ -246,6 +364,7 @@ mod tests {
         let component_harness =
             GoldHarness::with_component(component_fixture()).expect("component fixture is valid");
         let mut failures = Vec::new();
+        let mut matched_reviews = 0;
         for case in &cases {
             let selected = if matches!(
                 case.feature.as_str(),
@@ -259,6 +378,16 @@ mod tests {
             } else {
                 &harness
             };
+            if let Some(review) = component_harness.evaluate_reviewed_spans(case).unwrap() {
+                matched_reviews += 1;
+                if review.actual != review.expected {
+                    failures.push(format!(
+                        "query={:?} text={:?}: expected reviewed spans {:?}, got {:?}",
+                        case.query, case.text, review.expected, review.actual,
+                    ));
+                }
+                continue;
+            }
             match selected.evaluate(case) {
                 Ok(outcome) if outcome.matches_expectation() => {}
                 Ok(outcome) => failures.push(format!(
@@ -277,6 +406,7 @@ mod tests {
             }
         }
 
+        assert_eq!(matched_reviews, CONTRACT_SPAN_REVIEWS.len());
         assert!(
             failures.is_empty(),
             "{} of {} morphology gold cases failed:\n{}",
@@ -435,8 +565,42 @@ mod tests {
         assert!(harness.evaluate(case).unwrap().matches_expectation());
     }
 
+    #[test]
+    fn request_span_is_independent_of_the_next_predicate() {
+        let harness = GoldHarness::with_component(component_fixture()).unwrap();
+        for text in [
+            "나도 하나 달라.",
+            "나도 하나 달라\n보이지 않았다.",
+            "나도 하나 달라 보이지 않게 입 모양으로 말했다.",
+        ] {
+            let matched = harness
+                .find_lemma_matches("달다", text, CoarsePos::Verb, BoundaryPolicy::Smart)
+                .unwrap()
+                .into_iter()
+                .map(|result| result.span)
+                .collect::<Vec<_>>();
+            assert_eq!(matched, vec![14..20], "{text:?}");
+        }
+    }
+
+    #[test]
+    fn embedded_negative_predicate_query_recovers_inflected_spans() {
+        let harness = GoldHarness::with_component(component_fixture()).unwrap();
+        assert_eq!(
+            harness.find_all("않다", "적지 않은 비가 내렸다.").unwrap(),
+            vec![7..13]
+        );
+        assert_eq!(
+            harness
+                .find_all("않다", "꼬마가 세수를 않고 밥을 먹었다.")
+                .unwrap(),
+            vec![20..26]
+        );
+    }
+
     fn component_fixture() -> Vec<u8> {
         let entries = [
+            entry("보이지", "VV+EC", 0),
             entry("사용자", "NNG", -5_000),
             entry("권한", "NNG", -5_000),
             expression_entry("사용자권한", "NNG+NNG", "사용자/NNG/*+권한/NNG/*", 5_000),
@@ -444,11 +608,13 @@ mod tests {
             expression_entry("권한관리", "NNG+NNG", "권한/NNG/*+관리/NNG/*", 5_000),
             entry("산", "NNG", -5_000),
             entry("길", "NNG", -5_000),
-            entry("산길", "NNG", 5_000),
+            entry("산길", "NNP", 5_000),
+            expression_entry("산길", "NNG", "산/NNG/*+길/NNG/*", 5_000),
             entry("을", "JKO", 0),
             entry("매", "NNG", 0),
             entry("매일", "MAG", 0),
             entry("매일", "NNG", 0),
+            entry("보고", "NNG", 0),
             entry("아니", "VCN", 0),
             entry("라", "EC", 0),
             entry("일", "VCP+ETM", 0),
@@ -457,6 +623,7 @@ mod tests {
             entry("이", "VCP", 0),
             entry("이", "JKS", 0),
             entry("이", "EF", 0),
+            entry("이", "NR", 0),
             entry("었", "EP", 0),
             entry("습니다", "EF", 0),
             entry("끝", "NNG", 0),
@@ -520,6 +687,7 @@ mod tests {
             entry("가지", "NNG", 0),
             entry("가지", "VV", 0),
             entry("넣", "VV", 0),
+            entry("했다", "VV+EP+EF", 0),
             entry("을", "ETM", 0),
             entry("잘", "VV+ETM", 0),
             entry("잘", "MAG", 0),

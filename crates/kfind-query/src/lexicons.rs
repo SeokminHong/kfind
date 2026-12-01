@@ -4,8 +4,9 @@ use std::sync::{Arc, LazyLock};
 
 use kfind_data::{
     DataError, DataFinePos, DecodedPosLexicon, DerivationRule, EndingCategory, LexiconData,
-    LexiconSources, RuleSet, RuleSources, UserLexicon, decode_pos_lexicon, parse_lexicons,
-    parse_predicates_tsv, parse_rule_set, validate_predicates,
+    LexiconSources, RuleSet, RuleSources, UserLexicon, decode_pos_lexicon,
+    has_superseded_mecab_predicate_pos, parse_lexicons, parse_predicates_tsv, parse_rule_set,
+    validate_predicates,
 };
 use kfind_morph::{CoarsePos, FinePos, LexicalAlternation, PredicateEntry, PredicatePos, RuleId};
 
@@ -34,18 +35,23 @@ static EMBEDDED_RULES: LazyLock<Result<Arc<RuleSet>, DataError>> = LazyLock::new
     .map(Arc::new)
 });
 
-static FINAL_ENDING_IDS: LazyLock<Box<[&str]>> = LazyLock::new(|| {
+static FINAL_ENDING_IDS: LazyLock<Box<[&str]>> =
+    LazyLock::new(|| ending_ids(EndingCategory::Final));
+static ADNOMINAL_ENDING_IDS: LazyLock<Box<[&str]>> =
+    LazyLock::new(|| ending_ids(EndingCategory::Adnominal));
+
+fn ending_ids(category: EndingCategory) -> Box<[&'static str]> {
     let mut ids = EMBEDDED_RULES
         .as_ref()
         .ok()
         .into_iter()
         .flat_map(|rules| &rules.endings)
-        .filter(|rule| rule.category == EndingCategory::Final)
+        .filter(|rule| rule.category == category)
         .map(|rule| rule.id.as_str())
         .collect::<Vec<_>>();
     ids.sort_unstable();
     ids.into_boxed_slice()
-});
+}
 
 #[derive(Debug, Clone)]
 pub struct Lexicons {
@@ -193,6 +199,12 @@ impl Lexicons {
         FINAL_ENDING_IDS.binary_search(&id).is_ok()
     }
 
+    /// Checks whether the embedded rule catalog classifies this ID as an adnominal ending.
+    #[must_use]
+    pub fn is_adnominal_ending_rule(id: &str) -> bool {
+        ADNOMINAL_ENDING_IDS.binary_search(&id).is_ok()
+    }
+
     #[must_use]
     pub fn full_pos_loaded(&self) -> bool {
         self.full_pos.is_some()
@@ -288,7 +300,13 @@ impl Lexicons {
         candidates: impl Iterator<Item = DataFinePos>,
         analyses: &mut Vec<Analysis>,
     ) {
+        let stem = lemma.strip_suffix('다');
         for pos in candidates {
+            if matches!(pos, DataFinePos::Vv | DataFinePos::Va)
+                && stem.is_some_and(|stem| has_superseded_mecab_predicate_pos(stem, pos.as_str()))
+            {
+                continue;
+            }
             let fine_pos = data_fine_pos(pos);
             let suppressed_by_user = (pos.is_predicate()
                 && self.replaced_full_predicates.contains(lemma))

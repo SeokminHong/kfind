@@ -8,38 +8,48 @@ pub(in crate::structure) struct PredicateComponent {
     pub(in crate::structure) start: usize,
     pub(in crate::structure) end: usize,
     pub(in crate::structure) pos: DataFinePos,
+    pub(in crate::structure) declared: bool,
 }
 
 #[derive(Clone, Copy)]
 #[repr(usize)]
 enum CompoundTailState {
-    Predicate,
+    BareOrAdnominal,
+    Prefinal,
     Ending,
     Particle,
 }
 
-const COMPOUND_TAIL_STATE_COUNT: usize = 3;
+const COMPOUND_TAIL_STATE_COUNT: usize = 4;
+const COMPOUND_TAIL_CONTINUATIONS: [CompoundTailState; 3] = [
+    CompoundTailState::BareOrAdnominal,
+    CompoundTailState::Ending,
+    CompoundTailState::Particle,
+];
 
 pub(in crate::structure) fn compound_predicate_components(
     text_len: usize,
     graph: &EdgeGraph<'_>,
     predicate_boundaries: &[PredicateBoundary],
+    terminal_ending_positions: &[usize],
 ) -> Box<[PredicateComponent]> {
     let edges = graph.edges();
 
     let mut suffix = vec![[false; COMPOUND_TAIL_STATE_COUNT]; text_len + 1];
-    for state in compound_tail_states() {
-        suffix[text_len][state as usize] = true;
-    }
+    suffix[text_len] = [true; COMPOUND_TAIL_STATE_COUNT];
+    suffix[text_len][CompoundTailState::Prefinal as usize] = false;
     for start in (0..text_len).rev() {
         for edge in graph.starting_at(start) {
-            for state in compound_tail_states() {
+            for state in COMPOUND_TAIL_CONTINUATIONS {
                 let Some(next) = advance_compound_tail_suffix(state, graph.positions(edge)) else {
                     continue;
                 };
                 suffix[start][state as usize] |= suffix[edge.span.end][next as usize];
             }
         }
+        // Both states need another ending before a particle. A prefinal cannot stop.
+        suffix[start][CompoundTailState::Prefinal as usize] =
+            suffix[start][CompoundTailState::BareOrAdnominal as usize];
     }
 
     let mut components = Vec::new();
@@ -58,6 +68,7 @@ pub(in crate::structure) fn compound_predicate_components(
                     start: edge.span.start + component.span.start,
                     end: edge.span.start + component.span.end,
                     pos,
+                    declared: true,
                 }),
         );
     }
@@ -76,8 +87,22 @@ pub(in crate::structure) fn compound_predicate_components(
         let Some(pos) = first.fine_pos().filter(|pos| pos.is_predicate()) else {
             continue;
         };
+        // A vowel connective before a free predicate cannot by itself explain
+        // the spelling inside a verified ending. Require a lexical compound.
+        if matches!(first, StructuralPos::VV | StructuralPos::VA)
+            && terminal_ending_positions
+                .binary_search(&edge.span.start)
+                .is_ok()
+            && !graph.starting_at(0).iter().any(|head| {
+                head.span.end >= edge.span.end
+                    && graph.positions(head) == [first]
+                    && suffix[head.span.end][CompoundTailState::BareOrAdnominal as usize]
+            })
+        {
+            continue;
+        }
         let Some(state) =
-            advance_compound_tail_suffix(CompoundTailState::Predicate, suffix_positions)
+            advance_compound_tail_suffix(CompoundTailState::BareOrAdnominal, suffix_positions)
         else {
             continue;
         };
@@ -88,6 +113,7 @@ pub(in crate::structure) fn compound_predicate_components(
             start: edge.span.start,
             end: edge.span.end,
             pos,
+            declared: false,
         });
         components.extend(
             graph
@@ -97,6 +123,7 @@ pub(in crate::structure) fn compound_predicate_components(
                     start: edge.span.start + component.span.start,
                     end: edge.span.start + component.span.end,
                     pos,
+                    declared: false,
                 }),
         );
     }
@@ -126,21 +153,13 @@ fn compound_tail_inside_analysis(
         if !connective {
             return None;
         }
-        let mut state = CompoundTailState::Predicate;
+        let mut state = CompoundTailState::BareOrAdnominal;
         for &suffix in &positions[index + 1..] {
             state = advance_compound_tail_position(state, suffix)?;
         }
         return Some((pos, state));
     }
     None
-}
-
-const fn compound_tail_states() -> [CompoundTailState; COMPOUND_TAIL_STATE_COUNT] {
-    [
-        CompoundTailState::Predicate,
-        CompoundTailState::Ending,
-        CompoundTailState::Particle,
-    ]
 }
 
 fn advance_compound_tail_suffix(
@@ -158,9 +177,16 @@ fn advance_compound_tail_position(
     pos: StructuralPos,
 ) -> Option<CompoundTailState> {
     match (state, pos) {
-        (CompoundTailState::Predicate | CompoundTailState::Ending, pos) if pos.is_ending() => {
-            Some(CompoundTailState::Ending)
-        }
+        (
+            CompoundTailState::BareOrAdnominal
+            | CompoundTailState::Prefinal
+            | CompoundTailState::Ending,
+            pos,
+        ) if pos.is_ending() => Some(match pos {
+            StructuralPos::EP => CompoundTailState::Prefinal,
+            StructuralPos::ETM => CompoundTailState::BareOrAdnominal,
+            _ => CompoundTailState::Ending,
+        }),
         (CompoundTailState::Ending | CompoundTailState::Particle, pos) if pos.is_particle() => {
             Some(CompoundTailState::Particle)
         }

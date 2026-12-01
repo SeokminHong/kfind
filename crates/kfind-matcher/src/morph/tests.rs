@@ -181,7 +181,7 @@ fn backtick_particle_checks_whether_the_clipped_line_prefix_contains_a_delimiter
 }
 
 #[test]
-fn source_attached_auxiliary_requires_visible_or_unambiguous_connective_evidence() {
+fn source_attached_auxiliary_requires_a_supported_connective() {
     let entries = [
         component_entry("가", "VV+EC", 0),
         component_entry("가", "NNG", 0),
@@ -247,7 +247,13 @@ fn source_attached_auxiliary_requires_visible_or_unambiguous_connective_evidence
 
     assert!(go.find_at_with_meta("가다면".as_bytes(), 0).is_none());
     assert!(go.find_at_with_meta("가리키는지".as_bytes(), 0).is_none());
-    assert!(do_it.find_at_with_meta("해가며".as_bytes(), 0).is_none());
+    assert_eq!(
+        do_it
+            .find_at_with_meta("해가며".as_bytes(), 0)
+            .unwrap()
+            .span,
+        0.."해가며".len()
+    );
     assert!(remove.find_at_with_meta("빼놓을".as_bytes(), 0).is_some());
     let text = "걸어가십니까";
     let found = walk.find_at_with_meta(text.as_bytes(), 0).unwrap();
@@ -260,8 +266,8 @@ fn any_attached_auxiliary_extends_only_a_verified_host() {
     let entries = [
         component_entry("찾아", "VV+EC", 0),
         component_entry("줘", "VX+EF", 0),
+        component_entry("뒀", "VX+EP", 0),
         component_entry("거", "NNB", 0),
-        component_entry("거", "VV+EC", 0),
         component_entry("뒀기", "VX+EP+ETN", 0),
         component_entry("해", "NNG", 0),
         component_entry("해", "VV+EC", 0),
@@ -281,10 +287,11 @@ fn any_attached_auxiliary_extends_only_a_verified_host() {
     for (host, word, expected_with_resource) in [
         ("찾아", "찾아줘", "찾아줘"),
         ("찾아", "찾아 줘", "찾아"),
+        ("찾아", "찾아뒀", "찾아"),
         ("거", "거뒀기", "거"),
         ("해", "해줬으면", "해줬으면"),
-        ("따라", "따라간", "따라"),
-        ("따라", "따라가면", "따라"),
+        ("따라", "따라간", "따라간"),
+        ("따라", "따라가면", "따라가면"),
     ] {
         let mut branch = predicate_branch(
             host,
@@ -461,15 +468,15 @@ fn repeated_structural_contexts_preserve_each_absolute_span() {
 }
 
 #[test]
-fn structural_determiner_evidence_stops_at_punctuation() {
+fn independent_nominals_survive_adjacent_determiner_analyses() {
     let resource = Arc::new(component_resource());
     let weekday = component_matcher("수", Arc::clone(&resource));
     let count = component_matcher("두", resource);
     for (matcher, text, expected) in [
         (&weekday, "수, 목", Some(0.."수".len())),
         (&weekday, "수·목", Some(0.."수".len())),
-        (&weekday, "수 시간", None),
-        (&count, "두 사람", None),
+        (&weekday, "수 시간", Some(0.."수".len())),
+        (&count, "두 사람", Some(0.."두".len())),
     ] {
         let actual = matcher
             .find_all_with_meta(text.as_bytes())
@@ -481,14 +488,22 @@ fn structural_determiner_evidence_stops_at_punctuation() {
 }
 
 #[test]
-fn nominal_particle_host_rejects_a_component_crossing_substring() {
+fn nominal_component_search_respects_written_word_boundaries() {
     let matcher = component_matcher("사과", Arc::new(component_resource()));
 
-    assert!(
-        matcher
-            .find_at_with_meta("역사과목을".as_bytes(), 0)
-            .is_none()
-    );
+    for (text, expected) in [
+        // The unspaced input licenses both resource paths; record its raw range.
+        ("역사과목을 선택했다.", Some(3..9)),
+        ("역사 과목을 선택했다.", None),
+        ("역 사과 목을 선택했다.", Some(4..10)),
+    ] {
+        let actual = matcher
+            .find_all_with_meta(text.as_bytes())
+            .into_iter()
+            .map(|matched| matched.span)
+            .collect::<Vec<_>>();
+        assert_eq!(actual, Vec::from_iter(expected), "{text}");
+    }
 }
 
 #[test]
@@ -758,7 +773,7 @@ fn verified_particle_chains_can_precede_complete_copula_suffixes() {
 }
 
 #[test]
-fn quantity_nominal_conflict_requires_a_measure_in_the_same_clause() {
+fn quantity_reading_does_not_exclude_a_verified_nominal_particle_chain() {
     let entries = [
         component_entry("두", "MM", 0),
         component_entry("시간", "NNBC", 0),
@@ -771,7 +786,9 @@ fn quantity_nominal_conflict_requires_a_measure_in_the_same_clause() {
     let matcher =
         component_matcher_with_particle_rules("정", rules(&["particle.additive"]), resource);
     let cases = [
-        ("두 시간 정도 걸렸다.", None),
+        // A duration can modify the predicate while 정도 is its additive-marked subject.
+        ("두 시간 정도 울었다.", Some(11..17)),
+        ("두 시간 정도 걸렸다.", Some(11..17)),
         ("두 시간\n정도 들 만큼 오래 이야기했다.", Some(11..17)),
         ("두\n시간 정도 걸렸다.", Some(11..17)),
         ("두 시간, 정도 들 만큼 오래 이야기했다.", Some(12..18)),
@@ -875,6 +892,31 @@ fn identical_verified_spans_merge_origins_independent_of_branch_order() {
             .map(|origin| origin.analysis_index)
             .collect::<Vec<_>>(),
         [0, 1, 2]
+    );
+}
+
+#[test]
+fn a_terminal_boundary_violation_does_not_remove_an_independent_match() {
+    let mut branch = exact_branch("오리", false);
+    branch.set_boundary(proof(true, false, false));
+    let nominal = origin(0, &[]);
+    let prospective = origin(1, &["ending.prospective-final"]);
+    branch.origins = vec![nominal.clone(), prospective.clone()];
+    let input = "오리구이";
+    let with_nominal = matcher(vec![atom(BoundaryPolicy::Smart, vec![branch.clone()])], 24);
+    let span = 0.."오리".len();
+    let matched = with_nominal.find_at_with_meta(input.as_bytes(), 0).unwrap();
+    assert_eq!(matched.span, span);
+    assert_eq!(matched.atoms[0].origins, [nominal]);
+    assert_eq!(with_nominal.find_span_at(input.as_bytes(), 0), Some(span));
+
+    branch.origins = vec![prospective];
+    let terminal_only = matcher(vec![atom(BoundaryPolicy::Smart, vec![branch])], 24);
+    assert_eq!(terminal_only.find_span_at(input.as_bytes(), 0), None);
+    assert!(
+        terminal_only
+            .find_at_with_meta(input.as_bytes(), 0)
+            .is_none()
     );
 }
 

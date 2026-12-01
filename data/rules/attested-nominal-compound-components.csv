@@ -1,6 +1,16 @@
 # 국사편찬위원회 한국 현대 사료 DB FRUS 자료, 1950년 6월 14일 무쵸 대사 전문의 중무장포.
 # 중무장(重武裝)의 첫 성분 경계는 표준국어대사전 310049를 따른다.
 중무장포,0,0,0,XPN+XR+NNG,https://db.history.go.kr/contemp/level.do?itemId=frus&levelId=frus_006r_0010_0530,F,중무장포,Compound,XPN,NNG,중/XPN/*+무장/XR/*+포/NNG/*
+# 역주조선왕조실록 「소론」의 脫朱子主義와 GSD test-s222의 추종자를 뜻하는 -자(者).
+탈주자주의,0,0,0,NNG,https://waks.aks.ac.kr/rsh/dir/rview.aspx?dataID=AKS-2013-CKD-1240001_DIC@00012732&rshID=AKS-2013-CKD-1240001,F,탈주자주의,Compound,XPN,NNG,탈/XPN/*+주자/NNP/*+주의/NNG/*
+탈주자주의자,0,0,0,NNG,gsd:test-s222,F,탈주자주의자,Compound,XPN,XSN,탈/XPN/*+주자/NNP/*+주의/NNG/*+자/XSN/*
+# 件數, 個數, 臺數의 첫 글자는 각 항목이 사용하는 단위 명사다.
+건수,0,0,0,NNG,https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&qna_seq=326520,F,건수,Compound,NNB,NNG,건/NNB/*+수/NNG/*
+개수,0,0,0,NNG,https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=90&qna_seq=335462,F,개수,Compound,NNB,NNG,개/NNB/*+수/NNG/*
+대수,0,0,0,NNG,krdict:41873,F,대수,Compound,NNB,NNG,대/NNB/*+수/NNG/*
+# 명시된 한자 표기는 동형 수량 명사의 성분을 제외할 근거다.
+건수(乾水),0,0,0,NNG,https://www.korean.go.kr/nkview/nklife/1993_1/3_5.html,F,건수(乾水),Preanalysis,XR,SSC,건/XR/*+수/XR/*+(/SSO/*+乾水/SH/*+)/SSC/*
+개수(改修),0,0,0,NNG,https://kli.korean.go.kr/term/trgtWord/indexTrgtWord.do?trgtWordNo=102521,F,개수(改修),Preanalysis,XR,SSC,개/XR/*+수/XR/*+(/SSO/*+改修/SH/*+)/SSC/*
 # 일왕의 분절은 PUD w01095092·w01095093, 표기는 국립국어원 새국어소식 2005년 2월호를 따른다.
 # https://www.korean.go.kr/nkview/nknews/200502/79_11.html
 일왕,0,0,0,NNG,pud:w01095093,T,일왕,Compound,NNP,NNG,일/NNP/*+왕/NNG/*
@@ -170,3 +180,11 @@ G20정상회의,0,0,0,NNP,https://www.korea.kr/news/policyNewsView.do?newsId=148
 # 국립국어원 표준 전문용어(홈스테이)와 농협중앙회 자료(팜스테이)의 체험 명칭.
 팜스테이,0,0,0,NNG,https://nonghyup.com/cmm/file/resourceDownLoad.do?filepath=%ED%95%9C%EA%B5%AD%EC%9D%98%EB%86%8D%ED%98%91_%EA%B5%AD%EB%AC%B8.pdf,F,팜스테이,*,*,*,*
 홈스테이,0,0,0,NNG,https://www.korean.go.kr/front/imprv/stndrdList.do?mn_id=159&pageIndex=53,F,홈스테이,*,*,*,*
+# 한국어기초사전 70379의 성분 접미사 -분과 직접 제시된 용례.
+당분,0,0,0,NNG,krdict:70379,T,당분,RefinedCompound,NNG,XSN,당/NNG/*+분/XSN/*
+영양분,0,0,0,NNG,krdict:70379,T,영양분,RefinedCompound,NNG,XSN,영양/NNG/*+분/XSN/*
+자양분,0,0,0,NNG,krdict:70379,T,자양분,RefinedCompound,NNG,XSN,자양/NNG/*+분/XSN/*
+# 철분의 철(鐵)은 한국어기초사전 24954, 철분의 성분 용례는 온용어 2487159.
+철분,0,0,0,NNG,krdict:70379,T,철분,RefinedCompound,NNG,XSN,철/NNG/*+분/XSN/*
+# 온용어 2487159의 철분^제제, 표준국어대사전 490685의 철분제.
+철분제,0,0,0,NNG,stdict:490685,F,철분제,RefinedCompound,NNG,XSN,철/NNG/*+분/XSN/*+제/XSN/*

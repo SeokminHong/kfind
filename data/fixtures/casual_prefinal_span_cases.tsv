@@ -88,6 +88,32 @@ daganeun-honorific	읽다	verb	exact	7	25	책을 읽으시다가는 눈이 피�
 daganeun-future	읽다	verb	exact	7	22	책을 읽겠다가는 약속에 늦는다.
 daganeun-copula	이다	adjective	exact	6	18	학생이다가는 평생 졸업을 못 하겠다.
 daganeun-adjective	춥다	adjective	exact	7	19	계속 춥다가는 수도가 얼겠다.
+dagado-stem	읽다	verb	exact	7	19	책을 읽다가도 종이 울리면 멈춘다.
+dagado-adjective	따뜻하다	adjective	exact	10	28	날씨가 따뜻하다가도 해가 지면 쌀쌀하다.
+dagado-past	조용하다	adjective	exact	11	29	방 안이 조용했다가도 손님이 오면 시끄러웠다.
+dagado-honorific	읽다	verb	exact	23	41	할아버지는 책을 읽으시다가도 손님이 오면 일어나신다.
+dagado-copula	이다	adjective	exact	9	21	위원장이다가도 새 임기가 시작되면 일반 위원이 된다.
+goseoneun-stem	읽다	verb	only-exact	11	23	첫 장만 읽고서는 줄거리를 알 수 없다.
+goseoneun-digeut-stem	듣다	verb	only-exact	14	26	한쪽 말만 듣고서는 판단하기 어렵다.
+goseoneun-honorific	읽다	verb	only-exact	13	31	선생님이 읽으시고서는 답을 주셨다.
+goseoneun-negative-copula	아니다	adjective	only-exact	20	35	내가 책임자가 아니고서는 바꿀 수 없다.
+goseoneun-nominal-homograph	고서	noun	only-exact	4	13	이 고서는 수장고에 넣었다.
+goseoneun-report-verb	보다	verb	only-exact	0	12	보고서는 결과를 바꿨다.
+goseoneun-report-noun	보고서	noun	only-exact	0	12	보고서는 결과를 바꿨다.
+counterfactual-past	먹다	verb	only-exact	11	23	한 번만 먹었던들 달라졌을 것이다.
+counterfactual-bare-invalid	먹다	verb	no-match	11	20	한 번만 먹던들 달라졌을 것이다.
+counterfactual-future-stops-before-invalid-ending	먹다	verb	smart-only-exact	11	17	한 번만 먹겠던들 달라졌을 것이다.
+counterfactual-adjective-past	좋다	adjective	only-exact	11	23	몸이 더 좋았던들 떠났을 텐데.
+counterfactual-adjective-bare-invalid	좋다	adjective	no-match	11	20	몸이 더 좋던들 떠났을 텐데.
+counterfactual-copula-past	이다	adjective	smart-only-exact	13	25	그때 학생이었던들 나도 거기 있었겠지.
+counterfactual-copula-bare-invalid	이다	adjective	no-match	13	22	그때 학생이던들 나도 거기 있었겠지.
+counterfactual-honorific-past	앉다	verb	only-exact	24	39	선생님이 조금 더 앉으셨던들 이야기를 들으셨을 텐데.
+counterfactual-honorific-bare-invalid	앉다	verb	no-match	24	39	선생님이 조금 더 앉으시던들 이야기를 들으셨을 텐데.
+counterfactual-double-past	먹다	verb	only-exact	7	22	계속 먹었었던들 배가 아팠을 것이다.
+counterfactual-future-after-past-stops-before-invalid-ending	먹다	verb	smart-only-exact	7	13	계속 먹었겠던들 배가 아팠을 것이다.
+counterfactual-attached-auxiliary-past	먹다	verb	only-exact	11	26	한 번만 먹어봤던들 달라졌을 것이다.
+retrospective-adnominal-control	먹다	verb	only-exact	14	20	조금 전에 먹던 것을 가져왔다.
+retrospective-question-control	먹다	verb	only-exact	10	19	무엇을 먹던지 기억이 나지 않는다.
 formal-dap-rieul	살다	verb	exact	0	12	산답니다.
 formal-dap-closed	읽다	verb	exact	0	15	읽는답니까?
 formal-dap-adjective	춥다	adjective	exact	0	12	춥답니까?

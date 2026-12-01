@@ -318,6 +318,51 @@ fn contracted_aoeo_program_consumes_a_proven_auxiliary_sequence() {
 }
 
 #[test]
+fn attached_auxiliary_span_survives_an_independent_nominal_analysis() {
+    let mut differences = Vec::new();
+    for (lemma, host, tail, tail_pos, token) in [
+        ("빼다", "빼", "놓을", "VX+ETM", "빼놓을"),
+        ("보다", "봐", "버렸던", "VX+EP+ETM", "봐버렸던"),
+        ("쓰다", "써", "두었겠다", "VX+EP+EP+EF", "써두었겠다"),
+        ("하다", "해", "보세요", "VX+EP+EF", "해보세요"),
+        ("보다", "봐", "줬다", "VX+EP+EF", "봐줬다"),
+        ("쓰다", "써", "두었다", "VX+EP+EF", "써두었다"),
+    ] {
+        for boundary in [BoundaryPolicy::Any, BoundaryPolicy::Smart] {
+            let options = CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                boundary,
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            };
+            for nominal in [false, true] {
+                let entries = [
+                    Some(component_entry(host, "VV+EC")),
+                    Some(component_entry(tail, tail_pos)),
+                    nominal.then(|| component_entry(token, "NNG")),
+                ];
+                let resource = component_resource_from_entries(entries.into_iter().flatten());
+                let matcher = if boundary == BoundaryPolicy::Any {
+                    compile_embedded_with_resource(lemma, options.clone(), resource)
+                } else {
+                    compile_with_full_pos_and_resource(lemma, options.clone(), resource)
+                };
+                let decomposed: String = token.nfd().collect();
+                for surface in [token, decomposed.as_str()] {
+                    let span = matcher
+                        .find_at_with_meta(surface.as_bytes(), 0)
+                        .map(|m| m.span);
+                    if span != Some(0..surface.len()) {
+                        differences.push((lemma, token, boundary, nominal, span));
+                    }
+                }
+            }
+        }
+    }
+    assert!(differences.is_empty(), "{differences:?}");
+}
+
+#[test]
 fn generated_predicate_branch_consumes_a_complete_source_ending_path() {
     let matcher = compile_with_full_pos(
         "오다",
@@ -376,7 +421,7 @@ fn generated_predicate_branch_consumes_a_complete_source_ending_path() {
 }
 
 #[test]
-fn geon_connective_competes_with_whole_nominal_in_context() {
+fn geon_connective_keeps_its_range_when_a_whole_nominal_competes() {
     let resource = component_resource_from_entries([
         component_entry("물건", "NNG"),
         component_entry("비싼", "VA+ETM"),
@@ -390,10 +435,16 @@ fn geon_connective_competes_with_whole_nominal_in_context() {
         ..CompileOptions::default()
     };
     let bite = compile_with_full_pos_and_resource("물다", options.clone(), Arc::clone(&resource));
-    assert!(
-        bite.find_at_with_meta("비싼 물건 하나를 샀다.".as_bytes(), 0)
-            .is_none()
-    );
+    for (text, span) in [
+        ("비싼 물건 하나를 샀다.", 7..13),
+        ("개가 물건 말건 상관없다.", 7..13),
+    ] {
+        assert_eq!(
+            bite.find_at_with_meta(text.as_bytes(), 0).unwrap().span,
+            span,
+            "{text}"
+        );
+    }
     let buy = compile_with_full_pos_and_resource("사다", options, resource);
     assert!(
         buy.find_at_with_meta("네가 사건 말건 상관없어.".as_bytes(), 0)
@@ -670,6 +721,252 @@ fn adverbial_ge_uses_an_ending_then_auxiliary_particle_source_path() {
 }
 
 #[test]
+fn complete_ending_particle_path_survives_a_whole_modifier_analysis() {
+    let resource = component_resource_from_entries([
+        component_entry("이렇", "VA"),
+        component_entry("먹", "VV"),
+        component_entry("게", "EC"),
+        component_entry("도", "JX"),
+        component_entry("만", "JX"),
+        component_entry("를", "JKO"),
+        // Competing whole entries exercise the same tokens as the split paths.
+        component_entry("이렇게도", "MAG"),
+        component_entry("먹게만", "MAG"),
+        component_entry("이렇게를", "MAG"),
+    ]);
+    for (query, pos, text, expected) in [
+        (
+            "이렇다",
+            CoarsePos::Adjective,
+            "또 이렇게도 바꿔 봤다.",
+            Some("이렇게"),
+        ),
+        ("먹다", CoarsePos::Verb, "아이가 먹게만 했다.", Some("먹게")),
+        (
+            "이렇다",
+            CoarsePos::Adjective,
+            "문서에 이렇게를 적었다.",
+            None,
+        ),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(pos),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        for decomposed in [false, true] {
+            let text = if decomposed {
+                text.nfd().collect()
+            } else {
+                text.to_owned()
+            };
+            let expected = expected.map(|word| {
+                if decomposed {
+                    word.nfd().collect::<String>()
+                } else {
+                    word.to_owned()
+                }
+            });
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                matches
+                    .iter()
+                    .map(|matched| &text[matched.span.clone()])
+                    .collect::<Vec<_>>(),
+                expected.as_deref().into_iter().collect::<Vec<_>>(),
+                "{text}",
+            );
+        }
+    }
+}
+
+#[test]
+fn object_pronoun_contraction_does_not_require_an_adjacent_predicate() {
+    let resource = component_resource_from_entries([
+        component_expression_entry("날", "NP+JKO", "나/NP/*+ᆯ/JKO/*"),
+        component_expression_entry("널", "NP+JKO", "너/NP/*+ᆯ/JKO/*"),
+        component_entry("기다렸다", "VV+EP+EF"),
+        component_entry("믿는다", "VV+EF"),
+    ]);
+    for (query, input, expected) in [
+        ("나", "날 기다렸다.", Some("날")),
+        ("나", "날 오래 기다렸다.", Some("날")),
+        ("나", "아버지는 날 결코 좋아하지 않아.", Some("날")),
+        ("너", "널 아이들이 진심으로 믿는다.", Some("널")),
+        ("너", "네가 만든 터널을 걸었다.", Some("네가")),
+        ("나", "그는 이날 오래 기다렸다.", None),
+    ] {
+        for boundary in [BoundaryPolicy::Smart, BoundaryPolicy::Any] {
+            let matcher = compile_embedded_with_resource(
+                query,
+                CompileOptions {
+                    global_pos: Some(CoarsePos::Pronoun),
+                    normalization: NormalizationMode::Canonical,
+                    boundary,
+                    ..CompileOptions::default()
+                },
+                Arc::clone(&resource),
+            );
+            let decomposed: String = input.nfd().collect();
+            for source in [input, &decomposed] {
+                let spans = matcher.find_all_with_meta(source.as_bytes());
+                let surfaces: Vec<String> = spans
+                    .iter()
+                    .map(|matched| source[matched.span.clone()].nfc().collect())
+                    .collect();
+                assert_eq!(
+                    surfaces,
+                    expected.into_iter().collect::<Vec<_>>(),
+                    "{boundary:?} {source}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn independent_adverb_survives_a_competing_nominal_and_adnominal() {
+    let resource = component_resource_from_entries([
+        component_entry("나는", "NP+JX"),
+        component_entry("나는", "VV+ETM"),
+        component_entry("우리는", "NP+JX"),
+        component_entry("실제로", "MAG"),
+        component_entry("실제", "NNG"),
+        component_entry("제대로", "MAG"),
+        component_entry("제대", "NNG"),
+        component_entry("로", "JKB"),
+        component_entry("보고", "VV+EC"),
+        component_entry("보", "VV"),
+        component_entry("고", "EC"),
+    ]);
+    for (query, input) in [
+        ("실제로", "나는 실제로 보고 싶었다."),
+        ("실제로", "우리는 실제로 보고 싶었다."),
+        ("제대로", "나는 제대로 보고 싶었다."),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Adverb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let hits = matcher.find_all_with_meta(source.as_bytes());
+            assert_eq!(
+                hits.iter()
+                    .map(|hit| source[hit.span.clone()].nfc().collect::<String>())
+                    .collect::<Vec<_>>(),
+                [query],
+                "{source}",
+            );
+        }
+    }
+}
+
+#[test]
+fn structural_suffix_checks_completion_without_removing_generated_forms() {
+    let resource = component_resource_from_entries([
+        component_entry("먹", "VV"),
+        component_entry("먹었", "VV+EP"),
+        component_entry("었", "EP"),
+        component_entry("겠", "EP"),
+        component_entry("다", "EF"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "먹다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for (text, expected) in [
+        ("‘먹었겠’이라고 적었다.", None),
+        ("‘먹었겠다’라고 적었다.", Some("먹었겠다")),
+        ("‘먹겠’이라고 적었다.", Some("먹겠")),
+    ] {
+        for decomposed in [false, true] {
+            let text = if decomposed {
+                text.nfd().collect()
+            } else {
+                text.to_owned()
+            };
+            let expected = expected.map(|word| {
+                if decomposed {
+                    word.nfd().collect::<String>()
+                } else {
+                    word.to_owned()
+                }
+            });
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(
+                matches
+                    .iter()
+                    .map(|matched| &text[matched.span.clone()])
+                    .collect::<Vec<_>>(),
+                expected.as_deref().into_iter().collect::<Vec<_>>(),
+                "{text}",
+            );
+        }
+    }
+}
+
+#[test]
+fn attached_predicate_particle_shape_is_checked_in_both_normalizations() {
+    let resource = component_resource_from_entries([
+        component_expression_entry("걸어", "VV+EC", "걷/VV/*+어/EC/*"),
+        component_entry("걸어가", "VV"),
+        component_entry("가", "VV"),
+        component_entry("가", "VX"),
+        component_entry("는", "EC"),
+        component_entry("는", "ETM"),
+        component_entry("도", "EC"),
+        component_entry("도", "JX"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "가다",
+        CompileOptions {
+            global_pos: Some(CoarsePos::Verb),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    for (text, expected) in [
+        ("원고에 ‘걸어가는도’라고 적혀 있다.", None),
+        ("걸어가는 이도 멈춰 섰다.", Some("가는")),
+    ] {
+        let decomposed: String = text.nfd().collect();
+        for (source, expected) in [
+            (text, expected.map(str::to_owned)),
+            (
+                decomposed.as_str(),
+                expected.map(|word| word.nfd().collect()),
+            ),
+        ] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            assert_eq!(
+                spans
+                    .iter()
+                    .map(|matched| &source[matched.span.clone()])
+                    .collect::<Vec<_>>(),
+                expected.as_deref().into_iter().collect::<Vec<_>>(),
+                "{source}",
+            );
+        }
+    }
+}
+
+#[test]
 fn adnominal_dependent_noun_particle_uses_a_complete_source_path() {
     let matcher = compile_with_full_pos(
         "오다",
@@ -838,6 +1135,50 @@ fn forced_verb_query_keeps_source_aligned_compound_tails() {
 }
 
 #[test]
+fn declared_compound_predicate_tails_survive_competing_modifiers() {
+    let resource = component_resource_from_entries([
+        component_entry("돌아오는", "MAG"),
+        component_expression_entry(
+            "돌아오는",
+            "VV+EC+VV+ETM",
+            "돌/VV/*+아/EC/*+오/VV/*+는/ETM/*",
+        ),
+        component_entry("걸어가는", "MAJ"),
+        component_expression_entry(
+            "걸어가는",
+            "VV+EC+VV+ETM",
+            "걸/VV/*+어/EC/*+가/VV/*+는/ETM/*",
+        ),
+    ]);
+    for (query, text, surface) in [
+        ("오다", "돌아오는 학생을 만났다.", "오는"),
+        ("가다", "걸어가는 사람을 불렀다.", "가는"),
+    ] {
+        let matcher = compile_with_full_pos_and_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let nfd_text = text.nfd().collect::<String>();
+        let nfd_surface = surface.nfd().collect::<String>();
+        for (text, surface) in [(text, surface), (&nfd_text, &nfd_surface)] {
+            let expected = text.find(surface).expect("fixture contains the tail");
+            let matches = matcher.find_all_with_meta(text.as_bytes());
+            assert_eq!(matches.len(), 1, "{text}");
+            assert_eq!(
+                matches[0].span,
+                expected..expected + surface.len(),
+                "{text}",
+            );
+        }
+    }
+}
+
+#[test]
 fn compound_predicate_tail_rejects_a_terminal_adnominal_prefix() {
     let resource = component_resource_from_entries([
         component_entry("친", "VV+ETM"),
@@ -926,7 +1267,7 @@ fn smart_auxiliary_query_accepts_a_split_derivational_source_path() {
 }
 
 #[test]
-fn adjacent_layout_limits_disambiguation_to_supported_pos_competitions() {
+fn adjacent_layout_preserves_competing_whole_analyses() {
     let noun = compile_with_full_pos(
         "새",
         CompileOptions {
@@ -1035,16 +1376,23 @@ fn adjacent_layout_limits_disambiguation_to_supported_pos_competitions() {
         },
     );
 
-    assert!(noun.find_at_with_meta("새 기능".as_bytes(), 0).is_none());
+    assert_eq!(
+        noun.find_at_with_meta("새 기능".as_bytes(), 0)
+            .unwrap()
+            .span,
+        0.."새".len()
+    );
     assert!(
         determiner
             .find_at_with_meta("새 기능".as_bytes(), 0)
             .is_some()
     );
-    assert!(
+    assert_eq!(
         connective
             .find_at_with_meta("주지 스님".as_bytes(), 0)
-            .is_none()
+            .unwrap()
+            .span,
+        0.."주지".len()
     );
     assert!(
         connective_any
@@ -1081,10 +1429,13 @@ fn adjacent_layout_limits_disambiguation_to_supported_pos_competitions() {
     assert!(pronoun.find_at_with_meta("제 나라".as_bytes(), 0).is_some());
     assert!(numeral.find_at_with_meta("한 사람".as_bytes(), 0).is_some());
     assert!(numeral.find_at_with_meta("한 군데".as_bytes(), 0).is_some());
-    assert!(
+    // The count phrase and a verb with the connective -자 share this span.
+    assert_eq!(
         hammer
             .find_at_with_meta("값이 한 박자 늦게 저장된다.".as_bytes(), 0)
-            .is_none()
+            .unwrap()
+            .span,
+        "값이 한 ".len().."값이 한 박자".len()
     );
     assert!(
         hammer
@@ -1128,11 +1479,102 @@ fn determiner_accepts_a_complete_derived_nominal_phrase_in_the_next_token() {
             .find_at_with_meta("경우에는 전 가구별로".as_bytes(), 0)
             .is_some()
     );
-    assert!(
+    // A trailing surface shared with an adnominal ending does not select the next token's POS.
+    assert_eq!(
         matcher
             .find_at_with_meta("경우에는 전 한다고".as_bytes(), 0)
-            .is_none()
+            .unwrap()
+            .span,
+        "경우에는 ".len().."경우에는 전".len()
     );
+}
+
+#[test]
+fn preceding_temporal_reference_preserves_the_determiner_and_noun() {
+    let resource = component_resource_from_entries([
+        component_entry("전", "MM"),
+        component_entry("전", "NNG"),
+        component_entry("방송", "NNG"),
+        component_entry("국민", "NNG"),
+        component_entry("배송", "NNG"),
+        component_entry("직원", "NNG"),
+        component_entry("이틀", "NNG"),
+        component_entry("회원", "NNG"),
+        component_entry("이", "JKS"),
+        component_entry("끝나기", "VV+ETN"),
+    ]);
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for pos in [CoarsePos::Determiner, CoarsePos::Noun] {
+        let matcher = compile_with_full_pos_and_resource(
+            "전",
+            CompileOptions {
+                global_pos: Some(pos),
+                ..options.clone()
+            },
+            Arc::clone(&resource),
+        );
+        for text in [
+            "이번 방송 전 국민이 시청했다.",
+            "배송 전 직원이 확인했다.",
+            "이틀 전 회원이 모였다.",
+            "회의가 끝나기 전 직원이 바랐다.",
+            "전 국민이 시청했다.",
+        ] {
+            let decomposed: String = text.nfd().collect();
+            let decomposed_jeon: String = "전".nfd().collect();
+            for (source, surface) in [(text, "전"), (&decomposed, &decomposed_jeon)] {
+                let start = source.find(surface).unwrap();
+                let ranges: Vec<_> = matcher
+                    .find_all_with_meta(source.as_bytes())
+                    .into_iter()
+                    .map(|hit| hit.span)
+                    .collect();
+                let expected = start..start + surface.len();
+                assert_eq!(ranges, std::slice::from_ref(&expected), "{pos:?} {source}");
+            }
+        }
+    }
+}
+
+#[test]
+fn attached_gopeuda_preserves_the_verb_beside_a_lexical_adjective() {
+    let resource = component_resource_from_entries([
+        component_entry("배", "VV"),
+        component_entry("배고프", "VA"),
+        component_entry("배고팠", "VA+EP"),
+        component_entry("고", "EC"),
+        component_entry("다", "EF"),
+    ]);
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, text, surface) in [
+        ("v:배다", "새끼를 배고프다.", "배고프다"),
+        ("v:배다", "아기를 배고팠다.", "배고팠다"),
+        ("v:배다", "향이 배고 싶다.", "배고"),
+        ("adj:배고프다", "어제 배고팠다.", "배고팠다"),
+        ("v:먹다", "빵을 먹고프다.", "먹고프다"),
+        ("v:보다", "친구를 보고프면 연락해.", "보고프면"),
+    ] {
+        let matcher =
+            compile_with_full_pos_and_resource(query, options.clone(), Arc::clone(&resource));
+        let decomposed: String = text.nfd().collect();
+        let decomposed_surface: String = surface.nfd().collect();
+        for (source, needle) in [(text, surface), (&decomposed, &decomposed_surface)] {
+            let start = source.find(needle).unwrap();
+            let expected = start..start + needle.len();
+            let ranges: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|hit| hit.span)
+                .collect();
+            assert_eq!(ranges, std::slice::from_ref(&expected), "{query} {source}");
+        }
+    }
 }
 
 #[test]
@@ -1225,7 +1667,7 @@ fn runtime_nominal_component_remains_available_without_a_source_decomposition() 
 }
 
 #[test]
-fn standard_spacing_disambiguates_mot_homographs() {
+fn independent_mot_analyses_preserve_the_written_boundary() {
     let resource = component_resource_from_entries([
         component_entry("못", "MAG"),
         component_entry("못", "NNG"),
@@ -1250,9 +1692,9 @@ fn standard_spacing_disambiguates_mot_homographs() {
     assert!(!matches("n:못", "일을 못했다"));
     assert!(!matches("n:못", "형보다 못하다"));
     assert!(matches("adv:못", "못 하겠어요"));
-    assert!(!matches("n:못", "못 하겠어요"));
+    assert!(matches("n:못", "못 하겠어요"));
     assert!(matches("adv:못", "일을 못 했다"));
-    assert!(!matches("n:못", "일을 못 했다"));
+    assert!(matches("n:못", "일을 못 했다"));
     assert!(matches("n:못", "못 박았어요"));
 }
 
@@ -2643,15 +3085,15 @@ fn fused_copula_endings_restore_the_whole_token_in_search_order() {
         ..CompileOptions::default()
     };
     let matcher = compile_embedded_with_resource("이다", options, resource.clone());
-    let text = "갈까? 든 게 누굴까? 언젠가 봤는데 얼만데?";
+    let text = "갈까? 꽃을 든 게 누굴까? 출발 날짜가 언젠가 물어봤어. 그래서 얼만데?";
     let nfd: String = text.nfd().collect();
-    for (text, expected) in [
-        (text, vec!["누굴까".to_owned(), "얼만데".to_owned()]),
-        (
-            &nfd,
-            vec!["누굴까".nfd().collect(), "얼만데".nfd().collect()],
-        ),
-    ] {
+    let expected = ["누굴까", "언젠가", "얼만데"];
+    let expected_nfd: Vec<String> = expected
+        .iter()
+        .map(|surface| surface.nfd().collect())
+        .collect();
+    let expected_nfd: Vec<_> = expected_nfd.iter().map(String::as_str).collect();
+    for (text, expected) in [(text, expected.as_slice()), (&nfd, expected_nfd.as_slice())] {
         let matches = matcher.find_all_with_meta(text.as_bytes());
         assert_eq!(
             matches
@@ -2680,6 +3122,815 @@ fn fused_copula_endings_restore_the_whole_token_in_search_order() {
 }
 
 #[test]
+fn fused_copula_question_survives_a_competing_object_boundary() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("먹을", "VV+ETM"),
+            component_entry("먹", "NNG"),
+            component_entry("접을", "VV+ETM"),
+            component_entry("접", "NNG"),
+            component_entry("을", "JKO"),
+            component_entry("걸", "VV"),
+            component_entry("까", "EF"),
+            component_entry("까요", "EF"),
+            component_entry("걸까", "NNB+VCP+EF"),
+            component_entry("걸까요", "NNB+VCP+EF"),
+            component_entry("갈까", "VV+EF"),
+        ]),
+    );
+    for (input, expected) in [
+        ("저건 고양이가 먹을 걸까요?", Some("걸까요")),
+        ("이건 나중에 접을 걸까?", Some("걸까")),
+        ("집에 갈까?", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn omitted_copula_retains_nominal_analyses_alongside_competing_context() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("차", "NNG"),
+            component_entry("차", "VV"),
+            component_entry("배", "NNG"),
+            component_entry("배", "VV"),
+            component_entry("실제", "NNG"),
+            component_entry("진짜", "NNG"),
+            component_entry("로", "JKB"),
+            component_entry("과연", "MAG"),
+            component_entry("분명", "MAG"),
+            component_entry("먹을", "VV+ETM"),
+            component_entry("먹", "NNG"),
+            component_entry("을", "JKO"),
+            component_entry("거", "NNB"),
+            component_entry("거더군", "NNB+VCP+EF"),
+            component_entry("거더군요", "NNB+VCP+EF"),
+            component_entry("가", "VV"),
+        ]),
+    );
+    for (input, expected) in [
+        ("저게 과연 실제로 차랴?", Some("차랴")),
+        ("저것이 과연 진짜로 배랴?", Some("배랴")),
+        ("저건 실제로 분명 차렷다.", Some("차렷다")),
+        ("저것이 실제로 분명 배렷다.", Some("배렷다")),
+        ("알고 보니 강아지가 먹을 거더군.", Some("거더군")),
+        ("알고 보니 강아지가 먹을 거더군요.", Some("거더군요")),
+        ("누가 관아로 곧장 가랴?", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn aspirated_negative_connectives_keep_their_verified_particles() {
+    for (query, text, expected) in [
+        ("v:정하다", "아직 정치도 않았다.", Some("정치도")),
+        ("v:정하다", "아직 정치는 않았다.", Some("정치는")),
+        ("v:정하다", "아직 정칠 않았다.", Some("정칠")),
+        ("adj:흔하다", "그런 이름은 흔친 않다.", Some("흔친")),
+        ("adj:흔하다", "그런 이름은 흔치도 않다.", Some("흔치도")),
+        ("v:정하다", "정치도 참여 대상이다.", None),
+        ("v:정하다", "정치는 어렵다.", None),
+        ("v:정하다", "정치도. 않았다.", None),
+    ] {
+        let matcher = compile_embedded_with_component(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+        );
+        let decomposed: String = text.nfd().collect();
+        for source in [text, &decomposed] {
+            let expected: Vec<_> = expected
+                .into_iter()
+                .map(|part| {
+                    let normalized: String = if source == text {
+                        part.to_owned()
+                    } else {
+                        part.nfd().collect()
+                    };
+                    let start = source.find(&normalized).expect("expected surface in text");
+                    start..start + normalized.len()
+                })
+                .collect();
+            let returned: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|found| found.span)
+                .collect();
+            assert_eq!(returned, expected, "{query}, {source}");
+        }
+    }
+}
+
+#[test]
+fn negative_auxiliary_requires_a_possible_preceding_connective() {
+    let resource = component_resource_from_entries([
+        component_entry("세수", "NNG"),
+        component_entry("깊", "VA"),
+        component_entry("같", "VA"),
+        component_entry("지", "EC"),
+        component_entry("는", "JX"),
+    ]);
+    // A long prefix places the start of the line outside the analysis window.
+    let outside_window =
+        "기록 ".repeat(kfind_matcher::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes);
+    let incomplete = format!("{outside_window}꼬마가 세수를 않고 밥을 먹었다.");
+    for (query, input, expected) in [
+        ("adj:않다", "꼬마가 세수를 않고 밥을 먹었다.", None),
+        ("v:않다", "꼬마가 세수를 않고 밥을 먹었다.", Some("않고")),
+        ("adj:않다", "나는 ‘지금’ 말을 않고 떠났다.", None),
+        ("v:않다", "나는 ‘지금’ 말을 않고 떠났다.", Some("않고")),
+        ("adj:않다", "나는 (친구 앞에서) 말을 않고 있었다.", None),
+        ("adj:않다", "그는 \"질문\"을 않고 돌아갔다.", None),
+        (
+            "adj:않다",
+            "그는 “물이 깊지 않았다”라고 말했다.",
+            Some("않았다"),
+        ),
+        ("adj:않다", "물이 깊지 않았다.", Some("않았다")),
+        ("adj:않다", "예전과 같진 결코 않다.", Some("않다")),
+        ("adj:아니하다", "물이 깊지 아니하다.", Some("아니하다")),
+        ("adj:못하다", "성적은 예전만 못하다.", Some("못하다")),
+        ("adj:않다", incomplete.as_str(), Some("않고")),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn indirect_ga_question_includes_its_particles() {
+    let resource = component_resource_from_entries([
+        component_entry("학생", "NNG"),
+        component_entry("친구", "NNG"),
+        component_entry("인가", "NNG"),
+        component_entry("성공", "NNG"),
+        component_entry("오해", "NNG"),
+    ]);
+    for (query, input, expected) in [
+        ("adj:이다", "그가 학생인가는 모르겠다.", Some("인가는")),
+        ("adj:이다", "그가 친구인가는 모르겠다.", Some("인가는")),
+        (
+            "adj:좋다",
+            "어느 쪽이 좋은가는 아직 모른다.",
+            Some("좋은가는"),
+        ),
+        (
+            "v:읽다",
+            "그가 책을 읽는가는 아직 모른다.",
+            Some("읽는가는"),
+        ),
+        ("adj:이다", "인가는 곧 나온다.", None),
+        ("n:인가", "인가는 곧 나온다.", Some("인가는")),
+        ("adj:이다", "학생인가요?", Some("인가요")),
+        (
+            "adj:이다",
+            "이 일이 성공인가에 따라 달라진다.",
+            Some("인가에"),
+        ),
+        (
+            "adj:이다",
+            "그 결과가 성공인가에도 의문이 남았다.",
+            Some("인가에도"),
+        ),
+        (
+            "adj:좋다",
+            "어느 쪽이 좋은가에는 이견이 있다.",
+            Some("좋은가에는"),
+        ),
+        ("v:읽다", "책을 읽는가에도 관심이 있다.", Some("읽는가에도")),
+        ("adj:이다", "그 판단이 오해인가도 모르겠다.", Some("인가도")),
+        (
+            "adj:공평하다",
+            "공평한가와 공정한가를 따져 보자.",
+            Some("공평한가와"),
+        ),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            query,
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            Arc::clone(&resource),
+        );
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn bare_adnominal_keeps_its_boundary_before_particle_like_continuations() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("내", "NNG"),
+            component_entry("매", "NNG"),
+            component_entry("내일", "NNG"),
+            component_entry("매일", "NNG"),
+            component_entry("친구", "NNG"),
+            component_entry("학생", "NNG"),
+            component_entry("일", "NNG"),
+            component_entry("은", "JX"),
+            component_entry("에도", "JKB+JX"),
+        ]),
+    );
+    for (input, expected) in [
+        ("내일은 다시 와.", None),
+        ("매일에도 예외는 있어.", None),
+        ("학생일 가능성이 있다.", Some("일")),
+        ("친구일 수도 있다.", Some("일")),
+        ("학생인들 어떻게 알겠니?", Some("인들")),
+        ("무슨 일인지 살펴봐.", Some("인지")),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let surfaces: Vec<String> = spans
+                .iter()
+                .map(|matched| source[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(
+                surfaces,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn copula_quotative_checks_nominal_hosts_independently_of_predicate_analyses() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("먹을", "VV+ETM"),
+            component_entry("먹", "NNG"),
+            component_entry("접을", "VV+ETM"),
+            component_entry("접", "NNG"),
+            component_entry("찾을", "VV+ETM"),
+            component_entry("을", "JKO"),
+            component_entry("을", "ETM"),
+            component_entry("걸", "VV"),
+            component_entry("걷", "VV"),
+            component_entry("지", "VV"),
+            component_entry("짓", "VV"),
+            component_entry("일", "VV"),
+            component_entry("일", "NNG"),
+            component_entry("하", "NNB"),
+            component_entry("하", "VV"),
+            component_entry("거", "NNB"),
+            component_entry("거", "VV"),
+            component_entry("가", "VV"),
+            component_entry("가지", "NNG"),
+            component_entry("가지", "VV"),
+            component_entry("새", "NNG"),
+            component_entry("새", "VV"),
+            component_entry("토끼", "NNG"),
+            component_entry("책", "NNG"),
+            component_entry("출력하", "VV"),
+            // The resource includes alternative whole-word analyses for both surfaces.
+            component_entry("가지라고", "VV+EC"),
+            component_entry("새라는", "NNG"),
+            component_entry("거래", "NNG"),
+            component_entry("정리하랍니다", "VV+EF"),
+        ]),
+    );
+    for (input, expected) in [
+        ("강아지가 먹을 거라나?", Some("거라나")),
+        ("이 종이는 나중에 접을 거라나?", Some("거라나")),
+        ("동생이 찾을 거라나?", Some("거라나")),
+        ("강아지가 먹을 거라고요?", Some("거라고요")),
+        ("강아지가 먹을 거라는 소문을 들었다.", Some("거라는")),
+        ("그게 먹을 거란 소문이 돌았다.", Some("거란")),
+        ("포장한 게 가지란 설명을 들었다.", Some("가지란")),
+        ("그 동물이 새란 말을 처음 들었다.", Some("새란")),
+        ("그 사람은 토끼라는군.", Some("토끼라는군")),
+        ("그 동물이 새라는군요.", Some("새라는군요")),
+        ("그게 가지라는군.", Some("가지라는군")),
+        ("그 동물이 새라네.", Some("새라네")),
+        ("그게 가지라지?", Some("가지라지")),
+        ("포장한 게 가지라오.", Some("가지라오")),
+        ("토끼라는데 귀가 짧다.", Some("토끼라는데")),
+        ("그게 먹을 거라는데요.", Some("거라는데요")),
+        ("그것이 책이라는군요.", Some("이라는군요")),
+        ("그는 자료를 출력하란 지시를 내렸다.", None),
+        ("그는 자료를 출력하라는군.", None),
+        ("그는 자료를 출력하라네.", None),
+        ("그는 자료를 출력하라지?", None),
+        ("그는 자료를 출력하라오.", None),
+        ("그는 자료를 출력하라는데요.", None),
+        ("내일은 오래 걸을 거라나?", Some("거라나")),
+        ("여기에 집을 지을 거라나?", Some("거라나")),
+        ("그건 가지라고 했다.", Some("가지라고")),
+        ("그게 가지라고요?", Some("가지라고요")),
+        ("찾은 동물이 새라는 소식을 들었다.", Some("새라는")),
+        ("그 동물이 새라나?", Some("새라나")),
+        ("그게 가지래요.", Some("가지래요")),
+        ("그게 가지다.", Some("다")),
+        ("오늘 구조한 새라며?", Some("새라며")),
+        ("그 동물이 새라면서 왜 자꾸 물어봐?", Some("새라면서")),
+        ("이건 강아지가 먹을 거래요.", Some("거래요")),
+        ("문제는 거래요.", None),
+        ("조용히 정리하랍니다.", None),
+        ("보람도 없는 일을 하라고 요구했다.", None),
+        ("혼자 가라나?", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let spans = matcher.find_all_with_meta(source.as_bytes());
+            let ranges: Vec<_> = spans.iter().map(|matched| matched.span.clone()).collect();
+            let expected: Vec<_> = expected
+                .into_iter()
+                .map(|surface| {
+                    let decomposed: String = surface.nfd().collect();
+                    let surface = if source == input {
+                        surface
+                    } else {
+                        &decomposed
+                    };
+                    let start = source.find(surface).unwrap();
+                    start..start + surface.len()
+                })
+                .collect();
+            assert_eq!(ranges, expected, "{source}");
+        }
+    }
+}
+
+#[test]
+fn negative_auxiliary_preserves_only_licensed_host_origins() {
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let compile = |query| {
+        compile_embedded_with_resource(
+            query,
+            options.clone(),
+            component_resource_from_entries([
+                component_entry("끓", "VV"),
+                component_entry("울", "VV"),
+                component_entry("깊", "VA"),
+                component_entry("적", "VV"),
+                component_entry("적", "VA"),
+                component_entry("울지", "NNP"),
+                component_entry("울진", "NNP"),
+                component_entry("지", "EC"),
+                component_entry("지", "NNB"),
+            ]),
+        )
+    };
+    let adjective = compile("adj:않다");
+    let verb = compile("v:않다");
+    for (input, surface, adj, aux_verb) in [
+        ("곰탕이 끓지 않고 식었다.", "않고", false, true),
+        (
+            "장지갑이 옆에 있어도 곰탕이 끓지 않고 식었다.",
+            "않고",
+            false,
+            true,
+        ),
+        (
+            "오징어를 넣었지만 우물이 깊지 않았다.",
+            "않았다",
+            true,
+            true,
+        ),
+        ("흑진주를 건진 우물이 깊지 않았다.", "않았다", true, true),
+        ("흑진주가 든 우물이 깊지 않았다.", "않았다", true, false),
+        ("익진 곰탕이 끓지 않고 식었다.", "않고", true, true),
+        ("곰탕은 끓지도 않았다.", "않았다", false, true),
+        ("곰탕은 끓진 않았다.", "않았다", false, true),
+        ("곰탕은 끓질 않았다.", "않았다", false, true),
+        ("우물이 깊지 않고 좁다.", "않고", true, false),
+        ("비가 적지 않았다.", "않았다", true, true),
+        ("울지 않고 떠났다.", "않고", true, true),
+        ("울진 않고 떠났다.", "않고", true, true),
+        ("음식이 익지 않았다.", "않았다", true, true),
+        ("끓지. 우물이 깊지 않았다.", "않았다", true, false),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let needle = if source == input {
+                surface.to_owned()
+            } else {
+                surface.nfd().collect()
+            };
+            let start = source.find(&needle).unwrap();
+            let expected = start..start + needle.len();
+            let matches = adjective.find_all_with_meta(source.as_bytes());
+            assert_eq!(
+                matches
+                    .into_iter()
+                    .map(|matched| matched.span)
+                    .collect::<Vec<_>>(),
+                adj.then_some(expected.clone())
+                    .into_iter()
+                    .collect::<Vec<_>>(),
+                "{source}"
+            );
+            let matches = verb.find_all_with_meta(source.as_bytes());
+            assert_eq!(matches[0].span, expected, "{source}");
+            assert_eq!(
+                matches[0].atoms[0].origins.iter().any(|origin| matches!(
+                    verb.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
+                    kfind_query::Morphology::Predicate(ref predicate)
+                        if predicate.pos == kfind_morph::PredicatePos::AuxiliaryVerb
+                )),
+                aux_verb,
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn malda_preserves_auxiliary_origins_with_possible_hosts() {
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let matchers = [
+        compile("v:말다", options.clone()),
+        compile_embedded_with_resource(
+            "v:말다",
+            options,
+            component_resource_from_entries([component_entry("걷", "VV")]),
+        ),
+    ];
+    let incomplete = format!(
+        "{} 그만 마.",
+        "기록 ".repeat(kfind_matcher::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes)
+    );
+    for (input, expected) in [
+        ("걱정 마.", Some(("마", false))),
+        ("바닥이 미끄러우니 걷지 마요.", Some(("마요", true))),
+        ("걷지는 마.", Some(("마", true))),
+        ("그 파일은 건드리진 마요.", Some(("마요", true))),
+        ("그는 끝내 웃고 말았다.", Some(("말았다", true))),
+        (
+            "이번만큼은 꼭 성공하고야 말겠어요.",
+            Some(("말겠어요", true)),
+        ),
+        ("그림을 말았다.", Some(("말았다", false))),
+        (incomplete.as_str(), Some(("마", true))),
+        ("이건 마요네즈다.", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            for matcher in &matchers {
+                let matches = matcher.find_all_with_meta(source.as_bytes());
+                let spans_and_origins = matches
+                    .iter()
+                    .map(|matched| {
+                        let surface = source[matched.span.clone()].nfc().collect::<String>();
+                        let auxiliary = matched.atoms[0].origins.iter().any(|origin| {
+                            matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)]
+                                .fine_pos
+                                == kfind_morph::FinePos::AuxiliaryVerb
+                        });
+                        (surface, auxiliary)
+                    })
+                    .collect::<Vec<_>>();
+                let expected = expected.map(|(surface, auxiliary)| (surface.to_owned(), auxiliary));
+                assert_eq!(
+                    spans_and_origins,
+                    expected.into_iter().collect::<Vec<_>>(),
+                    "{source}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn negative_auxiliary_preserves_its_daga_construction() {
+    let matcher = compile_embedded_with_resource(
+        "adj:못하다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([component_entry("붉", "VA")]),
+    );
+    for (input, surface, auxiliary) in [
+        ("피는 붉다 못해 검은빛을 띠었다.", "못해", true),
+        ("견디다 못한 그는 결국 사실을 털어놓았다.", "못한", true),
+        ("더위에 참다가 못해 창문을 열었다.", "못해", true),
+        ("사람이 성실하지 못하다.", "못하다", true),
+        ("실력이 예전만 못하다.", "못하다", false),
+        ("다 먹었다. 실력이 예전만 못하다.", "못하다", false),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let matches = matcher.find_all_with_meta(source.as_bytes());
+            assert_eq!(matches.len(), 1, "{source}");
+            let matched = &matches[0];
+            assert_eq!(
+                source[matched.span.clone()].nfc().collect::<String>(),
+                surface
+            );
+            assert_eq!(
+                matched.atoms[0].origins.iter().any(|origin| matches!(
+                    matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)].morphology,
+                    kfind_query::Morphology::Predicate(ref predicate)
+                        if predicate.pos == kfind_morph::PredicatePos::AuxiliaryAdjective
+                )),
+                auxiliary,
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn attached_adjective_adnominal_preserves_a_complete_modifier_beside_nominal_paths() {
+    let entries = [
+        component_entry("고른", "VV+ETM"),
+        component_entry("찾은", "VV+ETM"),
+        component_entry("만든", "VV+ETM"),
+        component_entry("만", "VV+ETM"),
+        component_entry("좋", "VA"),
+        component_entry("은", "ETM"),
+        component_entry("좋은", "VA+ETM"),
+        component_entry("물건", "NNG"),
+    ];
+    let competing_nouns = [
+        component_entry("고른좋은", "NNG"),
+        component_entry("찾은좋은", "NNG"),
+        component_entry("기계좋은", "NNG"),
+        component_entry("든좋은", "NNP"),
+    ];
+    for (with_nominal_paths, resource) in [
+        (false, component_resource_from_entries(entries.clone())),
+        (
+            true,
+            component_resource_from_entries(entries.into_iter().chain(competing_nouns)),
+        ),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            "adj:좋다",
+            CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+            resource,
+        );
+        for (input, expected) in [
+            ("고른좋은 물건", Some("좋은")),
+            ("찾은좋은 물건", Some("좋은")),
+            ("만든좋은 물건", Some("좋은")),
+            ("기계좋은 물건", None),
+        ] {
+            let decomposed: String = input.nfd().collect();
+            for source in [input, &decomposed] {
+                let actual = matcher
+                    .find_all_with_meta(source.as_bytes())
+                    .into_iter()
+                    .map(|matched| source[matched.span].nfc().collect::<String>())
+                    .collect::<Vec<_>>();
+                assert_eq!(
+                    actual,
+                    expected.into_iter().collect::<Vec<_>>(),
+                    "{source}, competing nominal paths: {with_nominal_paths}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn attached_adjective_adnominal_requires_a_complete_left_predicate() {
+    let matcher = compile_embedded_with_resource(
+        "adj:세다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("게", "VCP+EC"),
+            component_entry("인", "VCP+ETM"),
+            component_entry("서약한", "VV+ETM"),
+            component_entry("게셀", "NNP"),
+            component_entry("셀", "VA+ETM"),
+            component_entry("왕", "NNG"),
+        ]),
+    );
+    for (input, expected) in [
+        ("서약한셀 왕", Some("셀")),
+        ("서약한게셀 왕", None),
+        ("서약한 게셀 왕", None),
+        ("인셀 왕", None),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let actual = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|matched| source[matched.span].nfc().collect::<String>())
+                .collect::<Vec<_>>();
+            assert_eq!(actual, expected.into_iter().collect::<Vec<_>>(), "{source}");
+        }
+    }
+}
+
+#[test]
+fn directive_quotation_requires_a_head_for_the_preceding_adnominal() {
+    let matcher = compile_embedded_with_resource(
+        "v:가지다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("넣", "VV"),
+            component_entry("섞", "VV"),
+            component_entry("을", "ETM"),
+            component_entry("을", "JKO"),
+            component_entry("을", "EC"),
+            component_entry("볼", "VV+ETM"),
+            component_entry("볼", "NNG"),
+            component_entry("했다", "VV+EP+EF"),
+            component_entry("부탁했다", "VV+EP+EF"),
+            component_entry("한", "VV+ETM"),
+            component_entry("봤다", "VV+EP+EF"),
+            component_entry("가지", "NNG"),
+            component_entry("가지", "VV"),
+            component_entry("것", "NNB"),
+        ]),
+    );
+    for (input, matches) in [
+        ("그건 볶음에 넣을 가지라고 했다.", false),
+        ("소스에 섞을 가지라고 부탁했다.", false),
+        ("볶음에 넣을 것을 가지라고 했다.", true),
+        ("볶음에 넣을 가지라고 한 사람을 봤다.", true),
+        ("넣을? 가지라고 했다.", true),
+        ("인형 얼굴에 붙일 볼 가지라고 했다.", true),
+        ("나중에 빚을 가지라고 했다.", true),
+        ("그는 이 기회를 가지라고 했다.", true),
+    ] {
+        let decomposed: String = input.nfd().collect();
+        for source in [input, &decomposed] {
+            let needle = if source == input {
+                "가지라고".to_owned()
+            } else {
+                "가지라고".nfd().collect()
+            };
+            let start = source.find(&needle).unwrap();
+            let expected: Vec<_> = matches
+                .then_some(start..start + needle.len())
+                .into_iter()
+                .collect();
+            let spans: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|matched| matched.span)
+                .collect();
+            assert_eq!(spans, expected, "{source}");
+        }
+    }
+}
+
+#[test]
+fn copula_omission_keeps_nominal_final_i_as_part_of_the_host() {
+    let matcher = compile_embedded_with_resource(
+        "adj:이다",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        component_resource_from_entries([
+            component_entry("종", "NNG"),
+            component_entry("종이", "NNG"),
+            component_entry("오", "NR"),
+            component_entry("오이", "NNG"),
+            component_entry("차", "NNG"),
+            component_entry("차이", "NNG"),
+            component_entry("차이", "VV"),
+            component_entry("사이", "NNG"),
+            component_entry("사이죠", "NNP"),
+            component_entry("연필", "NNG"),
+            component_entry("이", "JKS"),
+            component_entry("이", "JKB"),
+            component_entry("이", "JX"),
+            component_entry("한국", "NNP"),
+            component_entry("에서", "JKB"),
+        ]),
+    );
+    for (input, surface) in [
+        ("요리 재료는 오이래요.", "오이래요"),
+        ("이건 종이라고 했다.", "종이라고"),
+        ("이건 차이라며 다시 확인했다.", "차이라며"),
+        ("이게 오이라면 먹겠어요.", "오이라면"),
+        ("그것이 종이라도 함부로 버릴 수는 없다.", "종이라도"),
+        ("이게 종이라니 믿기지 않는다.", "종이라니"),
+        ("재료가 종이라서 잘 찢어진다.", "종이라서"),
+        ("재료가 종이네요.", "종이네요"),
+        ("재료가 종이지만 제법 단단하다.", "종이지만"),
+        ("그건 차이라서 다시 살펴봤어.", "차이라서"),
+        ("우리는 친한 사이죠?", "사이죠"),
+        ("이건 연필이래요.", "이래요"),
+        ("이게 연필이라면 써 보겠어요.", "이라면"),
+        ("한국에서라면 쉽게 해결된다.", "한국에서라면"),
+    ] {
+        let input_nfd: String = input.nfd().collect();
+        let surface_nfd: String = surface.nfd().collect();
+        for (source, expected) in [(input, surface), (&input_nfd, &surface_nfd)] {
+            let start = source
+                .find(expected)
+                .expect("expected surface occurs in the text");
+            let spans: Vec<_> = matcher
+                .find_all_with_meta(source.as_bytes())
+                .into_iter()
+                .map(|matched| matched.span)
+                .collect();
+            let expected_span = start..start + expected.len();
+            assert_eq!(
+                spans.as_slice(),
+                std::slice::from_ref(&expected_span),
+                "{source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
@@ -2700,14 +3951,14 @@ fn copula_ra_endings_keep_concessive_ambiguity_and_require_nominal_evidence() {
             component_entry("노라", "EF"),
         ]),
     );
-    let text = "동생이라네 친구라네 어머니시라니. 가라니? 산책이라도 하자. 뭐라고 해도. 하노라. 라면을 먹자.";
+    let text = "동생이라네 친구라네 어머니시라니. 가라니? 산책이라도 하자. 뭐라고 해도 소용없다. 하노라. 라면을 먹자.";
     assert_eq!(
         matcher
             .find_all_with_meta(text.as_bytes())
             .iter()
             .map(|matched| &text[matched.span.clone()])
             .collect::<Vec<_>>(),
-        ["이라네", "친구라네", "어머니시라니", "이라도"],
+        ["이라네", "친구라네", "어머니시라니", "이라도", "뭐라고"],
     );
 }
 
@@ -2758,19 +4009,27 @@ fn copula_reporting_and_ro_endings_preserve_explicit_and_omitted_spans() {
             component_entry("미래", "NNG"),
         ]),
     );
-    let text = "모양이래? 컴퓨터래요. 작가시란다. 봄이로구나. 이야기로되. 이래? 미래요.";
+    let text = "모양이래? 컴퓨터래요. 작가시란다. 봄이로구나. 이야기로되. 이래? 성적은 미래요.";
     assert_eq!(
         matcher
             .find_all_with_meta(text.as_bytes())
             .iter()
             .map(|matched| &text[matched.span.clone()])
             .collect::<Vec<_>>(),
-        ["이래", "컴퓨터래요", "작가시란다", "이로구나", "이야기로되"],
+        [
+            "이래",
+            "컴퓨터래요",
+            "작가시란다",
+            "이로구나",
+            "이야기로되",
+            "이래",
+            "미래요"
+        ],
     );
 }
 
 #[test]
-fn common_copula_endings_distinguish_connectives_politeness_and_address() {
+fn common_copula_endings_preserve_vowel_contraction_and_attached_alternatives() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
         CompileOptions::default(),
@@ -2793,7 +4052,8 @@ fn common_copula_endings_distinguish_connectives_politeness_and_address() {
             component_entry("이자", "NNG"),
         ]),
     );
-    let text = "학생이자 어디니? 학생이에요. 모자예요. 영숙이예요. 동생이야. 뭐야? 차례네. 집예요. 아니예요. 철수야! 집이야 언제든 비어 있다. 친구네 갔다. 하다니. 하시지요. 이자 비용이 올랐다.";
+    // 철수야 can be an address or a predicate with an omitted subject.
+    let text = "학생이자 어디니? 학생이에요. 모자예요. 영숙이예요. 동생이야. 뭐야? 차례네. 집예요. 아니예요. 철수야! 학생야. 집이야 언제든 비어 있다. 친구네 갔다. 하다니. 하시지요. 이자 비용이 올랐다.";
     assert_eq!(
         matcher
             .find_all_with_meta(text.as_bytes())
@@ -2808,7 +4068,8 @@ fn common_copula_endings_distinguish_connectives_politeness_and_address() {
             "영숙이예요",
             "이야",
             "뭐야",
-            "차례네"
+            "차례네",
+            "철수야"
         ],
     );
 }
@@ -3243,6 +4504,35 @@ fn predicate_canonical_candidates_keep_the_whole_syllable() {
             !diagnostics.structural_verification_incomplete(),
             "{surface}"
         );
+    }
+}
+
+#[test]
+fn canonical_exact_programs_do_not_end_before_a_hangul_coda() {
+    for (query, pos, text, expected) in [
+        ("이", CoarsePos::Determiner, "이 설명을 읽었다.", "이"),
+        ("저", CoarsePos::Determiner, "저 아이가 젖었다.", "저"),
+        ("나", CoarsePos::Pronoun, "나는 잘 냈다.", "나는"),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(pos),
+                normalization: NormalizationMode::Canonical,
+                boundary: BoundaryPolicy::Any,
+                ..CompileOptions::default()
+            },
+            component_resource(),
+        );
+        let decomposed: String = text.nfd().collect();
+        for input in [text, decomposed.as_str()] {
+            let surfaces: Vec<String> = matcher
+                .find_all_with_meta(input.as_bytes())
+                .iter()
+                .map(|matched| input[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(surfaces, [expected], "{query} {input}");
+        }
     }
 }
 

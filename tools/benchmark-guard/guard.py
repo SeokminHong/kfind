@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 EXIT_USAGE = 64
 EXIT_TEMPORARY_FAILURE = 75
@@ -356,6 +356,7 @@ def monitor_process(
     process: subprocess.Popen[Any],
     run_timeout: float | None,
     termination_grace: float,
+    publish_ready: Callable[[], None],
 ) -> int:
     termination_lock = threading.RLock()
     termination_reason: list[str | None] = [None]
@@ -400,6 +401,7 @@ def monitor_process(
         previous_handlers[signal_number] = signal.getsignal(signal_number)
         signal.signal(signal_number, forward_signal)
     try:
+        publish_ready()
         return_code = process.wait()
     finally:
         for signal_number, previous_handler in previous_handlers.items():
@@ -503,11 +505,11 @@ def run_benchmark(
 
         metadata["child_pid"] = process.pid
         metadata["process_group_id"] = process.pid
-        write_json(paths.metadata, metadata)
         return monitor_process(
             process,
             run_timeout,
             termination_grace,
+            lambda: write_json(paths.metadata, metadata),
         )
     finally:
         try:

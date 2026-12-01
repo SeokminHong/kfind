@@ -15,9 +15,17 @@ regression.competing-connective.eu-na	나다	verb	smart-only-exact	33	39	아픔�
 regression.competing-connective.geo-na	나다	verb	smart-only-exact	30	39	문이 열리거나 연기가 나거나 하면 즉시 신고한다.
 regression.competing-connective.conjugated-target	나다	verb	smart-only-exact	17	26	비록 피해가 났으나 인명 손실은 없었다.
 regression.competing-connective.bare-target	나다	verb	smart-only-exact	23	26	주전자에서 김이 나.
+regression.terminal-ending-interior.honorific	말다	verb	no-match	25	28	할머니가 아프시지만 힘을 내셨다.
+regression.terminal-ending-interior.whole-connective	크다	adjective	smart-only-exact	7	19	키가 컸지마는 달리기는 느렸다.
+regression.terminal-ending-interior.alternative-and-conditional	나다	verb	smart-only-exact	27	33	값이 비싸거나 흠이 나면 돌려보내세요.
+regression.terminal-ending-interior.compound	먹다	verb	smart-only-exact	10	16	늘 얻어먹는 아이도 오늘은 돈을 냈다.
 regression.competing-ending.declarative	늘다	verb	smart-only-exact	20	35	아이의 실력이 늘었으리라 믿는다.
 regression.competing-ending.quotative	늘다	verb	smart-only-exact	23	32	겨울에도 강물이 는다고 믿는다.
 regression.competing-ending.direct-target	늘다	verb	smart-only-exact	43	49	아이는 경험을 쌓으면서 실력이 는다.
+regression.competing-ending.same-surface-separated	늘다	verb	smart-only-exact	20	26	해마다 회원이 는다. 서로 이름을 묻는다.
+regression.competing-ending.whole-predicate	묻다	verb	smart-only-exact	45	54	해마다 회원이 는다. 서로 이름을 묻는다.
+regression.competing-ending.adjective-quotative	달다	verb	no-match	13	19	온도가 높다는 사실을 알렸다.
+regression.competing-ending.propositive-and-verb	자다	verb	smart-only-exact	7	13	일찍 자는 아이와 더 걷자는 말을 나눴다.
 regression.any-attached-auxiliary.contracted	알리다	verb	only-exact	0	9	알려줘.
 regression.any-attached-auxiliary.homograph-prefinal	하다	verb	only-exact	7	19	일을 해줬으면 좋겠다.
 regression.any-attached-auxiliary.homograph-intention	보이다	verb	only-exact	11	23	이걸 좀 보여줄래?
@@ -67,6 +75,10 @@ regression.military-service-component.other-component	복무	noun	smart-only-exa
 regression.military-service-component.whole	군복무	noun	smart-only-exact	0	12	군복무를 마친 뒤 복학했다.
 regression.military-service-component.roasted	군	noun	no-match	0	3	군고구마가 아직 뜨거웠다.
 regression.native-bound-prefix.wasp	말	noun	no-match	10	13	창문에 말벌이 붙었다.
+regression.native-bound-prefix.ant	말	noun	no-match	0	3	말개미는 움직이지 않았다.
+regression.native-bound-prefix.raw-kimchi	날	noun	no-match	0	3	날김치를 조금 먹었다.
+regression.native-bound-prefix.double-blanket	겹	noun	no-match	0	3	겹이불을 정리했다.
+regression.native-bound-prefix.whole-wasp	말벌	noun	smart-only-exact	7	16	벌이 말벌을 쫓았다.
 regression.native-bound-prefix.wasp-whole	말벌	noun	smart-only-exact	10	19	창문에 말벌이 붙었다.
 regression.native-bound-prefix.horse-and-wasp	말	noun	smart-only-exact	0	6	말은 말벌을 보고 뒤로 물러났다.
 regression.native-bound-prefix.midwinter	한	noun	no-match	0	3	한겨울에 강이 얼었다.
@@ -77,6 +89,9 @@ regression.native-bound-prefix.calendar-date	날	noun	smart-only-exact	10	13	달
 regression.native-bound-prefix.idle-work	군	noun	no-match	13	16	불필요한 군일을 줄였다.
 regression.native-bound-prefix.idle-work-whole	군일	noun	smart-only-exact	13	22	불필요한 군일을 줄였다.
 regression.native-bound-prefix.military	군	noun	smart-only-exact	0	6	군은 장비를 정리했다.
+regression.nominal-derivation-source-alignment.nail	못	noun	smart-only-exact	20	23	목수가 판자에 못질했다.
+regression.nominal-derivation-source-alignment.declared	못	noun	smart-only-exact	10	13	손질한 못박이를 요리에 썼다.
+regression.nominal-derivation-source-alignment.negative	못	noun	no-match	10	13	예전만 못하다.
 regression.determined-compound.parliament-initial	원내	noun	smart-only-exact	4	10	전 원내대표 등의 후보가 나왔다.
 regression.determined-compound.parliament-final	대표	noun	smart-only-exact	10	16	전 원내대표 등의 후보가 나왔다.
 regression.determined-compound.parliament-whole	원내대표	noun	smart-only-exact	4	16	전 원내대표 등의 후보가 나왔다.
@@ -152,6 +167,12 @@ regression.postnominal-count.approximate-cardinal-suffix	가다	verb	no-match	0	
 regression.postnominal-count.attached-counter-and-approximation	되다	verb	no-match	0	6	돼지 약 2마리쯤 더 키울 수 있다.
 regression.postnominal-count.approximation-across-clause	가다	verb	smart-exact	0	6	가지, 약 두 개는 사야 해.
 regression.postnominal-count.adverb-without-count	가다	verb	smart-exact	0	6	가지 대충 주워 와.
+regression.vowel-connective-continuation.contracted-invalid-negation	쐬다	verb	no-match	17	23	햇볕을 오래 쐐지 마세요.
+regression.vowel-connective-continuation.corrected-negation	쐬다	verb	smart-only-exact	17	23	햇볕을 오래 쐬지 마세요.
+regression.vowel-connective-continuation.quoted-invalid-negation	뵈다	verb	no-match	19	25	안내문에는 ‘봬지’라고 적혀 있다.
+regression.vowel-connective-continuation.corrected-quoted-negation	뵈다	verb	smart-only-exact	19	25	안내문에는 ‘뵈지’라고 적혀 있다.
+regression.vowel-connective-continuation.attached-resultative	쓰다	verb	smart-only-exact	24	33	문구가 종이에 잘 써지지 않는다.
+regression.vowel-connective-continuation.attached-trial-contraction	읽다	verb	smart-only-exact	25	34	나는 이 책을 먼저 읽어봐.
 corpus.ud-gsd.test.test-s570.adverb-before-bare-object	무조건	adverb	smart-exact	13	22	겨울에는 무조건 내복 입고 주무세요.
 regression.geon-nominal-conflict.adverb-before-predicate	무조건	adverb	smart-exact	0	9	무조건 쉬세요.
 regression.geon-nominal-conflict.determiner	무조건	adverb	no-match	4	13	그 무조건 항복 요구를 거부했다.
@@ -228,6 +249,12 @@ regression.deul.plural	살다	verb	no-match	0	6	산들이 보인다.
 regression.deul.plural-compound	사다	verb	no-match	0	9	사진들 속에서 그를 찾았다.
 regression.deul.adnominal-lexeme	말다	verb	no-match	0	6	만들 것을 약속했다.
 regression.deul.adnominal-dependent	말다	verb	no-match	0	6	만들 수 있다.
+regression.deul.explicit-object-and-next-subject	알다	verb	smart-only-exact	14	20	내가 그걸 안들 결과가 달라지겠니?
+regression.deul.adjective-hypothetical	멀다	adjective	smart-only-exact	7	19	길이 멀었던들 도착이 늦었겠지.
+regression.deul.separated-noun	보다	verb	smart-only-exact	7	10	그가 본 들에는 풀이 많았다.
+regression.background-omitted-subject.predicate	그렇다	adjective	smart-only-exact	0	9	그런데, 어떻게 모른 척하겠어?
+regression.background-omitted-subject.conjunction	그런데	adverb	smart-only-exact	0	9	그런데, 어떻게 모른 척하겠어?
+regression.background-omitted-subject.stem-contrast	이렇다	adjective	smart-only-exact	0	9	이런데, 어디로 가겠니?
 regression.ryeonman.consonant	좋다	adjective	smart-exact	0	12	좋으련만 사정이 여의치 않다.
 regression.ryeonman.rieul	살다	verb	smart-exact	0	12	살련마는 그럴 수 없다.
 regression.ryeonman.honorific	오다	verb	smart-exact	0	12	오시련만 길이 막혔다.
@@ -238,7 +265,13 @@ regression.ryeon.regular-d	걷다	verb	smart-exact	10	19	빨래를 걷으련?
 regression.ryeon.irregular-d	걷다	verb	smart-exact	11	20	이 길을 걸으련?
 regression.ryeon.rieul	살다	verb	smart-exact	7	13	여기 살련?
 regression.ryeon.bad-vowel	가다	verb	no-match	0	9	가으련?
-regression.doe.token-interior	작다	adjective	no-match	3	9	시작되었고그 자동차 회사는 남았다.
+regression.doe.token-interior	작다	adjective	no-match	3	9	시작되었고 그 자동차 회사는 남았다.
+regression.doe.attested-derivation	시작되다	verb	smart-only-exact	0	15	시작되었고 그 자동차 회사는 남았다.
+regression.doe.pud-corrected-interior	작다	adjective	no-match	25	31	그 조사는 6월에 시작되었고 그 자동차 회사에 남아 있던 최고 브랜드 책임자인 헤르베리트 디스와 빈터코른에 집중되었다.
+regression.doe.pud-orthographic-interior	작다	adjective	no-match	25	31	그 조사는 6월에 시작되었고그 자동차 회사에 남아 있던 최고 브랜드 책임자인 헤르베리트 디스와 빈터코른에 집중되었다.	orthographic-correction	no-match	그 조사는 6월에 시작되었고 그 자동차 회사에 남아 있던 최고 브랜드 책임자인 헤르베리트 디스와 빈터코른에 집중되었다.
+regression.doe.pud-corrected-derivation	시작되다	verb	smart-only-exact	22	37	그 조사는 6월에 시작되었고 그 자동차 회사에 남아 있던 최고 브랜드 책임자인 헤르베리트 디스와 빈터코른에 집중되었다.
+regression.doe.independent-adjective	작다	adjective	smart-only-exact	7	13	방은 작되 밝다.
+regression.doe.independent-verb	적다	verb	smart-only-exact	10	16	메모는 적되 공개하지 마라.
 regression.archaic-nira.consonant	좁다	adjective	smart-exact	7	19	길이 좁으니라.
 regression.archaic-nira.irregular	가볍다	adjective	smart-exact	7	22	짐이 가벼우니라.
 regression.archaic-nira.rieul	힘들다	adjective	smart-exact	10	22	살림이 힘드니라.
@@ -371,6 +404,10 @@ regression.nominalizer-gil.lexical-noun	가다	verb	no-match	16	22	등산로에�
 corpus.ud-gsd.test.test-s268.nominalizer-gil	지연되다	verb	smart-exact	105	117	중국도 유로화 가치 급락으로 유로존 수출시장이 위축되거나 세계경제 회복이 지연되길 바라지 않기 때문이다.
 regression.quotative-ran.explicit	이다	adjective	smart-exact	22	28	심사위원은 그것이란 답을 골랐다.
 regression.quotative-ran.omitted	이다	adjective	smart-exact	10	19	장인은 도구란 이름을 붙였다.
+regression.quotative-ran.nominal-head-with-copula	이다	adjective	smart-exact	0	9	도구란 이름이다.
+regression.quotative-ran.nominal-head-own-copula	이다	adjective	smart-exact	16	22	도구란 이름이다.
+regression.quotative-ran.quoted-truncation	이다	adjective	smart-only-exact	10	19	그는 “도구란…” 하고 말을 흐렸다.
+regression.quotative-ran.quoted-truncation-host-substitution	이다	adjective	smart-only-exact	13	22	그녀는 “유리란…” 하고 말을 멈췄다.
 regression.quotative-ran.consonant-topic	이다	adjective	no-match	6	12	사람이란 모름지기 서로를 존중해야 한다.
 regression.quotative-ran.vowel-topic	이다	adjective	no-match	6	9	친구란 모름지기 서로 돕는다.
 regression.quotative-ran.topic-pause	이다	adjective	no-match	6	12	행복이란, 나누면 커진다.
@@ -380,11 +417,13 @@ regression.quotative-ran.noun-consonant	사람	noun	smart-exact	0	12	사람이�
 regression.quotative-ran.noun-vowel	친구	noun	smart-exact	0	9	친구란 모름지기 서로 돕는다.
 regression.quotative-ran.subordinate-subject	이다	adjective	smart-exact	29	35	발표자는 결과가 합격이란 사실을 알렸다.
 corpus.ud-gsd.test.test-s33.quotative-ran	이다	adjective	smart-exact	45	51	지난달 2일 RBA는 금리를 동결할 것이란 시장 예상과 달리 6개월 만에 기준금리를 4.75%로 0.25%p 인상했다.
-corpus.ud-gsd.test.test-s33.nominal-before-quotative-ran	것	noun	smart-exact	42	45	지난달 2일 RBA는 금리를 동결할 것이란 시장 예상과 달리 6개월 만에 기준금리를 4.75%로 0.25%p 인상했다.
+corpus.ud-gsd.test.test-s33.nominal-before-quotative-ran	것	noun	smart-exact	42	45	지난달 2일 RBA는 금리를 동결할 것이란 시장 예상과 달리 6개월 만에 기준금리를 4.75%로 0.25%p 인상했다.	complete-inflection-span	42	51
+regression.quotative-ran.dependent-thing-topic	것	noun	smart-only-exact	7	16	남은 것이란 사과가 전부다.
+regression.quotative-ran.dependent-place-topic	곳	noun	smart-only-exact	4	13	갈 곳이란 부산밖에 없다.
 corpus.ud-gsd.test.test-s742.topic-ran	이다	adjective	no-match	12	18	입체음향이란 방향과 거리, 공간감각을 느낄 수 있는 소리를 말한다.
 regression.quotative-ran.nominal-after-coordination	만남	noun	smart-exact	10	22	이별과 만남이란 주제로 전시회를 열었다.
-corpus.ud-pud.test.n01024010.adnominal-ran	자	noun	no-match	20	26	지구 씨앗에서 자란 식물이 17일 후 살아있을 확률은 70%를 약간 넘고 우주 씨앗에서 자란 식물이 생존할확률은 이보다 약간 낮은 66% 정도였다.
-corpus.ud-pud.test.w01060040.proper-name-ran	거	noun	no-match	22	28	그는 1075년 여름 거란 요나라의 특사로서 파견된이후 법정에서 자신의 명성을 다시 한 번 떨쳤다.
+corpus.ud-pud.test.n01024010.adnominal-ran	자	noun	no-match	20	26	지구 씨앗에서 자란 식물이 17일 후 살아있을 확률은 70%를 약간 넘고 우주 씨앗에서 자란 식물이 생존할 확률은 이보다 약간 낮은 66% 정도였다.
+corpus.ud-pud.test.w01060040.proper-name-ran	거	noun	no-match	22	28	그는 1075년 여름 거란 요나라의 특사로서 파견된 이후 법정에서 자신의 명성을 다시 한 번 떨쳤다.
 regression.nominal-chigo.bare	경차	noun	smart-exact	0	12	경차치고 실내가 넓다.
 regression.nominal-chigo.topic	겨울	noun	smart-exact	0	15	겨울치고는 따뜻하다.
 regression.nominal-chigo.invalid-chain	겨울	noun	no-match	0	15	겨울치고를 따뜻하다.
@@ -556,6 +595,8 @@ regression.object-suffix.soul-whole	소울	noun	smart-only-exact	17	23	이 곡�
 regression.object-suffix.saul-prefix	사	noun	no-match	0	3	사울 왕의 이야기를 읽었다.
 regression.object-suffix.mirror-prefix	거	noun	no-match	0	3	거울 앞에서 모자를 써 봤다.
 regression.object-suffix.nominal-compound	철	noun	smart-only-exact	7	10	체내 철분 함량을 측정했다.
+regression.source-nominal-host.homographic-prefix	당	noun	smart-only-exact	10	13	당분간 당분이 든 음료는 피하세요.
+regression.source-nominal-host.aligned-compound	철	noun	smart-only-exact	0	3	철분제를 복용했다.
 regression.object-suffix.fused-interrogative	뭐	pronoun	smart-only-exact	29	32	대한항공 전화번호가 뭐야
 regression.object-suffix.copula	독	noun	smart-only-exact	10	13	건강에 독일 수 있다.
 regression.object-suffix.valid-object	소	noun	smart-only-exact	13	19	오랫동안 소를 돌봤다.
@@ -605,8 +646,8 @@ regression.sea-name-suffix.native-and-loan-name	해	noun	smart-only-exact	38	44	
 regression.sea-name-suffix.dictionary-examples	해	noun	smart-only-exact	29	35	다도해와 북극해에서 해를 보았다.
 regression.sea-name-suffix.loan-name.year	해	noun	smart-exact	22	25	카리브해에서 새해 첫 해가 떴다.
 regression.sea-name-suffix.loan-name.sun	해	noun	smart-exact	30	36	카리브해에서 새해 첫 해가 떴다.
-regression.spaced-sea-name-suffix.coordination	해	noun	smart-only-exact	47	53	켈트 해와 아일랜드 해의 경계에서 해가 떠올랐다.
-regression.spaced-sea-name-suffix.locative	해	noun	smart-only-exact	26	32	아드리아 해에서는 해가 늦게 진다.
+regression.spaced-sea-name-suffix.coordination	해	noun	smart-only-exact	47	53	켈트 해와 아일랜드 해의 경계에서 해가 떠올랐다.	orthographic-correction	45	51	켈트해와 아일랜드해의 경계에서 해가 떠올랐다.
+regression.spaced-sea-name-suffix.locative	해	noun	smart-only-exact	26	32	아드리아 해에서는 해가 늦게 진다.	orthographic-correction	25	31	아드리아해에서는 해가 늦게 진다.
 regression.spaced-sea-name-suffix.punctuation	해	noun	smart-only-exact	14	20	아일랜드, 해가 지면 바람이 분다.
 regression.spaced-sea-name-suffix.marked-place	해	noun	smart-only-exact	19	25	아일랜드에서 해가 떴다.
 regression.yeo-worker-prefix.gender-label	여	noun	smart-only-exact	56	62	여종업원이 안내했고, 신청서에는 성별을 여로 적었다.
@@ -626,10 +667,16 @@ regression.count-total-component.item-count-head	개	noun	smart-exact	0	3	개수
 regression.count-total-component.item-counter	개	noun	smart-exact	14	17	개수는 세 개다.
 regression.count-total-component.water	건	noun	no-match	30	33	빗물이 땅에 스며들면 건수가 생긴다.
 regression.count-total-component.renovation	개	noun	no-match	17	20	기존 설비의 개수는 3개월 걸렸다.
-regression.count-total-component.person	건	noun	smart-only-exact	14	17	건수는 세 건 처리했다.
+regression.count-total-component.person	건	noun	smart-only-exact	14	17	건수는 세 건 처리했다.	additional-source-spans	0	3
 regression.count-total-component.parenthetical-head	건	noun	smart-exact	0	3	건수는 12건(미결 건 제외)으로 나타났다.
 regression.count-total-component.parenthetical-counter	건	noun	smart-exact	12	15	건수는 12건(미결 건 제외)으로 나타났다.
 regression.count-total-component.parenthetical-noun	건	noun	smart-exact	23	26	건수는 12건(미결 건 제외)으로 나타났다.
+regression.count-total-component.without-echo	건	noun	smart-only-exact	7	10	심사 건수가 늘었다.
+regression.count-total-component.other-predicate	개	noun	smart-only-exact	13	16	상자마다 개수가 다르다.
+regression.count-total-component.other-counter	대	noun	smart-only-exact	10	13	자동차 대수를 조사했다.
+regression.count-total-component.annotated-count	대	noun	smart-only-exact	10	13	자동차 대수(臺數)를 적었다.
+regression.count-total-component.annotated-water	건	noun	no-match	30	33	빗물이 땅에 스며들면 건수(乾水)가 생긴다.
+regression.count-total-component.annotated-renovation	개	noun	no-match	17	20	기존 설비의 개수(改修)는 3개월 걸렸다.
 regression.sentence-concessive.after-period	하다	verb	no-match	21	30	회의는 끝났다. 하지만 결과는 늦게 나왔다.
 regression.sentence-concessive.adverb	하지만	adverb	smart-only-exact	21	30	회의는 끝났다. 하지만 결과는 늦게 나왔다.
 regression.sentence-concessive.quote	하다	verb	no-match	3	12	“하지만 남은 표가 없다”고 답했다.
@@ -641,6 +688,8 @@ regression.negative-ji.whole-noun	입지	noun	smart-only-exact	0	6	입지 조건
 regression.negative-ji.omitted-copula	학교	noun	smart-only-exact	10	16	여기는 학교지.
 regression.negative-ji.explicit-copula	학생	noun	smart-only-exact	7	13	그는 학생이지 않았다.
 regression.negative-ji.pronominal-copula	나	pronoun	smart-only-exact	31	34	이 사진을 찍은 사람은 나지.
+regression.copula-final-ji.vowel	이다	adjective	smart-only-exact	14	23	그럼 친한 친구지.
+regression.copula-final-ji.nominal-component	가	noun	smart-only-exact	35	38	저기 표시한 곳이 이 판의 가지.
 regression.negative-ji.vowel-sound-noun	나	noun	no-match	23	29	기계에서 소리가 나지 않았다.
 regression.negative-ji.vowel-sound-pronoun	나	pronoun	no-match	23	29	기계에서 소리가 나지 않았다.
 regression.negative-ji.vowel-sound-predicate	나다	verb	smart-only-exact	23	29	기계에서 소리가 나지 않았다.
@@ -695,6 +744,14 @@ regression.adnominal-bound-head.elapsed-other-topic	노	noun	no-match	13	19	아�
 regression.adnominal-bound-head.elapsed-other-verb	놀다	verb	smart-only-exact	13	19	아이들이 노는 데 걸린 시간을 쟀다.
 regression.adnominal-bound-head.recipient-name	가	noun	smart-only-exact	0	6	가는 데에게 편지를 보냈다.
 regression.adnominal-bound-head.subject-name	가	noun	smart-only-exact	7	13	둑의 가는 데가 칠했다.
+regression.adnominal-bound-head.implicit-transport-topic	노	noun	smart-only-exact	46	52	두 마을 데와 모에 장비를 보냈다. 노는 데에 두 시간이 걸렸고, 돛은 모에 한 시간이 걸렸다.
+regression.adnominal-bound-head.implicit-transport-adnominal	놀다	verb	smart-only-exact	46	52	두 마을 데와 모에 장비를 보냈다. 노는 데에 두 시간이 걸렸고, 돛은 모에 한 시간이 걸렸다.
+regression.adnominal-bound-head.implicit-trip-topic	나	pronoun	smart-only-exact	42	48	데와 모까지 이동 시간을 쟀다. 나는 데에 두 시간이 걸렸고, 형은 모에 한 시간이 걸렸다.
+regression.adnominal-bound-head.implicit-trip-adnominal	나다	verb	smart-only-exact	42	48	데와 모까지 이동 시간을 쟀다. 나는 데에 두 시간이 걸렸고, 형은 모에 한 시간이 걸렸다.
+regression.adnominal-stacked-head.homograph	걸다	verb	smart-only-exact	20	23	아이들이 건넨 걸 보고 있었다.
+regression.adnominal-stacked-head.explicit-subject	걸다	verb	smart-only-exact	24	27	어제 작성한 벽에 걸 보고가 있었다.
+regression.adnominal-stacked-head.other-predicate	붙이다	verb	smart-only-exact	24	30	어제 작성한 벽에 붙일 보고 있었다.
+regression.adnominal-stacked-head.attached-pronoun	걸다	verb	no-match	10	13	나는 그걸 보고 있었다.
 regression.pronoun-object.negative-auxiliary	나	pronoun	smart-only-exact	13	16	아버지는 날 좋아하지 않아.
 regression.pronoun-object.not-happen	나다	verb	no-match	13	16	아버지는 날 좋아하지 않아.
 regression.pronoun-object.not-fly	날다	verb	no-match	13	16	아버지는 날 좋아하지 않아.
@@ -961,12 +1018,19 @@ regression.request-dalla.adjective-object-of-causative	다르다	adjective	smart
 regression.request-dalla.no-request-object-of-causative	달다	verb	no-match	23	29	조명이 피부색을 달라 보이게 했다.
 regression.request-dalla.direct	달다	verb	smart-exact	22	28	물을 제발 좀 더 달라.
 regression.request-dalla.direct-no-adjective	다르다	adjective	no-match	22	28	물을 제발 좀 더 달라.
+regression.request-dalla.fronted-matrix-object	다르다	adjective	smart-exact	21	27	그 설명을 너무 달라 받아들이기 어렵다.
 regression.request-dalla.reporting	달다	verb	smart-exact	18	27	그는 물을 더 달라며 잔을 내밀었다.
 regression.request-dalla.reporting-no-adjective	다르다	adjective	no-match	18	27	그는 물을 더 달라며 잔을 내밀었다.
 regression.request-dalla.attached	달다	verb	smart-exact	13	19	연필을 사달라.
 regression.request-dalla.attached-no-adjective	다르다	adjective	no-match	13	19	연필을 사달라.
 regression.request-dalla.attached-quote	달다	verb	smart-exact	13	22	연필을 사달라고 했다.
 regression.request-dalla.attached-quote-no-adjective	다르다	adjective	no-match	13	22	연필을 사달라고 했다.
+regression.request-auxiliary-attachment.vowel-ending	달다	verb	smart-only-exact	16	22	음식을 먹어달라.
+regression.request-auxiliary-attachment.contracted-ending	달다	verb	smart-only-exact	16	25	그림을 그려달라고 했다.
+regression.request-auxiliary-attachment.separate-clause	달다	verb	smart-only-exact	17	23	음식을 먹고 달라.
+regression.request-auxiliary-attachment.terminal-connective	달다	verb	no-match	16	22	음식을 먹고달라.
+regression.request-auxiliary-attachment.conditional-connective	달다	verb	no-match	19	25	음식을 먹으면달라.
+regression.request-auxiliary-attachment.adverbial-connective	달다	verb	no-match	16	25	음식을 먹게달라고 했다.
 regression.dalla-homograph.different-adjective	다르다	adjective	smart-exact	41	47	두 책의 내용은 같은데 표지만 달라.
 regression.dalla-homograph.different-verb	달다	verb	smart-exact	41	47	두 책의 내용은 같은데 표지만 달라.
 regression.dalla-homograph.request-adjective	다르다	adjective	smart-exact	40	46	본문은 이미 받았으니 표지만 달라.
@@ -989,6 +1053,8 @@ corpus.ud-kaist.dev.MH2_0159-s26.verb.읽다	읽다	verb	smart-exact	38	47	문�
 corpus.ud-kaist.dev.MH2_0069-s34.determiner.첫	첫	determiner	exact	10	13	이것은 첫번째에서 논의한 언론상품의 사용가치의 핵심이 정보나 오락 등 비실체적인 것과도 직접적인 관련이 있다.
 corpus.ud-kaist.dev.MH2_0069-s34.not-numeral	첫	numeral	no-match	10	13	이것은 첫번째에서 논의한 언론상품의 사용가치의 핵심이 정보나 오락 등 비실체적인 것과도 직접적인 관련이 있다.
 corpus.ud-kaist.dev.MH2_0069-s112.numeral.수천	수천	numeral	exact	20	26	책의 소비자가 수천 가지가 넘는 상품 중에서 어떤 책을 집어 들 것인가는 표지에 의하여 결정이 난다.
+corpus.ud-kaist.dev.MH2_0069-s112.이-ㄴ가-topic	이다	adjective	smart-only-exact	89	98	책의 소비자가 수천 가지가 넘는 상품 중에서 어떤 책을 집어 들 것인가는 표지에 의하여 결정이 난다.
+corpus.ud-pud.test.w01057041.corrected-interrogative-locative	이다	adjective	smart-only-exact	125	134	특별한 일 없이 노년까지 살다가 죽든가, 아니면 전장에서 요절하여 시를 통해 영생을 얻을 것인가에 대해 이야기했다.
 corpus.ud-kaist.dev.MH2_0169-s336.pronoun.뭐	뭐	pronoun	exact	166	169	그곳에서 연설을 하려다 보니 도대체 안양 시민들에게 안양 지역에서 활동한 민중 진영이 제대로 도움이 되었던 활동이라고 뭐 하나 자랑할 만한 게 없었다.
 corpus.ud-kaist.dev.MH2_0169-s328.pronoun.무어	무어	pronoun	exact	71	77	이러한 활동 때문에 국민을 대상으로 한 우리 활동은 뭔가 어색했다.
 corpus.ud-kaist.dev.MH2_0069-s271.determiner.주	주	determiner	exact	10	13	상품의 주 가치로 하는 상품이기 때문에 다른 여타의 일반 상품과는 다른 특성을 지니기도 한다.
@@ -1024,6 +1090,22 @@ regression.indirect-quote.report-verb-future	가다	verb	smart-exact	17	26	친�
 regression.indirect-quote.report-copula	이다	adjective	smart-exact	27	33	그 사람은 아직 학생이래.
 regression.indirect-quote.directive-open	오다	verb	smart-exact	27	36	선생님이 오늘 일찍 오래요.
 regression.indirect-quote.directive-closed	먹다	verb	smart-exact	14	23	누가 라면 먹으래?
+regression.indirect-quote.causal-directive-vowel	오다	verb	smart-only-exact	7	16	일찍 오래서 먼저 출발했다.
+regression.indirect-quote.causal-directive-consonant	먹다	verb	smart-only-exact	7	19	약을 먹으래서 바로 삼켰다.
+regression.indirect-quote.causal-directive-rieul	살다	verb	smart-only-exact	13	22	현지에서 살래서 집을 구했다.
+regression.indirect-quote.causal-directive-digeut	듣다	verb	smart-only-exact	13	25	처음부터 들으래서 다시 틀었다.
+regression.indirect-quote.causal-report-consonant	읽다	verb	smart-only-exact	17	29	동생이 책을 읽는대서 조용히 나왔다.
+regression.indirect-quote.causal-report-vowel	오다	verb	smart-only-exact	17	26	오후에 비가 온대서 우산을 챙겼다.
+regression.indirect-quote.causal-report-adjective	춥다	adjective	smart-only-exact	10	19	날씨가 춥대서 외투를 챙겼다.
+regression.indirect-quote.causal-report-past	오다	verb	smart-only-exact	10	19	동생이 왔대서 문을 열었다.
+regression.indirect-quote.causal-suggestion	가다	verb	smart-only-exact	17	26	친구가 같이 가재서 따라나섰다.
+regression.indirect-quote.causal-question	하다	verb	smart-only-exact	20	29	동생이 숙제를 했냬서 대답했다.
+regression.indirect-quote.causal-copula	이다	adjective	smart-only-exact	13	22	아직 학생이래서 할인을 받았다.
+regression.indirect-quote.causal-negative-copula	아니다	adjective	smart-only-exact	17	29	그가 대표가 아니래서 돌아왔다.
+regression.indirect-quote.causal-copula-omitted	이다	adjective	smart-only-exact	10	22	손님이 의사래서 안내했다.
+regression.indirect-quote.causal-rival-report	오다	verb	smart-only-exact	0	9	온대서 자라는 식물을 관찰했다.
+regression.indirect-quote.causal-rival-particle	온대	noun	smart-only-exact	0	9	온대서 자라는 식물을 관찰했다.
+regression.indirect-quote.causal-invalid-allomorph	먹다	verb	no-match	3	12	‘먹래서’는 잘못된 활용이다.
 regression.indirect-quote.directive-rieul	말다	verb	smart-exact	23	32	선생님이 나가지 말래요.
 regression.indirect-quote.directive-past-open	오다	verb	smart-exact	24	33	친구가 내일 일찍 오랬다.
 regression.indirect-quote.directive-past-closed	먹다	verb	smart-exact	27	39	의사 선생님이 약을 먹으랬어.
@@ -1088,7 +1170,7 @@ regression.exclamative.report-declarative	떠나다	verb	smart-exact	14	32	그�
 regression.exclamative.report-directive	달다	verb	smart-exact	20	35	아이가 용돈을 달라는군요.
 regression.exclamative.report-copula	이다	adjective	smart-exact	10	28	그분은 의사라는군요.
 regression.exclamative.retrospective-action	주다	verb	smart-exact	24	36	동생이 꽃에 물을 주더군요.
-regression.exclamative.retrospective-action-not-copula	이다	adjective	no-match	24	36	동생이 꽃에 물을 주더군요.
+regression.exclamative.retrospective-action-not-copula	이다	adjective	no-match	24	36	동생이 꽃에 물을 주더군요.	structurally-indistinguishable-homograph
 regression.exclamative.action-rieul-guna	살다	verb	smart-exact	10	22	여기에 사는구나.
 regression.exclamative.action-honorific-plain	읽다	verb	smart-exact	20	35	선생님이 책을 읽으시는군.
 regression.honorific-deon.adnominal	읽다	verb	smart-exact	16	28	선생님께서 읽으시던 책이다.
@@ -1587,6 +1669,9 @@ regression.archaic-honorific-sa.nominal-with-particle	조다	verb	no-match	0	6	�
 regression.archaic-honorific-sa.adverb-derivation	물다	verb	no-match	0	6	무사히 귀국했다.
 regression.archaic-honorific-sa.nominal-derivation	길다	adjective	no-match	0	6	기사화되었다.
 regression.archaic-honorific-sa.nominal-apposition	길다	adjective	no-match	0	6	기사 라이벳이 풀려났다.
+regression.archaic-honorific-sa.elided-subject-next-clause	조다	verb	smart-only-exact	7	13	잠시 조사 아이가 불을 껐다.
+regression.archaic-honorific-sa.next-clause-noun	지다	verb	smart-only-exact	7	13	해가 지사 마을이 깜깜하도다.
+regression.archaic-honorific-sa.adjective-next-clause	길다	adjective	smart-only-exact	11	17	그 강이 기사 배가 늦게 도착했다.
 regression.conjecture-rieulre.copula	이다	adjective	only-exact	20	26	우리 집의 자랑일레.
 regression.conjecture-rieulre.past	좋다	adjective	only-exact	0	12	좋았을레. 함께 갈 수 있었다면.
 regression.conjecture-rieulre.action	읽다	verb	only-exact	0	9	읽을레, 그 양반이라면.
@@ -1682,6 +1767,26 @@ corpus.ud-kaist.dev.MH2_0169-s704.verb.하다	하다	verb	smart-exact	34	43	그�
 corpus.ud-kaist.dev.MH2_0169-s704.not-copula	이다	adjective	no-match	34	43	그러나 보람도 없는 일을 하라고 요구할 권리는 그 누구에게도 없다.
 regression.quotative-adnominal.copula	이다	adjective	smart-exact	17	26	몸집이 작은 새라고 설명했다.
 regression.quotative-adnominal.not-verb	새다	verb	no-match	17	26	몸집이 작은 새라고 설명했다.
+regression.quotative-independent.nominal	이다	adjective	smart-only-exact	7	19	그건 가지라고 했다.
+regression.quotative-independent.predicate	가지다	verb	only-exact	7	19	그건 가지라고 했다.
+regression.adnominal-directive.incompatible	가지다	verb	no-match	24	36	그건 볶음에 넣을 가지라고 했다.
+regression.adnominal-directive.other-predicate	배우다	verb	no-match	14	26	곁에 앉을 배우라고 말했다.
+regression.adnominal-directive.nominal-host	이다	adjective	smart-only-exact	14	26	곁에 앉을 배우라고 말했다.
+regression.adnominal-directive.overt-object	가지다	verb	only-exact	24	36	볶음에 넣을 것을 가지라고 했다.
+regression.adnominal-directive.later-head	가지다	verb	only-exact	17	29	볶음에 넣을 가지라고 한 사람을 봤다.
+regression.quotative-independent.noun-substitution	이다	adjective	smart-only-exact	20	29	찾아낸 동물은 새라고 했다.
+regression.quotative-reporting.independent	이다	adjective	smart-only-exact	7	19	그게 가지래요.
+regression.quotative-reporting.dependent	이다	adjective	smart-only-exact	21	30	그건 네가 먹을 거래요.
+regression.quotative-reporting.connective	이다	adjective	smart-only-exact	13	25	까마귀가 새라면서 왜 또 묻니?
+regression.quotative-reporting.nominal-final-i	이다	adjective	smart-only-exact	17	29	요리 재료는 오이래요.
+regression.quotative-reporting.adnominal-homograph	이다	adjective	smart-only-exact	14	23	포장한 게 가지란 설명을 들었다.
+regression.quotative-reporting.adnominal-dependent	이다	adjective	smart-only-exact	14	20	그게 먹을 거란 소문이 돌았다.
+regression.quotative-reporting.adnominal-directive	이다	adjective	no-match-both	17	29	그는 자료를 출력하란 지시를 내렸다.
+regression.quotative-reporting.final-directive	출력하다	verb	only-exact	17	32	그는 자료를 출력하라네.
+regression.quotative-reporting.exclamative	이다	adjective	smart-only-exact	14	29	그 사람은 토끼라는군.
+regression.quotative-reporting.exclamative-polite	이다	adjective	smart-only-exact	14	29	그 동물이 새라는군요.
+regression.quotative-reporting.background-polite	이다	adjective	smart-only-exact	14	29	그게 먹을 거라는데요.
+regression.quotative-reporting.nominal-final-i-quotative	이다	adjective	smart-only-exact	7	19	이건 종이라고 했다.
 regression.numeric-copula.kaist-s580	이다	adjective	smart-exact	62	65	중소기업 고유업종으로 지정된 업종이 2백 37개다.
 regression.numeric-copula.vowel-unit	이다	adjective	smart-exact	22	25	오늘 목표는 37개다.
 regression.numeric-copula.vowel-unit-noun	개	noun	smart-exact	19	22	오늘 목표는 37개다.
@@ -1721,7 +1826,11 @@ regression.adverb-context.all-subject-not-adverb	모두	adverb	no-match	0	9	모�
 regression.adverb-context.all-object	모두	adverb	smart-exact	10	16	서류를 모두 확인했다.
 regression.adverb-topic.kaist-ttae-ron	때로	adverb	exact	60	66	시에 관한 비평적 자기견해를 표출하는 것도 때론 필요하지 않을까 생각해 본다.
 regression.adverb-topic.uncontracted	때로	adverb	smart-exact	0	9	때로는 침묵이 필요하다.
-regression.adverb-topic.nominal	때	noun	smart-exact	13	16	어려웠던 때론 돌아가고 싶지 않다.
+regression.adverb-topic.nominal	때	noun	smart-exact	13	16	어려웠던 때론 돌아가고 싶지 않다.	complete-inflection-span	13	19
+regression.adverb-topic.directional-consonant	집	noun	smart-only-exact	7	16	오늘 집으론 못 간다.
+regression.adverb-topic.directional-rieul	길	noun	smart-only-exact	4	10	그 길론 걸어갈 수 없다.
+regression.nominal-suffix.honorific-title	전문가	noun	smart-only-exact	0	9	전문가분 두 명이 도왔다.
+regression.nominal-suffix.honorific-particle	기사	noun	smart-only-exact	0	6	기사분이 도착했다.
 regression.adverb-topic.nominal-not-adverb	때로	adverb	no-match	13	19	어려웠던 때론 돌아가고 싶지 않다.
 regression.adverb-topic.nominal-full-not-adverb	때로	adverb	no-match	13	22	어려웠던 때로는 돌아가고 싶지 않다.
 regression.adverb-topic.nominal-bare-not-adverb	때로	adverb	no-match	13	19	어려웠던 때로 돌아가고 싶지 않다.
@@ -1746,9 +1855,14 @@ regression.omitted-copula.quoted-dependent-noun	이다	adjective	smart-exact	37	
 regression.omitted-copula.quoted-dependent-final	이다	adjective	smart-exact	4	13	갈 거라나 봐.
 regression.omitted-copula.quoted-dependent-after-object	이다	adjective	smart-exact	14	23	옷을 입을 거라나.
 regression.omitted-copula.quoted-counted-final	이다	adjective	smart-exact	11	20	전부 두 개라나.
-regression.omitted-copula.quoted-command	이다	adjective	no-match	4	13	또 가라나.
-regression.omitted-copula.quoted-fold-command	이다	adjective	no-match	10	19	종이를 개라고 했다.
-regression.omitted-copula.explicit-after-modifier	이다	adjective	smart-exact	10	19	아는 사이라고 말했다.
+regression.omitted-copula.quoted-command	이다	adjective	no-match	4	13	또 가라나.	structurally-indistinguishable-homograph
+regression.adnominal-particle-boundary.mixed-copula	이다	adjective	smart-only-exact	24	33	내일은 오래 걸을 거라나?
+regression.adnominal-particle-boundary.genitive	이다	adjective	no-match	3	6	매일의 기록을 모았다.
+regression.adnominal-particle-boundary.particle-chain	이다	adjective	no-match	3	6	내일에도 평온이 함께하기를.
+regression.adnominal-particle-boundary.separate-head	이다	adjective	smart-only-exact	6	9	친구일 가능성이 있다.
+regression.omitted-copula.quoted-fold-command	이다	adjective	no-match	10	19	종이를 개라고 했다.	structurally-indistinguishable-homograph
+regression.omitted-copula.explicit-after-modifier	이다	adjective	smart-exact	10	19	아는 사이라고 말했다.	complete-inflection-span	7	19
+regression.omitted-copula.consonant-final-after-modifier	이다	adjective	smart-only-exact	13	22	아는 사람이라고 말했다.
 regression.compound-copula.direct-quote	이다	adjective	no-match	0	24	‘코카콜라’라는 글자가 보인다.
 regression.compound-copula.command-not-copula	이다	adjective	no-match	10	25	자료를 출력하라는 지시를 받았다.
 regression.compound-copula.command-verb	출력하다	verb	smart-exact	10	25	자료를 출력하라는 지시를 받았다.
@@ -2058,6 +2172,11 @@ regression.interrogative-gam.irregular	덥다	adjective	smart-exact	27	36	무슨
 regression.interrogative-gam.consonant	넓다	adjective	smart-exact	17	26	방이 얼마나 넓은감.
 regression.interrogative-gam.future	가다	verb	smart-exact	55	67	어릴 때부터 천재 소리 듣던 사람이 어디 가겠는감?
 regression.interrogative-gam.honorific-copula	이다	adjective	smart-exact	16	25	이건 선생님이신감?
+regression.copula-attachment.sentence-start	이다	adjective	smart-only-exact	16	28	이건 선생님이신가요?
+regression.copula-attachment.separated	이다	adjective	no-match	7	13	그건 이건 둘 다 놓아 두세요.
+regression.copula-attachment.attached	이다	adjective	smart-only-exact	9	15	보호자이건 먼저 오세요.
+regression.copula-attachment.quoted	이다	adjective	smart-only-exact	19	28	그건 “학교”입니다.
+regression.copula-attachment.compound	이다	adjective	smart-only-exact	0	18	봉건시대라고 하니까 아주 먼 옛날 일 같다.
 regression.interrogative-gam.retrospective-honorific	읽다	verb	smart-exact	7	22	어제 읽으시던감?
 regression.interrogative-gam.nominal	자다	verb	no-match	0	9	장난감이 사라졌다.
 regression.connective-dapsigo.vowel	쉬다	verb	smart-exact	7	19	그는 쉰답시고 누웠다.
@@ -2105,6 +2224,8 @@ regression.propositive-se.rieul	만들다	verb	smart-exact	0	9	만드세.
 regression.propositive-se.irregular	걷다	verb	smart-exact	0	9	걸으세.
 regression.propositive-se.adjective	넓다	adjective	no-match	0	9	넓으세.
 regression.propositive-se.attached-auxiliary	보다	verb	smart-exact	6	12	읽어보세.
+regression.propositive-se.internal-compound	서다	verb	smart-only-exact	20	26	문 앞에서 돌아서세.
+regression.propositive-se.internal-irregular-component	묻다	verb	smart-only-exact	13	22	자세히 캐물으세.
 regression.propositive-sena.open	가다	verb	exact	0	9	가세나.
 regression.propositive-sena.consonant	먹다	verb	exact	0	12	먹으세나.
 regression.propositive-sena.consonant-direct	읽다	verb	exact	0	9	읽세나.
@@ -2129,7 +2250,9 @@ regression.directive-ram.structural-other-noun	보다	verb	no-match	0	6	보람 �
 regression.directive-ram.structural-other-noun-positive	보람	noun	smart-only-exact	0	6	보람 있는 일을 찾았다.
 regression.directive-ram.structural-mixed-verb	사다	verb	smart-only-exact	35	41	사람 셋 몫의 표를 어디서 사람?
 regression.directive-ram.structural-quoted-verb	사다	verb	smart-only-exact	13	19	‘어떻게 사람?’이라고 되물었다.
-regression.propositive-se.internal-voice	몰다	verb	no-match	76	85	이후 두 번째 아풀리아 및 칼라브리아 왕조를 수립했으며몰리세 및 동쪽 바실리카타의 일부인 삼니움도 포함됐다.
+regression.directive-ram.quoted-and-noun	보다	verb	smart-only-exact	20	26	그는 “어떻게 보람?”이라 묻고 보람을 느꼈다.
+regression.directive-ram.cannot-take-case	보다	verb	no-match	4	10	뭘 보람이냐?
+regression.propositive-se.internal-voice	몰다	verb	no-match	77	86	이후 두 번째 아풀리아 및 칼라브리아 왕조를 수립했으며 몰리세 및 동쪽 바실리카타의 일부인 삼니움도 포함됐다.
 regression.concessive-damaneun.past	가다	verb	smart-exact	14	26	그는 이미 갔다마는 곧 돌아온다.
 regression.concessive-damaneun.honorific	가다	verb	smart-exact	10	25	그분은 가시다마는 저는 남습니다.
 regression.concessive-damaneun.copula	이다	adjective	smart-exact	16	28	오늘은 휴일이다마는 나가야 한다.
@@ -2160,6 +2283,13 @@ regression.polite-honorific.contracted	열다	verb	smart-exact	24	33	아버지, 
 regression.polite-honorific.hao	말다	verb	smart-exact	14	23	열어 두지 마시오.
 regression.polite-honorific.short-hao	말다	verb	smart-exact	14	20	열어 두지 마쇼.
 regression.polite-honorific.internal	물다	verb	no-match	40	49	겨울에는 무조건 내복 입고 주무세요.
+regression.polite-honorific.internal-connective	물다	verb	no-match	30	39	감기에 걸렸으니 푹 주무시고 일어나세요.
+regression.polite-honorific.internal-past	물다	verb	no-match	20	29	어제는 오래 주무셨다.
+regression.polite-honorific.whole-past	주무시다	verb	smart-exact	17	29	어제는 오래 주무셨다.
+regression.polite-honorific.compound-tail	물다	verb	smart-only-exact	21	30	사과를 한 번 깨무시고 내려놓으세요.
+regression.fused-connective-boundary.inner-adnominal	빌다	verb	no-match	34	40	송어가 싱싱하고, 함께 비비는 양념이랑 야채, 콩가루들이 신선하고 깔끔해요.
+regression.fused-connective-boundary.whole-adnominal	비비다	verb	smart-only-exact	31	40	송어가 싱싱하고, 함께 비비는 양념이랑 야채, 콩가루들이 신선하고 깔끔해요.
+regression.fused-connective-boundary.separate-adnominal	빌다	verb	smart-only-exact	10	16	용서를 비는 말도 전했다.
 regression.polite-honorific.auxiliary	줄다	verb	no-match	14	23	여기로 와 주세요.
 regression.polite-honorific.destination	갈다	verb	no-match	13	22	병원으로 가세요.	structurally-indistinguishable-homograph
 corpus.ud-gsd.test.test-s131.proper-title	지	noun	smart-exact	13	16	소녀시대 지 비디오 찾아줘
@@ -2176,9 +2306,22 @@ corpus.ud-gsd.test.test-s140.verb.polite-honorific	말다	verb	smart-exact	60	69
 corpus.ud-gsd.test.test-s680.verb.polite-honorific	말다	verb	smart-exact	33	42	그런데 거기서 포장하지 마세요.
 regression.prohibitive-short.plain	말다	verb	exact	13	16	걱정하지 마.
 regression.prohibitive-short.polite	말다	verb	exact	17	23	그렇게 하지 마요.
+regression.prohibitive-short.independent	말다	verb	smart-only-exact	7	10	걱정 마.
+regression.prohibitive-short.independent-polite	말다	verb	smart-only-exact	7	13	걱정 마요.
+regression.prohibitive-short.independent-omitted-object	말다	verb	smart-only-exact	7	10	꼼짝 마.
+regression.prohibitive-short.independent-prior-clause	말다	verb	smart-only-exact	14	17	연락할까? 마.
+regression.prohibitive-short.longer-noun	말다	verb	no-match	7	13	이건 마요네즈다.
 regression.prohibitive-short.uncontracted	말다	verb	exact	13	22	걱정하지 말아라.
 regression.prohibitive-short.noun	말다	verb	no-match	24	27	이 뿌리의 이름은 마.
 regression.prohibitive-short.other-sentence	말다	verb	no-match	11	14	손대지. 마.
+regression.prohibitive-short.topic	말다	verb	smart-only-exact	13	16	손대지는 마.
+regression.prohibitive-short.contracted-topic	말다	verb	smart-only-exact	10	13	손대진 마.
+regression.prohibitive-short.additive-polite	말다	verb	smart-only-exact	20	26	그렇게 걷지도 마요.
+regression.prohibitive-short.object	말다	verb	smart-only-exact	16	19	계속하지를 마.
+regression.prohibitive-short.contracted-object	말다	verb	smart-only-exact	13	16	계속하질 마.
+regression.prohibitive-short.restrictive	말다	verb	smart-only-exact	10	13	듣지만 마.
+regression.prohibitive-short.contracted-ha-additive	말다	verb	smart-only-exact	10	13	원치도 마.
+regression.prohibitive-short.nominal-locative	말다	verb	no-match	10	13	잡지에 마 사진이 있다.
 regression.prohibitive-particle.honorific-connective	떠들다	verb	only-exact	0	12	떠들지도 마시고 자리를 뜨지도 마시오.
 regression.prohibitive-particle.honorific-quotative	떠들다	verb	only-exact	0	12	떠들지도 마시라고 부탁드렸다.
 regression.polite-nominal.after-demonstrative-year	해	noun	smart-only-exact	18	21	작년에 본 그 해요.
@@ -2195,6 +2338,14 @@ regression.polite-nominal.numeric-head-other-match	주	noun	smart-only-exact	36	
 regression.polite-nominal.numeric-head-question	주	noun	smart-only-exact	4	7	몇 주요? 15일 정도 걸려요.
 regression.polite-nominal.numeric-head-coordinated	주	noun	smart-only-exact	26	29	앨버타는 캐나다의 주요, 3대 밀 생산지다.
 regression.polite-nominal.coordinated-copula	주	noun	smart-only-exact	26	29	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
+regression.polite-nominal.following-nominal	해	noun	smart-only-exact	4	7	저 해요 오른쪽을 봐 주세요.
+regression.polite-nominal.following-nominal-predicate	수	noun	smart-only-exact	4	7	그 수요 세 자리 숫자입니다.
+regression.polite-nominal.following-attached-count	주	noun	smart-only-exact	4	7	몇 주요 15일 정도 걸려요.
+regression.polite-nominal.following-adverb	해	noun	smart-only-exact	4	7	저 해요 지금 오른쪽을 봐 주세요.
+regression.polite-nominal.whole-demand	수요	noun	smart-only-exact	4	13	그 수요가 세 배로 늘었어요.
+regression.polite-nominal.whole-determiner-control	주요	determiner	smart-only-exact	4	10	그 주요 항목을 다시 검토했어요.
+regression.polite-nominal.whole-song-control	가요	noun	smart-only-exact	4	10	그 가요 2곡을 골랐어요.
+regression.polite-nominal.no-homograph-control	학교	noun	smart-only-exact	0	6	학교요 교무실에서 만나요.
 regression.enumerative-copula.before-auxiliary	이다	adjective	smart-exact	26	32	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
 regression.enumerative-copula.nominalized-coordinate	이다	adjective	smart-exact	47	56	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
 regression.enumerative-copula.auxiliary-is-not-copula	이다	adjective	no-match	60	63	앨버타는 캐나다의 주요, 밀 생산지이기도 하다.
@@ -2226,6 +2377,10 @@ regression.final-ending.propositive-common-noun	피다	verb	no-match	0	12	피자
 regression.final-ending.hao-nominal-compound	열다	verb	no-match	0	18	여우주연상을 받았다.
 regression.final-ending.hao-concessive	가다	verb	smart-only-exact	14	20	나는 먼저 가오마는 조심하시오.
 regression.final-ending.hao-u	가다	verb	smart-only-exact	14	20	나는 먼저 가우.
+regression.final-ending.hao-u-retains-rieul	살다	verb	smart-only-exact	17	23	여기서 오래 살우.
+regression.final-ending.hao-u-retains-other-rieul	알다	verb	smart-only-exact	18	24	그 일은 이미 알우?
+regression.final-ending.hao-u-rejects-dropped-rieul	살다	verb	no-match	7	13	먼저 사우.
+regression.final-ending.hao-u-preserves-vowel-stem	사다	verb	smart-only-exact	7	13	먼저 사우.
 regression.final-ending.hao-u-adverb-before-adnominal	매다	verb	no-match	10	16	점성이 매우 높은 경향이 있다.
 regression.final-ending.hao-u-adverb-before-adnominal-positive	매우	adverb	smart-exact	10	16	점성이 매우 높은 경향이 있다.
 regression.final-ending.hao-u-adverb-before-object	매다	verb	no-match	0	6	매우 높은 담을 허물었다.
@@ -2370,6 +2525,13 @@ regression.indirect-question.coordinate-noun	단지	noun	smart-only-exact	0	9	�
 regression.indirect-question.coordinate-noun-no-adjective	달다	adjective	no-match	0	9	단지와 뚜껑을 씻었다.
 regression.indirect-question.coordinate-after-separate-clause	달다	adjective	no-match	0	9	단지와 뚜껑을 씻고 얼마나 말랐는지 봤다.
 regression.indirect-question.coordinate-adjectival-right	달다	adjective	smart-only-exact	0	9	단지와 쓴지를 알려 주세요.
+regression.indirect-question.comitative-distance	멀다	adjective	smart-only-exact	23	32	정류장이 얼마나 먼지와 관계없이 요금은 같다.
+regression.indirect-question.comitative-sweetness	달다	adjective	smart-only-exact	20	29	음료가 얼마나 단지와 관계없이 가격은 같다.
+regression.indirect-question.comitative-future	가다	verb	smart-only-exact	20	29	버스가 어디로 갈지와 관계없이 기다리자.
+regression.indirect-question.comitative-noun-reading	먼지	noun	smart-only-exact	23	32	정류장이 얼마나 먼지와 관계없이 요금은 같다.
+regression.indirect-question.unmarked-object-price	단가	noun	smart-only-exact	10	16	직원이 단가 봅니다.
+regression.indirect-question.unmarked-object-song	찬가	noun	smart-only-exact	16	22	합창단원이 찬가 봅니다.
+regression.indirect-question.auxiliary-guess	싸다	adjective	smart-only-exact	10	16	가격이 싼가 봅니다.
 regression.indirect-question.lexical-noun-particle	편지	noun	smart-only-exact	10	19	택배로 편지를 보냈다.
 regression.indirect-question.lexical-noun-no-adnominal	펴다	verb	no-match	10	19	택배로 편지를 보냈다.
 regression.indirect-question.elapsed-time-adnominal	오다	verb	smart-only-exact	10	13	친구가 온 지 사흘이 지났다.
@@ -2483,6 +2645,8 @@ regression.particle.deun.consonant-without-i	책	noun	no-match	0	6	책든 고르
 regression.particle.deun.proper-name	고	noun	no-match	7	13	조셉 고든 레빗이 출연했다.
 regression.particle.deun.parenthesized-name	가	noun	no-match	17	23	예바 부에나 가든(Yerba Buena Garden)을 방문했다.
 regression.particle.deun.parenthesized-explanation	누구	pronoun	smart-exact	0	9	누구든(나이 제한 없음) 지원할 수 있다.
+regression.particle.deun.homographic-school	고	noun	smart-exact	10	16	중이든 고든 방과 후에 방문해 보세요.
+regression.particle.deun.homographic-edge	가	noun	smart-exact	17	23	그릇의 어느 가든(Outer Edge) 매끈하게 깎아 주세요.
 regression.particle.enclosed.supplement-verb	가다	verb	no-match	12	15	해(1446년)가 달랐다.
 regression.particle.enclosed.supplement-noun	가	noun	no-match	12	15	해(1446년)가 달랐다.
 regression.particle.enclosed.supplement-determiner	이	determiner	no-match	23	26	국제항공그룹(IAG)이 기여했다.
@@ -2908,6 +3072,11 @@ regression.scope-nominal.copula-connective	내	noun	no-match	16	19	언제쯤이�
 regression.scope-nominal.subject-before-adverb	내	noun	no-match	0	3	내 곧 전화하리다.
 regression.scope-nominal.subject-after-object	내	noun	no-match	11	14	그 일을 내 어찌 잊으리오.
 regression.scope-nominal.scope-before-adverb	내	noun	smart-exact	7	10	시설 내 곧 공사가 시작됩니다.
+regression.scope-nominal.attested-country	내	noun	smart-only-exact	7	10	국가 내 인구 이동을 조사했다.
+regression.scope-nominal.attested-document	내	noun	smart-only-exact	10	13	보고서 내 표를 수정했다.
+regression.scope-nominal.attested-building	내	noun	smart-only-exact	7	10	창고 내 곧 점검이 시작됩니다.
+regression.scope-nominal.independent-stream	내	noun	smart-only-exact	0	3	내 바로 앞에서 돌을 주웠다.
+regression.scope-nominal.modified-stream	내	noun	smart-only-exact	14	17	이름 모를 내 바로 옆에 멈췄다.
 regression.pronominal-genitive.context-positive	너	pronoun	smart-exact	48	51	각자 자기 사과를 가져가기로 했어. 네 사과가 남았어.
 corpus.ud-pud.test.n01144023.pronoun.genitive	나	pronoun	smart-exact	21	24	그 녀석이 계속 내 헛간에 나타나길래 자기가 팔리는 것을 원치 않는 게 확실하다고 농담조로 말했어요.
 corpus.ud-pud.test.w01043065.pronoun.locative	나	pronoun	no-match	91	94	반면, 나일강을 추가적으로 통제한 결과 게지라섬과 도시 수변 지역 내 발전이 크게 일어났다.	structurally-indistinguishable-homograph
@@ -2930,10 +3099,22 @@ regression.water-treatment.algorithm-component	수	noun	smart-exact	3	6	정수 �
 regression.water-treatment.algorithm-possibility	수	noun	smart-exact	38	41	정수 및 폐수 처리에 활용할 수 있는 연산 알고리즘을 개발했다.
 regression.han-compound.connective-component	한	noun	no-match	0	3	한편, 합의안은 나중에 나왔다.
 regression.han-compound.connective-whole	한편	adverb	smart-only-exact	0	6	한편, 합의안은 나중에 나왔다.
-regression.han-compound.connective-time-component	한	determiner	no-match	0	3	한편, 공연 개막 이후 한 달이 지났다.
-regression.han-compound.connective-time-count	한	determiner	smart-only-exact	29	32	한편, 공연 개막 이후 한 달이 지났다.
+regression.han-compound.connective-time-component	한	determiner	no-match	0	3	한편, 공연 개막 이후 한 달이 지났다.	additional-source-spans	29	32
+regression.han-compound.connective-time-count	한	determiner	smart-only-exact	29	32	한편, 공연 개막 이후 한 달이 지났다.	additional-source-spans	0	3
 regression.han-compound.side-whole	한편	noun	smart-only-exact	13	22	협상에서 한편에 섰다.
 regression.han-compound.side-component	편	noun	smart-only-exact	16	22	협상에서 한편에 섰다.
+regression.han-compound.side-determiner	한	determiner	smart-only-exact	13	16	협상에서 한편에 섰다.
+regression.han-compound.side-copula-determiner	한	determiner	smart-only-exact	7	10	둘은 한편이냐?
+regression.han-compound.independent-determiner	한	determiner	smart-only-exact	0	3	한 편을 더 썼다.
+regression.han-compound.attached-prefix-not-determiner	한	determiner	no-match	0	3	한낮에 끝났다.
+regression.compound-determiner.cake-object	갖은	determiner	smart-only-exact	0	6	갖은떡을 나누었다.
+regression.compound-determiner.long-night-object	긴긴	determiner	smart-only-exact	0	6	긴긴밤을 보냈다.
+regression.compound-determiner.cake-invalid-object	갖은	determiner	no-match	0	6	갖은떡를 나누었다.
+regression.compound-determiner.saisiot-bare-not-determiner	뒷	determiner	no-match	0	3	뒷거래
+regression.compound-determiner.saisiot-object-not-determiner	뒷	determiner	no-match	0	3	뒷거래를 하였다.
+regression.compound-determiner.saisiot-dative-not-determiner	아랫	determiner	no-match	0	6	아랫사람에게 알려 주었다.
+regression.compound-determiner.saisiot-object-noun	거래	noun	smart-only-exact	3	12	뒷거래를 하였다.
+regression.compound-determiner.saisiot-dative-noun	사람	noun	smart-only-exact	6	18	아랫사람에게 알려 주었다.
 regression.han-compound.elapsed-noun-component	한	noun	no-match	0	3	한참이 지나서 기차가 도착했다.
 regression.han-compound.elapsed-noun-whole	한참	noun	smart-only-exact	0	9	한참이 지나서 기차가 도착했다.
 regression.han-compound.degree-component	한	noun	no-match	10	13	회의가 한참 늦었다.
@@ -2978,6 +3159,7 @@ regression.indefinite-determiner.before-noun	모	determiner	smart-exact	0	3	모 
 corpus.ud-pud.test.n01115013.determiner.한	한	determiner	smart-exact	35	38	작년은 믿을 수 없는 멋진 한 해였고 나는 2017년에 더 좋은 성적을 거두기 위한 대열에 합류할 준비가 되어 있다.
 regression.determiner.before-particle-marked-nominal	한	determiner	smart-exact	7	10	멋진 한 해를 보냈다.
 regression.determiner.before-incomplete-copula	한	determiner	no-match	7	10	멋진 한 해였고고 기억에 남는다.
+regression.determiner.before-corrected-copula	한	determiner	exact	7	10	멋진 한 해였고 기억에 남는다.
 corpus.ud-gsd.test.test-s168.adjective.맛있다	맛있다	adjective	smart-exact	30	42	음식도 넘넘 깔끔하고 맛있고요.
 corpus.ud-gsd.test.test-s180.adjective.괜찮다	괜찮다	adjective	smart-exact	7	25	그거 괜찮더라고요.
 corpus.ud-gsd.test.test-s195.adjective.좋다	좋다	adjective	smart-exact	50	65	진짜 LP판 틀어 놓아서 분위기가 너무 좋더라고요.
@@ -3055,9 +3237,9 @@ regression.gopeuda.past	가다	verb	smart-exact	0	12	가고팠다.
 regression.gopeuda.conditional	보다	verb	smart-exact	0	12	보고프면 연락해.
 regression.gopeuda.background	먹다	verb	smart-exact	0	12	먹고픈데 시간이 없다.
 regression.gopeuda.separate	먹다	verb	smart-only-exact	0	6	먹고 싶다.
-regression.gopeuda.lexical-adjective	배다	verb	no-match	0	12	배고프다.
-regression.gopeuda.lexical-adjective-past	배다	verb	no-match	0	12	배고팠다.
-regression.gopeuda.lexical-adjective-connective	배다	verb	no-match	0	12	배고프고 힘들었다.
+regression.gopeuda.lexical-adjective	배다	verb	no-match	0	12	배고프다.	structurally-indistinguishable-homograph
+regression.gopeuda.lexical-adjective-past	배다	verb	no-match	0	12	배고팠다.	structurally-indistinguishable-homograph
+regression.gopeuda.lexical-adjective-connective	배다	verb	no-match	0	12	배고프고 힘들었다.	structurally-indistinguishable-homograph
 regression.gopeuda.lexical-adjective-positive	배고프다	adjective	smart-exact	0	12	배고팠다.
 regression.gopeuda.connective	먹다	verb	smart-exact	0	12	먹고프고 목도 말랐다.
 regression.geot-formal.declarative	것	noun	only-exact	7	16	있을 겁니다.
@@ -3068,8 +3250,12 @@ regression.pronoun-topic.jeo	저	pronoun	only-exact	0	3	전 마니아입니다.
 regression.pronoun-topic.na	나	pronoun	only-exact	0	3	난 간다.
 regression.pronoun-topic.neo	너	pronoun	only-exact	0	3	넌 누구야?
 regression.pronoun-topic.genitive-head	나	pronoun	no-match	10	13	이괄의 난 때
-regression.pronoun-topic.title-modifier	저	pronoun	no-match-both	10	13	박근혜 전 대표.
+regression.pronoun-topic.title-modifier	저	pronoun	no-match-both	10	13	박근혜 전 대표.	structurally-indistinguishable-homograph
 regression.pronoun-topic.token-interior	저	pronoun	no-match-both	3	6	운전 중입니다.
+regression.pronoun-topic.vocative-name	저	pronoun	only-exact	7	10	윤아 전 서류를 냈어요.
+regression.pronoun-topic.vocative-comma	저	pronoun	only-exact	8	11	윤아, 전 서류를 냈어요.
+regression.pronoun-topic.vocative-genitive-surface	나	pronoun	only-exact	10	13	최덕의 난 이만 갈게.
+regression.pronoun-topic.following-nominal	저	pronoun	only-exact	0	3	전 학교에 갑니다.
 regression.resultative-connective.past	타다	verb	smart-exact	17	20	모발이 모두 타 있었어요.
 regression.resultative-connective.present	타다	verb	smart-exact	7	10	모두 타 있다.
 regression.copula-polite-honorific.coda-contracted	이다	adjective	smart-only-exact	30	39	이분은 제 생명의 은인이셔요.
@@ -3103,6 +3289,8 @@ regression.counted-conditional.verb-competitor	개다	verb	no-match	35	41	이렇
 regression.final-ya.pronoun	이다	adjective	smart-only-exact	11	20	너 지금 어디야?
 regression.final-ya.noun	이다	adjective	smart-only-exact	35	47	저기 코가 긴 동물이 바로 코끼리야.
 regression.final-ya.proper-name	이다	adjective	smart-only-exact	10	19	범인은 철수야.
+regression.final-ya.genitive-noun	이다	adjective	smart-only-exact	11	20	나는 네 친구야.
+regression.final-ya.genitive-profession	이다	adjective	smart-only-exact	17	26	저분은 우리 의사야.
 regression.final-ya.focus	이다	adjective	no-match-both	0	9	어디야 갈 수 있겠지만 지금은 쉬고 싶어.
 regression.final-ya.address	이다	adjective	no-match-both	0	12	코끼리야, 이리 와.
 regression.final-ya.address-at-end	이다	adjective	no-match-both	9	21	잘 자, 코끼리야.
@@ -3146,6 +3334,17 @@ regression.copula-ramyeonseo.competing-directive	배우다	verb	exact	31	46	승�
 regression.copula-ramyeonseo.object	이다	adjective	no-match-both	27	42	네가 나한테 영화를 배우라면서?
 regression.copula-ramyeonseo.object-directive	배우다	verb	exact	27	42	네가 나한테 영화를 배우라면서?
 regression.copula-ramyeonseo.unmarked-object	배우다	verb	exact	34	49	동생이 새로 개봉한 영화 배우라면서?
+regression.fused-copula-adverb-homograph.final	이다	adjective	only-exact	17	26	출발 날짜가 언젠가?
+regression.fused-copula-adverb-homograph.indirect	이다	adjective	only-exact	17	26	출발 날짜가 언젠가 궁금했다.
+regression.fused-copula-adverb-homograph.ambiguous-copula	이다	adjective	only-exact	0	9	언젠가 궁금해졌다.
+regression.fused-copula-adverb-homograph.ambiguous-adverb	언젠가	adverb	only-exact	0	9	언젠가 궁금해졌다.
+regression.fused-copula-adverb-homograph.bound-noun	이다	adjective	only-exact	18	24	그건 내가 살 건데 왜 네가 먼저 가져가?
+regression.explicit-copula-adnominal.with-bound-head	이다	adjective	smart-only-exact	14	17	저 새는 매일 수도 있어.
+regression.explicit-copula-adnominal.with-marked-head	이다	adjective	smart-only-exact	13	16	합계가 만일 경우에는 바로 알려 줘.
+regression.explicit-copula-adnominal.present	이다	adjective	smart-only-exact	3	6	매인 새가 날았다.
+regression.explicit-copula-adnominal.present-verb	매이다	verb	only-exact	0	6	매인 새가 날았다.
+regression.explicit-copula-adnominal.independent-adverb	이다	adjective	no-match	16	19	아이들이 종일 놀았다.
+regression.explicit-copula-adnominal.independent-adverb-positive	종일	adverb	smart-only-exact	13	19	아이들이 종일 놀았다.
 regression.directive-report.prohibitive	말다	verb	exact	37	52	엄마가 오늘은 밖에 나가지 말라셨거든.
 regression.directive-report.vowel	오다	verb	exact	23	38	선생님이 안으로 오라셨어요.
 regression.directive-report.consonant	먹다	verb	exact	31	46	아침마다 꼭 한 숟갈씩 먹으라셨다.
@@ -3245,16 +3444,27 @@ regression.bare-nominal.whole-adverb	그	noun	no-match	16	19	해협에서는 그
 regression.bare-nominal.adjective-connective	저	pronoun	no-match	0	3	저래도 다 이유가 있다.
 regression.bare-nominal.consumed-particle	저	pronoun	smart-exact	0	9	저라도 먼저 가겠습니다.
 regression.derived-ha.connective-go.final	보다	verb	no-match	20	26	경찰은 상황을 보고했다.
+regression.derived-ha.report-verb-boundary	신다	verb	no-match	10	16	경찰에 신고했다.
+regression.derived-ha.report-predicate	신고하다	verb	smart-only-exact	10	22	경찰에 신고했다.
+regression.derived-ha.go-spaced	신다	verb	smart-only-exact	10	16	장화를 신고 갔다.
+regression.derived-ha.negative-verb-boundary	감다	verb	no-match	23	29	로봇이 움직임을 감지했다.
+regression.derived-ha.ji-spaced	감다	verb	smart-only-exact	14	20	그는 눈을 감지 않았다.
+regression.derived-ha.go-and-hada-spaced	보다	verb	smart-only-exact	17	23	그는 문서를 보고 했다.
 regression.derived-ha.connective-go.joined-head	보다	verb	no-match	20	26	경찰은 상황을 보고한것을 확인했다.
 regression.derived-ha.connective-go.independent	보다	verb	smart-exact	20	26	경찰은 사진을 보고 판단했다.
 regression.derived-ha.suffix-adnominal	하다	verb	no-match	13	16	최근 실시한 설문조사다.
 regression.derived-ha.joined-adnominal-internal	하다	verb	no-match	6	12	대표하는협회는 처벌을 요구한다.
 regression.derived-ha.joined-adnominal-past	하다	verb	no-match	6	12	전진하던독일군이 지역을 점령했다.
 regression.derived-ha.joined-adnominal-plural	하다	verb	no-match	6	12	애도하는포스트들에는 추모를 위한 글이 있었다.
-regression.derived-ha.joined-connective-genitive	하다	verb	no-match	22	28	브리즈번이 발전하면서강의 상태는 악화돼하수와 쓰레기 더미만 남을 정도였다.
-regression.derived-ha.joined-connective-compound	하다	verb	no-match	73	79	티나 안셀미는 가톨릭 연합과 항상 가까운 관계를 유지하면서직물 노동자 및 교사의 권리를 옹호하였다.
-regression.derived-ha.joined-connective-object	하다	verb	no-match	16	22	공장을 확장하면서고용을 늘렸다.
-regression.derived-ha.joined-connective-pronoun	하다	verb	no-match	6	15	비난하면서그를 집중 공격했다.
+regression.derived-ha.spaced-connective-genitive	하다	verb	no-match	22	28	브리즈번이 발전하면서 강의 상태는 악화돼 하수와 쓰레기 더미만 남을 정도였다.
+regression.derived-ha.spaced-connective-compound	하다	verb	no-match	73	79	티나 안셀미는 가톨릭 연합과 항상 가까운 관계를 유지하면서 직물 노동자 및 교사의 권리를 옹호하였다.
+regression.derived-ha.spaced-connective-object	하다	verb	no-match	16	22	공장을 확장하면서 고용을 늘렸다.
+regression.derived-ha.spaced-connective-pronoun	하다	verb	no-match	6	15	비난하면서 그를 집중 공격했다.
+regression.derived-ha.spaced-connective-conditional-adverb	하다	verb	no-match	16	22	자료를 검토하면 다시 연락한다.
+regression.derived-ha.spaced-connective-parallel-adverb	하다	verb	no-match	13	19	물을 준비하며 빨리 나왔다.
+regression.derived-ha.spaced-connective-interruption-adverb	하다	verb	no-match	6	15	훈련하다가 갑자기 쉬었다.
+regression.derived-ha.spaced-connective-coordination	하다	verb	no-match	16	22	자료를 조사하고 결론을 냈다.
+regression.derived-ha.spaced-connective-auxiliary-nominalizer	노력하다	verb	smart-only-exact	17	26	모두 끝까지 노력해 주길 바란다.
 regression.derived-ha.spaced-independent-connective	하다	verb	smart-exact	14	23	공장 일도 하면서 고용을 늘렸다.
 regression.derived-ha.spaced-independent-conditional	하다	verb	smart-exact	10	16	운동을 하면 서쪽에서 만난다.
 regression.derived-ha.spaced-lexical-connective	확장하다	verb	smart-exact	10	25	공장을 확장하면서 고용을 늘렸다.
@@ -3268,13 +3478,25 @@ regression.party-nominal-component.creation	당	noun	smart-exact	3	9	창당에 �
 regression.party-nominal-component.abbreviation	당	noun	smart-exact	6	12	한민당의 대표가 참석했다.
 regression.party-nominal-component.membership	당	noun	smart-exact	0	3	당적을 옮겼다.
 regression.party-nominal-component.unrelated	당	noun	no-match	0	3	당근을 볶았다.
-regression.entry-motion-component.entrance	들다	verb	smart-exact	0	6	들어가는 입구가 왼쪽에 있다.
-regression.entry-motion-component.passage	들다	verb	smart-exact	0	6	들어오는 통로를 새로 열었다.
-regression.entry-motion-component.past	들다	verb	smart-exact	10	16	교실로 들어간 통로는 폭이 좁았다.
+regression.entry-motion-component.entrance	들다	verb	smart-exact	0	6	들어가는 입구가 왼쪽에 있다.	complete-inflection-span	0	12
+regression.entry-motion-component.passage	들다	verb	smart-exact	0	6	들어오는 통로를 새로 열었다.	complete-inflection-span	0	12
+regression.entry-motion-component.past	들다	verb	smart-exact	10	16	교실로 들어간 통로는 폭이 좁았다.	complete-inflection-span	10	19
 regression.entry-motion-component.object	들다	verb	smart-exact	10	22	상자를 들어가는 일을 교대로 했다.
 regression.entry-motion-component.spatial-head-object	들다	verb	smart-exact	10	22	상자를 들어가는 길은 좁았다.
 regression.entry-motion-component.spatial-head-unmarked-object	들다	verb	smart-exact	4	16	짐 들어가는 입구는 따로 쓰세요.
 regression.entry-motion-component.whole-lemma	들어가다	verb	smart-exact	0	12	들어가는 입구가 왼쪽에 있다.
+regression.attached-vowel-connective.entrance	들다	verb	smart-only-exact	0	12	들어가는 입구를 바꿨다.
+regression.attached-vowel-connective.past	들다	verb	smart-only-exact	10	19	교실로 들어간 통로를 기억한다.
+regression.attached-vowel-connective.coming	들다	verb	smart-only-exact	0	12	들어오는 통로를 알려 주세요.
+regression.attached-vowel-connective.object	들다	verb	smart-only-exact	7	19	짐을 들어가는 일을 맡았다.
+regression.attached-vowel-connective.unmarked	들다	verb	smart-only-exact	4	16	짐 들어가는 일을 도왔다.
+regression.attached-vowel-connective.spaced	들다	verb	smart-only-exact	10	16	서랍을 들어 나가는 사람을 불렀다.
+regression.attached-vowel-connective.spaced-go	들다	verb	smart-only-exact	10	16	상자를 들고 가는 사람을 불렀다.
+regression.attached-vowel-connective.stem	밀다	verb	smart-only-exact	7	19	문을 밀어가는 사람을 불렀다.
+regression.attached-vowel-connective.alternate	받다	verb	smart-only-exact	7	19	돈을 받아오는 사람을 불렀다.
+regression.attached-vowel-connective.whole	들어가다	verb	smart-only-exact	0	12	들어가는 입구를 바꿨다.
+regression.attached-vowel-connective.aspect-joined	들다	verb	smart-only-exact	43	55	작업자는 무거운 판자를 조금씩 들어가는 동작을 연습했다.
+regression.attached-vowel-connective.aspect-spaced	들다	verb	smart-only-exact	43	49	작업자는 무거운 판자를 조금씩 들어 가는 동작을 연습했다.
 regression.derived-ha.spaced-adnominal-derived	대표하다	verb	smart-only-exact	0	12	대표하는 협회는 처벌을 요구한다.
 regression.derived-ha.spaced-adnominal-independent	하다	verb	smart-only-exact	17	23	대표 업무를 하는 협회가 공문을 보냈다.
 regression.derived-ha.suffix-final	하다	verb	no-match	16	22	사건이 발생했다.
@@ -3422,6 +3644,10 @@ regression.bound-prefix.gun-dumpling	군	noun	no-match	0	15	군만두부터 먹�
 regression.bound-prefix.gun-drool	군	noun	no-match	0	9	군침이 돈다.
 regression.bound-prefix.gun-army	군	noun	smart-only-exact	0	6	군이 나섰다.
 regression.bound-prefix.gun-army-compound	군	noun	smart-only-exact	0	3	군부대 앞을 지나갔다.
+regression.bound-prefix.gun-roasted-and-independent	군	noun	smart-only-exact	0	6	군은 군감자와 군밤을 나눠 줬다.
+regression.bound-prefix.gun-roasted-whole	군감자	noun	smart-only-exact	7	19	군은 군감자와 군밤을 나눠 줬다.
+regression.bound-prefix.gun-prefix-and-compound	군	noun	smart-only-exact	0	3	군부대가 군말 없이 지원했다.
+regression.bound-prefix.jeong-prefix-and-independent	정	noun	smart-only-exact	23	29	정회원과 임원이 정을 나눴다.
 regression.bound-prefix.super-investor-and-store	슈퍼	noun	smart-only-exact	23	32	슈퍼개미가 동네 슈퍼에 들렀다.
 regression.bound-prefix.super-store-particles	슈퍼	noun	smart-only-exact	8	23	집 앞 슈퍼에서도 우유를 판다.
 regression.bound-prefix.super-store-modifier	슈퍼	noun	smart-only-exact	7	13	동네 슈퍼 주인에게 물었다.
@@ -3473,8 +3699,8 @@ regression.resultative-negative.actual-noun	전해	noun	smart-only-exact	0	9	전
 regression.resultative-negative.other-nominal-component	권	noun	no-match	33	36	그 영화는 초등학생에게 권해지지 않았다.
 regression.resultative-negative.other-verb	권하다	verb	smart-only-exact	33	45	그 영화는 초등학생에게 권해지지 않았다.
 regression.resultative-negative.actual-homograph-compound	전	noun	smart-only-exact	7	10	낡은 전화로를 치웠다.
-regression.han-final-copula.original-determiner	한	determiner	no-match	138	141	감독의 관점에서 볼 때 그 영화는 유쾌한가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
-regression.han-final-copula.original-verb	하다	verb	smart-only-exact	138	141	감독의 관점에서 볼 때 그 영화는 유쾌한가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
+regression.han-final-copula.original-determiner	한	determiner	no-match	139	142	감독의 관점에서 볼 때 그 영화는 유쾌한 가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
+regression.han-final-copula.original-verb	하다	verb	smart-only-exact	139	142	감독의 관점에서 볼 때 그 영화는 유쾌한 가족극과 직설적인 사회극 사이에서 위태위태하게 줄다리기를 한 작품이다.
 regression.han-final-copula.polite-determiner	한	determiner	no-match	23	26	수리공이 수선을 한 시계입니다.
 regression.han-final-copula.polite-verb	하다	verb	smart-only-exact	23	26	수리공이 수선을 한 시계입니다.
 regression.han-final-copula.ordinary-determiner	한	determiner	smart-only-exact	10	13	그것은 한 작품이다.
@@ -3535,6 +3761,20 @@ regression.possession-motion-sequence.attached-auxiliary-motion	가다	verb	smar
 regression.possession-motion-sequence.attached-auxiliary-focus	가다	verb	smart-only-exact	10	25	학교에 가가지고도 서류를 받지 못했다.
 regression.possession-motion-sequence.attached-auxiliary-come	오다	verb	smart-only-exact	17	29	친구가 집에 와가지고 함께 밥을 먹었다.
 regression.possession-motion-sequence.attached-auxiliary-write	쓰다	verb	smart-only-exact	10	22	손으로 써가지고 제출했다.
+regression.causal-auxiliary-particle.invalid-topic	오다	verb	no-match	7	22	집에 와가지고은 계속 기다렸다.
+regression.causal-auxiliary-particle.additive	오다	verb	smart-only-exact	7	22	집에 와가지고도 계속 기다렸다.
+regression.causal-auxiliary-particle.invalid-transition	가다	verb	no-match	10	28	학교에 가가지고도는 그 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.corrected-topic	가다	verb	smart-only-exact	10	25	학교에 가가지고는 그 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.exclusive-topic	가다	verb	smart-only-exact	0	18	가가지고만은 해결할 수 없다.
+regression.causal-auxiliary-particle.contracted-host	쓰다	verb	smart-only-exact	0	15	써가지고는 제출할 수 없다.
+regression.causal-auxiliary-particle.spaced-host	쓰다	verb	smart-only-exact	0	3	써 가지고는 제출할 수 없다.
+regression.causal-auxiliary-particle.short-contracted-host	쓰다	verb	smart-only-exact	10	19	손으로 써갖고 제출했다.
+regression.causal-auxiliary-particle.short-additive	오다	verb	smart-only-exact	7	19	집에 와갖고도 쉬지 못했다.
+regression.causal-auxiliary-particle.short-invalid-topic	오다	verb	no-match	7	19	집에 와갖고은 쉬지 못했다.
+regression.causal-auxiliary-particle.short-topic	가다	verb	smart-only-exact	10	22	학교에 가갖고는 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.short-adjectival-host	작다	adjective	smart-only-exact	10	22	상자가 작아갖고 책이 들어가지 않았다.
+regression.causal-auxiliary-particle.short-spaced-host	가다	verb	smart-only-exact	10	13	학교에 가 갖고는 서류를 받을 수 없다.
+regression.causal-auxiliary-particle.short-invalid-transition	가다	verb	no-match	0	15	가갖고도는 해결할 수 없다.
 regression.directional-motion-nominal.unmarked-destination-noun	가	noun	no-match	30	33	기차로 대전역 어떻게 가?
 regression.directional-motion-nominal.unmarked-destination-verb	가다	verb	smart-only-exact	30	33	기차로 대전역 어떻게 가?
 regression.directional-motion-nominal.marked-destination-noun	가	noun	no-match	30	33	저녁에 마을로 어떻게 가?
@@ -3585,6 +3825,12 @@ regression.attached-auxiliary-boundary.compound-component	걷다	verb	smart-only
 regression.derived-host-ending.scope-nominalizer	제다	verb	no-match	36	42	위원회에서 절차의 문제를 제기했다.
 regression.derived-host-ending.scope-conditional	사다	verb	smart-only-exact	14	20	지금 빵을 사면 배달비가 무료다. 대통령은 장기 수형자를 사면했다.
 regression.derived-host-ending.whole-derived	사면하다	verb	smart-only-exact	78	90	지금 빵을 사면 배달비가 무료다. 대통령은 장기 수형자를 사면했다.
+regression.derived-host-ending.other-conditional	파다	verb	no-match	20	26	회사가 직원을 파면했다.
+regression.derived-host-ending.other-conditional-derived	파면하다	verb	smart-only-exact	20	32	회사가 직원을 파면했다.
+regression.derived-host-ending.other-conditional-independent	파다	verb	smart-only-exact	7	13	땅을 파면 흙이 나온다.
+regression.derived-host-ending.other-nominalizer	타다	verb	no-match	17	23	그는 폭력을 타기했다.
+regression.derived-host-ending.other-nominalizer-derived	타기하다	verb	smart-only-exact	17	29	그는 폭력을 타기했다.
+regression.derived-host-ending.other-nominalizer-independent	타다	verb	smart-only-exact	13	19	비행기를 타기 전에 여권을 확인했다.
 regression.quoted-name.not-degree	더	adverb	no-match	37	40	드라마 부문 여우주연상은 '더 클로저'의 카이라 세드윅에게 돌아갔다.
 regression.quoted-name.nominal-component	더	noun	smart-only-exact	10	13	영화 ‘더 클로저’를 다시 보았다.
 regression.quoted-name.degree-before-adverb	더	adverb	smart-only-exact	3	6	‘더 멀리 간다’라고 답했다.
@@ -3601,7 +3847,11 @@ regression.fused-copula-boundary.dependent-noun-copula	이다	adjective	smart-on
 regression.fused-copula-boundary.productive-date-noun	일	noun	smart-only-exact	6	9	납부일 전날을 확인했다.
 regression.fused-copula-boundary.calendar-day	일	noun	smart-only-exact	7	10	11월 1일 열린다.
 regression.fused-copula-boundary.work-noun	일	noun	smart-only-exact	7	10	맡은 일이라면 끝까지 하자.
-regression.fused-copula-boundary.work-copula	이다	adjective	smart-only-exact	10	19	맡은 일이라면 끝까지 하자.
+regression.fused-copula-boundary.work-copula	이다	adjective	smart-only-exact	10	19	맡은 일이라면 끝까지 하자.	complete-inflection-span	7	19
+regression.fused-copula-boundary.nominal-final-i-conditional	이다	adjective	smart-only-exact	7	19	이게 오이라면 먹겠어요.
+regression.fused-copula-boundary.nominal-final-i-interrogative	이다	adjective	smart-only-exact	7	19	이게 종이라니 믿기지 않는다.
+regression.fused-copula-boundary.nominative-is-not-adverbial	이다	adjective	smart-only-exact	13	22	이게 연필이라면 써 보겠어요.
+regression.fused-copula-boundary.locative-conditional	이다	adjective	smart-only-exact	0	18	한국에서라면 쉽게 해결된다.
 regression.whole-adverb-boundary.internal-noun	한	noun	no-match	3	6	또한 관절경 검사가 필요하다.
 regression.whole-adverb-boundary.adverb	또한	adverb	smart-only-exact	0	6	또한 관절경 검사가 필요하다.
 regression.whole-adverb-boundary.separate-dependent-noun	한	noun	smart-only-exact	10	13	가능한 한 빠른 시일 내에 연락한다.
@@ -3692,6 +3942,8 @@ regression.attached-result-state.full-connective	있다	adjective	no-match	13	19
 regression.attached-result-state.contracted-connective	있다	adjective	no-match	30	36	트렁크 문이 활짝 열려있다.
 regression.attached-result-state.independent-existential	있다	adjective	smart-only-exact	17	23	지불할 돈이 있다.
 regression.attached-result-state.independent-possibility	있다	adjective	smart-only-exact	15	21	아직 할 수 있는 일이 남아있다.
+regression.attached-result-state.past-not-adjective	있다	adjective	no-match	26	35	서랍에 연필이 꽂혀있었다.
+regression.attached-result-state.past-verb	있다	verb	smart-only-exact	26	35	서랍에 연필이 꽂혀있었다.
 regression.quantity-adverb.dependent-object-and-adverb	거	noun	smart-only-exact	11	14	알게 된 걸 떠올리니 사람들은 거의 3년을 기다렸다.
 regression.quantity-adverb.topic-on-oblique	거	noun	no-match	13	19	지역에는 거의 12년 동안 수해가 없었다.
 regression.quantity-adverb.possessive-modifies-dependent-noun	거	noun	smart-only-exact	4	10	네 거의 3장이 남았다.
@@ -3734,9 +3986,14 @@ regression.quotative-overlap.present	달다	verb	no-match	19	25	점검이 시작
 regression.quotative-overlap.existential	달다	verb	no-match	10	16	물이 있다는 사실을 확인했다.
 regression.quotative-overlap.dependent-copula	달다	verb	no-match	20	26	지금도 찾고 있다는 것이다.
 regression.quotative-overlap.separate-hanging	달다	verb	smart-only-exact	41	47	일을 끝냈다는 말을 듣고 벽에 다는 표찰을 골랐다.
+regression.quotative-overlap.fused-prefinal-tail	달다	verb	no-match	6	12	보냈다는 소식을 전했다.
+regression.quotative-overlap.fused-prefinal-whole	보내다	verb	smart-only-exact	0	12	보냈다는 소식을 전했다.
 regression.quotative-overlap.lexical-hanging	매달다	verb	smart-only-exact	20	29	창가에 풍경을 매다는 기둥을 세웠다.
 regression.quotative-overlap.propositive	자다	verb	no-match	20	26	친구가 함께 걷자는 말을 건넸다.
 regression.quotative-overlap.separate-sleep	자다	verb	smart-only-exact	34	40	밖에 나가자는 말을 듣고 자는 아이를 깨웠다.
+regression.quotative-overlap.propositive-vowel-stem	자다	verb	no-match	23	29	날이 밝으면 떠나자는 말이 나왔다.
+regression.quotative-overlap.propositive-compound-stem	자다	verb	no-match	32	38	어두워지기 전에 내려가자는 제안이 있었다.
+regression.quotative-overlap.propositive-whole	내려가다	verb	smart-only-exact	23	38	어두워지기 전에 내려가자는 제안이 있었다.
 regression.quotative-overlap.lexical-sleep	잠자다	verb	smart-only-exact	0	9	잠자는 아이를 깨우지 마세요.
 regression.degree-adverb.standard-layer-and-verb	하다	verb	smart-only-exact	24	30	한층 더 좋아지게 하고 있다.
 regression.degree-adverb.temporal-context-and-verb	하다	verb	smart-only-exact	35	41	그 사이 한층 더 빨라지게 하고 있다.
@@ -3904,6 +4161,34 @@ regression.result-state-pos.book-title-adjective	있다	adjective	smart-only-exa
 regression.result-state-pos.dependent-scope	있다	adjective	smart-only-exact	21	30	자료를 읽는 데 있어서 집중력이 중요하다.
 regression.stacked-result-state.on-verb	있다	verb	smart-only-exact	33	42	식당에 텔레비전이 켜져 있어요.
 regression.stacked-result-state.on-adjective	있다	adjective	no-match	33	42	식당에 텔레비전이 켜져 있어요.
+regression.present-declarative.sealed-request-host	달다	verb	no-match	6	12	간다달라.
+regression.present-declarative.sealed-state-host	있다	verb	no-match	9	15	먹는다있다.
+regression.present-declarative.sealed-state-not-adjective	있다	adjective	no-match	9	15	먹는다있다.
+regression.present-declarative.sealed-state-homographic-name	있다	verb	no-match	6	12	간다있다.
+regression.present-declarative.sealed-state-no-fallback-adjective	있다	adjective	no-match	9	15	놀란다있다.
+regression.present-declarative.valid-request-host	달다	verb	smart-only-exact	13	19	이름을 써달라.
+regression.present-declarative.valid-state-host	있다	verb	smart-only-exact	10	16	배가 떠있다.
+regression.present-declarative.valid-quotative	가다	verb	smart-exact	0	9	간다고 말했다.
+regression.request-main-verb.eu-contraction	쓰다	verb	smart-only-exact	10	19	이름을 써달라.
+regression.request-main-verb.o-contraction	보다	verb	smart-only-exact	10	19	서류를 봐달라.
+regression.request-main-verb.quotative-go	쓰다	verb	smart-only-exact	10	22	이름을 써달라고 했다.
+regression.request-main-verb.quotative-myeo	보다	verb	smart-only-exact	10	22	현장을 봐달라며 부탁했다.
+regression.request-main-verb.suppletive	쓰다	verb	smart-only-exact	10	19	이름을 써다오.
+regression.request-main-verb.spaced	쓰다	verb	smart-only-exact	10	13	이름을 써 달라.
+regression.request-main-verb.no-causal	쓰다	verb	no-match	10	22	이름을 써서달라.
+regression.request-main-verb.no-declarative	가다	verb	no-match	7	19	집에 간다달라.
+regression.request-main-verb.simple-consonant	먹다	verb	smart-only-exact	10	22	과자를 먹어달라.
+regression.request-main-verb.two-syllable-compound	힘쓰다	verb	smart-only-exact	8	20	좀 더 힘써달라.
+regression.request-main-verb.long-simple	기다리다	verb	smart-only-exact	13	28	자리마다 기다려달라.
+regression.request-main-verb.no-past-request	보다	verb	no-match	10	22	서류를 봐달랐다.
+regression.stacked-result-state.contracted-on-verb	있다	verb	smart-only-exact	23	29	복도에 불이 켜져있다.
+regression.stacked-result-state.contracted-on-adjective	있다	adjective	no-match	23	29	복도에 불이 켜져있다.
+regression.stacked-result-state.contracted-slice-verb	있다	verb	smart-only-exact	37	43	도마 위에 양파가 얇게 썰려있다.
+regression.stacked-result-state.contracted-slice-adjective	있다	adjective	no-match	37	43	도마 위에 양파가 얇게 썰려있다.
+regression.stacked-result-state.contracted-spread-verb	있다	verb	smart-only-exact	26	35	사방에 불씨가 번져있었다.
+regression.stacked-result-state.contracted-spread-adjective	있다	adjective	no-match	26	35	사방에 불씨가 번져있었다.
+regression.stacked-result-state.contracted-lock-verb	있다	verb	smart-only-exact	13	19	그는 잠겨있는 창을 두드렸다.
+regression.stacked-result-state.contracted-lock-adjective	있다	adjective	no-match	13	19	그는 잠겨있는 창을 두드렸다.
 regression.stacked-result-state.change-verb	있다	verb	smart-only-exact	23	32	작업대가 넓어져 있어서 여러 사람이 함께 작업할 수 있었다.
 regression.stacked-result-state.retained-possibility	있다	adjective	smart-only-exact	71	80	작업대가 넓어져 있어서 여러 사람이 함께 작업할 수 있었다.
 regression.stacked-result-state.obscured-verb	있다	verb	smart-only-exact	27	36	무대 뒤쪽이 가려져 있었다.
@@ -3975,6 +4260,33 @@ regression.nominal-topic-copula.inclusive	가다	verb	no-match	0	6	가게까지 
 regression.nominal-topic-copula.nominal-genitive	가다	verb	no-match	0	6	가게마저 우리 동네의 명소예요.
 regression.nominal-topic-copula.additive-auxiliary	가다	verb	smart-only-exact	17	23	아이를 혼자 가게도 했다.
 regression.nominal-topic-copula.focus-adnominal	가다	verb	smart-only-exact	17	23	아이를 혼자 가게만 한 일이었다.
+regression.adnominal-particle.future-topic	가다	verb	no-match	16	22	원고에는 ‘가실은 아니다’라고 적혀 있다.
+regression.adnominal-particle.future-topic-substitution	하다	verb	no-match	16	22	원고에는 ‘하실은 아니다’라고 적혀 있다.
+regression.adnominal-particle.present-focus	먹다	verb	no-match	16	22	원고에는 ‘먹는도’라고 적혀 있다.
+regression.adnominal-particle.past-focus	먹다	verb	no-match	16	22	원고에는 ‘먹은도’라고 적혀 있다.
+regression.adnominal-particle.retrospective-focus	먹다	verb	no-match	16	22	원고에는 ‘먹던도’라고 적혀 있다.
+regression.adnominal-particle.attached-auxiliary-present-focus	가다	verb	no-match	19	28	원고에 ‘걸어가는도’라고 적혀 있다.
+regression.adnominal-particle.attached-auxiliary-particle-substitution	나다	verb	no-match	19	28	원고에 ‘벗어나는만’이라고 적혀 있다.
+regression.adnominal-particle.attached-auxiliary-modified-noun	가다	verb	smart-only-exact	6	12	걸어가던 이도 멈춰 섰다.
+regression.adnominal-particle.attached-auxiliary-gi	가다	verb	smart-only-exact	13	22	매일 걸어가기만 하면 힘들다.
+regression.adnominal-particle.attached-auxiliary-m	가다	verb	smart-only-exact	6	12	걸어감도 쉽지 않다.
+regression.adnominal-particle.attached-retrospective-direct-focus	가다	verb	no-match	19	28	원고에 ‘뛰어가던도’라고 적혀 있다.
+regression.adnominal-particle.attached-retrospective-direct-only	나다	verb	no-match	19	28	원고에 ‘일어나던만’이라고 적혀 있다.
+regression.adnominal-particle.attached-retrospective-modified-noun	가다	verb	smart-only-exact	13	19	그는 뛰어가던 길도 지나쳤다.
+regression.adnominal-particle.attached-retrospective-complete-question	가다	verb	smart-only-exact	23	32	그가 어디로 걸어가던가?
+regression.adnominal-particle.modified-noun	가다	verb	smart-only-exact	10	16	그분이 가실 분은 아니다.
+regression.adnominal-particle.indirect-question	사다	verb	smart-only-exact	7	19	이걸 사실지는 모르겠다.
+regression.adnominal-particle.dependent-noun	오다	verb	smart-only-exact	10	16	그분이 오신 지는 꽤 됐다.
+regression.adnominal-particle.honorific-topic	서다	verb	no-match	0	6	서신은 왕이 보냈다.
+regression.adnominal-particle.homographic-noun	서신	noun	smart-only-exact	0	9	서신은 왕이 보냈다.
+regression.progressive-derivation.attached-suffix	하다	verb	no-match	3	9	일하고있는 중이다.
+regression.progressive-derivation.spaced-suffix	하다	verb	no-match	3	9	일하고 있는 중이다.
+regression.progressive-derivation.standalone-verb	하다	verb	smart-only-exact	7	13	일을 하고 있는 중이다.
+regression.progressive-derivation.derived-verb	일하다	verb	smart-only-exact	0	9	일하고 있는 중이다.
+regression.progressive-derivation.inner-connective	차다	verb	no-match	17	23	그들은 방을 차지하고있기 때문에 나가야 한다.
+regression.progressive-derivation.inner-connective-spaced	차다	verb	no-match	17	23	그들은 방을 차지하고 있기 때문에 나가야 한다.
+regression.progressive-derivation.independent-connective	차다	verb	smart-only-exact	7	13	공을 차지 말라고 했다.
+regression.progressive-derivation.outer-predicate	차지하다	verb	smart-only-exact	17	29	그들은 방을 차지하고 있다.
 regression.ge-noun-prefix.shop-object	가	noun	no-match	10	13	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-noun	가게	noun	smart-only-exact	10	19	동생은 가게를 정리했다.
 regression.ge-noun-prefix.whole-verb	가다	verb	smart-only-exact	17	23	친구는 집에 가게 됐다.
@@ -4021,7 +4333,33 @@ regression.future-adnominal-copula.competing-nominalizer	나다	verb	smart-only-
 regression.future-adnominal-copula.transitive-past	나다	verb	smart-only-exact	33	39	연구진은 화분에 새싹이 남을 조사하였다.
 regression.future-adnominal-copula.quotative	나다	verb	smart-only-exact	33	39	연구진은 화분에 새싹이 남을 증거라고 했다.
 regression.negative-auxiliary-pos.simple-action-verb	않다	verb	smart-only-exact	24	30	아이는 책을 읽지 않고 대답했다.
+regression.negative-particle-current.invalid-declarative	좋다	adjective	smart-only-exact	7	13	질이 좋지는 않는다.
+regression.negative-particle-current.invalid-adnominal	깊다	adjective	smart-only-exact	7	13	물이 깊지는 않는 곳이었다.
+regression.negative-particle-current.invalid-connective	깊다	adjective	smart-only-exact	7	13	물은 깊지는 않는데 차갑다.
+regression.negative-particle-current.state-connective	깊다	adjective	smart-only-exact	7	16	물은 깊지는 않은데 차갑다.
+regression.negative-particle-current.action-adnominal	읽다	verb	smart-only-exact	13	22	평소에는 읽지는 않는 책이다.
+regression.negative-particle-current.state-after-past	깊다	adjective	smart-only-exact	7	16	물은 깊지는 않았는데 차갑기는 했다.
+regression.present-neun-pos.negative-verb	않다	verb	smart-only-exact	7	13	걷지 않는 아이가 왔다.
+regression.present-neun-pos.negative-adjective	않다	adjective	no-match	7	13	걷지 않는 아이가 왔다.
+regression.present-neun-pos.inability-verb	못하다	verb	smart-only-exact	13	22	계산하지 못하는 학생이 왔다.
+regression.present-neun-pos.inability-adjective	못하다	adjective	no-match	13	22	계산하지 못하는 학생이 왔다.
+regression.present-neun-pos.homographic-verb	크다	verb	smart-only-exact	0	6	크는 아이가 지나갔다.
+regression.present-neun-pos.homographic-adjective	크다	adjective	no-match	0	6	크는 아이가 지나갔다.
+regression.present-neun-pos.existential-adjective	맛있다	adjective	smart-only-exact	0	9	맛있는 음식을 골랐다.
+regression.present-neun-pos.future-prefinal	높다	adjective	smart-only-exact	0	9	높겠는 것은 피한다.
+regression.neun-ending-family.declarative-quote-verb	않다	verb	smart-only-exact	0	12	않는다고 답했다.
+regression.neun-ending-family.declarative-quote-adjective	않다	adjective	no-match	0	12	않는다고 답했다.
+regression.neun-ending-family.background-verb	못하다	verb	smart-only-exact	20	32	학생이 계산을 못하는데 선생님이 도왔다.
+regression.neun-ending-family.background-adjective	못하다	adjective	no-match	20	32	학생이 계산을 못하는데 선생님이 도왔다.
+regression.neun-ending-family.question-adjective	않다	adjective	no-match	7	16	걷지 않는지 물어봤다.
+regression.neun-ending-family.explanation-adjective	않다	adjective	no-match	7	16	걷지 않는걸 어떻게 알았니?
+regression.neun-ending-family.past-prefinal	않다	adjective	smart-only-exact	14	26	길이 멀지 않았는데 차를 탔다.
+regression.neun-ending-family.existential	맛있다	adjective	smart-only-exact	7	19	빵이 맛있는지 물어봤다.
+regression.neun-ending-family.attached-auxiliary	예쁘다	adjective	smart-only-exact	10	25	색깔이 예뻐지는데 더 기다리자.
 regression.negative-auxiliary-pos.simple-action-adjective	않다	adjective	no-match	24	30	아이는 책을 읽지 않고 대답했다.
+regression.negative-auxiliary-pos.attested-action-host	않다	adjective	no-match	17	23	곰탕이 끓지 않고 식었다.
+regression.negative-auxiliary-pos.attested-action-host-verb	않다	verb	only-exact	17	23	곰탕이 끓지 않고 식었다.
+regression.negative-auxiliary-pos.attested-action-host-particle	않다	adjective	no-match	20	29	곰탕은 끓지도 않았다.
 regression.negative-auxiliary-pos.simple-state-verb	않다	verb	no-match	14	20	물이 깊지 않고 맑았다.
 regression.negative-auxiliary-pos.simple-state-adjective	않다	adjective	smart-only-exact	14	20	물이 깊지 않고 맑았다.
 regression.negative-auxiliary-pos.derived-action-verb	않다	verb	smart-only-exact	23	29	요구가 이행되지 않고 기한이 끝났다.
@@ -4033,6 +4371,19 @@ regression.negative-auxiliary-pos.particle-state-adjective	않다	adjective	smar
 regression.negative-auxiliary-pos.same-spelled-host-verb	않다	verb	smart-only-exact	7	13	적지 않은 피해가 뒤늦게 드러났다.
 regression.negative-auxiliary-pos.same-spelled-host-adjective	않다	adjective	smart-only-exact	7	13	적지 않은 피해가 뒤늦게 드러났다.
 regression.negative-auxiliary-pos.standalone-action-verb	않다	verb	smart-only-exact	20	26	꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.standalone-action-not-adjective	않다	adjective	no-match	20	26	꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.previous-statement-action	않다	verb	smart-only-exact	46	52	나는 그 소식을 들었지. 그는 말을 않고 집에 갔다.
+regression.negative-auxiliary-pos.previous-statement-not-adjective	않다	adjective	no-match	46	52	나는 그 소식을 들었지. 그는 말을 않고 집에 갔다.
+regression.negative-auxiliary-pos.previous-question-action	않다	verb	smart-only-exact	45	51	그 소식을 들었지? 꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.previous-question-not-adjective	않다	adjective	no-match	45	51	그 소식을 들었지? 꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.current-sentence-adjective	않다	adjective	smart-only-exact	49	58	나는 그 소식을 들었지. 바다는 깊지 않았다.
+regression.negative-auxiliary-pos.word-initial-ji-not-adjective	않다	adjective	no-match	17	23	지금은 말을 않고 집에 갔다.
+regression.negative-auxiliary-pos.word-initial-ji-action	않다	verb	smart-only-exact	17	23	지금은 말을 않고 집에 갔다.
+regression.negative-auxiliary-pos.word-initial-jin-not-adjective	않다	adjective	no-match	27	33	진작 꼬마가 세수를 않고 밥을 먹었다.
+regression.negative-auxiliary-pos.word-initial-jil-not-adjective	않다	adjective	no-match	23	29	질문에는 대답을 않고 웃었다.
+regression.negative-auxiliary-pos.quoted-initial-ji-not-adjective	않다	adjective	no-match	27	33	나는 ‘지금’ 말을 않고 떠났다.
+regression.negative-auxiliary-pos.quoted-initial-ji-action	않다	verb	smart-only-exact	27	33	나는 ‘지금’ 말을 않고 떠났다.
+regression.negative-auxiliary-pos.word-initial-ji-with-connective	않다	adjective	smart-only-exact	24	33	지금은 물이 깊지 않았다.
 regression.negative-auxiliary-pos.cannot-action-verb	못하다	verb	smart-only-exact	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.cannot-action-adjective	못하다	adjective	no-match	30	39	사람들이 안내를 듣지 못하고 지나갔다.
 regression.negative-auxiliary-pos.mixed-clause-adjective	않다	adjective	smart-only-exact	60	66	당부가 이행되지 않고 있다는 상황과 무관치 않을 수 있다.
@@ -4041,6 +4392,10 @@ regression.negative-auxiliary-pos.aspirated-state-adjective	않다	adjective	sma
 regression.negative-auxiliary-pos.aspirated-state-verb	않다	verb	no-match	27	33	이런 이름은 흔치도 않다.
 regression.negative-auxiliary-pos.aspirated-topic-adjective	않다	adjective	smart-only-exact	24	30	이런 이름은 흔친 않다.
 regression.negative-auxiliary-pos.aspirated-topic-verb	않다	verb	no-match	24	30	이런 이름은 흔친 않다.
+regression.negative-auxiliary-pos.aspirated-main-additive	흔하다	adjective	smart-only-exact	17	26	이런 이름은 흔치도 않다.
+regression.negative-auxiliary-pos.aspirated-main-topic	흔하다	adjective	smart-only-exact	17	23	이런 이름은 흔친 않다.
+regression.negative-auxiliary-pos.aspirated-main-verb	정하다	verb	smart-only-exact	7	16	아직 정치도 않았다.
+regression.negative-auxiliary-pos.aspirated-nominal-control	정하다	verb	no-match	0	9	정치도 참여 대상이다.
 regression.negative-auxiliary-pos.deleted-ha-adjective	않다	adjective	smart-only-exact	20	26	그릇이 깨끗지 않아 다시 씻었다.
 regression.negative-auxiliary-pos.deleted-ha-verb	않다	verb	no-match	20	26	그릇이 깨끗지 않아 다시 씻었다.
 regression.negative-auxiliary-pos.aspirated-action-verb	않다	verb	smart-only-exact	14	20	그는 원치 않는 일을 맡았다.
@@ -4055,12 +4410,24 @@ regression.negative-auxiliary-pos.corrected-ha-contraction	않다	adjective	smar
 regression.negative-auxiliary-pos.corrected-ha-contraction-not-verb	않다	verb	no-match	36	42	보고서의 내용이 충실치도 않다.
 regression.negative-auxiliary-pos.corrected-stem-contraction	않다	adjective	smart-only-exact	32	41	특별히 더 좋은 것 같진 않네요.
 regression.negative-auxiliary-pos.corrected-stem-contraction-not-verb	않다	verb	no-match	32	41	특별히 더 좋은 것 같진 않네요.
+regression.source-predicate-pos.clean-adjective	깨끗하다	adjective	smart-only-exact	7	19	방이 깨끗하고 물건이 잘 정리돼 있다.
+regression.source-predicate-pos.clean-not-verb	깨끗하다	verb	no-match	7	19	방이 깨끗하고 물건이 잘 정리돼 있다.
+regression.source-predicate-pos.faithful-adjective	충실하다	adjective	smart-only-exact	31	43	두 원고의 설명은 모두 충실했다.
+regression.source-predicate-pos.faithful-not-verb	충실하다	verb	no-match	31	43	두 원고의 설명은 모두 충실했다.
+regression.source-predicate-pos.read-verb	읽다	verb	smart-only-exact	14	23	그는 책을 읽었다.
+regression.source-predicate-pos.read-not-adjective	읽다	adjective	no-match	14	23	그는 책을 읽었다.
 regression.negative-auxiliary-pos.adjective-homographic-noun	않다	adjective	smart-only-exact	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
 regression.negative-auxiliary-pos.adjective-homographic-noun-not-verb	않다	verb	no-match	34	40	아이가 먹을 만큼 맵지도 않고 달았다.
 regression.negative-auxiliary-pos.verb-homographic-noun	않다	verb	smart-only-exact	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
 regression.negative-auxiliary-pos.verb-homographic-noun-not-adjective	않다	adjective	no-match	44	50	아이는 먹을 것이 없어서 먹지도 않고 나갔다.
 regression.negative-auxiliary-pos.dual-pos-late-verb	않다	verb	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
 regression.negative-auxiliary-pos.dual-pos-late-adjective	않다	adjective	smart-only-exact	27	33	지금 출발하면 늦지 않을 것이다.
+regression.negative-auxiliary-uncontracted.verb-topic	읽다	verb	only-exact	7	16	책을 읽지는 아니하였다.
+regression.negative-auxiliary-uncontracted.verb-object	먹다	verb	only-exact	17	26	그는 음식을 먹지를 아니했다.
+regression.negative-auxiliary-uncontracted.adjective-additive	깊다	adjective	only-exact	7	16	물이 깊지도 아니하다.
+regression.negative-auxiliary-uncontracted.contracted-topic	읽다	verb	only-exact	7	13	책을 읽진 아니했다.
+regression.negative-auxiliary-uncontracted.contracted-object	먹다	verb	only-exact	7	13	밥을 먹질 아니했다.
+regression.negative-auxiliary-uncontracted.interjection	읽다	verb	only-exact	7	13	책을 읽지는, 아니 먼저 빌려 왔다.
 regression.property-adjective.spaced-verb	있다	verb	no-match	4	10	뜻 있는 활동을 계속했다.
 regression.property-adjective.spaced-adjective	있다	adjective	smart-exact	4	10	뜻 있는 활동을 계속했다.
 regression.property-adjective.joined-verb	있다	verb	no-match	16	22	공부가 재미있고 배울 점도 많다.
@@ -4319,6 +4686,8 @@ regression.conditional-motion.vowel-verb-in-direction	가다	verb	smart-only-exa
 regression.departure-doctrine.overlay	탈주자	noun	no-match	14	23	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
 regression.departure-doctrine.independent-person	탈주자	noun	smart-only-exact	77	89	그 학자는 탈주자주의자에게 편지를 보냈다. 별개 사건의 탈주자가 발견됐다.
 regression.departure-doctrine.name	주자	noun	smart-only-exact	17	23	그 학자는 탈주자주의자에게 편지를 보냈다.
+regression.departure-doctrine.derived-modifier	주자	noun	smart-only-exact	3	9	탈주자주의적인 해석이다.
+regression.departure-doctrine.other-declared-compound	권위주의	noun	smart-only-exact	14	29	이 책은 탈권위주의를 다룬다.
 regression.departure-doctrine.adherent	탈주자주의자	noun	smart-only-exact	14	38	그 학자는 탈주자주의자에게 편지를 보냈다.
 regression.departure-doctrine.copula	탈주자	noun	no-match	17	26	두 연구자는 탈주자주의자들이다.
 regression.departure-doctrine.separate-caution	탈주자	noun	smart-only-exact	10	19	경찰은 탈주자 주의 안내문을 붙였다.
@@ -4499,6 +4868,10 @@ regression.connective-standing-tail.regular	서다	verb	no-match	20	23	밤새 �
 regression.connective-standing-tail.simultaneous	서다	verb	no-match	22	25	표지판이 보이면서 안심했다.
 regression.connective-standing-tail.coalesced	서다	verb	no-match	16	19	장비를 갖춰서 현관에 서 있었다.
 regression.connective-standing-tail.stand-after-coalesced	서다	verb	smart-only-exact	30	33	장비를 갖춰서 현관에 서 있었다.
+regression.connective-standing-tail.coalesced-grow	서다	verb	no-match	16	19	아이를 키워서 믿음이 생겼다.
+regression.connective-standing-tail.coalesced-shine	서다	verb	no-match	22	25	손전등으로 비춰서 확인했다.
+regression.connective-standing-tail.coalesced-complete	맞추다	verb	smart-only-exact	10	19	렌즈를 맞춰서 초점을 잡았다.
+regression.connective-standing-tail.attested-compound	서다	verb	smart-only-exact	16	19	옆으로 비켜서 기다렸다.
 regression.connective-standing-tail.stand-with-simultaneous	서다	verb	smart-only-exact	27	36	경비원은 역 입구에 서면서 출입증을 확인했다.
 regression.connective-standing-tail.honorific	서다	verb	no-match	35	38	할머니께서 몸이 편찮으셔서 병원에 가셨다.
 regression.connective-standing-tail.sequential	서다	verb	no-match	16	19	일을 끝내고서 친구들을 만났다.
@@ -4514,6 +4887,9 @@ regression.connective-standing-tail.stand-necessity	서다	verb	smart-only-exact
 regression.connective-standing-tail.compound-reversal	서다	verb	smart-only-exact	23	26	학생은 뒤로 돌아서 한참 동안 창밖을 바라봤다.
 regression.connective-standing-tail.compound-necessity	서다	verb	smart-only-exact	19	25	이쪽으로 돌아서야 선수의 얼굴이 보인다.
 regression.connective-standing-tail.compound-emphasis	서다	verb	smart-only-exact	23	29	학생은 뒤로 돌아서도 거울을 통해 앞을 볼 수 있었다.
+regression.connective-standing-tail.sequential-and-compound	서다	verb	smart-only-exact	29	35	준비를 끝내고서 돌아서도 된다.
+regression.connective-standing-tail.derived-simultaneous	서다	verb	no-match	25	28	아이들이 살펴보면서 하나씩 적었다.
+regression.connective-standing-tail.attested-approach	서다	verb	smart-only-exact	33	36	비가 그치면 앞으로 다가서 보자.
 regression.connective-standing-tail.compound-descent	서다	verb	smart-only-exact	29	32	그녀는 이쪽으로 내려서 우리를 보았다.
 regression.pronoun-verb-prefix.finite	이	pronoun	no-match	33	36	책임자가 나서서 성과를 이룬다.
 regression.pronoun-verb-prefix.adnominal	이	pronoun	no-match	27	30	기업은 세계 기록을 이룬 선수에게 상을 줬다.
@@ -4595,3 +4971,58 @@ regression.demonstrative-before-same.acronym-topic-determiner	이	determiner	sma
 regression.demonstrative-before-same.acronym-other-pronoun	이	pronoun	no-match	0	3	이 APEC 회의의 결과는 곧 발표된다.
 regression.demonstrative-before-same.acronym-subject-pronoun	이	pronoun	no-match	0	3	이 KBO 세미나의 안내문이 공개됐다.
 regression.demonstrative-before-same.acronym-comitative	이	pronoun	smart-only-exact	0	6	이와 OECD 통계의 의미를 검토했다.
+regression.demonstrative-relative.unmarked-subject	그	pronoun	smart-only-exact	0	3	그 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.nominal-modifier	그	determiner	smart-only-exact	0	3	그 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.marked-subject	그	pronoun	smart-only-exact	0	6	그가 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.marked-not-modifier	그	determiner	no-match	0	3	그가 회사에서 만난 직원이 연락했다.
+regression.demonstrative-relative.first-person-unmarked-subject	저	pronoun	smart-only-exact	7	10	어제 저 식당에서 만난 학생이 연락했어요.
+regression.demonstrative-relative.distal-nominal-modifier	저	determiner	smart-only-exact	7	10	어제 저 식당에서 만난 학생이 연락했어요.
+regression.demonstrative-relative.first-person-marked-subject	저	pronoun	smart-only-exact	0	6	제가 회사에서 만난 직원이 연락했어요.
+regression.demonstrative-relative.first-person-marked-not-modifier	저	determiner	no-match	0	3	제가 회사에서 만난 직원이 연락했어요.
+regression.demonstrative-matrix.unmarked-subject	그	pronoun	smart-only-exact	0	3	그 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.nominal-modifier	그	determiner	smart-only-exact	0	3	그 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.marked-subject	그	pronoun	smart-only-exact	0	6	그가 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.marked-not-modifier	그	determiner	no-match	0	3	그가 제재로 인해 발생한 비용을 변상해 주어야 합니다.
+regression.demonstrative-matrix.first-person-unmarked-subject	저	pronoun	smart-only-exact	0	3	저 정전으로 생긴 손해를 배상해야 합니다.
+regression.demonstrative-matrix.distal-nominal-modifier	저	determiner	smart-only-exact	0	3	저 정전으로 생긴 손해를 배상해야 합니다.
+regression.demonstrative-matrix.first-person-marked-subject	저	pronoun	smart-only-exact	0	6	제가 정전으로 생긴 손해를 배상해야 합니다.
+regression.demonstrative-matrix.first-person-marked-not-modifier	저	determiner	no-match	0	3	제가 정전으로 생긴 손해를 배상해야 합니다.
+regression.adjacent-context.sentence-final-quotation	막	adverb	smart-only-exact	11	14	“몇?” 막 시작했어.
+regression.adjacent-context.fullwidth-sentence-final	막	adverb	smart-only-exact	13	16	“몇？” 막 끝났어.
+regression.adjacent-context.quoted-word-as-object	막	adverb	smart-only-exact	10	13	‘몇’ 막 입력했어.
+regression.adjacent-context.stacked-adnominal-adverb	참	adverb	smart-only-exact	20	23	내가 좋아하던 참 예쁜 신발이다.
+regression.adjacent-context.adverb-before-relative-verb	척	adverb	smart-only-exact	14	17	내가 고른 척 달라붙는 옷이다.
+regression.adjacent-context.adverb-before-negative-relative	통	adverb	smart-only-exact	7	10	찾던 통 보이지 않는 반지는 저쪽에 있다.
+regression.adjacent-context.determiner-before-choice-relative	모든	determiner	smart-only-exact	10	16	점검을 모든 찢든 접든 하는 기계에 실시했다.
+regression.adjacent-context.determiner-with-fronted-object	모든	determiner	smart-only-exact	10	16	서류를 모든 찢든 구기든 하는 기계에서 꺼냈다.
+regression.attached-predicate.missing-adnominal-space	모다	verb	no-match	9	15	추방된모든 사람이 돌아왔다.
+regression.attached-predicate.missing-coordinate-space	덮다	verb	no-match	28	37	회의록을 정리했으며덮었다.
+regression.attached-predicate.separate-coordinate	덮다	verb	smart-only-exact	29	38	회의록을 정리했으며 덮었다.
+regression.attached-predicate.missing-final-space	달리다	verb	no-match	16	25	문을 닫았다달렸다.
+regression.attached-predicate.missing-present-adnominal-space	달리다	verb	no-match	13	22	빨리 걷는달렸다.
+regression.attached-predicate.separate-final	달리다	verb	smart-only-exact	18	27	문을 닫았다. 달렸다.
+regression.predicate-nominal-component.connective	힘	noun	smart-only-exact	13	16	환자들은 힘들고 어려운 일을 마쳤다.
+regression.predicate-nominal-component.parallel-connective	멍	noun	smart-only-exact	10	13	마음은 멍들고 지쳐 갔다.
+regression.predicate-nominal-component.other-predicate-stem	겁	noun	smart-only-exact	10	13	아이가 겁내고 울었다.
+regression.predicate-nominal-component.past	힘	noun	smart-only-exact	24	27	가방을 옮기는 데 힘들었다.
+regression.predicate-nominal-component.adnominal-allomorph	멍	noun	smart-only-exact	0	3	멍든 마음을 달랬다.
+regression.predicate-nominal-component.honorific-allomorph	힘	noun	smart-only-exact	10	13	일하기 힘드신 분들은 쉬세요.
+regression.predicate-nominal-component.standalone-plural	힘	noun	only-exact	14	23	서로 다른 힘들이 균형을 이뤘다.
+regression.predicate-nominal-component.separate-predicate	힘	noun	only-exact	0	6	힘이 많이 들었다.
+regression.predicate-nominal-component.unusual-subject	멍	noun	smart-only-exact	10	13	구름도 멍들고 있었다.
+regression.predicate-nominal-component.whole-adjective	힘들다	adjective	only-exact	13	22	환자들은 힘들고 어려운 일을 마쳤다.
+regression.predicate-nominal-component.whole-verb	멍들다	verb	only-exact	10	19	마음은 멍들고 지쳐 갔다.
+regression.plural-copula.explicit-connective	학생	noun	only-exact	10	19	그들은 학생들이고 우리는 교사들이다.
+regression.plural-copula.explicit-subject	학생	noun	only-exact	14	26	여기 모인 학생들이 시험을 봤다.
+regression.plural-copula.conditional	학생	noun	only-exact	10	19	그들이 학생들이라면 함께 공부할 수 있다.
+regression.plural-copula.past	사과	noun	only-exact	13	22	저것들은 사과들이었지만 지금은 모두 없어졌다.
+regression.plural-copula.ambiguous-noun	힘	noun	only-exact	10	16	그들은 힘들이고 우리는 지켜본다.
+regression.plural-copula.ambiguous-verb	힘들이다	verb	only-exact	10	22	그들은 힘들이고 우리는 지켜본다.
+regression.predicate-nominal-component.attested-derivation	멋	noun	smart-only-exact	27	30	군은 쿠바 전투에서 멋지게 싸웠다.
+regression.predicate-nominal-component.attested-derivation-adnominal	값	noun	smart-only-exact	0	3	값진 경험을 했다.
+regression.predicate-nominal-component.attested-compound	숨	noun	smart-only-exact	24	27	사고로 두 사람이 숨지고 한 사람이 다쳤다.
+regression.predicate-nominal-component.bound-root	속	noun	no-match	28	31	두 팀은 같은 부류에 속하며 함께 활동했다.
+regression.negative-auxiliary-pos.aspirated-bonmal-not-verb	아니하다	verb	no-match	21	33	이런 일은 흔치 아니하다.
+regression.negative-auxiliary-pos.aspirated-bonmal-adjective	아니하다	adjective	smart-only-exact	21	33	이런 일은 흔치 아니하다.
+regression.negative-auxiliary-pos.aspirated-bonmal-particle-not-verb	아니하다	verb	no-match	23	35	형편이 여의치도 아니했다.
+regression.negative-auxiliary-pos.aspirated-bonmal-particle-adjective	아니하다	adjective	smart-only-exact	23	35	형편이 여의치도 아니했다.

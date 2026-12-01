@@ -1,19 +1,11 @@
-use crate::predicate::ha_aspirates_after;
 use crate::structure::{BoundedTokenContext, ConstraintResolver};
 use crate::{ParticleVerifier, PredicatePos};
 use kfind_data::{ComponentPos as StructuralPos, ComponentResource, DataFinePos};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-const HA_DERIVATION_HOSTS: &[(&str, StructuralPos)] =
-    include!("../../../../data/rules/nikl-ha-derivation-hosts.rs");
-
-pub(super) fn attested_ha_derivation_pos(host: &str) -> Option<StructuralPos> {
-    HA_DERIVATION_HOSTS
-        .binary_search_by_key(&host, |(host, _)| *host)
-        .ok()
-        .map(|index| HA_DERIVATION_HOSTS[index].1)
-}
+pub(super) static PARTICLE_VERIFIER: LazyLock<ParticleVerifier> =
+    LazyLock::new(ParticleVerifier::default);
 
 pub(super) fn ends_in_vowel_connective_surface(text: &str) -> bool {
     use crate::hangul::{
@@ -40,9 +32,14 @@ pub(super) fn ends_in_vowel_connective_surface(text: &str) -> bool {
         })
 }
 
+pub(super) fn is_unfusible_connective_syllable(surface: &str) -> bool {
+    surface.chars().next().is_some_and(|character| {
+        surface.len() == character.len_utf8() && crate::decompose_syllable(character).is_some()
+    }) && !ends_in_vowel_connective_surface(surface)
+}
+
 pub(super) fn has_grammatical_particle_chain(host: &str, particle: &str) -> bool {
-    static VERIFIER: LazyLock<ParticleVerifier> = LazyLock::new(ParticleVerifier::default);
-    VERIFIER.verify_exact(host, particle).is_some()
+    PARTICLE_VERIFIER.verify_exact(host, particle).is_some()
 }
 
 pub(super) fn predicate_pos_matches(actual: &str, expected: PredicatePos) -> bool {
@@ -180,19 +177,6 @@ pub(super) fn calendar_chain_last_unit(
     (count > 1 && matched).then_some(unit)
 }
 
-pub(super) fn adnominal_suffix_is_supported(resource: &ComponentResource, text: &str) -> bool {
-    let surface_shape = text.ends_with("는") || text.ends_with("던");
-    surface_shape
-        && text.char_indices().map(|(offset, _)| offset).any(|start| {
-            has_exact_sequence(resource, &text[start..], &[StructuralPos::ETM])
-                || has_exact_sequence(
-                    resource,
-                    &text[start..],
-                    &[StructuralPos::EP, StructuralPos::ETM],
-                )
-        })
-}
-
 pub(super) fn complete_predicate_adnominal_path(resource: &ComponentResource, text: &str) -> bool {
     predicate_inflected_path(resource, text, StructuralPos::is_predicate_tag, |pos| {
         pos == StructuralPos::ETM
@@ -235,7 +219,7 @@ pub(super) fn predicate_inflected_path(
         if matched || !accepts_stem(predicate) {
             return;
         }
-        matched = complete_inflected_ending(resource, endings, &text[length..], &accepts_ending);
+        matched = complete_inflected_ending(resource, text, length, endings, &accepts_ending);
     });
     matched
 }
@@ -264,7 +248,13 @@ pub(super) fn derived_inflected_path(
 ) -> bool {
     derived_predicate_path(resource, text, |derivation, endings, tail| {
         accepts_derivation(derivation)
-            && complete_inflected_ending(resource, endings, tail, &accepts_ending)
+            && complete_inflected_ending(
+                resource,
+                text,
+                text.len() - tail.len(),
+                endings,
+                &accepts_ending,
+            )
     })
 }
 
@@ -300,18 +290,16 @@ pub(super) fn adjective_adnominal_path(resource: &ComponentResource, text: &str)
 }
 
 pub(super) fn complete_modifier_prefix(resource: &ComponentResource, text: &str) -> bool {
+    let independent_stem = |pos: StructuralPos| pos.is_predicate_tag() && pos != StructuralPos::VCP;
     let connective = |pos| pos == StructuralPos::EC;
     let has_connective = |surface: &str| {
-        predicate_inflected_path(
-            resource,
-            surface,
-            StructuralPos::is_predicate_tag,
-            connective,
-        ) || derived_inflected_path(resource, surface, |_| true, connective)
+        predicate_inflected_path(resource, surface, independent_stem, connective)
+            || derived_inflected_path(resource, surface, |_| true, connective)
     };
     let has_adnominal = |surface| {
-        complete_predicate_adnominal_path(resource, surface)
-            || complete_derived_adnominal_path(resource, surface)
+        predicate_inflected_path(resource, surface, independent_stem, |pos| {
+            pos == StructuralPos::ETM
+        }) || complete_derived_adnominal_path(resource, surface)
     };
     has_adnominal(text)
         || has_connective(text)
@@ -322,10 +310,12 @@ pub(super) fn complete_modifier_prefix(resource: &ComponentResource, text: &str)
 
 pub(super) fn complete_inflected_ending(
     resource: &ComponentResource,
+    text: &str,
+    prefix_end: usize,
     endings: &[StructuralPos],
-    suffix: &str,
     accepts: impl Fn(StructuralPos) -> bool,
 ) -> bool {
+    let suffix = &text[prefix_end..];
     let is_complete = |positions: &[StructuralPos]| {
         positions.split_last().is_some_and(|(last, prefinals)| {
             accepts(*last) && prefinals.iter().all(|pos| *pos == StructuralPos::EP)
@@ -339,12 +329,35 @@ pub(super) fn complete_inflected_ending(
             let tail = &suffix[split..];
             let mut complete = false;
             resource.common_prefix_positions(tail.as_bytes(), |length, positions| {
-                complete |= length == tail.len() && is_complete(positions);
+                complete |= length == tail.len()
+                    && is_complete(positions)
+                    && (tail != "을"
+                        || positions.last() != Some(&StructuralPos::ETM)
+                        || supports_separate_adnominal_eul(resource, &text[..prefix_end + split]));
             });
             complete
                 && (split == 0
                     || complete_suffix(resource, &suffix[..split], |pos| pos == StructuralPos::EP))
         })
+}
+
+fn supports_separate_adnominal_eul(resource: &ComponentResource, stem: &str) -> bool {
+    use crate::hangul::{
+        JONG_DIGEUT, JONG_NONE, JONG_RIEUL, JONG_SIOT, decompose_syllable, replace_last_final,
+    };
+
+    let Some(tail) = stem.chars().next_back().and_then(decompose_syllable) else {
+        return true;
+    };
+    let uninflected_final = match tail.jongseong {
+        JONG_NONE => JONG_SIOT,
+        JONG_RIEUL => JONG_DIGEUT,
+        _ => return true,
+    };
+    // A separately indexed -을 after these surfaces needs a possible irregular stem.
+    replace_last_final(stem, uninflected_final).is_some_and(|base| {
+        exact_analysis_starts_with_pos(resource, &base, StructuralPos::is_predicate_tag)
+    })
 }
 
 pub(super) fn exact_analysis_starts_with_pos(
@@ -367,68 +380,6 @@ pub(super) fn complete_ha_predicate_path(resource: &ComponentResource, text: &st
             && exact_analysis_starts_with_pos(resource, surface, |pos| pos == StructuralPos::VV)
             && complete_suffix(resource, &text[surface.len()..], StructuralPos::is_ending)
     })
-}
-
-pub(super) fn complete_predicate_ending_path(resource: &ComponentResource, text: &str) -> bool {
-    text.char_indices()
-        .map(|(offset, _)| offset)
-        .skip(1)
-        .any(|split| {
-            exact_analysis_starts_with_pos(resource, &text[..split], |pos| pos.is_predicate_tag())
-                && complete_suffix(resource, &text[split..], StructuralPos::is_ending)
-        })
-}
-
-pub(super) fn has_verb_nominalization(resource: &ComponentResource, text: &str) -> bool {
-    let exact = |surface: &str| {
-        let mut matched = false;
-        resource.common_prefix_positions(surface.as_bytes(), |length, positions| {
-            if length == surface.len() {
-                matched |= matches!(positions, [StructuralPos::VV, middle @ .., StructuralPos::ETN]
-                    if middle.iter().all(|pos| pos.is_ending()));
-            }
-        });
-        matched
-    };
-    exact(text)
-        || text.strip_suffix(['기', '음']).is_some_and(|stem| {
-            !stem.is_empty()
-                && exact_analysis_starts_with_pos(resource, stem, |pos| pos == StructuralPos::VV)
-                && has_exact_sequence(resource, &text[stem.len()..], &[StructuralPos::ETN])
-        })
-}
-
-pub(super) fn has_auxiliary_adnominal_split(resource: &ComponentResource, text: &str) -> bool {
-    text.char_indices().skip(1).any(|(split, _)| {
-        has_exact_sequence(
-            resource,
-            &text[..split],
-            &[StructuralPos::VV, StructuralPos::EC],
-        ) && has_exact_sequence(
-            resource,
-            &text[split..],
-            &[StructuralPos::VX, StructuralPos::ETM],
-        )
-    })
-}
-
-pub(super) fn complete_predicate_connective_ji_path(
-    resource: &ComponentResource,
-    text: &str,
-) -> bool {
-    if let Some(base) = text.strip_suffix('치') {
-        return ha_aspirates_after(base)
-            && complete_nominal_host(resource, base)
-            && (has_exact_sequence(resource, "하", &[StructuralPos::XSV])
-                || has_exact_sequence(resource, "하", &[StructuralPos::XSA]))
-            && has_exact_sequence(resource, "지", &[StructuralPos::EC]);
-    }
-    let Some(predicate) = text.strip_suffix('지') else {
-        return false;
-    };
-    !predicate.is_empty()
-        && exact_analysis_starts_with_pos(resource, predicate, StructuralPos::is_predicate_tag)
-        && has_exact_sequence(resource, "지", &[StructuralPos::EC])
 }
 
 pub(super) fn has_copular_adnominal_split(resource: &ComponentResource, current: &str) -> bool {
@@ -530,44 +481,6 @@ pub(super) fn has_complete_object_phrase(resource: &ComponentResource, text: &st
         && (has_exact_fine_pos(resource, host, DataFinePos::is_nominal)
             || complete_nominal_host(resource, host))
         && has_exact_sequence(resource, &text[host.len()..], &[StructuralPos::JKO])
-}
-
-pub(super) fn has_complete_subject_phrase(resource: &ComponentResource, text: &str) -> bool {
-    let Some(host) = text.strip_suffix(['이', '가']) else {
-        return false;
-    };
-    host.chars().next_back().is_some_and(|last| {
-        crate::drop_final(last).is_some() == text.ends_with('이')
-            && (has_exact_fine_pos(resource, host, DataFinePos::is_nominal)
-                || complete_nominal_host(resource, host))
-            && has_exact_sequence(resource, &text[host.len()..], &[StructuralPos::JKS])
-    })
-}
-
-pub(super) fn has_adnominal_result_complement(resource: &ComponentResource, text: &str) -> bool {
-    [("것", "으로"), ("걸", "로"), ("거", "로")]
-        .into_iter()
-        .any(|(noun, particle)| {
-            text.strip_prefix(noun)
-                .and_then(|rest| rest.strip_prefix(particle))
-                .is_some_and(|tail| {
-                    has_exact_sequence(resource, noun, &[StructuralPos::NNB])
-                        && has_exact_sequence(resource, particle, &[StructuralPos::JKB])
-                        && (tail.is_empty()
-                            || complete_suffix(resource, tail, StructuralPos::is_particle))
-                })
-        })
-}
-
-pub(super) fn has_unambiguous_proper_name(resource: &ComponentResource, text: &str) -> bool {
-    let proper_name = |stem| {
-        has_exact_fine_pos(resource, stem, |pos| pos == DataFinePos::Nnp)
-            && !exact_analysis_starts_with_pos(resource, stem, |pos| pos != StructuralPos::NNP)
-    };
-    proper_name(text)
-        || nominal_particle_hosts(resource, text)
-            .iter()
-            .any(|host| proper_name(&text[host.clone()]))
 }
 
 pub(super) fn complete_nominal_host(resource: &ComponentResource, text: &str) -> bool {
@@ -726,20 +639,6 @@ fn complete_pos_sequence(
     next.into_iter().any(|(length, consumed)| {
         complete_pos_sequence(resource, &text[length..], &expected[consumed..])
     })
-}
-
-pub(super) fn exact_analysis_ends_with_pos(
-    resource: &ComponentResource,
-    text: &str,
-    accepts: impl Copy + Fn(StructuralPos) -> bool,
-) -> bool {
-    let mut matched = false;
-    resource.common_prefix_positions(text.as_bytes(), |length, positions| {
-        if length == text.len() {
-            matched |= positions.last().copied().is_some_and(accepts);
-        }
-    });
-    matched
 }
 
 fn starts_with_pos(

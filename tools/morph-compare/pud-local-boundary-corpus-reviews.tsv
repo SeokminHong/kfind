@@ -1,4 +1,6 @@
 query_mode	split	case_id	query	pos	strict_expected	text_sha256	contract_status	contract_reason	note
+explicit-pos	corpus-negatives	pud:w01039058:verb:하다	하다	verb	false	1dc7bc8ee133500068ae15d46632946a848f27fc48fec7f22a14da07d7153daf	excluded	nonstandard-input	연결형 발전하면서와 명사 강의 사이에 ToDoOrigText의 공백을 복원한다. 원문 16..37만 제외한다.
+explicit-pos	corpus-negatives	pud:n04001013:verb:하다	하다	verb	false	333007b14d2c6ed70ddee66836797971230ee5cedba2163f93b607d5ccc4db7b	excluded	nonstandard-input	연결형 유지하면서와 명사 직물 사이에 ToDoOrigText의 공백을 복원한다. 원문 67..88만 제외한다.
 explicit-pos	corpus-negatives	pud:n01064113:noun:나	나	noun	false	ffcbd4c08f284f9f54b48b9f641ce437b236710dbaac21aef22f594ee628e681	excluded	nonstandard-input	2017년 외래어 표기법 개정 안내에 따라 나일 강을 나일강으로 교정한다. 원문의 지명 56..66에서만 제외하고, 교정 지명 내부에서 나를 반환하지 않는다.
 explicit-pos	corpus-negatives	pud:n01064113:pronoun:나	나	pronoun	false	ffcbd4c08f284f9f54b48b9f641ce437b236710dbaac21aef22f594ee628e681	excluded	nonstandard-input	2017년 외래어 표기법 개정 안내에 따라 나일 강을 나일강으로 교정한다. 원문의 지명 56..66에서만 제외하고, 교정 지명 내부에서 나를 반환하지 않는다.
 explicit-pos	corpus-negatives	pud:w01028004:noun:것	것	noun	false	75e130e4e1c8baffc163962b70037e11d85875d809da0315c8491ba660ad6b78	excluded	nonstandard-input	관형형 중요한 뒤 의존 명사 것은을 띄어 쓴다. 원문의 7..22를 교정 범위로 기록한다. 교정문의 것은 범위는 17..23이다.

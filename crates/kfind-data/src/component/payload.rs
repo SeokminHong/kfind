@@ -162,18 +162,45 @@ fn structural_analysis(
     entry: &MecabSourceMorphologyEntry,
 ) -> Result<StructuralAnalysis, DataError> {
     let aligned = align_morphology_expression(surface, &entry.expression);
+    // The present declarative endings -ㄴ다/-는다 close the inflection
+    // (KRDict 85033, 85037), including when a quotation follows.
+    let is_present_final = |ending| matches!(ending, "ᆫ다" | "ㄴ다" | "는다");
+    let corrected_prefix = entry.pos.rsplit_once('+').and_then(|(prefix, ending)| {
+        (entry.analysis_type == "Inflect"
+            && matches!(ending, "EC" | "ETM")
+            && aligned
+                .components
+                .last()
+                .is_some_and(|part| part.pos == ending && is_present_final(part.surface)))
+        .then_some(prefix)
+    });
+    let last_component = aligned.components.len().saturating_sub(1);
     let components = if aligned.kind == MorphologyExpressionAlignmentKind::SpanAligned {
         aligned
             .components
             .into_iter()
-            .map(|component| {
+            .enumerate()
+            .map(|(index, component)| {
                 let span = component
                     .span
                     .ok_or_else(|| build_error("aligned component is missing a span"))?;
+                let pos = if corrected_prefix.is_some() && index == last_component {
+                    "EF"
+                } else if entry.pos == "NNG"
+                    && entry.analysis_type == "Compound"
+                    && crate::mecab::is_mistagged_saisiot_determiner(
+                        &surface[span.clone()],
+                        component.pos,
+                    )
+                {
+                    "NA"
+                } else {
+                    component.pos
+                };
                 Ok(StructuralComponent {
                     start: u32::try_from(span.start).map_err(build_conversion_error)?,
                     end: u32::try_from(span.end).map_err(build_conversion_error)?,
-                    pos: component.pos.to_owned(),
+                    pos: pos.to_owned(),
                 })
             })
             .collect::<Result<Vec<_>, DataError>>()?
@@ -181,7 +208,13 @@ fn structural_analysis(
         Vec::new()
     };
     Ok(StructuralAnalysis {
-        pos: entry.pos.clone(),
+        pos: if let Some(prefix) = corrected_prefix {
+            format!("{prefix}+EF")
+        } else if matches!(entry.pos.as_str(), "EC" | "ETM") && is_present_final(surface) {
+            "EF".to_owned()
+        } else {
+            entry.pos.clone()
+        },
         components,
     })
 }

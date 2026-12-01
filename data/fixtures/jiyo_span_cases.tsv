@@ -45,7 +45,9 @@ stdict.지요:22	가다	verb	exact	14	23	저도 같이 가지요.
 stdict.지요:23	가다	verb	exact	7	16	어서 가지요.
 stdict.지요:24	떠나다	verb	exact	7	22	그만 떠나시지요.
 stdict.지요:25	그렇다	adjective	exact	10	22	우리도 그렇지요.
-stdict.지요:26	이다	adjective	exact	10	19	그런 법이지요.
+stdict.지요:26	이다	adjective	exact	10	19	그런 법이지요.	complete-inflection-span	7	19
+copula-jiyo-consonant-host	이다	adjective	only-exact	13	22	그런 방법이지요.
+copula-jiyo-invalid-omission-after-consonant	이다	adjective	no-match-both	13	19	그런 방법지요.
 stdict.지요:27	이다	adjective	exact	13	25	그게 무엇이었지요?
 stdict.지요:28	건강하다	adjective	exact	7	28	모두 건강하시겠지요?
 sseu-jiyo-verb	쓰다	verb	exact	51	60	그 작가는 요즘 어린이를 위한 동화를 쓰지요.

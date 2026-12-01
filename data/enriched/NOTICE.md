@@ -15,13 +15,6 @@
 - `data/rules/stdict-initial-noun-compound-origins.rs`의 합성어 첫 성분 기원
 - `data/rules/nikl-doeda-hosts.rs`의 파생 용언 앞 성분
 - `data/rules/nikl-prefix-ha-derivation-hosts.rs`의 접두 파생 명사와 `-하다` 결합
-- `data/rules/nikl-ha-derivation-hosts.rs`의 `-하다` 결합 근거
-- `data/rules/krdict-non-accusative-predicate-anchors.rs`
-- `data/rules/krdict-nada-subjects.rs`의 발생 주어 명사와
-  `data/rules/krdict-nominal-frames.rs`의 형용사 단독 어간 판정
-- `data/rules/krdict-ha-objects.tsv`, `krdict-person-nouns.tsv`, `krdict-scheduled-nouns.tsv`,
-  `krdict-spatial-destinations.tsv`, `krdict-temporal-nouns.tsv`, `krdict-frame-nouns.tsv`와
-  component 리소스의 해당 섹션
 - `data/lexicon/predicates.tsv`의 `앞다투다` 동사 항목 (한국어기초사전 66877)
 
 가공 과정은 필요한 표제어·품사·활용형·관련 형태와 source ID의 추출, Unicode
@@ -53,6 +46,19 @@ Component 리소스의 `홈쇼핑` 명사 분절은 표준국어대사전의
 
 `군일`의 접두사 분절은 표준국어대사전 `군-`(40278)와
 `군일`(400185)의 표기와 뜻에서 확인했습니다.
+
+굳어진 관형형 `군`은 국립국어원 온라인가나다 321212와 상담 사례 8012,
+접두사 `군-`의 결합은 온라인가나다 311672와 《새국어생활》 2001년
+여름호 139쪽에서 확인했습니다. 접두사 `정-`의 결합은 한국어기초사전
+601975의 분절을 사용합니다.
+
+`대부분`의 접두사 품사는 국립국어원 어휘의미 말뭉치 연구 분석 사업에서,
+`대프랑스`의 결합은 표준국어대사전 412086과 79514에서 확인했습니다.
+`원-`의 결합은 한국어기초사전 72699를 사용합니다.
+
+`당분`, `영양분`, `자양분`, `철분`, `철분제`의 접미사 분절은 한국어기초사전의
+`-분`(70379), `철`(24954), 표준국어대사전 `철분제`(490685)와
+온용어 `철분제`(2487159)를 참고했습니다.
 
 Component 리소스의 `일왕` 분절은 UD Korean-PUD 기여자들의
 `w01095092`, `w01095093` 주석을 대조해 작성했습니다.

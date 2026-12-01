@@ -123,6 +123,8 @@ relation을 JSON으로 기록합니다. 사전 기반 표제어·파생·준말 
 일치할 때 추출합니다. 두 분절을 공통
 [`stdict-nominal-prefix-components.csv`](../../data/rules/stdict-nominal-prefix-components.csv)로
 출력합니다. CSV의 표제어 번호와 정렬된 품사 `XPN`을 component 빌드에 사용합니다.
+같은 표제어와 두 성분 경계가 MeCab의 명사 합성어와 일치하면 첫 품사를 `XPN`으로
+교정합니다.
 
 `audit_bound_nominal_suffixes.py`는 `--suffix-id`가 가리키는 표준국어대사전의 접미사와
 같은 원어의 동형 의존 명사를 대조합니다. 붙임표와 원어가 일치하는 명사 표제어에 다른

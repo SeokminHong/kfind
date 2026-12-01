@@ -17,7 +17,8 @@ scripts/benchmark-run.sh doctor
 ```
 
 `status`는 현재 owner의 benchmark 이름, worktree, revision, command, PID, 경과 시간과
-supervisor·자식 process의 생존 상태를 표시한다. 상태 확인 실패만으로 운영체제가 보유한 lock을
+supervisor·자식 process의 생존 상태를 표시한다. 자식 PID는 supervisor가 종료 신호를
+자식 process group에 전달할 준비를 마친 뒤 표시한다. 상태 확인 실패만으로 운영체제가 보유한 lock을
 강제로 해제하지 않는다. 기본 대기와 실행 timeout은 모두 제한 없음이다. 초 단위 제한은 다음
 환경 변수로 설정한다.
 
@@ -306,6 +307,8 @@ strict와 contract-adjusted 기대값을 각각 적용한 confusion matrix와 �
 canonical 회귀선과 합치거나 대체하지 않는다.
 명시적 품사 `smart` 변경은 고정 development에서 FNᶜ를 우선 줄이고 contract-adjusted precision
 99.00% 하한과 hard-negative 신규 FPᶜ 0을 지킨다. FNᶜ가 같은 후보끼리만 FPᶜ를 비교한다.
+문법 근거가 부족한 후보 배제를 제거하는 변경은 raw FP 또는 FPᶜ가 늘어날 수 있다.
+[기술 사양의 평가 기준](../../specs/verification.md)에 따라 증가 범위와 근거를 기록한다.
 Development의 비표준 붙여쓰기는 수동 registry에 계약 평가 제외로 기록한다. gold 정렬 오류는
 계약 음성으로 기록한다. 두 경우 모두 raw 결과를 보존하고 판단 근거와 두 지표의 차이를 보고한다.
 보고서는 corpus-gold TP·FP·TN·FN과 precision·recall·F1을 raw 지표로 보존한다.
@@ -356,6 +359,10 @@ source component를 contract positive로, gold 정렬 오류를 contract negativ
 UTF-8 바이트 범위를 확인한다. 같은 실행 파일로 원문과 교정문을 비교해 교정 효과를
 확인하고, 같은 교정 입력으로 기준선과 후보를 실행해 제품 변경의 효과를 확인한다.
 원문 결과와 입력별 체크섬을 보존하고, 교정 위치와 독립적인 범위 오류도 기록한다.
+표준 입력에서의 형태 판정은 교정문에서 확인한다. 원문에서만 재현되는 차이는
+비표준 입력의 결과로 기록하고 표준 입력의 경쟁 분석 배제 근거에서 제외한다.
+범위 fixture의 `orthographic-correction`은 원래 경계 모드에서 원문과 원래 정답을
+그대로 채점하고, 교정문에서는 등록한 범위가 전체 반환 범위인지 검사한다.
 GSD 표준문 평가는 맞춤법과 문법이 맞는 문장을 대상으로 한다. 원문에서 의도적으로
 사용한 축약·구어 표현은 그대로 사용한다. 교정 후에도 오류가 남은 문장은
 raw 결과를 보존하고 계약 평가에서 제외하며, 사유와 제외 문장·질의의 건수 및 분모를 기록한다.

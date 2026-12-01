@@ -779,6 +779,32 @@ fn reference_predicate_continuation(
     if let Some(found) = reference_go_extension(state, pos, anchor, following) {
         return Some(found);
     }
+    let dagado_hosts: &[(&str, &[&str])] = match state {
+        ContinuationState::StemEnding | ContinuationState::Past | ContinuationState::Future => {
+            &[("", &[])]
+        }
+        ContinuationState::Eu => &[
+            ("시", &["ending.honorific"]),
+            ("셨", &["ending.honorific", "ending.past"]),
+            ("시겠", &["ending.honorific", "ending.future"]),
+        ],
+        _ => &[],
+    };
+    for &(prefix, rules) in dagado_hosts {
+        if let Some(rest) = following
+            .strip_prefix(prefix)
+            .and_then(|tail| tail.strip_prefix("다가도"))
+            && !rest.starts_with(is_reference_token_character)
+        {
+            let path = rules
+                .iter()
+                .copied()
+                .chain(["ending.connective-daga", "particle.additive"])
+                .map(RuleId::from)
+                .collect();
+            return Some((following.len() - rest.len(), path));
+        }
+    }
     reference_report_contraction(state, pos, anchor, following)
         .or_else(|| reference_retrospective_reo(state, pos, anchor, following))
         .or_else(|| reference_simple_continuation(state, pos, anchor, following))
@@ -1028,6 +1054,9 @@ fn reference_report_contraction(
     } else if rest.starts_with('요') {
         path.push(RuleId::from("ending.polite-yo"));
         '요'.len_utf8()
+    } else if rest.starts_with('서') {
+        path.push(RuleId::from("ending.report-causal"));
+        '서'.len_utf8()
     } else {
         0
     };
@@ -1058,7 +1087,6 @@ fn reference_simple_continuation(
     const DEON_RECOLLECTION: &[ReferenceSuffix] = &[
         reference_suffix("던가", &["ending.retrospective-question-deon"]),
         reference_suffix("던감", &["ending.retrospective-question-deon"]),
-        reference_suffix("던들", &["ending.retrospective-connective-deon"]),
         reference_suffix("던지", &["ending.retrospective-connective-deon"]),
     ];
     macro_rules! retrospective {
@@ -1098,6 +1126,7 @@ fn reference_simple_continuation(
         };
     }
     const PAST: &[ReferenceSuffix] = &[
+        reference_suffix("던들", &["ending.counterfactual-deondeul"]),
         reference_suffix("다느니", &["ending.quotative-daneuni"]),
         reference_suffix("다던데", &["ending.quotative-deonde"]),
         reference_suffix("다던데요", &["ending.quotative-deonde", "ending.polite-yo"]),
@@ -1654,7 +1683,9 @@ fn reference_simple_continuation(
             .is_some_and(|last| {
                 matches!(
                     last.jongseong,
-                    kfind_morph::hangul::JONG_BIEUP_SIOT | kfind_morph::hangul::JONG_SSANGSIOT
+                    kfind_morph::hangul::JONG_RIEUL
+                        | kfind_morph::hangul::JONG_BIEUP_SIOT
+                        | kfind_morph::hangul::JONG_SSANGSIOT
                 )
             })
     }
@@ -1676,7 +1707,7 @@ fn reference_simple_continuation(
                 $prefix,
                 &[$($prior,)* "ending.directive-ra"],
                 &[$($prior,)* "ending.directive-quotative"];
-                "거나", "거든", "거든요", "거들랑", "고", "고요", "기에", "나", "는", "는구나", "는군", "는군요", "는데", "는데요", "느니", "니", "니까", "니까는", "니까요", "니깐", "니요", "더군", "더군요", "더니", "더라", "던", "던가", "던데", "던데요", "데", "든지", "며", "면", "면서", "손", "오", "지", "죠"
+            "거나", "거든", "거든요", "거들랑", "고", "고요", "기에", "나", "네", "는", "는구나", "는군", "는군요", "는데", "는데요", "느니", "니", "니까", "니까는", "니까요", "니깐", "니요", "더군", "더군요", "더니", "더라", "던", "던가", "던데", "던데요", "데", "든지", "며", "면", "면서", "손", "오", "지", "죠"
             )
         };
     }
@@ -3224,11 +3255,20 @@ fn reference_simple_continuation(
             &[
                 reference_suffix("고서", &["ending.connective-goseo"]),
                 reference_suffix("고서야", &["ending.connective-goseo"]),
+                reference_suffix("고서는", &["ending.connective-goseo", "particle.topic"]),
             ]
         }
         ContinuationState::Eu if following.starts_with("시고서") => &[
             reference_suffix("시고서", &["ending.honorific", "ending.connective-goseo"]),
             reference_suffix("시고서야", &["ending.honorific", "ending.connective-goseo"]),
+            reference_suffix(
+                "시고서는",
+                &[
+                    "ending.honorific",
+                    "ending.connective-goseo",
+                    "particle.topic",
+                ],
+            ),
         ],
         ContinuationState::Past | ContinuationState::Future if following.starts_with("다오") => {
             &[reference_suffix("다오", &["ending.hao-reporting-dao"])]
@@ -3436,7 +3476,6 @@ fn reference_simple_continuation(
                 reference_suffix("던", &["ending.retrospective-adnominal"]),
                 reference_suffix("던가", &["ending.retrospective-question-deon"]),
                 reference_suffix("던감", &["ending.retrospective-question-deon"]),
-                reference_suffix("던들", &["ending.retrospective-connective-deon"]),
                 reference_suffix("던지", &["ending.retrospective-connective-deon"]),
             ]
         }
@@ -3738,6 +3777,7 @@ fn reference_simple_continuation(
                             | "ending.archaic-interrogative-nyo"
                             | "ending.final-gu-exclamative"
                             | "ending.concessive-nama"
+                            | "ending.counterfactual-deondeul"
                             | "ending.concessive-ryamaneun"
                             | "ending.alternating-rak"
                             | "ending.causal-nimankeum"
@@ -3788,6 +3828,9 @@ fn reference_simple_continuation(
                     && (suffix.rules != ["ending.connective-ni"]
                         || !suffix.surface.starts_with('으')))
                     && !suffix.rules.contains(&"ending.promise-rieulge")
+                    && !suffix
+                        .rules
+                        .ends_with(&["ending.connective-goseo", "particle.topic"])
                     && !matches!(
                         suffix.surface,
                         "으려나"
@@ -4329,6 +4372,9 @@ mod tests {
         "꽃이 예쁘군요. 집까지 걸으시는군요.\n",
         "꽃이 예뻐졌겠다. 아이는 먹어봤겠다. 아이는 먹어 봤겠다.\n",
         "꽃이 예뻐지이다. 꽃이 예뻐지기를 바란다.\n",
+        "계단을 걷다가도 잠시 쉰다. 꽃이 예뻤다가도 곧 시들었다.\n",
+        "밥을 먹고서는 바로 출근했다.\n",
+        "한 번만 먹었던들 달라졌을 것이다.\n",
     );
 
     #[test]

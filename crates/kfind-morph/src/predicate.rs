@@ -16,7 +16,7 @@ use crate::{
 
 mod alternation;
 mod continuation;
-pub(crate) use continuation::has_complete_resultative_inflection;
+pub(crate) use continuation::{a_or_eo_seo_suffix, has_complete_resultative_inflection};
 
 pub use continuation::{
     PredicateContinuationMatch, verify_predicate_continuation,
@@ -488,7 +488,7 @@ fn compile_productive(
     branches: &mut Vec<SurfaceBranchSpec>,
 ) -> Result<(), GenerateError> {
     let uses_neunya = entry.pos.is_action() || stem.ends_with(['있', '없']);
-    let uses_neun = uses_neunya || takes_present_neun(entry, stem);
+    let uses_neun = allows_present_adnominal_neun(entry, stem);
     push_branch(
         branches,
         entry,
@@ -511,6 +511,31 @@ fn compile_productive(
             ContinuationState::Terminal,
             vec![rule("contraction.ha-ji"), rule("ending.connective-ji")],
         );
+        for ending in continuation::NEGATIVE_WITH_PARTICLE.iter().chain([
+            &continuation::NEGATIVE_TOPIC,
+            &continuation::NEGATIVE_OBJECT,
+        ]) {
+            let mut characters = ending.surface.chars();
+            let initial = match characters.next() {
+                Some('지') => '치',
+                Some('진') => '친',
+                Some('질') => '칠',
+                _ => continue,
+            };
+            let surface = format!("{base}{initial}{}", characters.as_str());
+            let core_len = base.len() + initial.len_utf8();
+            let rules = std::iter::once(rule("contraction.ha-ji"))
+                .chain(ending.rules.iter().copied().map(rule))
+                .collect();
+            push_branch(
+                branches,
+                entry,
+                surface,
+                core_len,
+                ContinuationState::Terminal,
+                rules,
+            );
+        }
         let surface = format!("{base}키");
         let core_len = surface.len();
         push_branch(
@@ -849,8 +874,13 @@ fn compile_productive(
 // State predicates with a plain -다 quotative even in a verbal analysis.
 const STATE_PREDICATES_WITH_DA_QUOTATIVE: &[&str] = &["있다", "없다", "계시다"];
 
-fn takes_present_neun(entry: &PredicateEntry, stem: &str) -> bool {
+/// Checks whether a bare predicate stem licenses the present adnominal ending `-는`.
+#[must_use]
+pub fn allows_present_adnominal_neun(entry: &PredicateEntry, stem: &str) -> bool {
     static DICTIONARY_FORMS: OnceLock<BTreeSet<String>> = OnceLock::new();
+    if entry.pos.is_action() || stem.ends_with(['있', '없']) {
+        return true;
+    }
     if entry.pos != PredicatePos::Adjective {
         return false;
     }
@@ -991,6 +1021,8 @@ fn compile_rieul_eu_endings(
     );
     for suffix in continuation::HAO_ENDINGS
         .iter()
+        // -우 attaches to the original ㄹ-final stem in StemEnding.
+        .filter(|suffix| suffix.surface != continuation::HAO_U.surface)
         .chain([&continuation::SOSEO])
     {
         push_branch(

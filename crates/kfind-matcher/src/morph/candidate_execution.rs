@@ -5,17 +5,18 @@ use kfind_data::DataFinePos;
 use kfind_morph::{
     ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, ParticleVerifier, PredicateStemClass, RuleId,
     matches_negative_auxiliary_inflection, verify_copula_surface_after_nominal,
-    verify_predicate_continuation_with_prefinal_context,
+    verify_predicate_continuation, verify_predicate_continuation_with_prefinal_context,
 };
 use kfind_query::{
-    AtomPlan, CandidateConsumption, CandidateLeftContext, CandidateProgram, CoreMapping, Origin,
-    VerifiedSpan,
+    AtomPlan, CandidateConsumption, CandidateLeftContext, CandidateProgram, CoreMapping,
+    NormalizationMode, Origin, VerifiedSpan,
 };
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::AnchorHit;
 use crate::boundary::{
-    is_boundary_after, is_boundary_before, is_sentence_end_after, surrounding_token_span,
+    is_boundary_after, is_boundary_before, is_sentence_end_after, next_character_with_end,
+    surrounding_token_span,
 };
 
 use super::{
@@ -63,7 +64,20 @@ impl MorphMatcher {
         let (consumed_bytes, suffix_rules) = match &branch.consumption {
             CandidateConsumption::Anchor
             | CandidateConsumption::CopulaHostEndingCompose
-            | CandidateConsumption::FusedCopulaEnding => (0, Vec::new()),
+            | CandidateConsumption::FusedCopulaEnding => {
+                // Modern medial and trailing Hangul jamo start with this UTF-8 byte.
+                if self.plan.normalization == NormalizationMode::Canonical
+                    && haystack.get(hit.span.end) == Some(&0xe1)
+                    && let Some((_, next)) = next_character_with_end(haystack, hit.span.end)
+                    && matches!(next, '\u{1161}'..='\u{1175}' | '\u{11a8}'..='\u{11c2}')
+                    && anchor.nfc().last().is_some_and(|last| {
+                        unicode_normalization::char::compose(last, next).is_some()
+                    })
+                {
+                    return None;
+                }
+                (0, Vec::new())
+            }
             CandidateConsumption::PredicateContinuation {
                 continuation,
                 pos,
@@ -255,12 +269,22 @@ impl MorphMatcher {
                         map_normalized_prefix(following, normalized, normalized_consumed)?
                     }
                 };
-                if matches!(
-                    rule_path.as_slice(),
-                    [.., connective, particle]
-                        if connective.as_str() == "ending.connective-ji"
-                            && matches!(particle.as_str(), "particle.topic" | "particle.object" | "particle.additive")
-                ) {
+                let negative_with_particle = |rules: &[RuleId]| {
+                    matches!(
+                        rules,
+                        [.., connective, particle]
+                            if connective.as_str() == "ending.connective-ji"
+                                && matches!(particle.as_str(), "particle.topic" | "particle.object" | "particle.additive")
+                    )
+                };
+                if negative_with_particle(&rule_path)
+                    || (rule_path.is_empty()
+                        && !branch.origins.is_empty()
+                        && branch
+                            .origins
+                            .iter()
+                            .all(|origin| negative_with_particle(&origin.rule_path)))
+                {
                     let end = hit.span.end + consumed_bytes;
                     if !context::next_word(haystack, end).is_some_and(|next| {
                         let resolver = self
@@ -311,6 +335,14 @@ impl MorphMatcher {
                     return None;
                 }
                 let ending_path = branch.consumption.allows_structural_suffix(suffix)
+                    && (*base_state != kfind_morph::ContinuationState::AOrEo
+                        || verify_predicate_continuation(
+                            *base_state,
+                            *pos,
+                            &normalized_anchor,
+                            suffix,
+                        )
+                        .is_some_and(|matched| matched.token_end == normalized_token.len()))
                     && stem_accepts_ending(
                         *pos,
                         *flags,
@@ -336,12 +368,14 @@ impl MorphMatcher {
                         )
                     };
                 let auxiliary_path = normalized_anchor.ends_with(['아', '어', '여'])
-                    && resolver.auxiliary_splits(suffix).into_iter().any(|split| {
+                    && (resolver.auxiliary_splits(suffix).into_iter().any(|split| {
                         split == suffix.len()
                             || suffix.get(split..).is_some_and(|ending| {
                                 branch.consumption.allows_structural_suffix(ending)
                             })
-                    });
+                    }) || source_positions
+                        .iter()
+                        .any(|host| resolver.has_vowel_auxiliary_inflection(suffix, host)));
                 if (!ending_path && !auxiliary_path)
                     || (!auxiliary_path
                         && source_positions.iter().any(|source_pos| {
@@ -573,30 +607,43 @@ impl MorphMatcher {
                     }
                 }
 
-                let subject_starts_copula = (branch.decision.is_structural()
+                if (branch.decision.is_structural()
                     || !branch.boundary().require_right)
                     && matches!(
                         branch.consumption,
                         CandidateConsumption::NominalParticleChain { .. }
                     )
-                    && matches!(matched.rule_path.as_slice(), [rule] if rule.as_str() == "particle.subject")
-                    && consumption_following.get(..matched.consumed_bytes) == Some("이")
+                    && matched
+                        .rule_path
+                        .split_last()
+                        .is_some_and(|(subject, previous)| {
+                            subject.as_str() == "particle.subject"
+                                && (previous.is_empty()
+                                    || matches!(previous, [plural] if plural.as_str() == "particle.plural"))
+                        })
+                    && let Some(subject_offset) =
+                        matched.consumed_bytes.checked_sub('이'.len_utf8())
+                    && consumption_following.get(subject_offset..matched.consumed_bytes) == Some("이")
                     && consumption_following[matched.consumed_bytes..]
                         .chars()
                         .next()
                         .is_some_and(crate::is_token_character)
                     && core == hit.span
-                    && consumption_anchor
+                    && consumption_following[..subject_offset]
                         .chars()
                         .next_back()
+                        .or_else(|| consumption_anchor.chars().next_back())
                         .is_some_and(|preceding| {
                             let whole = surrounding_token_span(haystack, core.clone());
                             if whole.start != core.start && !branch.decision.is_structural() {
                                 return false;
                             }
-                            let Some(ending) =
+                            let Some(after_core) =
                                 context::normalized_token(haystack, core.end..whole.end)
                             else {
+                                return false;
+                            };
+                            let Some(ending) = after_core.get(subject_offset..) else {
                                 return false;
                             };
                             (whole.start == core.start
@@ -613,29 +660,29 @@ impl MorphMatcher {
                                         haystack,
                                         &whole,
                                         &core,
-                                        &ending,
+                                        ending,
                                         branch.structural_patterns(),
                                         resolver,
                                     )
                                 }))
-                                && verify_copula_surface_after_nominal(preceding, &ending)
-                        });
-                if subject_starts_copula {
-                    (0, Vec::new())
-                } else {
-                    let consumed_bytes = match &consumption_following {
-                        Cow::Borrowed(_) => matched.consumed_bytes,
-                        Cow::Owned(normalized) => {
-                            map_normalized_prefix(following, normalized, matched.consumed_bytes)?
-                        }
-                    };
-                    if consumed_name_suffix {
-                        matched
-                            .rule_path
-                            .insert(0, RuleId::from("suffix.proper-name-i"));
-                    }
-                    (consumed_bytes, matched.rule_path)
+                                && verify_copula_surface_after_nominal(preceding, ending)
+                        })
+                {
+                    matched.consumed_bytes = subject_offset;
+                    matched.rule_path.pop();
                 }
+                let consumed_bytes = match &consumption_following {
+                    Cow::Borrowed(_) => matched.consumed_bytes,
+                    Cow::Owned(normalized) => {
+                        map_normalized_prefix(following, normalized, matched.consumed_bytes)?
+                    }
+                };
+                if consumed_name_suffix {
+                    matched
+                        .rule_path
+                        .insert(0, RuleId::from("suffix.proper-name-i"));
+                }
+                (consumed_bytes, matched.rule_path)
             }
             CandidateConsumption::DirectParticleHost { rule_id } => {
                 if requires_direct_particle_host(branch)
@@ -691,6 +738,10 @@ fn stem_accepts_ending(
     if suffix.is_empty() {
         return false;
     }
+    // The dictionary suffix path must retain the past prefinal required by this ending.
+    if suffix == "던들" && base_state != kfind_morph::ContinuationState::Past {
+        return false;
+    }
     let Some(first) = suffix.chars().next() else {
         return false;
     };
@@ -700,8 +751,13 @@ fn stem_accepts_ending(
     if matches!(suffix.chars().next(), Some('이' | '인' | '일' | '임')) {
         return false;
     }
+    if flags.contains(kfind_morph::PredicateFlags::NO_PLAIN_PRESENT_NEUN)
+        && is_plain_present_neun_suffix(suffix)
+    {
+        return false;
+    }
     if !pos.is_action()
-        && ["거라", "고자", "느냐", "너라", "려", "자"]
+        && ["거라", "고자", "느냐", "너라", "는다", "려", "자"]
             .iter()
             .any(|prefix| suffix.starts_with(prefix))
     {
@@ -754,6 +810,13 @@ fn stem_accepts_ending(
         return false;
     }
     true
+}
+
+fn is_plain_present_neun_suffix(suffix: &str) -> bool {
+    suffix == "는"
+        || ["는데", "는지", "는걸", "는군", "는구나", "는구려", "는구먼"]
+            .iter()
+            .any(|prefix| suffix.starts_with(prefix))
 }
 
 fn normalized_consumption_text<'a>(
@@ -811,6 +874,12 @@ fn has_negative_auxiliary(
         _ => return false,
     };
     let suffix = &word[anchor.len()..];
+    if auxiliary_pos == PredicatePos::AuxiliaryAdjective
+        && state == ContinuationState::StemEnding
+        && (suffix.starts_with("는다") || is_plain_present_neun_suffix(suffix))
+    {
+        return false;
+    }
     let (anchor, suffix, state) = match (state, suffix.strip_prefix('는')) {
         (ContinuationState::StemEnding, Some(tail)) if tail.starts_with('데') => (
             &word[..anchor.len() + '는'.len_utf8()],

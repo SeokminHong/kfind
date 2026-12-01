@@ -3,15 +3,12 @@ use std::ops::Range;
 
 use kfind_data::DataFinePos;
 use kfind_morph::{ConstraintResolver, verify_copula_surface_after_nominal};
-use kfind_query::{CandidateConsumption, CandidateProgram};
+use kfind_query::{CandidateConsumption, CandidateProgram, Lexicons};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::boundary::{is_sentence_end_after, surrounding_token_span};
 
-use super::{
-    ExecutedCandidate, MorphMatcher, context, follows_predicate_adnominal, fused_copula,
-    has_quotative_adnominal_head,
-};
+use super::{ExecutedCandidate, MorphMatcher, context, follows_predicate_adnominal, fused_copula};
 
 impl MorphMatcher {
     pub(super) fn accepts_product_copula_frame(
@@ -54,7 +51,13 @@ impl MorphMatcher {
             return false;
         };
         let token = token.nfc().collect::<String>();
-        if resolver.has_whole_modifier(&token) {
+        if resolver.has_whole_modifier(&token)
+            && !(candidate.uses_ending(branch, |ending| {
+                Lexicons::is_adnominal_ending_rule(ending.as_str())
+            }) && context::next_word_on_line(haystack, whole.end).is_some_and(|(_, head)| {
+                resolver.has_attested_nominal_with_verified_particles(&head)
+            }))
+        {
             return false;
         }
         let Some(host) = haystack
@@ -64,7 +67,8 @@ impl MorphMatcher {
             return false;
         };
         let host = host.nfc().collect::<String>();
-        if branch.anchor.as_ref() == "다".as_bytes()
+        let omitted_declarative = token.get(host.len()..) == Some("다");
+        if omitted_declarative
             && host == "하"
             && context::previous_word_with_start(haystack, whole.start).is_some_and(
                 |(start, word)| {
@@ -77,7 +81,7 @@ impl MorphMatcher {
         {
             return false;
         }
-        if branch.anchor.as_ref() == "다".as_bytes()
+        if omitted_declarative
             && !resolver.has_exact_nominal_surface(&host)
             && (resolver.has_exact_non_copula_predicate_surface(&token)
                 || resolver.has_independent_final_predicate(&token)
@@ -185,13 +189,6 @@ impl MorphMatcher {
             .or_else(|| normalized.strip_suffix('까'))
             .and_then(|stem| stem.chars().next_back())
             .is_some_and(kfind_morph::hangul::has_rieul_final);
-        if fused_rieul_question
-            && context::previous_word(haystack, candidate.verified.token.start)
-                .is_some_and(|word| resolver.has_object_marked_nominal(&word))
-            && resolver.has_independent_final_verb_with_object(&normalized)
-        {
-            return false;
-        }
         let final_ending = normalized
             .strip_suffix('야')
             .map(|host| (host, "야"))
@@ -226,12 +223,6 @@ impl MorphMatcher {
             if accepted {
                 return true;
             }
-        }
-        if (normalized.ends_with("더군") || normalized.ends_with("더군요"))
-            && context::previous_word(haystack, candidate.verified.token.start)
-                .is_some_and(|previous| resolver.has_object_marked_nominal(&previous))
-        {
-            return false;
         }
         if matches!(branch.consumption, CandidateConsumption::FusedCopulaEnding)
             && let Some(host) = normalized.strip_suffix('라')
@@ -318,14 +309,6 @@ impl MorphMatcher {
         {
             return true;
         }
-        if let Some(stem) = normalized
-            .strip_suffix("렷다")
-            .or_else(|| normalized.strip_suffix('랴'))
-            && resolver.has_exact_action_predicate_surface(stem)
-            && has_directional_adverbial_frame(haystack, candidate.verified.token.start, resolver)
-        {
-            return false;
-        }
         if matches!(
             branch.consumption,
             CandidateConsumption::CopulaHostEndingCompose
@@ -396,13 +379,6 @@ impl MorphMatcher {
                             is_sentence_end: || {
                                 is_sentence_end_after(haystack, candidate.verified.token.end)
                             },
-                            has_quotative_head: || {
-                                has_quotative_adnominal_head(
-                                    haystack,
-                                    candidate.consumed.end,
-                                    resolver,
-                                )
-                            },
                             continues_enumeration,
                         },
                         || {
@@ -419,16 +395,10 @@ impl MorphMatcher {
                                 })
                         },
                         |noun| {
-                            context::previous_word_with_start(
-                                haystack,
-                                candidate.verified.token.start,
-                            )
-                            .is_some_and(|(start, previous)| {
-                                resolver.has_quotative_adnominal_dependent_noun(&previous, noun)
-                                    || (context::previous_word(haystack, start).is_some_and(
-                                        |object| resolver.has_object_marked_nominal(&object),
-                                    ) && resolver.has_adnominal_dependent_noun(&previous, noun))
-                            })
+                            context::previous_word(haystack, candidate.verified.token.start)
+                                .is_some_and(|previous| {
+                                    resolver.has_adnominal_dependent_noun(&previous, noun)
+                                })
                         },
                     )))
     }
@@ -545,26 +515,4 @@ impl MorphMatcher {
         }
         Some(candidate.consumed.start..whole.end)
     }
-}
-
-fn has_directional_adverbial_frame(
-    haystack: &[u8],
-    at: usize,
-    resolver: &ConstraintResolver,
-) -> bool {
-    let Some((start, adjacent)) = context::previous_word_with_start(haystack, at) else {
-        return false;
-    };
-    if adjacent.strip_suffix("까지").is_some_and(|host| {
-        // Place pronouns here express the endpoint of motion.
-        context::is_locative_pronoun(host)
-            && resolver.has_nominal_with_optional_particles(&adjacent)
-    }) {
-        return true;
-    }
-    let is_directional = |word: &str| word.ends_with('로') && resolver.has_nominal_oblique(word);
-    context::previous_word(haystack, start).is_some_and(|previous| {
-        (is_directional(&adjacent) && resolver.has_exact_adverb_surface(&previous))
-            || (is_directional(&previous) && resolver.has_exact_adverb_surface(&adjacent))
-    })
 }

@@ -1,7 +1,6 @@
-use crate::structure::graph::{Edge, EdgeGraph, Unit, UnitGraph, UnitPathCost};
+use crate::structure::graph::{Edge, EdgeGraph, Unit, UnitGraph};
 use crate::structure::lexical::{
-    complete_ha_predicate_path, complete_nominal_particle_host, has_exact_fine_pos,
-    nominal_particle_hosts, numeric_unit_path,
+    complete_nominal_particle_host, has_exact_fine_pos, nominal_particle_hosts, numeric_unit_path,
 };
 use crate::structure::paths::CommonPathFacts;
 use crate::structure::paths::numeral::{hangul_numeral_spans, numeral_sequence_spans};
@@ -50,6 +49,35 @@ fn prohibitive_auxiliary_uses_complete_generated_inflections() {
             "{surface}",
         );
     }
+}
+
+#[test]
+fn uncontracted_negative_auxiliary_uses_both_dictionary_roles() {
+    for pos in [
+        PredicatePos::AuxiliaryVerb,
+        PredicatePos::AuxiliaryAdjective,
+    ] {
+        for surface in ["아니하다", "아니하였다", "아니하셔서", "아니했다"] {
+            assert!(
+                matches_negative_auxiliary_inflection(surface, pos),
+                "{surface} {pos:?}"
+            );
+        }
+        for surface in ["아니", "아니다", "아니하", "아니하였"] {
+            assert!(
+                !matches_negative_auxiliary_inflection(surface, pos),
+                "{surface} {pos:?}"
+            );
+        }
+    }
+    assert!(matches_negative_auxiliary_inflection(
+        "아니하는",
+        PredicatePos::AuxiliaryVerb
+    ));
+    assert!(!matches_negative_auxiliary_inflection(
+        "아니하는",
+        PredicatePos::AuxiliaryAdjective
+    ));
 }
 
 #[test]
@@ -128,6 +156,7 @@ fn aligned_nominal_prefix_requires_source_extent_and_grammatical_tail() {
         expression("중무장", "XPN+XR", "중/XPN/*+무장/XR/*"),
         expression("중무장포", "XPN+XR+NNG", "중/XPN/*+무장/XR/*+포/NNG/*"),
         expression("재무장", "XPN+XR", "재/XPN/*+무장/XR/*"),
+        expression("재무장", "NNG", "재/NNG/*+무장/NNG/*"),
         atomic("관", "JKB+JX"),
         atomic("으로서", "JKB"),
         expression("대나무", "NNG", "대/NNG/*+나무/NNG/*"),
@@ -143,6 +172,11 @@ fn aligned_nominal_prefix_requires_source_extent_and_grammatical_tail() {
     assert!(!resolver.has_aligned_nominal_prefix("재", "중무장포는"));
     assert!(!resolver.has_aligned_nominal_prefix("재", "재무장관으로서"));
     assert!(!resolver.has_aligned_nominal_prefix("대", "대나무는"));
+    assert!(resolver.has_aligned_nominal_prefix("재", "재무장은"));
+    assert!(resolver.has_declared_nominal_component_at(0..3, "재무장은"));
+    assert!(!resolver.has_declared_nominal_component_at(0..6, "재무장은"));
+    assert!(!resolver.has_declared_nominal_component_at(0..3, "중무장포는"));
+    assert!(!resolver.has_declared_nominal_component_at(0..3, "대나무은"));
     assert!(resolver.has_aligned_nominal_prefix("수", "수개월간"));
     assert!(resolver.has_aligned_nominal_prefix("수", "수개월간은"));
     assert!(resolver.has_aligned_nominal_prefix("반", "반달간"));
@@ -205,6 +239,25 @@ fn nominal_path_facts_match_direct_resource_traversal() {
         assert_eq!(
             facts.complete_particle_host,
             complete_nominal_particle_host(resolver.resource(), text)
+        );
+    }
+}
+
+#[test]
+fn vowel_connective_extension_needs_a_matching_source_prefix() {
+    let prefix = "키워";
+    let text = "키워서";
+    let fused = &[StructuralPos::VV, StructuralPos::EC];
+    for extended in [None, Some(fused.as_slice())] {
+        let mut edges = vec![(0..prefix.len(), fused.as_slice())];
+        if let Some(extended) = extended {
+            edges.push((0..text.len(), extended));
+        }
+        let graph = EdgeGraph::from_test_edges(text.len(), edges);
+        let facts = CommonPathFacts::collect(text, &graph);
+        assert_eq!(
+            facts.terminal_ending_positions.contains(&prefix.len()),
+            extended.is_some()
         );
     }
 }
@@ -333,7 +386,7 @@ fn reference_predicate_connective_boundaries(
             );
         });
     }
-    for (span, positions) in edges {
+    for (span, positions) in &edges {
         let ends_in_connective = if span.start == 0 {
             raw_predicate_path_ends_in_connective(positions)
         } else if predicate_path[span.start] {
@@ -343,7 +396,15 @@ fn reference_predicate_connective_boundaries(
         };
         if let Some(ends_in_connective) = ends_in_connective {
             if ends_in_connective {
-                connective_boundary[span.end] = true;
+                let short_surface = &text[span.clone()];
+                let is_ending_prefix = *positions == "EC"
+                    && span.end < text.len()
+                    && !matches!(short_surface, "아" | "어" | "여" | "게")
+                    && edges.iter().any(|(candidate, pos)| {
+                        *candidate == (span.start..text.len())
+                            && matches!(*pos, "EC" | "EF" | "ETM")
+                    });
+                connective_boundary[span.end] |= !is_ending_prefix;
             } else {
                 predicate_path[span.end] = true;
             }
@@ -424,6 +485,7 @@ fn arbitrary_unit_graph() -> impl Strategy<Value = (usize, Vec<Unit>, Range<usiz
                     1_usize..=text_len,
                     any::<bool>(),
                     any::<bool>(),
+                    any::<bool>(),
                 ),
                 0..256,
             ),
@@ -433,8 +495,8 @@ fn arbitrary_unit_graph() -> impl Strategy<Value = (usize, Vec<Unit>, Range<usiz
             .prop_map(|(text_len, raw_units, core_start, core_end)| {
                 let mut units = raw_units
                     .into_iter()
-                    .filter(|(start, end, _, _)| start < end)
-                    .map(|(start, end, nominal, source)| Unit {
+                    .filter(|(start, end, _, _, _)| start < end)
+                    .map(|(start, end, nominal, source, aligned)| Unit {
                         span: start..end,
                         pos: if nominal {
                             DataFinePos::Nng
@@ -447,7 +509,7 @@ fn arbitrary_unit_graph() -> impl Strategy<Value = (usize, Vec<Unit>, Range<usiz
                             StructuralEvidence::RuntimeComponent
                         },
                         from_whole_nominal: false,
-                        aligned_pos: true,
+                        aligned_pos: source || aligned,
                     })
                     .collect::<Vec<_>>();
                 units.sort_unstable_by_key(|unit| {
@@ -478,12 +540,66 @@ proptest! {
             linear_minimum_path_len(&graph, &selected, DataFinePos::is_nominal),
         );
         prop_assert_eq!(
-            graph.contains_on_preferred_path(&core, &selected, |_| true),
-            linear_preferred_path_contains(&graph, &core, &selected),
+            graph.contains_on_component_path(&core, &selected, |_| true),
+            linear_component_path_contains(&graph, &core, &selected),
         );
     }
 }
+fn linear_component_path_contains(
+    graph: &UnitGraph,
+    core: &Range<usize>,
+    selected: &Range<usize>,
+) -> bool {
+    let eligible = |unit: &Unit| unit.aligned_pos && unit.evidence != StructuralEvidence::Whole;
+    let can_reach = |from, to| {
+        let mut reachable = vec![false; selected.end + 1];
+        reachable[from] = true;
+        for offset in from..to {
+            if reachable[offset] {
+                for unit in graph.all().iter().filter(|unit| {
+                    eligible(unit) && unit.span.start == offset && unit.span.end <= to
+                }) {
+                    reachable[unit.span.end] = true;
+                }
+            }
+        }
+        reachable[to]
+    };
+    graph
+        .all()
+        .iter()
+        .any(|unit| eligible(unit) && unit.span == *core)
+        && can_reach(selected.start, core.start)
+        && can_reach(core.end, selected.end)
+}
 
+#[test]
+fn component_path_survives_a_shorter_and_more_source_aligned_path() {
+    let nominal = |span, evidence| Unit {
+        span,
+        pos: DataFinePos::Nng,
+        evidence,
+        from_whole_nominal: false,
+        aligned_pos: true,
+    };
+    use StructuralEvidence::{RuntimeComponent, SourceComponent};
+    let graph = UnitGraph::from_sorted_by(
+        9,
+        vec![
+            nominal(0..3, SourceComponent),
+            nominal(3..6, RuntimeComponent),
+            nominal(3..9, SourceComponent),
+            nominal(6..9, SourceComponent),
+        ],
+        |unit| unit.span.start,
+    );
+    assert!(graph.contains_on_component_path(&(3..6), &(0..9), |_| true));
+    assert!(!graph.contains_on_component_path(&(3..6), &(0..8), |_| true));
+    assert!(
+        !graph
+            .contains_on_component_path(&(3..6), &(0..9), |unit| unit.evidence == SourceComponent)
+    );
+}
 fn linear_minimum_path_len(
     graph: &UnitGraph,
     span: &Range<usize>,
@@ -507,77 +623,6 @@ fn linear_minimum_path_len(
         }
     }
     costs[span.len()]
-}
-
-fn linear_preferred_path_contains(
-    graph: &UnitGraph,
-    core: &Range<usize>,
-    selected: &Range<usize>,
-) -> bool {
-    let mut edges = graph
-        .all()
-        .iter()
-        .filter(|unit| unit.span.end <= selected.end)
-        .map(|unit| {
-            (
-                unit.span.start,
-                unit.span.end,
-                UnitPathCost::default().append(unit),
-            )
-        })
-        .collect::<Vec<_>>();
-    edges.sort_unstable_by_key(|(start, end, cost)| (*start, *end, *cost));
-    edges.dedup_by(|left, right| left.0 == right.0 && left.1 == right.1);
-
-    let mut prefix = vec![None; selected.len() + 1];
-    prefix[0] = Some(UnitPathCost::default());
-    for offset in 0..selected.len() {
-        let Some(cost) = prefix[offset] else {
-            continue;
-        };
-        let start = selected.start + offset;
-        for (_, end, edge_cost) in edges
-            .iter()
-            .filter(|(edge_start, _, _)| *edge_start == start)
-        {
-            let end = *end - selected.start;
-            let candidate = cost.combine(*edge_cost);
-            if prefix[end].is_none_or(|current| candidate < current) {
-                prefix[end] = Some(candidate);
-            }
-        }
-    }
-    let Some(best) = prefix[selected.len()] else {
-        return false;
-    };
-
-    let mut suffix = vec![None; selected.len() + 1];
-    suffix[selected.len()] = Some(UnitPathCost::default());
-    for offset in (1..=selected.len()).rev() {
-        let Some(cost) = suffix[offset] else {
-            continue;
-        };
-        let end = selected.start + offset;
-        for (start, _, edge_cost) in edges.iter().filter(|(_, edge_end, _)| *edge_end == end) {
-            let start = *start - selected.start;
-            let candidate = edge_cost.combine(cost);
-            if suffix[start].is_none_or(|current| candidate < current) {
-                suffix[start] = Some(candidate);
-            }
-        }
-    }
-
-    let core_start = core.start - selected.start;
-    let core_end = core.end - selected.start;
-    edges.iter().any(|(start, end, edge_cost)| {
-        if *start != core.start || *end != core.end {
-            return false;
-        }
-        let (Some(prefix), Some(suffix)) = (prefix[core_start], suffix[core_end]) else {
-            return false;
-        };
-        prefix.combine(*edge_cost).combine(suffix) == best
-    })
 }
 
 #[test]
@@ -621,6 +666,17 @@ fn lost_span_copula_ending_requires_an_unaligned_complete_source_sequence() {
             "unexpectedly accepted {pos}"
         );
     }
+}
+
+#[test]
+fn lost_span_copula_ending_preserves_a_complete_analysis_alongside_an_adverb() {
+    let fused = expression("언젠가", "NP+VCP+EF", "언제/NP/*+이/VCP/*+ᆫ가/EF/*");
+    let adverb = atomic("언젠가", "MAG");
+    let adverb_only = resolver_from_entries([adverb.clone()]);
+    let ambiguous = resolver_from_entries([adverb, fused]);
+
+    assert!(!adverb_only.has_exact_lost_span_copula_ending_path("언젠가"));
+    assert!(ambiguous.has_exact_lost_span_copula_ending_path("언젠가"));
 }
 
 #[test]
@@ -710,7 +766,6 @@ fn noun_derivation_requires_source_aligned_components() {
         atomic("하다", "VV"),
         atomic("다", "EF"),
         expression("못하다", "VA+EF", "못하/VA/*+다/EF/*"),
-        expression("못하다", "NNG+XSA+EF", "못/NNG/*+하/XSA/*+다/EF/*"),
         expression("공부하다", "NNG+XSV+EF", "공부/NNG/*+하/XSV/*+다/EF/*"),
     ]);
     let unsupported = resolver.resolve_candidate(
@@ -753,6 +808,51 @@ fn noun_derivation_requires_source_aligned_components() {
 }
 
 #[test]
+fn competing_whole_predicate_does_not_discard_an_aligned_nominal_component() {
+    // Synthetic source rows verify that selection respects aligned analyses
+    // independently of dictionary curation and of the component's spelling.
+    for (stem, surface, predicate, nominal_analysis) in [
+        (
+            "못",
+            "못하다",
+            "못하/VA/*+다/EF/*",
+            "못/NNG/*+하/XSA/*+다/EF/*",
+        ),
+        (
+            "길",
+            "길하다",
+            "길하/VA/*+다/EF/*",
+            "길/NNG/*+하/XSA/*+다/EF/*",
+        ),
+    ] {
+        let resolver = resolver_from_entries([
+            atomic(stem, "NNG"),
+            expression(surface, "VA+EF", predicate),
+            expression(surface, "NNG+XSA+EF", nominal_analysis),
+        ]);
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(surface),
+            CandidateSpans {
+                core: 0..stem.len(),
+                anchor: 0..stem.len(),
+                consumed: 0..stem.len(),
+                token: 0..surface.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, stem)],
+            128,
+        );
+        assert!(ProductPolicy::RecallFirst.accepts(&decision), "{surface}");
+        assert!(
+            decision
+                .supported
+                .iter()
+                .any(|support| support.evidence == StructuralEvidence::SourceComponent),
+            "{surface}"
+        );
+    }
+}
+
+#[test]
 fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
     let resolver = resolver_from_entries([
         atomic("재미", "NNG"),
@@ -774,6 +874,99 @@ fn multisyllable_runtime_nominal_derivation_survives_a_whole_predicate() {
 
     assert_eq!(decision.outcome, ConstraintOutcome::Supported);
     assert!(ProductPolicy::RecallFirst.accepts(&decision));
+}
+
+#[test]
+fn case_particle_overlap_requires_an_interior_boundary_and_a_verified_chain() {
+    let entries = [
+        atomic("리듬", "NNG"),
+        atomic("체조", "NNG"),
+        atomic("단원", "NNG"),
+        atomic("학교", "NNG"),
+        atomic("돌아서", "VV"),
+    ];
+    let resolver = resolver_from_entries(entries.clone());
+    let with_compound = resolver_from_entries(entries.into_iter().chain([
+        // Exercise a source-aligned alternative across the same boundary.
+        expression("체조로서", "VV", "체조로/VV/*+서/VV/*"),
+    ]));
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    let particles = crate::ParticleVerifier::default();
+    for (text, prefix, expected) in [
+        ("리듬체조로서도", "리듬체조로", true),
+        ("단원으로서도", "단원으로", true),
+        ("학교에서도", "학교에", true),
+        ("단원로서도", "단원로", false),
+        ("학교에서도", "학교", false),
+        ("학교에서도는", "학교에", false),
+        ("돌아서도", "돌아", false),
+    ] {
+        let span = prefix.len()..prefix.len() + "서".len();
+        assert_eq!(
+            resolver.predicate_starts_inside_case_particle(text, span, verb, &particles),
+            expected,
+            "{text} at {prefix}"
+        );
+    }
+    let prefix = "체조로".len();
+    assert!(!with_compound.predicate_starts_inside_case_particle(
+        "체조로서도",
+        prefix..prefix + "서".len(),
+        verb,
+        &particles
+    ));
+}
+
+#[test]
+fn declared_nominal_predicate_tail_requires_aligned_pos_and_complete_ending() {
+    use crate::PredicatePosSet;
+
+    let verb = PredicatePosSet::one(PredicatePos::Verb);
+    let adjective = PredicatePosSet::one(PredicatePos::Adjective);
+    for (noun, predicate) in [("맛", "있"), ("멋", "있"), ("재미", "없")] {
+        let stem = format!("{noun}{predicate}");
+        let parts = format!("{noun}/NNG/*+{predicate}/VA/*");
+        let entries = [
+            expression(&stem, "VA", &parts),
+            atomic(noun, "NNG"),
+            atomic(predicate, "VA"),
+            atomic(predicate, "VV"),
+            atomic("어서", "EC"),
+            atomic("는데", "EC"),
+        ];
+        let resolver = resolver_from_entries(entries.clone());
+        let ambiguous = resolver_from_entries(entries.into_iter().chain([atomic(&stem, "VV")]));
+        let core = noun.len()..stem.len();
+        for ending in ["어서", "는데"] {
+            let text = format!("{stem}{ending}");
+            assert!(resolver.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                verb,
+                128,
+            ));
+            assert!(!resolver.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                adjective | verb,
+                128,
+            ));
+            assert!(!resolver.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                verb,
+                0,
+            ));
+            assert!(!ambiguous.conflicts_with_declared_nominal_predicate_tail(
+                &text,
+                core.clone(),
+                verb,
+                128,
+            ));
+        }
+        let text = format!("{stem}모르는꼬리");
+        assert!(!resolver.conflicts_with_declared_nominal_predicate_tail(&text, core, verb, 128));
+    }
 }
 
 #[test]
@@ -822,8 +1015,14 @@ fn derived_nominal_prefix_requires_a_complete_derivational_predicate() {
 
     assert_eq!(supported.outcome, ConstraintOutcome::Supported);
     assert!(ProductPolicy::RecallFirst.accepts(&supported));
-    assert_eq!(internal.outcome, ConstraintOutcome::Contradicted);
-    assert_eq!(incomplete.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        internal.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert_eq!(
+        incomplete.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
 }
 
 #[test]
@@ -878,72 +1077,460 @@ fn one_syllable_nominal_particle_path_survives_a_whole_predicate() {
 }
 
 #[test]
-fn complete_ha_predicate_path_selects_an_adjacent_adverb() {
+fn single_particle_violation_checks_the_claimed_path_and_preserves_other_analyses() {
+    use super::{ConstraintViolation, PartialConstraintViolation, StructuralConstraint};
+
+    let resolver = resolver_from_entries([
+        atomic("꽃", "NNG"),
+        atomic("밭", "NNG"),
+        atomic("나무", "NNG"),
+        atomic("바다", "NNG"),
+        atomic("길", "NNG"),
+        atomic("꽃는", "VV"),
+    ]);
+    for (host, suffix, expected) in [
+        ("꽃", "은", true),
+        ("꽃", "는", false),
+        ("밭", "을", true),
+        ("밭", "를", false),
+        ("나무", "는", true),
+        ("나무", "은", false),
+        ("바다", "를", true),
+        ("바다", "을", false),
+        ("길", "로", true),
+        ("밭", "으로", true),
+        ("길", "을", true),
+        ("밭", "로", false),
+    ] {
+        let pattern = nominal_pattern(DataFinePos::Nng, host);
+        let text = format!("{host}{suffix}");
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(0..host.len(), 0..text.len()),
+            std::slice::from_ref(&pattern),
+            128,
+        );
+        if expected {
+            assert_eq!(decision.outcome, ConstraintOutcome::Supported, "{text}");
+        } else {
+            assert_eq!(
+                decision.outcome,
+                ConstraintOutcome::Violated(ConstraintViolation {
+                    constraint: StructuralConstraint::ParticleAllomorph,
+                    analysis: 0..text.len(),
+                    evidence: host.len()..text.len(),
+                }),
+                "{text}"
+            );
+        }
+        assert_eq!(decision.partial_violation, None, "{text}");
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            expected,
+            "{text}"
+        );
+    }
+
+    let text = "꽃는";
+    let partial_violation = Some(PartialConstraintViolation {
+        violation: ConstraintViolation {
+            constraint: StructuralConstraint::ParticleAllomorph,
+            analysis: 0..text.len(),
+            evidence: "꽃".len()..text.len(),
+        },
+        pattern_indices: vec![0],
+    });
+    let decision = resolver.resolve_candidate(
+        BoundedTokenContext::current(text),
+        spans(0.."꽃".len(), 0..text.len()),
+        &[
+            nominal_pattern(DataFinePos::Nng, "꽃"),
+            predicate_pattern(DataFinePos::Vv, "꽃"),
+        ],
+        128,
+    );
+    assert_eq!(decision.outcome, ConstraintOutcome::Supported);
+    assert_eq!(decision.partial_violation, partial_violation);
+    assert!(
+        decision
+            .supported
+            .iter()
+            .all(|support| support.pattern_index == 1)
+    );
+
+    let unresolved = resolver.resolve_candidate(
+        BoundedTokenContext::current(text),
+        spans(0.."꽃".len(), 0..text.len()),
+        &[
+            nominal_pattern(DataFinePos::Nng, "꽃"),
+            component_pattern(DataFinePos::Mag, "꽃"),
+        ],
+        128,
+    );
+    assert_eq!(
+        unresolved.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert_eq!(unresolved.partial_violation, partial_violation);
+}
+
+#[test]
+fn particle_violation_does_not_require_dictionary_support() {
+    use super::{ConstraintViolation, PartialConstraintViolation, StructuralConstraint};
+
+    let resolver = resolver_from_entries([atomic("길", "NNG"), atomic("는", "JX")]);
+    let unresolved = ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence);
+    for (host, suffix, expected) in [
+        ("제놀", "는", true),
+        ("모퀴", "은", true),
+        ("제논", "로", true),
+        ("제놀", "로", false),
+        ("모퀴", "는", false),
+        ("제놀", "를도", false),
+        ("X86", "은", false),
+    ] {
+        let text = format!("{host}{suffix}");
+        let spans = spans(0..host.len(), 0..text.len());
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans,
+            &[
+                nominal_pattern(DataFinePos::Nng, host).with_candidate_contract(
+                    CandidateTokenRelation::PrefixWithContinuation,
+                    MorphContinuation::NominalParticles,
+                    ComponentCapability::Source,
+                ),
+            ],
+            128,
+        );
+        let expected = if expected {
+            ConstraintOutcome::Violated(ConstraintViolation {
+                constraint: StructuralConstraint::ParticleAllomorph,
+                analysis: 0..text.len(),
+                evidence: host.len()..text.len(),
+            })
+        } else {
+            unresolved.clone()
+        };
+        assert_eq!(decision.outcome, expected, "{text}");
+    }
+
+    let context = BoundedTokenContext::current("길는");
+    assert!(matches!(
+        resolver.prepare_context(context, 0),
+        Err(ConstraintUnavailable::NodeLimit { .. })
+    ));
+    let nominal = nominal_pattern(DataFinePos::Nng, "길");
+    let matched = spans(0.."길".len(), 0..context.current.len());
+    let violation =
+        resolver.resolve_candidate(context, matched.clone(), std::slice::from_ref(&nominal), 0);
+    assert_eq!(
+        violation.outcome,
+        ConstraintOutcome::Violated(ConstraintViolation {
+            constraint: StructuralConstraint::ParticleAllomorph,
+            analysis: 0..6,
+            evidence: 3..6,
+        })
+    );
+    let unresolved = resolver.resolve_candidate(
+        context,
+        matched,
+        &[nominal, predicate_pattern(DataFinePos::Vv, "길")],
+        0,
+    );
+    assert!(matches!(
+        unresolved.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NodeLimit { .. })
+    ));
+    assert_eq!(
+        unresolved.partial_violation,
+        Some(PartialConstraintViolation {
+            violation: ConstraintViolation {
+                constraint: StructuralConstraint::ParticleAllomorph,
+                analysis: 0..6,
+                evidence: 3..6,
+            },
+            pattern_indices: vec![0],
+        })
+    );
+}
+
+#[test]
+fn tagged_particle_does_not_prove_an_unlicensed_internal_boundary() {
+    let resolver = resolver_from_entries([
+        atomic("꽃", "NNG"),
+        atomic("꽃을", "NNG"),
+        atomic("꽃는", "NNG"),
+        atomic("나무", "NNG"),
+        atomic("나무를", "NNG"),
+        atomic("나무은", "NNG"),
+        atomic("을", "JKO"),
+        atomic("를", "JKO"),
+        atomic("은", "JX"),
+        atomic("는", "JX"),
+    ]);
+    // The artificial whole entries make the particle tag compete with a whole path.
+    for (host, tail, expected) in [
+        ("꽃", "을", ConstraintOutcome::Supported),
+        ("꽃", "는", ConstraintOutcome::Contradicted),
+        ("나무", "를", ConstraintOutcome::Supported),
+        ("나무", "은", ConstraintOutcome::Contradicted),
+    ] {
+        let text = format!("{host}{tail}");
+        let core = 0..host.len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core.clone(),
+                consumed: core,
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, host)],
+            128,
+        );
+        assert_eq!(decision.outcome, expected, "{text}");
+    }
+}
+
+#[test]
+fn source_nominal_component_uses_its_declared_host_or_a_verified_particle_tail() {
+    let resolver = resolver_from_entries([
+        atomic("당", "NNG"),
+        atomic("철", "NNG"),
+        atomic("분", "XSN"),
+        atomic("간", "NNG"),
+        atomic("을", "JKO"),
+        atomic("불", "NNG"),
+        atomic("꽃", "NNG"),
+        atomic("놀이", "NNG"),
+        expression("당분", "NNG", "당/NNG/*+분/XSN/*"),
+        expression("철분", "NNG", "철/NNG/*+분/XSN/*"),
+        expression("당분간", "NNG", "당분/NNG/*+간/NNG/*"),
+        expression("철분제", "NNG", "철/NNG/*+분/XSN/*+제/XSN/*"),
+        expression("불꽃", "NNG", "불/NNG/*+꽃/NNG/*"),
+        expression("불꽃놀이", "NNG", "불꽃/NNG/*+놀이/NNG/*"),
+    ]);
+    for (query, text, supported) in [
+        ("당", "당분", true),
+        ("당", "당분을", true),
+        ("당", "당분간", false),
+        ("철", "철분제", true),
+        ("불", "불꽃놀이", true),
+    ] {
+        let core = 0..query.len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core.clone(),
+                consumed: core,
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, query)],
+            128,
+        );
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            supported,
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn adjacent_nominal_preserves_independent_analyses() {
+    let resolver = resolver_from_entries([
+        atomic("서울", "NNP"),
+        atomic("경기", "NNP"),
+        atomic("일대", "NNG"),
+        atomic("일대", "MM"),
+        atomic("개혁", "NNG"),
+        atomic("전환", "NNG"),
+        atomic("수", "NNG"),
+        atomic("수", "MM"),
+        atomic("학생", "NNG"),
+        atomic("사이", "NNG"),
+        atomic("미터", "NNBC"),
+        atomic("새", "NNG"),
+        atomic("새", "MM"),
+        atomic("오리", "NNG"),
+        atomic("맡는", "VV+ETM"),
+        atomic("한", "NNB"),
+        atomic("한", "NNG"),
+        atomic("한", "MM"),
+        atomic("가지", "NNBC"),
+        atomic("가지", "VV+EC"),
+        atomic("해", "NNG"),
+        atomic("달", "NNG"),
+    ]);
+    for (previous, current, next) in [
+        (Some("서울"), "일대", "개혁"),
+        (Some("경기"), "일대", "전환"),
+        (Some("학생"), "수", "사이"),
+        (None, "수", "미터"),
+        (None, "새", "오리"),
+        (Some("맡는"), "한", "가지"),
+        (Some("맡는"), "한", "해였고"),
+        (Some("맡는"), "한", "달이었고"),
+    ] {
+        let context = BoundedTokenContext {
+            previous,
+            current,
+            next: Some(next),
+            next_separated_by_list_punctuation: false,
+        };
+        let range = 0..current.len();
+        let decision = resolver.resolve_candidate(
+            context,
+            spans(range.clone(), range),
+            &[
+                whole_pattern(DataFinePos::Nng, current),
+                whole_pattern(DataFinePos::Mm, current),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Ambiguous,
+            "{context:?}"
+        );
+        assert_eq!(decision.supported.len(), 2, "{context:?}");
+    }
+}
+
+#[test]
+fn contextual_adverb_reading_preserves_independent_nominals() {
     let resolver = resolver_from_entries([
         atomic("못", "MAG"),
         atomic("못", "NNG"),
+        atomic("안", "MAG"),
+        atomic("안", "NNG"),
         atomic("하", "VV"),
         atomic("했", "VV+EP"),
         atomic("박", "VV"),
-        atomic("이브리드", "NNG"),
         atomic("겠", "EP"),
         atomic("았", "EP"),
         atomic("어요", "EF"),
     ]);
-    let ha_context = BoundedTokenContext {
-        previous: None,
-        current: "못",
-        next: Some("하겠어요"),
-        next_separated_by_list_punctuation: false,
-    };
-    let other_predicate_context = BoundedTokenContext {
-        next: Some("박았어요"),
-        ..ha_context
-    };
+    for (current, next) in [
+        ("못", "하겠어요"),
+        ("못", "했어요"),
+        ("못", "박았어요"),
+        ("못", "못"),
+        ("안", "했어요"),
+        ("안", "안"),
+    ] {
+        let context = BoundedTokenContext {
+            previous: None,
+            current,
+            next: Some(next),
+            next_separated_by_list_punctuation: false,
+        };
+        let range = 0..current.len();
+        let decision = resolver.resolve_candidate(
+            context,
+            spans(range.clone(), range),
+            &[
+                whole_pattern(DataFinePos::Nng, current),
+                whole_pattern(DataFinePos::Mag, current),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Ambiguous,
+            "{context:?}"
+        );
+        assert_eq!(decision.supported.len(), 2, "{context:?}");
+    }
+}
 
-    let noun = resolver.resolve_candidate(
-        ha_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Nng, "못")],
-        128,
-    );
-    let adverb = resolver.resolve_candidate(
-        ha_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Mag, "못")],
-        128,
-    );
-    let noun_before_other_predicate = resolver.resolve_candidate(
-        other_predicate_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Nng, "못")],
-        128,
-    );
+#[test]
+fn a_following_honorific_reading_preserves_independent_nominal_entries() {
+    let resolver = resolver_from_entries([
+        atomic("박", "NNP"),
+        atomic("박", "NNG"),
+        atomic("배", "NNP"),
+        atomic("배", "NNG"),
+        atomic("씨", "NNB"),
+        atomic("씨", "NNG"),
+        atomic("를", "JKO"),
+        atomic("가", "JKS"),
+    ]);
+    for current in ["박", "배"] {
+        for next in ["씨", "씨가", "씨를"] {
+            let context = BoundedTokenContext {
+                previous: None,
+                current,
+                next: Some(next),
+                next_separated_by_list_punctuation: false,
+            };
+            let range = 0..current.len();
+            let decision = resolver.resolve_candidate(
+                context,
+                spans(range.clone(), range),
+                &[
+                    whole_pattern(DataFinePos::Nnp, current),
+                    whole_pattern(DataFinePos::Nng, current),
+                ],
+                128,
+            );
+            assert_eq!(
+                decision.outcome,
+                ConstraintOutcome::Ambiguous,
+                "{context:?}"
+            );
+            assert_eq!(decision.supported.len(), 2, "{context:?}");
+        }
+    }
+}
 
-    assert_eq!(noun.outcome, ConstraintOutcome::Contradicted);
-    assert_eq!(adverb.outcome, ConstraintOutcome::Supported);
-    assert_eq!(
-        noun_before_other_predicate.outcome,
-        ConstraintOutcome::Supported
-    );
-
-    let past_context = BoundedTokenContext {
-        previous: None,
-        current: "못",
-        next: Some("했어요"),
-        next_separated_by_list_punctuation: false,
-    };
-    let noun_before_past = resolver.resolve_candidate(
-        past_context,
-        spans(0.."못".len(), 0.."못".len()),
-        &[whole_pattern(DataFinePos::Nng, "못")],
-        128,
-    );
-    assert_eq!(noun_before_past.outcome, ConstraintOutcome::Contradicted);
-    assert!(!complete_ha_predicate_path(
-        resolver.resource(),
-        "하이브리드"
-    ));
+#[test]
+fn following_nominal_preserves_complete_predicate_and_nominal_paths() {
+    let resolver = resolver_from_entries([
+        atomic("가진", "NNP"),
+        atomic("가진", "VV+ETM"),
+        atomic("지닌", "NNP"),
+        atomic("지닌", "VV+ETM"),
+        atomic("가지", "NNG"),
+        atomic("가지", "VV+EC"),
+        atomic("타지", "NNG"),
+        atomic("타지", "VV+EC"),
+        atomic("서울", "NNP"),
+        atomic("인천", "NNP"),
+        atomic("길", "NNG"),
+        atomic("버스", "NNG"),
+    ]);
+    for (current, next, nominal) in [
+        ("가진", "서울", DataFinePos::Nnp),
+        ("지닌", "인천", DataFinePos::Nnp),
+        ("가지", "길", DataFinePos::Nng),
+        ("타지", "버스", DataFinePos::Nng),
+    ] {
+        let context = BoundedTokenContext {
+            previous: None,
+            current,
+            next: Some(next),
+            next_separated_by_list_punctuation: false,
+        };
+        let range = 0..current.len();
+        let decision = resolver.resolve_candidate(
+            context,
+            spans(range.clone(), range),
+            &[
+                whole_pattern(nominal, current),
+                whole_pattern(DataFinePos::Vv, current),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Ambiguous,
+            "{context:?}"
+        );
+        assert_eq!(decision.supported.len(), 2, "{context:?}");
+    }
 }
 
 #[test]
@@ -1009,6 +1596,51 @@ fn semantic_alternatives_with_one_structure_do_not_become_ambiguous() {
     assert_eq!(decision.outcome, ConstraintOutcome::Supported);
     assert_eq!(decision.supported.len(), 2);
     assert!(ProductPolicy::RecallFirst.accepts(&decision));
+}
+
+#[test]
+fn adjacent_accusative_preserves_both_adnominal_positions() {
+    let resolver = resolver_from_entries([
+        atomic("책", "NNG"),
+        atomic("불", "NNG"),
+        atomic("사과", "NNG"),
+        atomic("을", "JKO"),
+        atomic("를", "JKO"),
+        atomic("큰", "VV+ETM"),
+        atomic("큰", "VA+ETM"),
+        atomic("밝은", "VV+ETM"),
+        atomic("밝은", "VA+ETM"),
+        atomic("가방", "NNG"),
+        atomic("곳", "NNG"),
+        atomic("에", "JKB"),
+    ]);
+    for (current, next) in [("큰", "가방에"), ("밝은", "곳에")] {
+        let patterns = [
+            whole_pattern(DataFinePos::Vv, current),
+            whole_pattern(DataFinePos::Va, current),
+        ];
+        for previous in ["책을", "불을", "사과를"] {
+            // The object can attach to a later predicate, such as 책을 큰 가방에 넣었다.
+            let context = BoundedTokenContext {
+                previous: Some(previous),
+                next: Some(next),
+                ..BoundedTokenContext::current(current)
+            };
+            let decision = resolver.resolve_candidate(
+                context,
+                spans(0..current.len(), 0..current.len()),
+                &patterns,
+                128,
+            );
+            assert_eq!(
+                decision.outcome,
+                ConstraintOutcome::Ambiguous,
+                "{context:?}"
+            );
+            assert_eq!(decision.supported.len(), 2, "{context:?}");
+            assert!(ProductPolicy::RecallFirst.accepts(&decision), "{context:?}");
+        }
+    }
 }
 
 #[test]
@@ -1109,6 +1741,136 @@ fn source_aligned_compound_predicate_tails_survive_competing_whole_paths() {
 }
 
 #[test]
+fn single_syllable_source_connective_needs_a_possible_fusion() {
+    let resolver = resolver_from_entries([
+        atomic("주", "VV+EC"),
+        atomic("쓰", "VV+EC"),
+        atomic("깨", "VV+EC"),
+        atomic("봐", "VV+EC"),
+        atomic("해", "VV+EC"),
+        atomic("닦", "VV"),
+        atomic("아", "EC"),
+        atomic("무", "VV"),
+        atomic("두", "VV"),
+        atomic("세요", "EP+EF"),
+    ]);
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    for (first, last, fused) in [
+        ("주", "무", false),
+        ("쓰", "두", false),
+        ("깨", "무", true),
+        ("봐", "두", true),
+        ("해", "두", true),
+        ("닦아", "두", true),
+    ] {
+        let text = format!("{first}{last}세요");
+        let anchor = first.len()..first.len() + last.len();
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(&text, anchor, verbs, 128),
+            fused,
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn crossing_predicate_requires_a_complete_path_and_preserves_aligned_components() {
+    let entries = [
+        atomic("주", "VV+EC"),
+        atomic("무", "VV"),
+        atomic("주무시", "VV"),
+        atomic("주무셨", "VV+EP"),
+        atomic("고", "EC"),
+        atomic("다", "EF"),
+    ];
+    let resolver = resolver_from_entries(entries.clone());
+    let with_aligned_component = resolver_from_entries(entries.into_iter().chain([
+        expression("주무", "VV", "주/NNG/*+무/VV/*"),
+        atomic("시", "EP"),
+    ]));
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let anchor = "주".len().."주무".len();
+    for text in ["주무시고", "주무셨다"] {
+        assert!(resolver.predicate_crosses_unfusible_connective(text, anchor.clone(), verbs, 128));
+        assert!(!resolver.predicate_crosses_unfusible_connective(text, anchor.clone(), verbs, 0));
+    }
+    assert!(!resolver.predicate_crosses_unfusible_connective("주무시", anchor.clone(), verbs, 128));
+    assert!(
+        !with_aligned_component.predicate_crosses_unfusible_connective(
+            "주무시고",
+            anchor,
+            verbs,
+            128
+        )
+    );
+}
+
+#[test]
+fn nominal_derivation_across_a_connective_preserves_declared_compounds() {
+    let entries = [atomic("신고", "NNG"), atomic("한", "XSV+ETM")];
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let check = |resolver: &ConstraintResolver, text: &str| {
+        resolver.has_derivational_ha_after_connective(text, "신".len(), "신고".len(), verbs)
+    };
+    let derived = resolver_from_entries(entries.clone());
+    assert!(check(&derived, "신고한"));
+    assert!(!check(&derived, "신고 한"));
+    assert!(!check(&derived, "신고하"));
+
+    // This synthetic component row exercises preservation of a simultaneous
+    // source-declared predicate path at the same boundary.
+    let with_compound = resolver_from_entries(entries.into_iter().chain([expression(
+        "신고한",
+        "VV+EC+VV",
+        "신/VV/*+고/EC/*+한/VV/*",
+    )]));
+    assert!(!check(&with_compound, "신고한"));
+}
+
+#[test]
+fn split_ending_does_not_license_an_internal_predicate() {
+    let entries = [
+        atomic("묻", "VV"),
+        atomic("거", "EC"),
+        atomic("거나", "EC"),
+        atomic("나", "VV+EF"),
+        atomic("어", "EC"),
+        atomic("어나", "EC"),
+        atomic("묻어나", "VV"),
+    ];
+    let resolver = resolver_from_entries(entries);
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let core = "묻거".len().."묻거나".len();
+    for (text, supports_join) in [("묻거나", false), ("묻어나", true)] {
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                core.clone(),
+                verbs,
+                128
+            ),
+            supports_join,
+            "{text}"
+        );
+    }
+    let decision = resolver.resolve_candidate(
+        BoundedTokenContext::current("묻거나"),
+        CandidateSpans {
+            core: core.clone(),
+            anchor: core.clone(),
+            consumed: core,
+            token: 0.."묻거나".len(),
+        },
+        &[predicate_pattern(DataFinePos::Vv, "나")],
+        0,
+    );
+    assert!(matches!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NodeLimit { .. })
+    ));
+}
+
+#[test]
 fn selected_nominal_particle_path_rejects_a_competing_predicate_tail() {
     let resolver = resolver_from_entries([
         atomic("문서", "NNG"),
@@ -1132,6 +1894,117 @@ fn selected_nominal_particle_path_rejects_a_competing_predicate_tail() {
     );
 
     assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+}
+
+#[test]
+fn compound_tail_with_a_declared_boundary_survives_a_whole_modifier() {
+    let resolver = resolver_from_entries([
+        atomic("돌아오는", "MAG"),
+        expression(
+            "돌아오는",
+            "VV+EC+VV+ETM",
+            "돌/VV/*+아/EC/*+오/VV/*+는/ETM/*",
+        ),
+        atomic("걸어가는", "MAJ"),
+        expression(
+            "걸어가는",
+            "VV+EC+VV+ETM",
+            "걸/VV/*+어/EC/*+가/VV/*+는/ETM/*",
+        ),
+    ]);
+    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
+    for text in ["돌아오는", "걸어가는"] {
+        assert!(resolver.has_whole_modifier(text), "{text}");
+        assert!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                "돌아".len().."돌아오".len(),
+                verb,
+                128,
+            ),
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn compound_tail_requires_a_complete_ending_after_a_prefinal() {
+    let resolver = resolver_from_entries([
+        expression("돌아오시", "VV+EC+VV+EP", "돌/VV/*+아/EC/*+오/VV/*+시/EP/*"),
+        expression("걸어", "VV+EC", "걸/VV/*+어/EC/*"),
+        atomic("가", "VV"),
+        atomic("시", "EP"),
+        atomic("겠", "EP"),
+        atomic("고", "EC"),
+        atomic("더니", "EC"),
+        atomic("다", "EF"),
+        atomic("도", "JX"),
+    ]);
+    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let anchor = "돌아".len().."돌아오".len();
+    for (text, complete) in [
+        ("돌아오시", false),
+        ("돌아오시도", false),
+        ("돌아오시겠다", true),
+        ("돌아오시더니", true),
+        ("돌아오시고도", true),
+        ("걸어가", true),
+        ("걸어가시", false),
+        ("걸어가시도", false),
+        ("걸어가시겠다", true),
+        ("걸어가시더니", true),
+        ("걸어가시고도", true),
+    ] {
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                anchor.clone(),
+                verb,
+                128,
+            ),
+            complete,
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn compound_tail_requires_a_particle_host_after_an_adnominal_ending() {
+    let resolver = resolver_from_entries([
+        expression(
+            "돌아오는",
+            "VV+EC+VV+ETM",
+            "돌/VV/*+아/EC/*+오/VV/*+는/ETM/*",
+        ),
+        expression("걸어", "VV+EC", "걸/VV/*+어/EC/*"),
+        atomic("가", "VV"),
+        atomic("는", "ETM"),
+        atomic("는지", "EC"),
+        atomic("기", "ETN"),
+        atomic("도", "JX"),
+        atomic("만", "JX"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    let anchor = "돌아".len().."돌아오".len();
+    for (text, complete) in [
+        ("돌아오는", true),
+        ("돌아오는도", false),
+        ("걸어가는", true),
+        ("걸어가는도", false),
+        ("걸어가는지도", true),
+        ("걸어가기만", true),
+    ] {
+        assert_eq!(
+            resolver.has_source_aligned_compound_predicate_component(
+                text,
+                anchor.clone(),
+                verb,
+                128,
+            ),
+            complete,
+            "{text}",
+        );
+    }
 }
 
 #[test]
@@ -1324,11 +2197,27 @@ fn nominal_hosts_before_complete_copula_suffixes_are_supported() {
 #[test]
 fn nominal_copula_hosts_do_not_skip_or_overlap_the_copula() {
     let resolver = resolver();
-    for (text, host, pos) in [
-        ("홍씨이다", "홍", DataFinePos::Nnp),
-        ("맛있다", "맛", DataFinePos::Nng),
-        ("이다", "이", DataFinePos::Nng),
-        ("반는", "반", DataFinePos::Nng),
+    let unresolved = ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence);
+    for (text, host, pos, outcome) in [
+        (
+            "홍씨이다",
+            "홍",
+            DataFinePos::Nnp,
+            ConstraintOutcome::Contradicted,
+        ),
+        (
+            "맛있다",
+            "맛",
+            DataFinePos::Nng,
+            ConstraintOutcome::Contradicted,
+        ),
+        (
+            "이다",
+            "이",
+            DataFinePos::Nng,
+            ConstraintOutcome::Contradicted,
+        ),
+        ("반는", "반", DataFinePos::Nng, unresolved),
     ] {
         let decision = resolver.resolve_candidate(
             BoundedTokenContext::current(text),
@@ -1342,7 +2231,7 @@ fn nominal_copula_hosts_do_not_skip_or_overlap_the_copula() {
             128,
         );
 
-        assert_eq!(decision.outcome, ConstraintOutcome::Contradicted, "{text}");
+        assert_eq!(decision.outcome, outcome, "{text}");
         assert!(!ProductPolicy::RecallFirst.accepts(&decision), "{text}");
     }
 }
@@ -1482,27 +2371,37 @@ fn exact_nominal_particle_host_outranks_a_longer_runtime_decomposition() {
 }
 
 #[test]
-fn exact_nominal_particle_host_rejects_an_alternate_source_component() {
+fn exact_nominal_particle_host_preserves_an_alternate_source_component() {
     let resolver = resolver_from_entries([
         atomic("산길", "NNG"),
         expression("산길", "NNG+NNG", "산/NNG/*+길/NNG/*"),
+        atomic("밤길", "NNG"),
+        expression("밤길", "NNG", "밤/NNG/*+길/NNG/*"),
+        atomic("숲길", "NNG"),
         atomic("을", "JKO"),
+        atomic("로", "JKB"),
     ]);
     let core = "산".len().."산길".len();
-    let decision = resolver.resolve_candidate(
-        BoundedTokenContext::current("산길을"),
-        CandidateSpans {
-            core: core.clone(),
-            anchor: core.clone(),
-            consumed: core.start.."산길을".len(),
-            token: 0.."산길을".len(),
-        },
-        &[nominal_pattern(DataFinePos::Nng, "길")],
-        128,
-    );
-
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
-    assert!(!ProductPolicy::RecallFirst.accepts(&decision));
+    for (text, supported) in [("산길을", true), ("밤길로", true), ("숲길을", false)] {
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(text),
+            spans(core.clone(), core.start..text.len()),
+            &[nominal_pattern(DataFinePos::Nng, "길")],
+            128,
+        );
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            supported,
+            "{text}"
+        );
+        if supported {
+            assert_eq!(decision.outcome, ConstraintOutcome::Supported, "{text}");
+            assert_eq!(
+                decision.supported[0].evidence,
+                StructuralEvidence::SourceComponent
+            );
+        }
+    }
 }
 
 #[test]
@@ -1564,7 +2463,10 @@ fn whole_nominal_source_component_outranks_a_shorter_particle_host() {
             .any(|support| support.evidence == StructuralEvidence::SourceComponent)
     );
     assert!(ProductPolicy::RecallFirst.accepts(&decision));
-    assert_eq!(crossing.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        crossing.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert!(!ProductPolicy::RecallFirst.accepts(&crossing));
 }
 
@@ -1713,7 +2615,10 @@ fn complete_graph_nominal_host_consumes_its_particle() {
 
     assert_eq!(decision.outcome, ConstraintOutcome::Supported);
     assert!(ProductPolicy::RecallFirst.accepts(&decision));
-    assert_eq!(incomplete.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        incomplete.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
 }
 
 #[test]
@@ -1736,7 +2641,10 @@ fn graph_only_nominal_token_still_rejects_an_internal_substring() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 
@@ -2045,7 +2953,11 @@ fn ascii_numeric_unit_rejects_an_ordinary_noun_tail() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 
 #[test]
@@ -2191,33 +3103,41 @@ fn same_host_competition_still_requires_the_program_to_consume_its_ending() {
 }
 
 #[test]
-fn adnominal_frame_selects_a_dependent_noun_over_a_homographic_predicate() {
-    let resolver = resolver();
+fn adnominal_frame_preserves_a_homographic_adverb_before_a_later_head() {
+    let resolver = resolver_from_entries([
+        expression("좋아하던", "VV+ETM", "좋아하/VV/*+던/ETM/*"),
+        atomic("참", "NNB"),
+        atomic("참", "MAG"),
+        expression("예쁜", "VA+ETM", "예쁘/VA/*+ᆫ/ETM/*"),
+    ]);
     let context = BoundedTokenContext {
-        previous: Some("하는"),
-        current: "걸",
-        next: Some("보고"),
+        previous: Some("좋아하던"),
+        current: "참",
+        next: Some("예쁜"),
         next_separated_by_list_punctuation: false,
     };
-    let noun = resolver.resolve_candidate(
+    let adverb = resolver.resolve_candidate(
         context,
-        spans(0.."걸".len(), 0.."걸".len()),
-        &[whole_pattern(DataFinePos::Nnb, "걸")],
+        spans(0.."참".len(), 0.."참".len()),
+        &[whole_pattern(DataFinePos::Mag, "참")],
         128,
     );
-    let predicate = resolver.resolve_candidate(
-        context,
-        spans(0.."걸".len(), 0.."걸".len()),
-        &[component_pattern(DataFinePos::Vv, "걸")],
+    let noun = resolver.resolve_candidate(
+        BoundedTokenContext {
+            next: None,
+            ..context
+        },
+        spans(0.."참".len(), 0.."참".len()),
+        &[whole_pattern(DataFinePos::Nnb, "참")],
         128,
     );
 
     assert_eq!(noun.outcome, ConstraintOutcome::Supported);
-    assert_eq!(predicate.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(adverb.outcome, ConstraintOutcome::Supported);
 }
 
 #[test]
-fn nominal_frames_prefer_whole_tokens_over_generated_homographs() {
+fn adjacent_nominal_frames_preserve_competing_whole_analyses() {
     let resolver = resolver_from_entries([
         atomic("한", "MM"),
         atomic("박자", "NNG"),
@@ -2361,13 +3281,10 @@ fn nominal_frames_prefer_whole_tokens_over_generated_homographs() {
     );
 
     assert_eq!(noun.outcome, ConstraintOutcome::Supported);
-    assert_eq!(predicate.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(predicate.outcome, ConstraintOutcome::Supported);
     assert_eq!(predicate_after_object.outcome, ConstraintOutcome::Supported);
     assert_eq!(abbot.outcome, ConstraintOutcome::Supported);
-    assert_eq!(
-        connective_before_noun.outcome,
-        ConstraintOutcome::Contradicted
-    );
+    assert_eq!(connective_before_noun.outcome, ConstraintOutcome::Supported);
     assert_eq!(
         connective_before_auxiliary.outcome,
         ConstraintOutcome::Supported
@@ -2473,7 +3390,11 @@ fn predicate_nominalization_does_not_relax_an_internal_left_boundary() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 
 #[test]
@@ -2498,6 +3419,260 @@ fn predicate_ending_path_consumes_an_open_ended_ending_sequence() {
         "어떤".len(),
         crate::PredicatePos::Adjective,
         128,
+    ));
+}
+
+#[test]
+fn aspirated_negative_host_requires_the_contracted_analysis_and_a_matching_stem() {
+    use crate::{CoarsePos, ParticleVerifier};
+
+    let resolver = resolver_from_entries([
+        atomic("흔하", "VA"),
+        atomic("원하", "VV"),
+        atomic("여의ㅎ", "VA"),
+        atomic("통하", "VV"),
+        atomic("통치", "NNG"),
+        expression("흔치", "VA+EC", "흔하/VA/*+지/EC/*"),
+        expression("원치", "VV+EC", "원하/VV/*+지/EC/*"),
+        expression("여의치", "VA+EC", "여의ㅎ/VA/*+지/EC/*"),
+        expression("통치", "VV+EC", "통하/VV/*+지/EC/*"),
+        expression("가까우리만치", "VA+EC", "가깝/VA/*+으리만치/EC/*"),
+    ]);
+    let particles = ParticleVerifier::new(Default::default());
+    for (host, expected) in [
+        ("흔치도", Some(CoarsePos::Adjective)),
+        ("원치는", Some(CoarsePos::Verb)),
+        ("여의치", Some(CoarsePos::Adjective)),
+        ("통치도", None),
+        ("흔치에서", None),
+        ("가까우리만치", None),
+    ] {
+        assert_eq!(
+            resolver.separate_negative_host_pos(host, &particles, 128),
+            expected,
+            "{host}",
+        );
+    }
+}
+
+#[test]
+fn contracted_negative_host_uses_the_same_particle_model_as_the_open_form() {
+    use crate::{ParticleChainModel, ParticleKind, ParticleVerifier};
+
+    let resolver = resolver_from_entries([atomic("깊", "VA"), atomic("흔하", "VA")]);
+    let standard = ParticleVerifier::new(ParticleChainModel::default());
+    for (contracted, open, kind) in [
+        ("깊진", "깊지는", ParticleKind::Topic),
+        ("깊질", "깊지를", ParticleKind::Object),
+        ("흔친", "흔치는", ParticleKind::Topic),
+        ("흔칠", "흔치를", ParticleKind::Object),
+    ] {
+        let mut restricted = ParticleChainModel::default();
+        restricted.allomorphs = restricted
+            .allomorphs
+            .iter()
+            .filter(|form| form.kind != kind)
+            .cloned()
+            .collect();
+        let restricted = ParticleVerifier::new(restricted);
+        for host in [open, contracted] {
+            assert!(
+                resolver.has_negative_connective_host_with_particles(host, &standard),
+                "{host}"
+            );
+            assert!(
+                !resolver.has_negative_connective_host_with_particles(host, &restricted),
+                "{host}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_nominal_component_can_complete_a_longer_assembled_host() {
+    let resolver = resolver_from_entries([
+        atomic("도시", "NNG"),
+        atomic("철도", "NNG"),
+        atomic("도시철도", "NNG"),
+        expression("도시철도", "NNG", "도시/NNG/*+철도/NNG/*"),
+        atomic("박물관", "NNG"),
+        atomic("을", "JKO"),
+    ]);
+    let text = "도시철도박물관을";
+    let core = "도시".len().."도시철도".len();
+    let decision = resolver.resolve_candidate(
+        BoundedTokenContext::current(text),
+        CandidateSpans {
+            core: core.clone(),
+            anchor: core.clone(),
+            consumed: core,
+            token: 0..text.len(),
+        },
+        &[component_pattern(DataFinePos::Nng, "철도")],
+        128,
+    );
+    assert_eq!(decision.outcome, ConstraintOutcome::Supported);
+}
+
+#[test]
+fn structural_ending_paths_need_an_ending_after_prefinals() {
+    use crate::PredicatePos::Verb;
+
+    let resolver = resolver_from_entries([
+        atomic("먹", "VV"),
+        atomic("먹었", "VV+EP"),
+        atomic("먹었겠다", "VV+EP+EP+EF"),
+        atomic("었", "EP"),
+        atomic("겠", "EP"),
+        atomic("었겠", "EP+EP"),
+        atomic("지만", "EC"),
+        atomic("다", "EF"),
+        atomic("네", "EP"),
+        atomic("네", "EF"),
+    ]);
+    for (tail, complete) in [
+        ("었", false),
+        ("었겠", false),
+        ("었겠다", true),
+        ("었겠지만", true),
+        ("네", true),
+    ] {
+        let text = format!("먹{tail}");
+        assert_eq!(
+            resolver.supports_ending_suffix_path(&text, "먹".len(), 128),
+            complete,
+            "{text}",
+        );
+        assert_eq!(
+            resolver.supports_predicate_ending_path(&text, "먹".len(), Verb, 128),
+            complete,
+            "{text}",
+        );
+        assert!(!resolver.supports_predicate_ending_path(&text, "먹".len(), Verb, 0));
+    }
+
+    assert!(!resolver.supports_predicate_ending_path("먹었겠", "먹었".len(), Verb, 128));
+    assert!(resolver.supports_predicate_ending_path("먹었겠다", "먹었".len(), Verb, 128));
+    assert!(!resolver.has_exact_predicate_ending_path("먹었", Verb));
+    assert!(resolver.has_exact_predicate_ending_path("먹었겠다", Verb));
+}
+
+#[test]
+fn structural_ending_paths_do_not_join_independent_word_final_endings() {
+    use crate::PredicatePos::Verb;
+
+    let resolver = resolver_from_entries([
+        atomic("가", "VV"),
+        atomic("읽", "VV"),
+        atomic("갔", "VV+EP"),
+        atomic("갔", "VV+EF"),
+        atomic("던", "ETM"),
+        atomic("던", "EF"),
+        atomic("던", "EC"),
+        atomic("는", "ETM"),
+        atomic("고", "EC"),
+        atomic("도", "EC"),
+        atomic("도", "JX"),
+        atomic("다", "EF"),
+        atomic("었", "EP"),
+        atomic("더", "EP"),
+        atomic("니", "EC"),
+        atomic("다고", "EF+EC"),
+        atomic("던고", "EF"),
+    ]);
+    for (stem, tail, supported) in [
+        ("가", "는도", false),
+        ("읽", "다도", false),
+        ("읽", "고도", false),
+        ("가", "던도", false),
+        ("읽", "다고", true),
+        ("읽", "던고", true),
+        ("읽", "었더니", true),
+        ("읽", "었다", true),
+        ("갔", "다", true),
+    ] {
+        let text = format!("{stem}{tail}");
+        assert_eq!(
+            resolver.supports_predicate_ending_path(&text, stem.len(), Verb, 128),
+            supported,
+            "{text}"
+        );
+    }
+    assert!(!resolver.supports_ending_suffix_path("가는도", "가".len(), 128));
+    assert!(resolver.supports_predicate_ending_particle_path(
+        "읽고도",
+        "읽".len(),
+        "읽고".len(),
+        Verb,
+        128
+    ));
+}
+
+#[test]
+fn derived_action_predicate_can_continue_through_attached_progressive() {
+    let resolver = resolver_from_entries([
+        atomic("일", "NNG"),
+        atomic("연구", "NNG"),
+        atomic("하", "XSV"),
+        atomic("고", "EC"),
+    ]);
+    let verb = crate::PredicatePosSet::one(crate::PredicatePos::Verb);
+    for (host, tail, supported) in [
+        ("일", "하고있는", true),
+        ("연구", "하고있었다", true),
+        ("일", "하고있", false),
+        ("일", "하며있는", false),
+    ] {
+        let text = format!("{host}{tail}");
+        assert_eq!(
+            resolver.has_conflicting_derived_ha_suffix(
+                &text,
+                host.len()..host.len() + "하".len(),
+                verb,
+            ),
+            supported,
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn internal_doe_requires_attested_derivational_host_and_suffix() {
+    let verb = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let resolver =
+        resolver_from_entries([atomic("되", "XSV"), atomic("었", "EP"), atomic("고", "EC")]);
+    let without_derivation =
+        resolver_from_entries([atomic("되", "EC"), atomic("었", "EP"), atomic("고", "EC")]);
+    for (host, attested) in [("시작", true), ("축적", true), ("방은작", false)] {
+        for (tail, has_ending) in [
+            ("었고그", true),
+            ("고그", true),
+            ("었그", false),
+            ("", false),
+        ] {
+            let token = format!("{host}되{tail}");
+            let stem = host.len() - "작".len()..host.len();
+            let end = host.len() + "되".len();
+            assert_eq!(
+                resolver.connective_splits_doeda_suffix(&token, stem.clone(), end, verb),
+                attested && has_ending,
+                "{token}"
+            );
+            assert!(!without_derivation.connective_splits_doeda_suffix(&token, stem, end, verb));
+        }
+    }
+
+    // A synthetic source declares a second predicate segmentation at the same range.
+    let aligned = resolver_from_entries([
+        atomic("되", "XSV"),
+        atomic("고", "EC"),
+        expression("재개발되", "VV+EC+VV+EC", "재/VV/*+개/EC/*+발/VV/*+되/EC/*"),
+    ]);
+    assert!(!aligned.connective_splits_doeda_suffix(
+        "재개발되고그",
+        "재개".len().."재개발".len(),
+        "재개발되".len(),
+        verb,
     ));
 }
 
@@ -2585,6 +3760,29 @@ fn auxiliary_sequence_requires_an_auxiliary_predicate() {
 }
 
 #[test]
+fn auxiliary_splits_require_an_ending_to_complete_the_path() {
+    let resolver = resolver_from_entries([
+        atomic("보", "VX"),
+        atomic("보기", "VX+ETN"),
+        atomic("봤", "VX+EP"),
+        atomic("봤다", "VX+EP+EF"),
+        atomic("지", "VX"),
+        atomic("지고", "VX+EC"),
+    ]);
+
+    for (text, boundaries) in [
+        ("보", vec![]),
+        ("봤", vec![]),
+        ("지", vec![]),
+        ("보기", vec!["보".len(), "보기".len()]),
+        ("봤다", vec!["봤다".len()]),
+        ("지고", vec!["지".len(), "지고".len()]),
+    ] {
+        assert_eq!(resolver.auxiliary_splits(text), boundaries, "{text}");
+    }
+}
+
+#[test]
 fn vowel_auxiliary_frame_checks_host_pos_and_complete_inflection() {
     use crate::PredicatePos::{Adjective, Verb};
 
@@ -2629,22 +3827,165 @@ fn attached_resultative_requires_a_complete_inflection() {
 }
 
 #[test]
-fn appearance_predicate_checks_inflection_instead_of_surface_prefix() {
-    let resolver = resolver_from_entries(vec![
-        atomic("보인다", "VV+EF"),
-        atomic("보였지만", "VV+EP+EC"),
-        atomic("보이콧했", "VV+EP"),
+fn attached_request_checks_ending_alignment_and_preserves_other_analyses() {
+    let resolver = resolver_from_entries([
+        atomic("먹", "VV"),
+        atomic("어", "EC"),
+        atomic("고", "EC"),
+        expression("보게", "VV+EC", "보/VV/*+게/EC/*"),
+        atomic("그려", "VV+EC"),
+        // Synthetic source alignment exercises the competing compound path.
+        expression("먹고달", "VV+EC+VV", "먹/VV/*+고/EC/*+달/VV/*"),
+    ]);
+    for (text, host, expected) in [
+        ("먹어달라", "먹어", Some(true)),
+        ("그려달라", "그려", Some(true)),
+        ("보게달라", "보게", Some(false)),
+        ("먹고달라", "먹고", None),
+        ("덧달라", "덧", None),
+    ] {
+        let core = host.len()..host.len() + "달".len();
+        assert_eq!(
+            resolver.request_auxiliary_host(text, core),
+            expected,
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn an_inflected_predicate_without_a_join_does_not_support_an_internal_predicate() {
+    let resolver = resolver_from_entries([
+        expression("닫았다", "VV+EP+EF", "닫/VV/*+았/EP/*+다/EF/*"),
+        atomic("정리", "NNG"),
+        expression("했으며", "XSV+EP+EC", "하/XSV/*+았/EP/*+으며/EC/*"),
+        expression("닫는", "VV+ETM", "닫/VV/*+는/ETM/*"),
+        atomic("달렸", "VV"),
+        atomic("달렸", "VX"),
         atomic("다", "EF"),
     ]);
+    for prefix in ["닫았다", "정리했으며", "닫는"] {
+        let text = format!("{prefix}달렸다");
+        let core = prefix.len()..prefix.len() + "달렸".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(core, prefix.len()..text.len()),
+            &[
+                predicate_pattern(DataFinePos::Vv, "달리"),
+                predicate_pattern(DataFinePos::Vx, "달리"),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+    let independent = resolver.resolve_candidate(
+        BoundedTokenContext::current("달렸다"),
+        spans(0.."달렸".len(), 0.."달렸다".len()),
+        &[predicate_pattern(DataFinePos::Vv, "달리")],
+        128,
+    );
+    assert_eq!(independent.outcome, ConstraintOutcome::Supported);
+}
 
-    assert!(resolver.has_boi_predicate("보인다"));
-    assert!(resolver.has_boi_predicate("보였지만"));
-    assert!(crate::structure::lexical::complete_predicate_ending_path(
-        resolver.resource(),
-        "보이콧했다",
-    ));
-    assert!(!resolver.has_boi_predicate("보이콧했다"));
-    assert!(!resolver.has_boi_predicate("보이"));
+#[test]
+fn a_separate_ending_after_a_predicate_also_requires_join_evidence() {
+    let resolver = resolver_from_entries([
+        atomic("찾", "VV"),
+        atomic("았", "EP"),
+        atomic("다", "EF"),
+        atomic("는", "ETM"),
+        atomic("달렸", "VV"),
+        atomic("달렸", "VX"),
+    ]);
+    for prefix in ["찾았다", "찾는"] {
+        let text = format!("{prefix}달렸다");
+        let core = prefix.len()..prefix.len() + "달렸".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(core, prefix.len()..text.len()),
+            &[
+                predicate_pattern(DataFinePos::Vv, "달리"),
+                predicate_pattern(DataFinePos::Vx, "달리"),
+            ],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn homographic_connective_tags_do_not_create_attached_predicate_paths() {
+    let resolver = resolver_from_entries([
+        atomic("찾", "VV"),
+        atomic("았", "EP"),
+        atomic("았", "EF"),
+        atomic("았", "EC"),
+        atomic("다", "EF"),
+        atomic("다", "EC"),
+        atomic("는", "ETM"),
+        atomic("는", "EC"),
+        atomic("달렸", "VV"),
+    ]);
+    for prefix in ["찾았", "찾았다", "찾는"] {
+        let text = format!("{prefix}달렸다");
+        let core = prefix.len()..prefix.len() + "달렸".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(core, prefix.len()..text.len()),
+            &[predicate_pattern(DataFinePos::Vv, "달리")],
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+}
+
+#[test]
+fn the_ending_of_a_prefinal_path_does_not_supply_an_independent_stem() {
+    let resolver = resolver_from_entries([
+        expression("끝냈", "VV+EP", "끝내/VV/*+었/EP/*"),
+        atomic("찾", "VV"),
+        atomic("았", "EP"),
+        atomic("다는", "ETM"),
+        atomic("다", "VV"),
+        atomic("는", "ETM"),
+    ]);
+    let pattern = predicate_pattern(DataFinePos::Vv, "달");
+    for prefix in ["끝냈", "찾았"] {
+        let text = format!("{prefix}다는");
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            spans(
+                prefix.len()..prefix.len() + "다".len(),
+                prefix.len()..text.len(),
+            ),
+            std::slice::from_ref(&pattern),
+            128,
+        );
+        assert_eq!(
+            decision.outcome,
+            ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence),
+            "{text}",
+        );
+    }
+    let independent = resolver.resolve_candidate(
+        BoundedTokenContext::current("다는"),
+        spans(0.."다".len(), 0.."다는".len()),
+        &[pattern],
+        128,
+    );
+    assert_eq!(independent.outcome, ConstraintOutcome::Supported);
 }
 
 #[test]
@@ -2779,8 +4120,15 @@ fn attached_auxiliary_accepts_a_contracted_whole_source_analysis() {
         128,
     );
 
-    assert_eq!(rejected.outcome, ConstraintOutcome::Contradicted);
-    assert_eq!(unrelated.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        rejected.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
+    assert!(!ProductPolicy::RecallFirst.accepts(&rejected));
+    assert_eq!(
+        unrelated.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert_eq!(aligned_auxiliary.outcome, ConstraintOutcome::Supported);
 }
 
@@ -2849,6 +4197,71 @@ fn predicate_ending_does_not_become_a_terminal_nominal_component() {
     );
 
     assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+}
+
+#[test]
+fn source_nominal_component_needs_a_path_to_its_host() {
+    let resolver = resolver_from_entries([
+        atomic("읽었는", "VV+EP+ETM"),
+        atomic("들었는", "VV+EP+ETM"),
+        atomic("기록", "NNG"),
+        atomic("읽었는지요", "VV+EP+EF"),
+        atomic("들었는지요", "VV+EP+EF"),
+        expression("지요", "NNG", "지/NNG/*+요/NNG/*"),
+    ]);
+    for (prefix, expected) in [
+        ("읽었는", false),
+        ("들었는", false),
+        ("기록", true),
+        ("", true),
+    ] {
+        let text = format!("{prefix}지요");
+        let core = prefix.len()..prefix.len() + "지".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core.clone(),
+                consumed: core,
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, "지")],
+            128,
+        );
+        assert_eq!(
+            ProductPolicy::RecallFirst.accepts(&decision),
+            expected,
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn aligned_noun_after_an_adnominal_form_keeps_its_particle_span() {
+    let resolver = resolver_from_entries([
+        atomic("꺼진", "VV+ETM"),
+        atomic("개선", "NNG"),
+        atomic("된", "XSV+ETM"),
+        expression("신호등", "NNG", "신호/NNG/*+등/NNG/*"),
+        atomic("과", "JC"),
+    ]);
+    for prefix in ["꺼진", "개선된"] {
+        let text = format!("{prefix}신호등과");
+        let start = prefix.len() + "신호".len();
+        let core = start..start + "등".len();
+        let decision = resolver.resolve_candidate(
+            BoundedTokenContext::current(&text),
+            CandidateSpans {
+                core: core.clone(),
+                anchor: core,
+                consumed: start..text.len(),
+                token: 0..text.len(),
+            },
+            &[component_pattern(DataFinePos::Nng, "등")],
+            128,
+        );
+        assert!(ProductPolicy::RecallFirst.accepts(&decision), "{text}");
+    }
 }
 
 #[test]
@@ -2953,7 +4366,10 @@ fn exact_modifier_inside_an_unknown_token_is_not_a_component() {
         128,
     );
 
-    assert_eq!(decision.outcome, ConstraintOutcome::Contradicted);
+    assert_eq!(
+        decision.outcome,
+        ConstraintOutcome::Unavailable(ConstraintUnavailable::NoPatternEvidence)
+    );
     assert!(!ProductPolicy::RecallFirst.accepts(&decision));
 }
 
@@ -3124,6 +4540,42 @@ fn resolver() -> ConstraintResolver {
         atomic("사진", "NNG"),
     ];
     resolver_from_entries(entries)
+}
+
+#[test]
+fn annotated_nominal_requires_explicit_alignment_to_exclude_a_component() {
+    // Conflicting and incomplete records exercise the proof boundary for one surface.
+    let root = expression(
+        "건수(乾水)",
+        "NNG",
+        "건/XR/*+수/XR/*+(/SSO/*+乾水/SH/*+)/SSC/*",
+    );
+    let nominal = expression(
+        "건수(乾水)",
+        "NNG",
+        "건/NNB/*+수/NNG/*+(/SSO/*+乾水/SH/*+)/SSC/*",
+    );
+    let counter = expression(
+        "건수(乾水)",
+        "NNG",
+        "건/NNBC/*+수/NNG/*+(/SSO/*+乾水/SH/*+)/SSC/*",
+    );
+    let incomplete = atomic("건수(乾水)", "NNG");
+    for (entries, excludes) in [
+        (vec![root.clone()], true),
+        (vec![incomplete.clone()], false),
+        (vec![root.clone(), incomplete], false),
+        (vec![root.clone(), nominal], false),
+        (vec![root, counter], false),
+    ] {
+        let resolver = resolver_from_entries(entries);
+        assert_eq!(
+            resolver.has_annotated_nominal_without_component(0..3, "건수", "乾水"),
+            excludes,
+        );
+        assert!(!resolver.has_annotated_nominal_without_component(0..3, "건수", "件數"));
+        assert!(!resolver.has_annotated_nominal_without_component(0..6, "건수", "乾水"));
+    }
 }
 
 fn resolver_from_entries(

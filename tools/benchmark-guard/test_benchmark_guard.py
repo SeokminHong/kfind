@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from guard import ExclusiveLock, GuardPaths, LockWaitTimeout
+from guard import ExclusiveLock, GuardPaths, LockWaitTimeout, run_benchmark, write_json
 
 
 TOOL_DIRECTORY = Path(__file__).resolve().parent
@@ -271,6 +271,35 @@ class BenchmarkGuardTest(unittest.TestCase):
         self.assertIn("supervisor alive: True", human_status_result.stdout)
         self.assertIn("child alive: True", human_status_result.stdout)
         self.assertEqual(metadata_modified_after_status, metadata_modified_at)
+
+    def test_child_pid_is_published_after_signal_handlers_are_installed(self) -> None:
+        previous_handler = signal.getsignal(signal.SIGTERM)
+        published = []
+
+        def record_publication(path: Path, metadata: dict[str, object]) -> None:
+            if metadata.get("child_pid") is not None:
+                published.append(signal.getsignal(signal.SIGTERM))
+            write_json(path, metadata)
+
+        with (
+            mock.patch.dict(os.environ, self.environment),
+            mock.patch("guard.write_json", side_effect=record_publication),
+        ):
+            status = run_benchmark(
+                paths=GuardPaths.discover(REPOSITORY),
+                name="test-publication",
+                command=[sys.executable, "-c", "pass"],
+                wait_timeout=None,
+                run_timeout=None,
+                status_interval=0.05,
+                termination_grace=0.1,
+            )
+
+        self.assertEqual(status, 0)
+        self.assertEqual(len(published), 1)
+        self.assertTrue(callable(published[0]))
+        self.assertIsNot(published[0], previous_handler)
+        self.assertIs(signal.getsignal(signal.SIGTERM), previous_handler)
 
     def test_termination_signal_stops_process_group(self) -> None:
         owner = self.start_guard(

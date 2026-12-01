@@ -126,6 +126,9 @@ pub(super) fn verify(
     } else if remaining.starts_with('요') {
         rule_path.push(RuleId::from("ending.polite-yo"));
         '요'.len_utf8()
+    } else if remaining.starts_with('서') {
+        rule_path.push(RuleId::from_static("ending.report-causal"));
+        '서'.len_utf8()
     } else {
         0
     };

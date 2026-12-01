@@ -1,5 +1,6 @@
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::paths::nominal::copula_surface_begins_at;
+use crate::structure::selection::runtime::query_nominal_particle_path;
 use crate::structure::selection::{StructureSelection, select_structure};
 use crate::structure::support::collect_pattern_supports;
 use crate::{CandidateSpans, MorphContinuation, QueryMorphPattern, StructuralSignature};
@@ -17,7 +18,11 @@ mod selection;
 mod support;
 
 pub(crate) use probes::matches_interrogative_auxiliary_inflection;
-pub use probes::matches_negative_auxiliary_inflection;
+pub use probes::{
+    allows_daga_auxiliary_host, allows_go_auxiliary_host, has_possible_negative_connective_tail,
+    is_negative_connective_marker, matches_negative_auxiliary_inflection,
+    requires_matching_negative_host_class, requires_negative_connective,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct BoundedTokenContext<'a> {
@@ -50,12 +55,32 @@ pub enum StructuralEvidence {
 pub enum ConstraintUnavailable {
     InvalidSpans,
     NodeLimit { actual: usize, limit: usize },
+    NoPatternEvidence,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StructuralConstraint {
+    ParticleAllomorph,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ConstraintViolation {
+    pub constraint: StructuralConstraint,
+    pub analysis: Range<usize>,
+    pub evidence: Range<usize>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PartialConstraintViolation {
+    pub violation: ConstraintViolation,
+    pub pattern_indices: Vec<usize>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ConstraintOutcome {
     Supported,
     Contradicted,
+    Violated(ConstraintViolation),
     Ambiguous,
     Unavailable(ConstraintUnavailable),
 }
@@ -70,6 +95,7 @@ pub struct ConstraintSupport {
 pub struct ConstraintDecision {
     pub outcome: ConstraintOutcome,
     pub supported: Vec<ConstraintSupport>,
+    pub partial_violation: Option<PartialConstraintViolation>,
 }
 
 impl ConstraintDecision {
@@ -77,6 +103,15 @@ impl ConstraintDecision {
         Self {
             outcome: ConstraintOutcome::Unavailable(reason),
             supported: Vec::new(),
+            partial_violation: None,
+        }
+    }
+
+    fn violated(violation: ConstraintViolation) -> Self {
+        Self {
+            outcome: ConstraintOutcome::Violated(violation),
+            supported: Vec::new(),
+            partial_violation: None,
         }
     }
 }
@@ -154,7 +189,25 @@ impl ConstraintResolver {
             include_nominal_derivation_predicate,
         ) {
             Ok(prepared) => prepared,
-            Err(reason) => return ConstraintDecision::unavailable(reason),
+            Err(reason) => {
+                let text = context.current;
+                let violation = if matches!(reason, ConstraintUnavailable::NodeLimit { .. })
+                    && valid_structural_candidate(text, &spans, patterns)
+                {
+                    particle_allomorph_violation(text, &spans, patterns)
+                } else {
+                    None
+                };
+                return match violation {
+                    Some(violation) if violation.pattern_indices.len() == patterns.len() => {
+                        ConstraintDecision::violated(violation.violation)
+                    }
+                    partial_violation => ConstraintDecision {
+                        partial_violation,
+                        ..ConstraintDecision::unavailable(reason)
+                    },
+                };
+            }
         };
         prepared.resolve_candidate(spans, patterns)
     }
@@ -419,77 +472,31 @@ impl PreparedStructuralContext {
         spans: CandidateSpans,
         patterns: &[QueryMorphPattern],
     ) -> ConstraintDecision {
-        self.resolve_with_selection(spans, patterns, &self.selection)
-    }
-
-    #[must_use]
-    pub fn resolve_candidate_with_adnominal_context(
-        &self,
-        spans: CandidateSpans,
-        patterns: &[QueryMorphPattern],
-        has_proper_name_subject_frame: impl FnOnce() -> bool,
-    ) -> ConstraintDecision {
-        self.resolve_candidate_with_clause_context(
-            spans,
-            patterns,
-            has_proper_name_subject_frame,
-            || false,
-        )
-    }
-
-    #[must_use]
-    pub fn resolve_candidate_with_clause_context(
-        &self,
-        spans: CandidateSpans,
-        patterns: &[QueryMorphPattern],
-        has_proper_name_subject_frame: impl FnOnce() -> bool,
-        has_contrastive_possibility_clause: impl FnOnce() -> bool,
-    ) -> ConstraintDecision {
-        let selection = match &self.selection {
-            StructureSelection::ProperNameOrAdnominal { .. } if has_proper_name_subject_frame() => {
-                &StructureSelection::ProperNameOrAdnominal {
-                    only_adnominal: true,
-                }
-            }
-            StructureSelection::ConnectiveJiNominalFrame { fallback }
-                if spans.core.start == 0
-                    && spans.consumed == spans.token
-                    && patterns
-                        .iter()
-                        .any(|pattern| pattern.fine_pos.is_predicate())
-                    && has_contrastive_possibility_clause() =>
-            {
-                fallback
-            }
-            selection => selection,
-        };
-        self.resolve_with_selection(spans, patterns, selection)
-    }
-
-    fn resolve_with_selection(
-        &self,
-        spans: CandidateSpans,
-        patterns: &[QueryMorphPattern],
-        selection: &StructureSelection,
-    ) -> ConstraintDecision {
+        let selection = &self.selection;
         let token = self.token.as_ref();
-        if !spans.is_valid_for(&token.text)
-            || spans.token != (0..token.text.len())
-            || patterns.iter().any(|pattern| !pattern.is_well_formed())
-        {
+        if !valid_structural_candidate(&token.text, &spans, patterns) {
             return ConstraintDecision::unavailable(ConstraintUnavailable::InvalidSpans);
         }
-        let raw = collect_pattern_supports(
+        let partial_violation = match particle_allomorph_violation(&token.text, &spans, patterns) {
+            Some(violation) if violation.pattern_indices.len() == patterns.len() => {
+                return ConstraintDecision::violated(violation.violation);
+            }
+            partial_violation => partial_violation,
+        };
+        let mut raw = collect_pattern_supports(
             &token.evidence,
             &spans,
             patterns,
             selection.graph_nominal_host(),
         );
+        if let Some(violation) = &partial_violation {
+            raw.retain(|support| !violation.pattern_indices.contains(&support.pattern_index));
+        }
         if raw.is_empty() {
-            return ConstraintDecision {
-                outcome: ConstraintOutcome::Contradicted,
-                supported: Vec::new(),
-            };
+            let mut decision =
+                ConstraintDecision::unavailable(ConstraintUnavailable::NoPatternEvidence);
+            decision.partial_violation = partial_violation;
+            return decision;
         }
         let mut supported = raw
             .into_iter()
@@ -503,6 +510,7 @@ impl PreparedStructuralContext {
             return ConstraintDecision {
                 outcome: ConstraintOutcome::Contradicted,
                 supported,
+                partial_violation,
             };
         }
         let signature_count = distinct_signature_count(&supported, patterns);
@@ -513,8 +521,50 @@ impl PreparedStructuralContext {
                 ConstraintOutcome::Supported
             },
             supported,
+            partial_violation,
         }
     }
+}
+
+fn valid_structural_candidate(
+    text: &str,
+    spans: &CandidateSpans,
+    patterns: &[QueryMorphPattern],
+) -> bool {
+    spans.is_valid_for(text)
+        && spans.token == (0..text.len())
+        && patterns.iter().all(QueryMorphPattern::is_well_formed)
+}
+
+fn particle_allomorph_violation(
+    text: &str,
+    spans: &CandidateSpans,
+    patterns: &[QueryMorphPattern],
+) -> Option<PartialConstraintViolation> {
+    if !patterns
+        .iter()
+        .any(|pattern| query_nominal_particle_path(pattern, spans))
+        || !lexical::PARTICLE_VERIFIER.violates_single_allomorph(
+            &text[spans.core.clone()],
+            &text[spans.core.end..spans.consumed.end],
+        )
+    {
+        return None;
+    }
+    Some(PartialConstraintViolation {
+        violation: ConstraintViolation {
+            constraint: StructuralConstraint::ParticleAllomorph,
+            analysis: spans.consumed.clone(),
+            evidence: spans.core.end..spans.consumed.end,
+        },
+        pattern_indices: patterns
+            .iter()
+            .enumerate()
+            .filter_map(|(index, pattern)| {
+                query_nominal_particle_path(pattern, spans).then_some(index)
+            })
+            .collect(),
+    })
 }
 
 fn distinct_signature_count(
