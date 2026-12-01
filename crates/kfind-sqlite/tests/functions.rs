@@ -1,4 +1,7 @@
 use kfind::{BoundaryPolicy, CompileOptions, Engine, ExpandMode, ResourceBundle};
+use kfind_data::{
+    COMPONENT_RESOURCE_SOURCE_DIGEST, MecabSourceMorphologyEntry, encode_component_resource,
+};
 use kfind_sqlite::register_functions;
 use rusqlite::{Connection, params};
 use serde_json::Value;
@@ -108,4 +111,63 @@ fn null_empty_and_invalid_values_follow_the_sql_contract() {
         ..ResourceBundle::default()
     };
     assert!(register_functions(&db, invalid, CompileOptions::default()).is_err());
+}
+
+#[test]
+fn scalar_and_indexed_search_surface_incomplete_structure() {
+    let mut db = Connection::open_in_memory().unwrap();
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[MecabSourceMorphologyEntry {
+            surface: "권한".to_owned(),
+            pos: "NNG".to_owned(),
+            left_id: 1,
+            right_id: 1,
+            word_cost: 0,
+            analysis_type: "*".to_owned(),
+            start_pos: "*".to_owned(),
+            end_pos: "*".to_owned(),
+            expression: "*".to_owned(),
+        }],
+    )
+    .unwrap();
+    let resources = ResourceBundle {
+        component: Some(component),
+        ..ResourceBundle::default()
+    };
+    register_functions(&db, resources.clone(), CompileOptions::default()).unwrap();
+    let body = format!("{}권한", "가".repeat(90));
+    let query = "n:권한";
+    let reported: String = db
+        .query_row(
+            "SELECT kfind_matches(?1, ?2)",
+            params![body, query],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let output: Value = serde_json::from_str(&reported).unwrap();
+    assert_eq!(output["structuralVerificationIncomplete"], true);
+    let error = db
+        .query_row("SELECT kfind_match(?1, ?2)", params![body, query], |row| {
+            row.get::<_, bool>(0)
+        })
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("structural verification was incomplete")
+    );
+    let store = kfind_sqlite::IndexedStore::create(&mut db).unwrap();
+    store.upsert(1, &body).unwrap();
+    let matcher = Engine::with_resources(resources)
+        .unwrap()
+        .compile(query, &CompileOptions::default())
+        .unwrap();
+    let status = store
+        .search(&matcher, kfind_sqlite::SearchMode::Indexed, |_| {
+            std::ops::ControlFlow::Continue(())
+        })
+        .unwrap();
+    assert!(status.exhausted);
+    assert!(status.structural_verification_incomplete);
 }

@@ -1,5 +1,9 @@
 //! Application-level SQLite integration for kfind.
 
+mod index;
+
+pub use index::{IndexedStore, SearchMode, SearchOptions, SearchStatus, VerifiedDocument};
+
 use std::error::Error;
 use std::fmt;
 use std::sync::Arc;
