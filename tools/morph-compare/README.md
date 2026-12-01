@@ -44,6 +44,24 @@ node tools/morph-compare/real_corpus/intent.mjs \
 `--sizes`를 붙이면 밀도와 크기를 바꾼 비용을 측정합니다.
 `KFIND_INTENT_DIAGNOSTICS_FIRST=1`은 두 탐색 호출의 측정 순서를 바꿉니다.
 
+### 표준 문장의 인접 통사 관계
+
+`standard-syntax-cases.tsv`와 `standard-syntax-holdout.tsv`는 두 어절의
+범위와 관계를 지정합니다. 각 어절을 `‹ ›`로 표시하고 `\n`은 원문의
+줄바꿈으로 풉니다. `present`와 `absent`는 명시한 관계의 관측을 검증합니다.
+`uncertain`은 관측을 기록하고 점수에서 제외합니다.
+
+```sh
+for split in cases holdout; do
+  cargo run --locked --release -p kfind-testkit --bin verify-local-syntax -- \
+    "$component" "tools/morph-compare/standard-syntax-$split.tsv"
+done
+```
+
+같은 어절쌍을 NFC와 NFD로 평가해 관계, 후속 용언의 가능한 형태 경로,
+원문의 UTF-8·UTF-16 범위, 관계 관측 시간을 TSV에 출력합니다. 판정 가능한
+행에서 기대값과 관측이 다르면 명령이 실패합니다.
+
 ### GSD·PUD 고정 감사 입력
 
 UD 2.18의 [Korean-GSD test](https://github.com/UniversalDependencies/UD_Korean-GSD/blob/r2.18/ko_gsd-ud-test.conllu)와

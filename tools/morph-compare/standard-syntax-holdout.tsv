@@ -1,0 +1,20 @@
+구분	사례	관계	판정	근거	원문
+holdout	long-hall	AdnominalHead	present	길다의 관형형과 공간 명사	호텔의 ‹긴› ‹복도를› 걸었다.
+holdout/notice	dependent-noun	AdnominalHead	present	미래 관형절과 의존 명사 바	사전에 ‹알릴› ‹바가› 있으면 안내문에 적으세요.
+holdout/notice	causative-before-subject	AdnominalHead	absent	고가 앞 절을 연결하고 뒤에 새 명사 주어가 온다	환기를 ‹시키고› ‹관리인이› 문을 닫았다.
+holdout/notice	genitive-door	GenitiveHead	present	건물에 속한 문의 표지	‹건물의› ‹문을› 열어 두세요.
+holdout/determinative	demonstrative-option	DeterminerHead	present	지시 관형사가 설명 대상을 정한다	‹이› ‹항목을› 먼저 선택하세요.
+holdout/counter	counter-cloth	CountedUnit	present	수 관형사와 천을 세는 단위	‹한› ‹필을› 따로 남겨 놓으세요.
+holdout/notice	newline-stop	CountedUnit	absent	응답과 다음 단위 문장이 줄로 구분된다	“‹네›.”\n‹통을› 닫고 가세요.
+holdout/notice	bus-stops	NominativePredicate	present	주격 명사와 인접 자동사	🚚 다음 ‹버스가› ‹멈췄다›.
+holdout/notice	child-closed	AccusativePredicate	present	목적격 명사와 인접 타동사	학생이 ‹창을› ‹닫았다›.
+holdout/notice	object-quote-end	AccusativePredicate	absent	인용 안의 목적어를 바깥 서술어에 귀속시키지 않는다	“바로 그 ‹상자를›!” ‹소리쳤다›.
+holdout/notice/aux	read-progress	GoAuxiliary	present	읽다의 연결형 고 뒤 진행 보조 동사	학생이 ‹읽고› ‹있었습니다›.
+holdout/notice/aux/derived	wait-progress	GoAuxiliary	present	파생 동사의 연결형 뒤 높임 진행 용언	출입문 앞에서 ‹대기하고› ‹계십니다›.
+holdout/notice/aux/desire	eat-desire	GoAuxiliary	present	고 뒤 희망 보조 형용사	어릴 때는 단것을 ‹먹고› ‹싶었다›.
+holdout/notice/aux/negative	walk-independent	GoAuxiliary	absent	앞 절의 고 뒤 독립 동사가 나타난다	배낭을 ‹챙기고› ‹나왔다›.
+holdout/notice/aux/state	door-result	ResultStateAuxiliary	present	모음 연결형과 결과 상태 보조 동사	안내 창구가 ‹열려› ‹있습니다›.
+holdout/notice/aux/state	stop-result	ResultStateAuxiliary	absent	앞 동사가 명령문에서 끝난다	여기 ‹앉아›. ‹있다›는 말은 들었지?
+holdout/notice/final	declarative-stop	FiniteLeft	present	앞 서술어의 종결형과 문장부호	물방울이 ‹떨어졌다›. ‹바닥을› 닦았다.
+holdout/notice/final	conditional	FiniteLeft	absent	면은 앞 조건절에 붙은 연결 어미	벽이 ‹젖으면› ‹창문을› 여세요.
+holdout/notice/sense	live-or-buy	AdnominalHead	uncertain	살다와 사다가 관형형 살을 공유	중개인이 곧 ‹살› ‹집을› 보여 줬다.

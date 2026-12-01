@@ -1792,6 +1792,12 @@ impl ConstraintResolver {
             )
     }
 
+    #[cfg(any(test, feature = "syntax-diagnostics"))]
+    #[must_use]
+    pub(super) fn has_go_auxiliary_form(&self, text: &str) -> bool {
+        matches_predicate_inflection(text, go_auxiliary_inflections())
+    }
+
     #[must_use]
     pub fn has_progressive_auxiliary_inflection(&self, text: &str) -> bool {
         let forms = || {
@@ -3664,7 +3670,7 @@ impl ConstraintResolver {
     }
 
     #[inline(never)]
-    fn final_predicate_paths(&self, text: &str) -> (bool, bool) {
+    pub(super) fn final_predicate_paths(&self, text: &str) -> (bool, bool) {
         let has_final_ending = |length: usize, endings: &[StructuralPos]| {
             complete_inflected_ending(&self.resource, text, length, endings, |pos| {
                 pos == StructuralPos::EF

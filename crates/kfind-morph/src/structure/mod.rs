@@ -13,6 +13,8 @@ mod graph;
 mod lexical;
 mod paths;
 mod probes;
+#[cfg(any(test, feature = "syntax-diagnostics"))]
+mod relations;
 mod roman_numeral;
 mod selection;
 mod support;
@@ -23,6 +25,8 @@ pub use probes::{
     is_negative_connective_marker, matches_negative_auxiliary_inflection,
     requires_matching_negative_host_class, requires_negative_connective,
 };
+#[cfg(feature = "syntax-diagnostics")]
+pub use relations::{AdjacentSyntaxEvidence, SyntaxRelation};
 
 #[derive(Clone, Copy, Debug)]
 pub struct BoundedTokenContext<'a> {

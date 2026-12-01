@@ -5,6 +5,7 @@ use crate::structure::lexical::{
 use crate::structure::paths::CommonPathFacts;
 use crate::structure::paths::numeral::{hangul_numeral_spans, numeral_sequence_spans};
 use crate::structure::paths::predicate::has_complete_attached_auxiliary_path;
+use crate::structure::relations::SyntaxRelation;
 use crate::structure::{
     BoundedTokenContext, ConstraintOutcome, ConstraintResolver, ConstraintUnavailable,
     ProductPolicy, StructuralEvidence,
@@ -73,6 +74,26 @@ fn local_argument_markers_require_the_nominal_allomorph() {
             "{text}"
         );
     }
+}
+
+#[test]
+fn adjacent_auxiliary_evidence_preserves_an_independent_final_path() {
+    let resolver = resolver_from_entries([
+        atomic("놀", "VV"),
+        atomic("고", "EC"),
+        expression("있다", "VA+EF", "있/VA/*+다/EF/*"),
+        expression("있다", "VX+EF", "있/VX/*+다/EF/*"),
+    ]);
+    let adjacent = resolver.observe_adjacent_syntax("놀고", " ", "있다");
+    assert!(adjacent.left_connective);
+    assert!(adjacent.right_independent_final);
+    assert!(adjacent.right_auxiliary_final);
+    assert_eq!(adjacent.relations, [SyntaxRelation::GoAuxiliary]);
+
+    let separated = resolver.observe_adjacent_syntax("놀고", ".\n", "있다");
+    assert!(separated.right_independent_final);
+    assert!(separated.right_auxiliary_final);
+    assert!(separated.relations.is_empty());
 }
 
 #[test]
