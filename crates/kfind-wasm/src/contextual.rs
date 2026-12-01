@@ -1,0 +1,174 @@
+use std::ops::Range;
+
+use kfind::{ContextualDisposition, ContextualMatch, PredicateFrames};
+use serde::Serialize;
+use wasm_bindgen::prelude::*;
+
+use crate::{Kfind, options::parse_compile_options, output::Utf16Offsets};
+
+#[wasm_bindgen]
+pub struct PredicateFrameResource(PredicateFrames);
+
+#[wasm_bindgen]
+impl PredicateFrameResource {
+    #[wasm_bindgen(constructor)]
+    pub fn new(bytes: &[u8]) -> Result<PredicateFrameResource, JsError> {
+        PredicateFrames::decode(bytes)
+            .map(Self)
+            .map_err(|error| JsError::new(&error.to_string()))
+    }
+}
+
+#[wasm_bindgen]
+pub struct ContextualMatcher(kfind::ContextualMatcher);
+
+#[wasm_bindgen]
+impl Kfind {
+    #[wasm_bindgen(js_name = compileContextual)]
+    pub fn compile_contextual(
+        &self,
+        query: &str,
+        options: JsValue,
+    ) -> Result<ContextualMatcher, JsError> {
+        self.inner
+            .compile_contextual(query, &parse_compile_options(options)?)
+            .map(ContextualMatcher)
+            .map_err(|error| JsError::new(&error.to_string()))
+    }
+}
+
+#[wasm_bindgen]
+impl ContextualMatcher {
+    #[wasm_bindgen(js_name = findAll)]
+    pub fn find_all(
+        &self,
+        text: &str,
+        frames: &PredicateFrameResource,
+        precision: Option<bool>,
+    ) -> Result<JsValue, JsError> {
+        let mut results = self
+            .0
+            .find_all(text, Some(&frames.0))
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        if precision == Some(true) {
+            results.retain(|hit| hit.disposition == ContextualDisposition::Retain);
+        }
+        let output = convert(text, results).map_err(|error| JsError::new(&error))?;
+        output
+            .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+            .map_err(|error| JsError::new(&error.to_string()))
+    }
+}
+
+#[derive(Serialize)]
+struct Hit {
+    start: usize,
+    end: usize,
+    disposition: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    alternatives: Option<Vec<Alternative>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unavailable: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Alternative {
+    role: String,
+    predicate: Option<[Box<str>; 2]>,
+    supports_query_origin: Option<bool>,
+    subjects: Vec<[usize; 2]>,
+    objects: Vec<[usize; 2]>,
+    relative_clauses: Vec<RelativeClause>,
+    frame_support: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RelativeClause {
+    span: [usize; 2],
+    head: [usize; 2],
+    extent_uncertain: bool,
+}
+
+fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String> {
+    let mut offsets = Vec::new();
+    for hit in &results {
+        offsets.extend([hit.matched.span.start, hit.matched.span.end]);
+        if let Ok(alternatives) = &hit.alternatives {
+            for span in alternatives.iter().flat_map(|alt| {
+                alt.observed_subjects
+                    .iter()
+                    .chain(&alt.observed_objects)
+                    .chain(
+                        alt.relative_clauses
+                            .iter()
+                            .flat_map(|clause| [&clause.span, &clause.head]),
+                    )
+            }) {
+                offsets.extend([span.start, span.end]);
+            }
+        }
+    }
+    let offsets = Utf16Offsets::from_byte_offsets(text, offsets)?;
+    let unit =
+        |span: Range<usize>| Ok::<_, String>([offsets.get(span.start)?, offsets.get(span.end)?]);
+    results
+        .into_iter()
+        .map(|hit| {
+            let [start, end] = unit(hit.matched.span)?;
+            let disposition = format!("{:?}", hit.disposition);
+            match hit.alternatives {
+                Ok(alternatives) => Ok(Hit {
+                    start,
+                    end,
+                    disposition,
+                    alternatives: Some(
+                        alternatives
+                            .into_iter()
+                            .map(|alternative| {
+                                Ok::<_, String>(Alternative {
+                                    role: format!("{:?}", alternative.role),
+                                    predicate: alternative
+                                        .predicate
+                                        .map(|p| [p.pos.as_str().into(), p.lemma]),
+                                    supports_query_origin: alternative.supports_query_origin,
+                                    subjects: alternative
+                                        .observed_subjects
+                                        .into_iter()
+                                        .map(unit)
+                                        .collect::<Result<_, _>>()?,
+                                    objects: alternative
+                                        .observed_objects
+                                        .into_iter()
+                                        .map(unit)
+                                        .collect::<Result<_, _>>()?,
+                                    relative_clauses: alternative
+                                        .relative_clauses
+                                        .into_iter()
+                                        .map(|clause| {
+                                            Ok::<_, String>(RelativeClause {
+                                                span: unit(clause.span)?,
+                                                head: unit(clause.head)?,
+                                                extent_uncertain: clause.extent_uncertain,
+                                            })
+                                        })
+                                        .collect::<Result<_, _>>()?,
+                                    frame_support: format!("{:?}", alternative.frame_support),
+                                })
+                            })
+                            .collect::<Result<_, _>>()?,
+                    ),
+                    unavailable: None,
+                }),
+                Err(reason) => Ok(Hit {
+                    start,
+                    end,
+                    disposition,
+                    alternatives: None,
+                    unavailable: Some(format!("{reason:?}")),
+                }),
+            }
+        })
+        .collect()
+}

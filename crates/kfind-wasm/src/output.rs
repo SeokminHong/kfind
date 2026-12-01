@@ -230,7 +230,7 @@ fn convert_matches_with_routes(
         .collect()
 }
 
-struct Utf16Offsets {
+pub(crate) struct Utf16Offsets {
     values: Vec<(usize, usize)>,
 }
 
@@ -248,6 +248,13 @@ impl Utf16Offsets {
                 ]);
             }
         }
+        Self::from_byte_offsets(text, byte_offsets)
+    }
+
+    pub(crate) fn from_byte_offsets(
+        text: &str,
+        mut byte_offsets: Vec<usize>,
+    ) -> Result<Self, String> {
         byte_offsets.sort_unstable();
         byte_offsets.dedup();
 
@@ -268,7 +275,7 @@ impl Utf16Offsets {
         Ok(Self { values })
     }
 
-    fn get(&self, byte_offset: usize) -> Result<usize, String> {
+    pub(crate) fn get(&self, byte_offset: usize) -> Result<usize, String> {
         self.values
             .binary_search_by_key(&byte_offset, |(byte, _)| *byte)
             .map(|index| self.values[index].1)
