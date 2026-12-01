@@ -86,6 +86,29 @@ Runner에는 `KFIND_FULL_POS_LEXICON`, `KFIND_ENRICHED_PREDICATES`와
 표준어 참조 표제어를 기록합니다. 표적 범위의 일부만 반환하는 결과도 검색 근거와 함께
 남습니다.
 
+## 뜻풀이별 문형 조회
+
+`predicate_frames.py`는 고정 한국어기초사전에서 용언의 항목 ID, 뜻풀이 ID,
+문형 원문, 문형 주석과 용법 참고를 추출합니다. 별도 TSV를 생성하고 NFC
+표제어와 세부 품사 `VV·VA·VX`로 가능한 뜻풀이를 모두 조회합니다. 보조
+동사와 보조 형용사는 원천 품사 열에서 구분합니다. 한 뜻풀이에 문형이
+여러 개 있거나 문형이 비어 있는 경우도 보존합니다.
+
+```sh
+mkdir -p target/predicate-frames
+python3 tools/nikl-lexicon/predicate_frames.py export \
+  "$HOME/Downloads/전체 내려받기_한국어기초사전_xml_20260619.zip" \
+  > target/predicate-frames/krdict.tsv
+python3 tools/nikl-lexicon/predicate_frames.py lookup \
+  target/predicate-frames/krdict.tsv VV:걷다 VX:보다
+```
+
+조회 결과의 슬롯은 번호, 표지 변이, 괄호로 명시된 선택성을 담습니다.
+해석하지 못한 토큰과 위치는 `unresolved`에 남습니다. 괄호가 없는
+슬롯의 표면 실현 여부와 어순은 문형 조회에서 판단하지 않습니다.
+뜻풀이 선택과 검색 반환은 별도 판정입니다. 생성물에는
+[국립국어원 데이터 고지](../../data/enriched/NOTICE.md)를 적용합니다.
+
 ## 조사 catalog
 
 `scripts/audit-nikl-particles.sh`는 같은 snapshot에서
