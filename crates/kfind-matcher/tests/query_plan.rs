@@ -147,6 +147,55 @@ fn structural_present_declarative_requires_an_untensed_verb() {
 }
 
 #[test]
+fn nominal_components_keep_declared_boundaries_and_independent_matches() {
+    let compound = |surface, expression| {
+        let mut entry = component_expression_entry(surface, "NNG", expression);
+        entry.analysis_type = "Compound".to_owned();
+        entry.start_pos = "NNG".to_owned();
+        entry.end_pos = "NNG".to_owned();
+        entry
+    };
+    let resource = component_resource_from_entries([
+        component_entry("중", "NNG"),
+        component_entry("태", "NNG"),
+        component_entry("국어", "NNG"),
+        component_entry("중국", "NNG"),
+        component_entry("태국", "NNG"),
+        component_entry("표준", "NNG"),
+        component_entry("어", "NNG"),
+        component_entry("를", "JKO"),
+        compound("중국어", "중국/NNG/*+어/NNG/*"),
+        compound("태국어", "태국/NNG/*+어/NNG/*"),
+        compound("표준국어", "표준/NNG/*+국어/NNG/*"),
+    ]);
+    let matcher = compile_with_full_pos_and_resource(
+        "n:국어",
+        CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        },
+        resource,
+    );
+    let input = "중국어를 배웠다. 태국어를 배웠다. 국어를 읽었다. 표준국어를 익혔다.";
+    for (text, token) in [
+        (input.to_owned(), "국어를".to_owned()),
+        (input.nfd().collect(), "국어를".nfd().collect()),
+    ] {
+        let expected: Vec<_> = text
+            .match_indices(&token)
+            .skip(2)
+            .map(|(start, surface)| start..start + surface.len())
+            .collect();
+        let actual: Vec<_> = matcher
+            .find_all_with_meta(text.as_bytes())
+            .into_iter()
+            .map(|matched| matched.span)
+            .collect();
+        assert_eq!(actual, expected, "{text}");
+    }
+}
+
+#[test]
 fn counted_approximation_suffixes_keep_the_unit_and_independent_noun() {
     let resource = component_resource_from_entries([
         component_entry("병", "NNBC"),
