@@ -181,7 +181,7 @@ fn backtick_particle_checks_whether_the_clipped_line_prefix_contains_a_delimiter
 }
 
 #[test]
-fn source_attached_auxiliary_requires_visible_or_unambiguous_connective_evidence() {
+fn source_attached_auxiliary_requires_a_supported_connective() {
     let entries = [
         component_entry("가", "VV+EC", 0),
         component_entry("가", "NNG", 0),
@@ -247,7 +247,13 @@ fn source_attached_auxiliary_requires_visible_or_unambiguous_connective_evidence
 
     assert!(go.find_at_with_meta("가다면".as_bytes(), 0).is_none());
     assert!(go.find_at_with_meta("가리키는지".as_bytes(), 0).is_none());
-    assert!(do_it.find_at_with_meta("해가며".as_bytes(), 0).is_none());
+    assert_eq!(
+        do_it
+            .find_at_with_meta("해가며".as_bytes(), 0)
+            .unwrap()
+            .span,
+        0.."해가며".len()
+    );
     assert!(remove.find_at_with_meta("빼놓을".as_bytes(), 0).is_some());
     let text = "걸어가십니까";
     let found = walk.find_at_with_meta(text.as_bytes(), 0).unwrap();
@@ -260,8 +266,8 @@ fn any_attached_auxiliary_extends_only_a_verified_host() {
     let entries = [
         component_entry("찾아", "VV+EC", 0),
         component_entry("줘", "VX+EF", 0),
+        component_entry("뒀", "VX+EP", 0),
         component_entry("거", "NNB", 0),
-        component_entry("거", "VV+EC", 0),
         component_entry("뒀기", "VX+EP+ETN", 0),
         component_entry("해", "NNG", 0),
         component_entry("해", "VV+EC", 0),
@@ -281,10 +287,11 @@ fn any_attached_auxiliary_extends_only_a_verified_host() {
     for (host, word, expected_with_resource) in [
         ("찾아", "찾아줘", "찾아줘"),
         ("찾아", "찾아 줘", "찾아"),
+        ("찾아", "찾아뒀", "찾아"),
         ("거", "거뒀기", "거"),
         ("해", "해줬으면", "해줬으면"),
-        ("따라", "따라간", "따라"),
-        ("따라", "따라가면", "따라"),
+        ("따라", "따라간", "따라간"),
+        ("따라", "따라가면", "따라가면"),
     ] {
         let mut branch = predicate_branch(
             host,

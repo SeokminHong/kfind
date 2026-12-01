@@ -5,9 +5,7 @@ use kfind_morph::{ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, PredicatePos, 
 use kfind_query::{CandidateConsumption, CandidateProgram, Lexicons};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
-use crate::boundary::{
-    is_boundary_after, is_boundary_before, is_sentence_end_after, surrounding_token_span,
-};
+use crate::boundary::{is_boundary_after, is_boundary_before, surrounding_token_span};
 
 use super::candidate_policy::is_request_quotative;
 use super::{
@@ -99,40 +97,20 @@ impl MorphMatcher {
         let token = context::normalized_token(haystack, whole.clone())?;
         let host_len = context::normalized_token(haystack, whole.start..split)?.len();
         let (host, trailing) = token.split_at_checked(host_len)?;
-        if !resolver.has_vowel_auxiliary_inflection(trailing, pos)
-            || resolver.has_competing_nominal_after_connective(&token, host_len)
-            || resolver.has_subject_or_topic_marked_proper_name(&token)
-        {
+        if !resolver.has_vowel_auxiliary_inflection(trailing, pos) {
             return None;
         }
-
-        let aligned = (resolver.has_exact_predicate_connective_path(host, source_positions)
+        if (resolver.has_exact_predicate_connective_path(host, source_positions)
             || resolver.has_derived_predicate_connective_surface(host, source_positions))
-            && resolver.supports_auxiliary_sequence(trailing, DEFAULT_LATTICE_NODE_LIMIT);
-        if resolver.has_exact_nominal_surface(host) {
-            if !aligned
-                || self
-                    .particle_verifier
-                    .verify_exact(host, trailing)
-                    .is_some()
-            {
-                return None;
-            }
-            if !resolver.has_attached_auxiliary_whole_path(&token)
-                && !context::previous_word_with_start(haystack, whole.start).is_some_and(
-                    |(start, previous)| {
-                        !haystack[start..whole.start]
-                            .iter()
-                            .any(|byte| matches!(byte, b'\r' | b'\n'))
-                            && (resolver.has_subject_marked_nominal(&previous)
-                                || has_contracted_auxiliary_host_context(
-                                    haystack, &whole, trailing, resolver,
-                                ))
-                    },
-                )
-            {
-                return None;
-            }
+            && resolver.supports_auxiliary_sequence(trailing, DEFAULT_LATTICE_NODE_LIMIT)
+        {
+            return Some(whole.end);
+        }
+        if resolver.has_competing_nominal_after_connective(&token, host_len)
+            || resolver.has_subject_or_topic_marked_proper_name(&token)
+            || resolver.has_exact_nominal_surface(host)
+        {
+            return None;
         }
         if resolver.has_unambiguous_attached_auxiliary_whole_path(&token) {
             return Some(whole.end);
@@ -146,17 +124,12 @@ impl MorphMatcher {
         ) {
             return None;
         }
-        let conflicting_predicate = if aligned {
-            resolver.whole_predicate_conflicts_without_auxiliary(&token, core_len, pos)
-        } else {
-            resolver.whole_predicate_conflicts(&token, core_len, pos)
-        };
-        if conflicting_predicate {
+        if resolver.whole_predicate_conflicts(&token, core_len, pos) {
             return None;
         }
-        (aligned
-            || resolver.has_complete_attached_auxiliary_path(&token, DEFAULT_LATTICE_NODE_LIMIT))
-        .then_some(whole.end)
+        resolver
+            .has_complete_attached_auxiliary_path(&token, DEFAULT_LATTICE_NODE_LIMIT)
+            .then_some(whole.end)
     }
 
     pub(super) fn licensed_structural_trailing(
@@ -301,43 +274,13 @@ impl MorphMatcher {
                             DEFAULT_LATTICE_NODE_LIMIT,
                         )
                         && resolver.has_exact_predicate_connective_path(&host, source_positions);
-                    let contracted_host = at_word_start && has_rule("contraction.ha-yeo");
-                    let supported_connective = source_auxiliary_suffix && vowel_auxiliary && {
-                        let verifies_particle =
-                            |suffix| self.particle_verifier.verify_exact(&host, suffix).is_some();
-                        let competing_nominal = resolver
-                            .has_competing_nominal_after_connective(&token, connective_end)
-                            || (resolver.has_exact_nominal_surface(&host)
-                                && (verifies_particle(trailing)
-                                    || trailing
-                                        .char_indices()
-                                        .skip(1)
-                                        .any(|(end, _)| verifies_particle(&trailing[..end]))));
-                        if competing_nominal {
-                            contracted_host
-                                && has_contracted_auxiliary_host_context(
-                                    haystack, &whole, trailing, resolver,
-                                )
+                    let supported_connective = source_auxiliary_suffix
+                        && vowel_auxiliary
+                        && (resolver
+                            .has_derived_predicate_connective_surface(&host, source_positions)
+                            || (at_word_start
                                 && resolver
-                                    .has_exact_predicate_connective_path(&host, source_positions)
-                        } else {
-                            resolver
-                                .has_derived_predicate_connective_surface(&host, source_positions)
-                                || ((contracted_host
-                                    || (at_word_start
-                                        && complete_attached_path
-                                        && !extended_predicate_prefix
-                                        && !resolver.whole_predicate_conflicts(
-                                            &token,
-                                            connective_end,
-                                            pos,
-                                        )))
-                                    && resolver.has_exact_predicate_connective_path(
-                                        &host,
-                                        source_positions,
-                                    ))
-                        }
-                    };
+                                    .has_exact_predicate_connective_path(&host, source_positions)));
                     let competing_lexical_predicate = at_word_start
                         && !source_auxiliary_suffix
                         && extended_predicate_prefix
@@ -840,37 +783,6 @@ fn ends_in_final_ending(candidate: &ExecutedCandidate, branch: &CandidateProgram
             };
             terminal.is_some_and(|rule| Lexicons::is_final_ending_rule(rule.as_str()))
         })
-}
-
-fn has_contracted_auxiliary_host_context(
-    haystack: &[u8],
-    token: &Range<usize>,
-    auxiliary: &str,
-    resolver: &ConstraintResolver,
-) -> bool {
-    context::previous_word_with_start(haystack, token.start).is_some_and(|(start, previous)| {
-        resolver.has_exact_predicate_connective_path(
-            &previous,
-            kfind_morph::PredicatePosSet::one(kfind_morph::PredicatePos::Verb),
-        ) || (previous
-            .strip_suffix("도록")
-            .is_some_and(|stem| resolver.has_exact_non_copula_predicate_surface(stem)))
-            || (is_sentence_end_after(haystack, token.end)
-                && (resolver.has_exact_adverb_surface(&previous)
-                    || resolver.has_object_marked_nominal(&previous)))
-            || (context::next_word_on_line(haystack, token.end).is_some_and(|(end, next)| {
-                is_sentence_end_after(haystack, end)
-                    && resolver.has_progressive_or_desiderative_ending(auxiliary, &next)
-            }) && (resolver.has_object_marked_nominal(&previous)
-                || (resolver.has_exact_adverb_surface(&previous)
-                    && context::previous_word(haystack, start)
-                        .is_some_and(|object| resolver.has_object_marked_nominal(&object)))))
-            || (resolver.has_predicate_adnominal_surface(auxiliary)
-                && (resolver.has_subject_marked_nominal(&previous)
-                    || resolver.has_nominal_oblique(&previous))
-                && context::next_word(haystack, token.end)
-                    .is_some_and(|next| resolver.has_independent_nominal_head(&next)))
-    })
 }
 
 fn contains_rule(rules: &[RuleId], rule: &RuleId) -> bool {

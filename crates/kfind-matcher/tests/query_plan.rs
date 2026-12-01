@@ -318,6 +318,51 @@ fn contracted_aoeo_program_consumes_a_proven_auxiliary_sequence() {
 }
 
 #[test]
+fn attached_auxiliary_span_survives_an_independent_nominal_analysis() {
+    let mut differences = Vec::new();
+    for (lemma, host, tail, tail_pos, token) in [
+        ("빼다", "빼", "놓을", "VX+ETM", "빼놓을"),
+        ("보다", "봐", "버렸던", "VX+EP+ETM", "봐버렸던"),
+        ("쓰다", "써", "두었겠다", "VX+EP+EP+EF", "써두었겠다"),
+        ("하다", "해", "보세요", "VX+EP+EF", "해보세요"),
+        ("보다", "봐", "줬다", "VX+EP+EF", "봐줬다"),
+        ("쓰다", "써", "두었다", "VX+EP+EF", "써두었다"),
+    ] {
+        for boundary in [BoundaryPolicy::Any, BoundaryPolicy::Smart] {
+            let options = CompileOptions {
+                global_pos: Some(CoarsePos::Verb),
+                boundary,
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            };
+            for nominal in [false, true] {
+                let entries = [
+                    Some(component_entry(host, "VV+EC")),
+                    Some(component_entry(tail, tail_pos)),
+                    nominal.then(|| component_entry(token, "NNG")),
+                ];
+                let resource = component_resource_from_entries(entries.into_iter().flatten());
+                let matcher = if boundary == BoundaryPolicy::Any {
+                    compile_embedded_with_resource(lemma, options.clone(), resource)
+                } else {
+                    compile_with_full_pos_and_resource(lemma, options.clone(), resource)
+                };
+                let decomposed: String = token.nfd().collect();
+                for surface in [token, decomposed.as_str()] {
+                    let span = matcher
+                        .find_at_with_meta(surface.as_bytes(), 0)
+                        .map(|m| m.span);
+                    if span != Some(0..surface.len()) {
+                        differences.push((lemma, token, boundary, nominal, span));
+                    }
+                }
+            }
+        }
+    }
+    assert!(differences.is_empty(), "{differences:?}");
+}
+
+#[test]
 fn generated_predicate_branch_consumes_a_complete_source_ending_path() {
     let matcher = compile_with_full_pos(
         "오다",
