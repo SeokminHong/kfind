@@ -28,3 +28,9 @@
 {"id":"reporting-grade-ga:contrast","query":"이다","pos":"adjective","text":"이번 성적도 가라나?","expected":true,"gold_byte_start":17,"gold_byte_end":26,"paired_case_id":"reporting-grade-ga:source"}
 {"id":"reporting-animal-gae:source","query":"이다","pos":"adjective","text":"종이를 개라고 했다.","expected":false,"gold_byte_start":10,"gold_byte_end":19,"paired_case_id":"reporting-animal-gae:contrast"}
 {"id":"reporting-animal-gae:contrast","query":"이다","pos":"adjective","text":"저 동물을 개라고 했다.","expected":true,"gold_byte_start":14,"gold_byte_end":23,"paired_case_id":"reporting-animal-gae:source"}
+{"id":"gopeuda-lexical-adjective:source","query":"배다","pos":"verb","text":"배고프다.","expected":false,"gold_byte_start":0,"gold_byte_end":12,"paired_case_id":"gopeuda-lexical-adjective:contrast"}
+{"id":"gopeuda-lexical-adjective:contrast","query":"배다","pos":"verb","text":"새끼를 배고프다.","expected":true,"gold_byte_start":10,"gold_byte_end":22,"paired_case_id":"gopeuda-lexical-adjective:source"}
+{"id":"gopeuda-lexical-adjective-past:source","query":"배다","pos":"verb","text":"배고팠다.","expected":false,"gold_byte_start":0,"gold_byte_end":12,"paired_case_id":"gopeuda-lexical-adjective-past:contrast"}
+{"id":"gopeuda-lexical-adjective-past:contrast","query":"배다","pos":"verb","text":"아기를 배고팠다.","expected":true,"gold_byte_start":10,"gold_byte_end":22,"paired_case_id":"gopeuda-lexical-adjective-past:source"}
+{"id":"gopeuda-lexical-adjective-connective:source","query":"배다","pos":"verb","text":"배고프고 힘들었다.","expected":false,"gold_byte_start":0,"gold_byte_end":12,"paired_case_id":"gopeuda-lexical-adjective-connective:contrast"}
+{"id":"gopeuda-lexical-adjective-connective:contrast","query":"배다","pos":"verb","text":"아기를 배고프고 낳고 싶다.","expected":true,"gold_byte_start":10,"gold_byte_end":22,"paired_case_id":"gopeuda-lexical-adjective-connective:source"}
