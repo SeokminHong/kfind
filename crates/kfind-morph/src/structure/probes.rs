@@ -1,3 +1,4 @@
+use crate::hangul::{JUNG_I, JUNG_YEO, decompose_syllable, replace_last_vowel};
 use crate::structure::evidence::TokenEvidence;
 use crate::structure::graph::EdgeGraph;
 use crate::structure::lexical::{
@@ -1647,13 +1648,24 @@ impl ConstraintResolver {
             && (self.has_exact_predicate_connective_path(
                 host,
                 PredicatePosSet::one(PredicatePos::Verb),
-            ) || (host.ends_with(['아', '어', '여'])
-                && predicate_inflected_path(
-                    &self.resource,
-                    host,
-                    |pos| pos == StructuralPos::VV,
-                    connective,
-                ))
+            ) || (host
+                .chars()
+                .next_back()
+                .and_then(decompose_syllable)
+                .is_some_and(|last| last.jungseong == JUNG_YEO)
+                // With a bare stem entry, we cannot establish whether a longer
+                // host is derived and therefore requires a space before 있다.
+                && host.chars().count() <= 2
+                && replace_last_vowel(host, JUNG_I).is_some_and(|stem| {
+                    has_exact_sequence(&self.resource, &stem, &[StructuralPos::VV])
+                }))
+                || (host.ends_with(['아', '어', '여'])
+                    && predicate_inflected_path(
+                        &self.resource,
+                        host,
+                        |pos| pos == StructuralPos::VV,
+                        connective,
+                    ))
                 || (host.chars().count() <= 2
                     && derived_inflected_path(
                         &self.resource,

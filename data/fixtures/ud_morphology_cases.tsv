@@ -4152,6 +4152,14 @@ regression.result-state-pos.book-title-adjective	있다	adjective	smart-only-exa
 regression.result-state-pos.dependent-scope	있다	adjective	smart-only-exact	21	30	자료를 읽는 데 있어서 집중력이 중요하다.
 regression.stacked-result-state.on-verb	있다	verb	smart-only-exact	33	42	식당에 텔레비전이 켜져 있어요.
 regression.stacked-result-state.on-adjective	있다	adjective	no-match	33	42	식당에 텔레비전이 켜져 있어요.
+regression.stacked-result-state.contracted-on-verb	있다	verb	smart-only-exact	23	29	복도에 불이 켜져있다.
+regression.stacked-result-state.contracted-on-adjective	있다	adjective	no-match	23	29	복도에 불이 켜져있다.
+regression.stacked-result-state.contracted-slice-verb	있다	verb	smart-only-exact	37	43	도마 위에 양파가 얇게 썰려있다.
+regression.stacked-result-state.contracted-slice-adjective	있다	adjective	no-match	37	43	도마 위에 양파가 얇게 썰려있다.
+regression.stacked-result-state.contracted-spread-verb	있다	verb	smart-only-exact	26	35	사방에 불씨가 번져있었다.
+regression.stacked-result-state.contracted-spread-adjective	있다	adjective	no-match	26	35	사방에 불씨가 번져있었다.
+regression.stacked-result-state.contracted-lock-verb	있다	verb	smart-only-exact	13	19	그는 잠겨있는 창을 두드렸다.
+regression.stacked-result-state.contracted-lock-adjective	있다	adjective	no-match	13	19	그는 잠겨있는 창을 두드렸다.
 regression.stacked-result-state.change-verb	있다	verb	smart-only-exact	23	32	작업대가 넓어져 있어서 여러 사람이 함께 작업할 수 있었다.
 regression.stacked-result-state.retained-possibility	있다	adjective	smart-only-exact	71	80	작업대가 넓어져 있어서 여러 사람이 함께 작업할 수 있었다.
 regression.stacked-result-state.obscured-verb	있다	verb	smart-only-exact	27	36	무대 뒤쪽이 가려져 있었다.
