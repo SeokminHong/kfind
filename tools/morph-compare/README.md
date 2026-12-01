@@ -145,6 +145,45 @@ for split in dev holdout; do
 done
 ```
 
+#### 절 범위와 경쟁 분석 비교
+
+`verify-local-structure --projected-inventory`로 주석 TSV의 동일
+어절에 대한 형태·관계 후보를 출력합니다. `role_selection.py`는
+개발 주석·개발 후보·보존 주석·보존 후보를 차례로 받습니다.
+개발 자료는 Kaist의 `dev`, `holdout`, `source-reserve`,
+`source-reserve-2`를 머리글 하나로 결합합니다. 평가에는
+`kaist-source-reserve-3`과 `gsd-source-reserve`를 각각 사용합니다.
+`relative_clause_spans.py`는 절 범위 주석, GSD 주석, GSD 후보의
+순서로 받습니다.
+
+```sh
+suite=tools/morph-compare/competition
+python3 "$suite/role_selection.py" "$training" "$training_observed" \
+  "$heldout" "$heldout_observed"
+python3 "$suite/relative_clause_spans.py" "$suite/relative-clause-spans.tsv" \
+  tools/morph-compare/local-structure-gsd-source-reserve.tsv "$gsd_observed"
+```
+
+새 표제어의 실제 검색 비교에는 대상 어절 번호와 구조 관측을
+사용합니다. `frames` 변수에는 생성한 뜻풀이별 KRDict 문형 TSV를,
+`krdict_archive`에는 한국어기초사전 XML 묶음을 지정합니다.
+
+```sh
+suite=tools/morph-compare/competition
+fixture="$suite/scope-lexical-reserve.tsv"
+awk -F '\t' 'BEGIN {OFS="\t"; print "id","edges","alternative_edges","roles","text"}
+  NR>1 {print $1,"","","",$7}' "$fixture" > "$inventory"
+awk -F '\t' 'NR>1 {print $1 "\t" $3}' "$fixture" > "$targets"
+cargo run --locked --release -p kfind-testkit --bin verify-local-structure -- \
+  "$component" "$inventory" --projected-inventory > "$observed"
+export PYTHONPATH=tools/nikl-lexicon:tools/nikl-lexicon/python
+python3 "$suite/automatic.py" "$frames" "$fixture" "$targets" "$observed" > "$frame_predictions"
+python3 "$suite/scoped_competition.py" "$krdict_archive" "$fixture" "$targets" \
+  "$observed" "$frame_predictions" > "$evidence"
+node "$suite/search.cjs" "$wasm_dir" "$full_pos" "$component" "$predicates" \
+  "$evidence" "$targets" > "$returned"
+```
+
 ### GSD·PUD 고정 감사 입력
 
 UD 2.18의 [Korean-GSD test](https://github.com/UniversalDependencies/UD_Korean-GSD/blob/r2.18/ko_gsd-ud-test.conllu)와

@@ -1,0 +1,27 @@
+id	split	ordinal	gold	competitor	arguments	text
+process-material	scope-reserve	5	VV:가공하다	VA:가공하다	object=을	기술자가 수입한 원목을 빠르게 가공했다.
+fear-force	scope-reserve	5	VA:가공하다	VV:가공하다	subject=이	도시를 뒤흔든 무기의 위력이 가공했다.
+audit-check	scope-reserve	5	VV:감사하다	VA:감사하다	subject=이,object=를	시에서 보낸 조사관이 회계를 감사했다.
+gratitude-heart	scope-reserve	6	VA:감사하다	VV:감사하다	subject=가	먼 길을 온 선생님의 배려가 감사했다.
+stage-show	scope-reserve	5	VV:공연하다	VA:공연하다	subject=이,object=을	배우들이 어제 연습한 작품을 공연했다.
+empty-worry	scope-reserve	6	VA:공연하다	VV:공연하다	subject=이	벗을 기다리며 한 내 걱정이 공연했다.
+penalty-apply	scope-reserve	6	VV:과하다	VA:과하다	subject=이,oblique=에,object=을	법원이 법을 어긴 업체에 벌금을 과했다.
+gift-too-much	scope-reserve	5	VA:과하다	VV:과하다	subject=이	문제를 해결하고 받은 사례금이 과했다.
+award-received	scope-reserve	5	VV:수상하다	VA:수상하다	subject=이,object=을	신인이 감독이 주는 대상을 수상했다.
+suspect-action	scope-reserve	5	VA:수상하다	VV:수상하다	subject=이	용의자를 보낸 직원의 행동이 수상했다.
+outfield-throw	scope-reserve	6	VV:송구하다	VA:송구하다	subject=가,oblique=에게	공을 받은 유격수가 일루수에게 곧바로 송구했다.
+wish-hope	scope-reserve	5	VV:소원하다	VA:소원하다	subject=이,object=을	고향을 떠난 주민들이 귀향을 소원했다.
+estranged-family	scope-reserve	5	VA:소원하다	VV:소원하다	subject=가	상속을 논의한 형제의 사이가 소원했다.
+float-particle	scope-reserve	5	VV:부유하다	VA:부유하다	subject=가,oblique=에	문을 열자 먼지가 햇빛에 부유했다.
+wealthy-family	scope-reserve	6	VA:부유하다	VV:부유하다	subject=이	새 집을 지은 마을 사람들이 부유했다.
+obey-traffic	scope-reserve	6	VV:준수하다	VA:준수하다	subject=이,object=을	교육을 마친 운전자들이 새 규정을 준수했다.
+excellent-youth	scope-reserve	6	VA:준수하다	VV:준수하다	subject=가	음악을 가르치러 온 청년의 용모가 준수했다.
+burn-gas	scope-reserve	5	VV:연소하다	VA:연소하다	subject=가	밸브에서 새어 나온 가스가 연소했다.
+youth-age	scope-reserve	5	VA:연소하다	VV:연소하다	subject=가	대표로 나선 후보가 예상보다 연소했다.
+helpful	scope-reserve	6	VA:유리하다	VV:유리하다	subject=이,oblique=에게	투자 손실을 메우는 조항이 기관에게 유리했다.
+repair-coat	scope-reserve	6	VV:수선하다	VA:수선하다	subject=이,object=을	손님이 가져온 코트를 수선공이 정성껏 수선했다.
+noisy-yard	scope-reserve	6	VA:수선하다	VV:수선하다	subject=이	짐을 옮기다 넘어져 한동안 마당이 수선했다.
+set-date	scope-reserve	5	VV:정하다	VA:정하다	subject=가,object=를	위원회가 예산을 보고 기한을 정했다.
+clear-water	scope-reserve	5	VA:정하다	VV:정하다	subject=이	새로 판 우물의 물이 정했다.
+fill-space	scope-reserve	5	VV:충족하다	VA:충족하다	subject=이,object=을	창고에 남은 물량이 주문량을 충족했다.
+enough	scope-reserve	6	VA:충족하다	VV:충족하다	subject=이	하루 동안 나누어 줄 식량이 충족했다.
