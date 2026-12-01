@@ -62,6 +62,87 @@ fn split_compound_case_requires_an_aligned_nominal_prefix_and_particle() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn opaque_connective_does_not_borrow_a_generated_lemma() {
+    use crate::{LexicalAlternation, LocalSyntaxEvidence, LocalSyntaxRole};
+
+    let resolver = resolver_from_entries([
+        atomic("일러", "VV+EC"),
+        atomic("일러", "VA+EC"),
+        atomic("봤다", "VX+EF"),
+    ]);
+    let text = "일러 봤다";
+    let syntax = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    let origins = syntax
+        .paths
+        .iter()
+        .filter_map(|path| path.generated_connective)
+        .map(|origin| (origin.lemma.as_ref(), origin.pos, origin.alternation))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        origins,
+        [
+            (
+                "이르다",
+                PredicatePos::Adjective,
+                LexicalAlternation::ReuDoubleL
+            ),
+            ("이르다", PredicatePos::Verb, LexicalAlternation::ReuDoubleL),
+        ]
+    );
+    assert_eq!(
+        syntax
+            .paths
+            .iter()
+            .filter(|path| path.role == LocalSyntaxRole::Connective && !path.records.is_empty())
+            .count(),
+        2
+    );
+    let auxiliary_edges: Vec<_> = syntax
+        .relations
+        .iter()
+        .filter(|relation| relation.relation == SyntaxRelation::VowelAuxiliary)
+        .collect();
+    assert!(auxiliary_edges.iter().any(|relation| {
+        relation.evidence == LocalSyntaxEvidence::MorphologySupported
+            && syntax.paths[relation.left]
+                .generated_connective
+                .is_some_and(|origin| origin.pos == PredicatePos::Verb)
+    }));
+    assert!(auxiliary_edges.iter().any(|relation| {
+        relation.evidence == LocalSyntaxEvidence::UnresolvedConnectiveEnding
+            && !syntax.paths[relation.left].records.is_empty()
+    }));
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn an_aligned_regular_stem_coexists_with_an_irregular_identity() {
+    use crate::LocalSyntaxRole;
+
+    let resolver =
+        resolver_from_entries([atomic("걸", "VV"), atomic("어", "EC"), atomic("고", "EC")]);
+    let text = "걸어 걷고";
+    let syntax = resolver
+        .local_syntax(text, 0..text.len(), 32, char::is_alphanumeric)
+        .unwrap();
+    let aligned: Vec<_> = syntax
+        .paths
+        .iter()
+        .filter_map(|path| path.aligned_regular_stem(text))
+        .collect();
+    assert_eq!(aligned, [("걸", PredicatePos::Verb)]);
+    assert!(syntax.paths.iter().any(|path| {
+        path.role == LocalSyntaxRole::Connective
+            && path.generated_connective.is_some_and(|origin| {
+                origin.lemma.as_ref() == "걷다" && origin.pos == PredicatePos::Verb
+            })
+    }));
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_relations_share_a_path_and_preserve_homographic_alternatives() {
     use crate::LocalSyntaxCompatibility;
 

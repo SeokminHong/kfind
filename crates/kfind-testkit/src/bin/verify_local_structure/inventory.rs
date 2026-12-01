@@ -87,19 +87,31 @@ pub(super) fn verify(
                     &mut observed_roles
                 };
                 roles.insert(format!("{ordinal}:{:?}", path.role));
-                let segments = path
-                    .records
-                    .iter()
-                    .map(|(span, record)| {
-                        format!(
-                            "{}..{}:{}",
-                            span.start - path.token.start,
-                            span.end - path.token.start,
-                            record.pos()
-                        )
-                    })
-                    .collect::<Vec<_>>()
-                    .join("+");
+                let segments = if let Some(generated) = path.generated_connective {
+                    format!(
+                        "generated:{}:{:?}:{:?}",
+                        generated.lemma, generated.pos, generated.alternation
+                    )
+                } else {
+                    let mut segments = path
+                        .records
+                        .iter()
+                        .map(|(span, record)| {
+                            format!(
+                                "{}..{}:{}",
+                                span.start - path.token.start,
+                                span.end - path.token.start,
+                                record.pos()
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                        .join("+");
+                    if let Some((stem, pos)) = path.aligned_regular_stem(window.normalized()) {
+                        use std::fmt::Write as _;
+                        write!(segments, "+aligned:{stem}다:{pos:?}")?;
+                    }
+                    segments
+                };
                 records.insert(format!("{ordinal}:{:?}={segments}", path.role));
             }
             let mut observed_edges = BTreeSet::new();

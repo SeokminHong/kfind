@@ -1,15 +1,18 @@
-use std::{cell::OnceCell, ops::Range};
+use std::cell::OnceCell;
+use std::collections::HashMap;
+use std::ops::Range;
+use std::sync::OnceLock;
 
 use kfind_data::ComponentPos as Pos;
 
+use crate::PredicatePos;
 use crate::structure::graph::{Edge, EdgeGraph};
 use crate::structure::lexical::{
     PARTICLE_VERIFIER, separate_terminal_ending_allowed, terminal_ending_position,
 };
 use crate::structure::{ConstraintResolver, ConstraintUnavailable};
-use crate::{PredicatePos, PredicatePosSet};
 
-use super::{LocalSyntaxPath, LocalSyntaxRole};
+use super::{LocalSyntaxPath, LocalSyntaxRole, LocalVowelConnective};
 
 const VARIANT_ENDINGS: &[(&str, &str, &str)] =
     &include!("../../../../../data/rules/syntax-variant-endings.rs");
@@ -43,6 +46,9 @@ impl LocalSyntaxPath<'_> {
     }
 
     pub(super) fn predicate_pos(&self) -> Option<PredicatePos> {
+        if let Some(connective) = self.generated_connective {
+            return Some(connective.pos);
+        }
         self.records.iter().find_map(|(_, record)| {
             record.positions().iter().find_map(|pos| match *pos {
                 Pos::VV | Pos::XSV => Some(PredicatePos::Verb),
@@ -62,17 +68,38 @@ impl LocalSyntaxPath<'_> {
             .then(|| &text[span.start + component.span.start..span.end])
     }
 
-    pub(super) fn has_generated_vowel_connective(&self, text: &str, pos: PredicatePos) -> bool {
-        self.records.len() == 1
-            && known_vowel_connectives()
-                .get(&text[self.token.clone()])
-                .is_some_and(|positions| positions.contains(pos))
+    /// Returns a regular stem candidate from an aligned component path.
+    ///
+    /// The POS is the component dictionary's claim and still needs lexical
+    /// corroboration before it can support a sense-specific frame.
+    pub fn aligned_regular_stem<'t>(&self, text: &'t str) -> Option<(&'t str, PredicatePos)> {
+        let [(stem, record), (ending, ending_record)] = self.records.as_slice() else {
+            return None;
+        };
+        let pos = match record.positions() {
+            [Pos::VV] => PredicatePos::Verb,
+            [Pos::VA] => PredicatePos::Adjective,
+            _ => return None,
+        };
+        if self.role != LocalSyntaxRole::Connective
+            || ending_record.positions() != [Pos::EC]
+            || !matches!(text.get(ending.clone()), Some("아" | "어" | "여"))
+        {
+            return None;
+        }
+        let stem = text.get(stem.clone())?;
+        let entry = crate::PredicateEntry::new(
+            format!("{stem}다"),
+            pos,
+            crate::LexicalAlternation::Regular,
+        );
+        crate::predicate::has_vowel_connective_surface(&entry, text.get(self.token.clone())?)
+            .then_some((stem, pos))
     }
 }
 
-fn known_vowel_connectives() -> &'static std::collections::HashMap<Box<str>, PredicatePosSet> {
-    static FORMS: std::sync::OnceLock<std::collections::HashMap<Box<str>, PredicatePosSet>> =
-        std::sync::OnceLock::new();
+fn known_vowel_connectives() -> &'static HashMap<Box<str>, Vec<LocalVowelConnective>> {
+    static FORMS: OnceLock<HashMap<Box<str>, Vec<LocalVowelConnective>>> = OnceLock::new();
     FORMS.get_or_init(|| {
         let sources = [
             (
@@ -84,7 +111,7 @@ fn known_vowel_connectives() -> &'static std::collections::HashMap<Box<str>, Pre
                 include_str!("../../../../../data/enriched/predicates.tsv"),
             ),
         ];
-        let mut forms = std::collections::HashMap::<Box<str>, PredicatePosSet>::new();
+        let mut forms = HashMap::<Box<str>, Vec<LocalVowelConnective>>::new();
         for (name, source) in sources {
             let (records, _) = kfind_data::parse_predicates_tsv(name, source)
                 .expect("validated predicate lexicon");
@@ -93,10 +120,15 @@ fn known_vowel_connectives() -> &'static std::collections::HashMap<Box<str>, Pre
                 .filter_map(crate::PredicateEntry::from_lexicon_record)
             {
                 for surface in crate::predicate::vowel_connective_surfaces(&entry) {
-                    forms
-                        .entry(surface.into_boxed_str())
-                        .and_modify(|positions| *positions |= PredicatePosSet::one(entry.pos))
-                        .or_insert(PredicatePosSet::one(entry.pos));
+                    let origins = forms.entry(surface.into_boxed_str()).or_default();
+                    let origin = LocalVowelConnective {
+                        lemma: entry.lemma.clone(),
+                        pos: entry.pos,
+                        alternation: entry.alternation,
+                    };
+                    if !origins.contains(&origin) {
+                        origins.push(origin);
+                    }
                 }
             }
         }
@@ -124,6 +156,7 @@ impl ConstraintResolver {
                     role,
                     records,
                     generated_auxiliary,
+                    generated_connective: None,
                 });
             }
         };
@@ -347,6 +380,28 @@ impl ConstraintResolver {
                 actual: initial + observed,
                 limit,
             });
+        }
+        if super::ends_in_vowel_connective_surface(word)
+            && paths[initial..]
+                .iter()
+                .any(|path| path.role == Role::Connective)
+            && let Some(origins) = known_vowel_connectives().get(word)
+        {
+            for origin in origins {
+                if paths.len() == limit {
+                    return Err(ConstraintUnavailable::NodeLimit {
+                        actual: limit.saturating_add(1),
+                        limit,
+                    });
+                }
+                paths.push(LocalSyntaxPath {
+                    token: span.clone(),
+                    role: Role::Connective,
+                    records: Vec::new(),
+                    generated_auxiliary: false,
+                    generated_connective: Some(origin),
+                });
+            }
         }
         Ok(())
     }
