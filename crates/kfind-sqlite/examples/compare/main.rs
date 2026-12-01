@@ -12,8 +12,7 @@ use serde_json::{Value, json};
 use variants::{CandidateSql, Variant};
 
 mod variants;
-
-const FIXTURE: &str = include_str!("../../../../data/fixtures/morphology_cases.tsv");
+mod workload;
 const QUERIES: &[(&str, &str)] = &[
     ("particle", "j:이"),
     ("common", "lit:다"),
@@ -41,10 +40,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     if rows < 1 || lines < 1 || rounds < 1 {
         return Err("rows, lines, and rounds must be positive".into());
     }
-    let source = fixture_texts();
-    let docs = (1..=rows)
-        .map(|id| document(&source, id, lines))
-        .collect::<Vec<_>>();
+    let docs = workload::documents(rows, lines);
     let input_bytes = docs.iter().map(String::len).sum::<usize>();
     File::create_new(&path)?;
     let mut db = Connection::open(&path)?;
@@ -150,28 +146,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         })
     );
     Ok(())
-}
-
-fn fixture_texts() -> Vec<&'static str> {
-    let mut seen = std::collections::HashSet::new();
-    FIXTURE
-        .lines()
-        .skip(1)
-        .filter_map(|row| row.split('\t').nth(2))
-        .filter(|text| seen.insert(*text))
-        .collect()
-}
-
-fn document(source: &[&str], id: i64, lines: usize) -> String {
-    let row = usize::try_from(id - 1).unwrap();
-    let mut body = (0..lines)
-        .map(|line| source[(row + line * 127) % source.len()])
-        .collect::<Vec<_>>()
-        .join("\n");
-    if id % 257 == 1 {
-        body.push_str("\n검색인수검증. 🦀 길을 걸었다. 그는 의사야. %_");
-    }
-    body
 }
 
 fn insert(variant: Variant, db: &Connection, id: i64, body: &str) -> rusqlite::Result<()> {

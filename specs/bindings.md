@@ -137,6 +137,21 @@ atom span, route, provenance와 `structuralVerificationIncomplete` 플래그를 
 리소스 초기화와 컴파일 오류는 호출자에게 전달한다.
 두 함수는 직접 실행한 SQL에서 사용한다. 스키마에 저장되는 표현에는 리소스와 설정의
 수명이 연결되어 있지 않으므로 SQLite의 `DIRECTONLY` 조건을 적용한다.
+
+### SQLite 참조 인덱스
+
+`IndexedStore`는 SQLite main schema에서 별도의 원문 테이블과 인코딩 Unicode scalar
+1–3 gram FTS5 인덱스를 관리한다. 원문 변경과 인덱스 변경은 같은 SQL 문과
+transaction에서 적용되며 rollback도 함께 적용된다. 인덱스 포맷은 사전·형태 규칙
+버전과 독립적이다. 원문과 인덱스의 일관성 검사는 `check_integrity`, 재구축은
+`rebuild`로 실행한다. Backfill은 transaction에서 원문을 삽입한다.
+
+검색은 문서 ID 순서로 원문 전체를 검증한다. 호출자는 `SearchMode::Indexed`와
+`SearchMode::Scan`을 선택할 수 있다. 인덱스 계획이 전체 후보로 완화되면 직접
+스캔을 사용한다. `SearchOptions`로 문서 ID cursor와 문서당 일치 수 상한을 전달할 수
+있다. 같은 snapshot의 여러 페이지에는 읽기 transaction 하나를 사용한다. 상한 초과와
+SQLite 중단은 오류로 전달한다. 검색 결과에는 실제 검증에서 관측한 구조 검증 불완전
+여부와 호출자의 조기 종료 여부가 포함된다.
 - CI는 `kfind` crate의 공개 Rust API를 최신 1.x 정식 release tag와 비교해 1.x 호환성 파괴를 거절한다.
 - workspace 내부 crate는 게시하지 않으며 `kfind::expert` 외의 경로를 공개 API로 간주하지 않는다.
 - JavaScript API는 같은 profile을 `Kfind.withResources`, 같은 수명 주기를
