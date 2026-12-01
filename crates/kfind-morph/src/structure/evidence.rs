@@ -640,6 +640,34 @@ impl TokenEvidence {
             .is_some()
     }
 
+    pub(super) fn crosses_declared_nominal_boundary(
+        &self,
+        token: &Range<usize>,
+        core: &Range<usize>,
+    ) -> bool {
+        let host = self
+            .nominal_particle_hosts
+            .last()
+            .filter(|host| core.end <= host.end)
+            .unwrap_or(token);
+        let mut starts_across_component = false;
+        let mut ends_across_component = false;
+        let mut aligned_start = false;
+        let mut aligned_end = false;
+        for (component, _) in &self.nominal_source_components {
+            if component.host_start != host.start || component.host_end != host.end {
+                continue;
+            }
+            let start = component.component_start;
+            let end = component.component_end;
+            starts_across_component |= start < core.start && core.start < end && end < core.end;
+            ends_across_component |= core.start < start && start < core.end && core.end < end;
+            aligned_start |= start == core.start || end == core.start;
+            aligned_end |= start == core.end || end == core.end;
+        }
+        (starts_across_component && !aligned_start) || (ends_across_component && !aligned_end)
+    }
+
     pub(super) fn has_nominal_path_through_component_host(
         &self,
         selected: &Range<usize>,
