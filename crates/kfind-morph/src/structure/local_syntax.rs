@@ -163,7 +163,7 @@ impl ConstraintResolver {
         use LocalSyntaxRole as Role;
         for (index, (span, source_paths)) in tokens.iter().enumerate() {
             for left in source_paths.clone() {
-                let role = paths[left].role;
+                let role = paths[left].modifier_role(&text[span.clone()]);
                 if matches!(
                     role,
                     Role::Nominal
@@ -197,13 +197,13 @@ impl ConstraintResolver {
                             (Role::Object, Role::Adnominal | Role::Connective | Role::Final) => {
                                 SyntaxRelation::AccusativePredicate
                             }
-                            (Role::Adnominal, Role::Nominal | Role::Object | Role::Subject) => {
+                            (Role::Adnominal, _) if paths[right].has_nominal_head() => {
                                 SyntaxRelation::AdnominalHead
                             }
-                            (Role::Genitive, Role::Nominal | Role::Object | Role::Subject) => {
+                            (Role::Genitive, _) if paths[right].has_nominal_head() => {
                                 SyntaxRelation::GenitiveHead
                             }
-                            (Role::Determiner, Role::Nominal | Role::Object | Role::Subject) => {
+                            (Role::Determiner, _) if paths[right].has_nominal_head() => {
                                 SyntaxRelation::DeterminerHead
                             }
                             (Role::Connective, Role::Auxiliary) => {

@@ -98,6 +98,9 @@ dev·test에서 각각 선택한 원문과 국소 관계 주석입니다. UD의 
 `id`는 원천 문장 ID입니다. 두 파일의 원문 및 주석은
 [CC BY-SA 4.0](https://github.com/UniversalDependencies/UD_Korean-Kaist/blob/r2.18/LICENSE.txt)을
 따릅니다. 원천 파일의 체크섬은 [sources.json](sources.json)에 있습니다.
+`local-structure-kaist-modifiers.tsv`는 같은 출처의 지정 관계 대조이며
+보조 용언의 결합 관계와 조사가 붙은 체언에 대한 수식 관계를 함께
+검증합니다. 원문의 출처 및 라이선스는 위 두 파일과 같습니다.
 
 역할 주석은 각 어절에서 문맥에 맞는 역할을 기록합니다. 보조 용언
 관계의 뒤 어절이 관형형이면 역할에는 관형형을 기록하고, 보조 여부는
