@@ -13,10 +13,16 @@ use kfind_data::{COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, decode_com
 use kfind_matcher::MorphMatcher;
 use kfind_query::{LexiconQueryAnalyzer, compile_query};
 
+#[cfg(feature = "contextual-evidence")]
+pub use kfind_data::PredicateFrames;
 pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
     SearchDiagnostics,
+};
+#[cfg(feature = "contextual-evidence")]
+pub use kfind_matcher::{
+    ContextualAlternative, ContextualDisposition, ContextualMatch, ContextualQueryError,
 };
 pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, RuleId};
 use kfind_query::Lexicons;
@@ -157,6 +163,41 @@ impl Engine {
             _ => MorphMatcher::new(plan),
         }?;
         Ok(Matcher::from(matcher))
+    }
+
+    /// Compiles a Smart query for optional, source-derived contextual evidence.
+    #[cfg(feature = "contextual-evidence")]
+    pub fn compile_contextual(
+        &self,
+        query: &str,
+        options: &CompileOptions,
+    ) -> Result<ContextualMatcher, CompileMatcherError> {
+        let matcher = self.compile(query, options)?;
+        let resolver = self
+            .component_resource
+            .as_ref()
+            .map(|resource| kfind_morph::ConstraintResolver::new(Arc::clone(resource)));
+        Ok(ContextualMatcher { matcher, resolver })
+    }
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[derive(Debug)]
+pub struct ContextualMatcher {
+    matcher: Matcher,
+    resolver: Option<kfind_morph::ConstraintResolver>,
+}
+
+#[cfg(feature = "contextual-evidence")]
+impl ContextualMatcher {
+    pub fn find_all(
+        &self,
+        text: &str,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<ContextualMatch>, ContextualQueryError> {
+        self.matcher
+            .inner
+            .find_all_with_contextual_evidence(text, self.resolver.as_ref(), frames)
     }
 }
 

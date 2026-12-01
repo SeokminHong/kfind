@@ -21,12 +21,18 @@ name = "kfind-pager-memory-benchmark"
 path = "src/bin/pager-memory-benchmark.rs"
 required-features = ["pager-memory-benchmark"]
 
+[[bin]]
+name = "kfind-contextual-evidence"
+path = "src/bin/contextual-evidence.rs"
+required-features = ["contextual-evidence"]
+
 [[test]]
 name = "windows-terminal"
 path = "tests/windows_terminal.rs"
 required-features = ["windows-terminal-test"]
 
 [features]
+contextual-evidence = ["kfind-matcher/contextual-evidence"]
 distribution-assets = []
 pager-memory-benchmark = []
 windows-terminal-test = []

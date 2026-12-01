@@ -13,6 +13,11 @@ pub use morph::{
     CandidateExpr, CandidatePlan, LocalAnalysisCandidate, MatchLimitExceeded, MorphMatcher,
     MorphMatcherBuildError, VerificationCounters,
 };
+#[cfg(feature = "contextual-evidence")]
+pub use morph::{
+    ContextualAlternative, ContextualDisposition, ContextualMatch, ContextualQueryError,
+    ContextualRelativeClause, ContextualUnavailable, FrameSupport, PredicateIdentity,
+};
 pub use window::{
     AnalysisWindow, AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS,
 };

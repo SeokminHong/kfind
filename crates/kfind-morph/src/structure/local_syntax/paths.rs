@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::ops::Range;
-use std::sync::OnceLock;
+use std::sync::{LazyLock, OnceLock};
 
 use kfind_data::ComponentPos as Pos;
 
@@ -89,6 +89,65 @@ impl LocalSyntaxPath<'_> {
         let component = record.components().last()?;
         (component.pos == "EC" && component.span.end == span.len())
             .then(|| &text[span.start + component.span.start..span.end])
+    }
+
+    /// Returns a positional stem hypothesis from a predicate component with a source boundary.
+    /// Fused components that have lost this boundary require independent lexical evidence.
+    #[must_use]
+    pub fn aligned_predicate_stem<'t>(&self, text: &'t str) -> Option<(&'t str, PredicatePos)> {
+        use LocalSyntaxRole as Role;
+        if !matches!(self.role, Role::Final | Role::Adnominal | Role::Connective) {
+            return None;
+        }
+        let (span, record) = self.records.first()?;
+        let pos = match *record.positions().first()? {
+            Pos::VV => PredicatePos::Verb,
+            Pos::VA => PredicatePos::Adjective,
+            _ => return None,
+        };
+        let stem = if record.positions().len() == 1 {
+            span.clone()
+        } else {
+            let component = record.components().next()?;
+            if component.span.start != 0 || !matches!(component.pos, "VV" | "VA") {
+                return None;
+            }
+            span.start..span.start + component.span.end
+        };
+        if stem.start != self.token.start || stem.end >= self.token.end {
+            return None;
+        }
+        Some((text.get(stem)?, pos))
+    }
+
+    /// A recognized `-하다` realization on an independently segmented root.
+    #[must_use]
+    pub fn ha_derivation_root<'t>(&self, text: &'t str) -> Option<(&'t str, PredicatePos)> {
+        let [(root, noun), (suffix, affix), ..] = self.records.as_slice() else {
+            return None;
+        };
+        if !matches!(noun.positions(), [Pos::NNG | Pos::XR])
+            || root.start != self.token.start
+            || root.end != suffix.start
+        {
+            return None;
+        }
+        fn forms(pos: PredicatePos) -> Vec<crate::SurfaceBranchSpec> {
+            let entry = crate::PredicateEntry::new("하다", pos, crate::LexicalAlternation::Ha);
+            crate::generate_predicate_branches(&entry).expect("productive -하다")
+        }
+        static VERB: LazyLock<Vec<crate::SurfaceBranchSpec>> =
+            LazyLock::new(|| forms(PredicatePos::Verb));
+        static ADJECTIVE: LazyLock<Vec<crate::SurfaceBranchSpec>> =
+            LazyLock::new(|| forms(PredicatePos::Adjective));
+        let (pos, branches) = match *affix.positions().first()? {
+            Pos::XSV => (PredicatePos::Verb, &*VERB),
+            Pos::XSA => (PredicatePos::Adjective, &*ADJECTIVE),
+            _ => return None,
+        };
+        let observed_suffix = text.get(suffix.start..self.token.end)?;
+        super::super::probes::matches_predicate_inflection(observed_suffix, branches)
+            .then_some((text.get(root.clone())?, pos))
     }
 
     /// Returns a regular stem candidate from an aligned component path.

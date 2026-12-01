@@ -1,0 +1,454 @@
+use std::cell::OnceCell;
+use std::ops::Range;
+
+use kfind_data::{DataFinePos, FrameMarker, PredicateFrames};
+use kfind_morph::{
+    ConstraintUnavailable, DEFAULT_LATTICE_NODE_LIMIT, FinePos, LocalRelativeCandidate,
+    LocalSyntax, LocalSyntaxEvidence, LocalSyntaxPath, LocalSyntaxRole, PredicatePos,
+    SyntaxRelation, is_syntax_line_break,
+};
+use kfind_query::{Analysis, BoundaryPolicy, PhraseMatch, VerifiedSpan};
+
+use super::MorphMatcher;
+use crate::window::AnalysisWindowRef;
+use crate::{AnalysisWindowError, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character};
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PredicateIdentity {
+    pub lemma: Box<str>,
+    pub pos: DataFinePos,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FrameSupport {
+    ResourceUnavailable,
+    IdentityUnresolved,
+    NoRecordedPattern,
+    NoObservedCase,
+    Partial,
+    ObservedCasesSupported,
+    ObservedCasesUnrecorded,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub struct ContextualAlternative {
+    pub role: LocalSyntaxRole,
+    pub predicate: Option<PredicateIdentity>,
+    pub supports_query_origin: Option<bool>,
+    pub observed_subjects: Vec<Range<usize>>,
+    pub observed_objects: Vec<Range<usize>>,
+    pub relative_clauses: Vec<ContextualRelativeClause>,
+    pub frame_support: FrameSupport,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub struct ContextualRelativeClause {
+    pub span: Range<usize>,
+    pub head: Range<usize>,
+    pub extent_uncertain: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum ContextualUnavailable {
+    ComponentResource,
+    Window(AnalysisWindowError),
+    LocalStructure(ConstraintUnavailable),
+}
+
+#[derive(Debug)]
+pub struct ContextualMatch {
+    pub matched: PhraseMatch,
+    pub alternatives: Result<Vec<ContextualAlternative>, ContextualUnavailable>,
+    pub disposition: ContextualDisposition,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ContextualDisposition {
+    Retain,
+    CompetingFrameBetterSupported,
+}
+
+#[derive(Debug)]
+pub struct ContextualQueryError;
+
+impl std::fmt::Display for ContextualQueryError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("contextual evidence requires a single Smart query atom")
+    }
+}
+
+impl std::error::Error for ContextualQueryError {}
+
+struct ContextualSentence<'a, 'b> {
+    window: AnalysisWindowRef<'a>,
+    syntax: LocalSyntax<'b>,
+    relative: OnceCell<Vec<LocalRelativeCandidate>>,
+}
+
+impl MorphMatcher {
+    /// Annotates the actual Smart returns with local analysis of their source.
+    pub fn find_all_with_contextual_evidence(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<ContextualMatch>, ContextualQueryError> {
+        if self.plan.atoms.len() != 1
+            || self.plan.graph.is_some()
+            || self.plan.atoms[0].boundary != BoundaryPolicy::Smart
+        {
+            return Err(ContextualQueryError);
+        }
+        let mut cached: Option<(Range<usize>, Result<_, _>)> = None;
+        let query_analyses = &self.plan.atoms[0].analyses;
+        Ok(self
+            .find_all_with_meta(text.as_bytes())
+            .into_iter()
+            .map(|matched| {
+                let alternatives = resolver
+                    .ok_or(ContextualUnavailable::ComponentResource)
+                    .and_then(|resolver| {
+                        let target = matched.atoms[0].core.clone();
+                        let sentence = match &mut cached {
+                            Some((span, observation))
+                                if span.start <= target.start && target.end <= span.end =>
+                            {
+                                observation
+                            }
+                            cache => {
+                                let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
+                                let span =
+                                    sentence_span(text, target.clone(), limits.max_raw_bytes)
+                                        .map_err(ContextualUnavailable::Window)?;
+                                let observation = AnalysisWindowRef::from_raw(
+                                    span.clone(),
+                                    &text[span.clone()],
+                                    limits.max_normalized_scalars,
+                                )
+                                .map_err(ContextualUnavailable::Window)
+                                .and_then(|window| {
+                                    let syntax = resolver
+                                        .local_syntax(
+                                            window.normalized(),
+                                            0..window.normalized().len(),
+                                            DEFAULT_LATTICE_NODE_LIMIT,
+                                            is_token_character,
+                                        )
+                                        .map_err(ContextualUnavailable::LocalStructure)?;
+                                    Ok(ContextualSentence {
+                                        window,
+                                        syntax,
+                                        relative: OnceCell::new(),
+                                    })
+                                });
+                                &mut cache.insert((span, observation)).1
+                            }
+                        }
+                        .as_ref()
+                        .map_err(|error| *error)?;
+                        collect_alternatives(sentence, &matched.atoms[0], query_analyses, frames)
+                    });
+                match alternatives {
+                    Ok((alternatives, disposition)) => ContextualMatch {
+                        matched,
+                        alternatives: Ok(alternatives),
+                        disposition,
+                    },
+                    Err(error) => ContextualMatch {
+                        matched,
+                        alternatives: Err(error),
+                        disposition: ContextualDisposition::Retain,
+                    },
+                }
+            })
+            .collect())
+    }
+}
+
+fn sentence_span(
+    text: &str,
+    target: Range<usize>,
+    maximum: usize,
+) -> Result<Range<usize>, AnalysisWindowError> {
+    let hard_break =
+        |ch| is_syntax_line_break(ch) || matches!(ch, '.' | '!' | '?' | '。' | '！' | '？');
+    let left = &text[..target.start];
+    let right = &text[target.end..];
+    let mut start = target.start;
+    let mut end = target.end;
+    for (at, ch) in left.char_indices().rev() {
+        if hard_break(ch) {
+            break;
+        }
+        start = at;
+        if end - start > maximum {
+            return Err(AnalysisWindowError::RawBytes {
+                minimum: end - start,
+                limit: maximum,
+            });
+        }
+    }
+    for ch in right.chars() {
+        if hard_break(ch) {
+            break;
+        }
+        end += ch.len_utf8();
+        if end - start > maximum {
+            return Err(AnalysisWindowError::RawBytes {
+                minimum: end - start,
+                limit: maximum,
+            });
+        }
+    }
+    Ok(start..end)
+}
+
+fn collect_alternatives(
+    sentence: &ContextualSentence<'_, '_>,
+    matched: &VerifiedSpan,
+    query_analyses: &[Analysis],
+    frames: Option<&PredicateFrames>,
+) -> Result<(Vec<ContextualAlternative>, ContextualDisposition), ContextualUnavailable> {
+    let ContextualSentence {
+        window,
+        syntax,
+        relative,
+    } = sentence;
+    let normalized =
+        window
+            .normalized_span(matched.core.clone())
+            .ok_or(ContextualUnavailable::Window(
+                AnalysisWindowError::InvalidTarget,
+            ))?;
+    let mut alternatives = Vec::new();
+    for (index, path) in syntax.paths.iter().enumerate() {
+        if path.token.start > normalized.start || path.token.end < normalized.end {
+            continue;
+        }
+        let predicate = predicate_identity(path, window.normalized(), frames);
+        let supports_query_origin = predicate.as_ref().map(|predicate| {
+            matched.origins.iter().any(|origin| {
+                query_analyses
+                    .get(usize::from(origin.analysis_index))
+                    .is_some_and(|analysis| {
+                        analysis.lemma == predicate.lemma
+                            && matches!(
+                                (analysis.fine_pos, predicate.pos),
+                                (FinePos::Verb, DataFinePos::Vv)
+                                    | (FinePos::Adjective, DataFinePos::Va)
+                            )
+                    })
+            })
+        });
+        let mut observed_subjects = Vec::new();
+        let mut observed_objects = Vec::new();
+        let mut subject_edges = Vec::new();
+        let mut object_edges = Vec::new();
+        for edge in syntax.relations.iter().filter(|edge| {
+            edge.right == index && edge.evidence == LocalSyntaxEvidence::MorphologySupported
+        }) {
+            let slots = match edge.relation {
+                SyntaxRelation::NominativePredicate => {
+                    subject_edges.push(edge);
+                    &mut observed_subjects
+                }
+                SyntaxRelation::AccusativePredicate => {
+                    object_edges.push(edge);
+                    &mut observed_objects
+                }
+                _ => continue,
+            };
+            if let Some(span) = window.original_span(syntax.paths[edge.left].token.clone())
+                && !slots.contains(&span)
+            {
+                slots.push(span);
+            }
+        }
+        let compatible = subject_edges.is_empty()
+            || object_edges.is_empty()
+            || subject_edges.iter().any(|subject| {
+                object_edges
+                    .iter()
+                    .any(|object| syntax.relations_compatible(&[subject, object]))
+            });
+        let frame_support = if compatible {
+            frame_support(
+                frames,
+                predicate.as_ref(),
+                !observed_subjects.is_empty(),
+                !observed_objects.is_empty(),
+            )
+        } else {
+            FrameSupport::Partial
+        };
+        let alternative = ContextualAlternative {
+            role: path.role,
+            predicate,
+            supports_query_origin,
+            observed_subjects,
+            observed_objects,
+            relative_clauses: if matches!(
+                path.role,
+                LocalSyntaxRole::Adnominal | LocalSyntaxRole::Auxiliary
+            ) {
+                let mut clauses = relative
+                    .get_or_init(|| syntax.relative_constituents())
+                    .iter()
+                    .filter(|candidate| candidate.clause.predicate == index)
+                    .filter_map(|candidate| {
+                        Some(ContextualRelativeClause {
+                            span: window.original_span(candidate.clause.span.clone())?,
+                            head: window
+                                .original_span(syntax.paths[candidate.clause.head].token.clone())?,
+                            extent_uncertain: candidate.extent_uncertain,
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                clauses.sort_unstable_by_key(|clause| {
+                    (
+                        clause.span.start,
+                        clause.span.end,
+                        clause.head.start,
+                        clause.head.end,
+                        clause.extent_uncertain,
+                    )
+                });
+                clauses.dedup();
+                clauses
+            } else {
+                Vec::new()
+            },
+            frame_support,
+        };
+        if !alternatives.contains(&alternative) {
+            alternatives.push(alternative);
+        }
+    }
+    let has_other_predicate = syntax.paths.iter().any(|path| {
+        !path.token.contains(&normalized.start)
+            && matches!(
+                path.role,
+                LocalSyntaxRole::Final
+                    | LocalSyntaxRole::Connective
+                    | LocalSyntaxRole::Adnominal
+                    | LocalSyntaxRole::Auxiliary
+                    | LocalSyntaxRole::UnresolvedPredicate
+            )
+    });
+    let disposition = if !has_other_predicate && syntax.unresolved_tokens.is_empty() {
+        frame_preference(&alternatives)
+    } else {
+        ContextualDisposition::Retain
+    };
+    Ok((alternatives, disposition))
+}
+
+fn frame_preference(alternatives: &[ContextualAlternative]) -> ContextualDisposition {
+    use ContextualDisposition as Disposition;
+    let Some(anchor) = alternatives.first() else {
+        return Disposition::Retain;
+    };
+    if anchor.role != LocalSyntaxRole::Final
+        || anchor.observed_objects.len() != 1
+        || alternatives.iter().any(|alternative| {
+            alternative.role != anchor.role
+                || alternative.observed_subjects != anchor.observed_subjects
+                || alternative.observed_objects != anchor.observed_objects
+                || alternative.supports_query_origin.is_none()
+        })
+    {
+        return Disposition::Retain;
+    }
+    let mut query_seen = false;
+    let mut supported_rival = false;
+    for alternative in alternatives {
+        match (alternative.supports_query_origin, alternative.frame_support) {
+            (Some(true), FrameSupport::ObservedCasesUnrecorded) => query_seen = true,
+            (Some(true), _) => return Disposition::Retain,
+            (Some(false), FrameSupport::ObservedCasesSupported) => supported_rival = true,
+            _ => {}
+        }
+    }
+    if query_seen && supported_rival {
+        Disposition::CompetingFrameBetterSupported
+    } else {
+        Disposition::Retain
+    }
+}
+fn predicate_identity(
+    path: &LocalSyntaxPath<'_>,
+    text: &str,
+    frames: Option<&PredicateFrames>,
+) -> Option<PredicateIdentity> {
+    let (lemma, pos, derived) = if let Some(generated) = path.generated_connective {
+        (generated.lemma.clone(), generated.pos, false)
+    } else if let Some((stem, pos)) = path.aligned_predicate_stem(text) {
+        (format!("{stem}다").into_boxed_str(), pos, false)
+    } else {
+        let (root, pos) = path.ha_derivation_root(text)?;
+        (format!("{root}하다").into_boxed_str(), pos, true)
+    };
+    let pos = match pos {
+        PredicatePos::Verb => DataFinePos::Vv,
+        PredicatePos::Adjective => DataFinePos::Va,
+        _ => return None,
+    };
+    if derived && frames.is_none_or(|frames| frames.lookup(&lemma, pos).is_empty()) {
+        return None;
+    }
+    Some(PredicateIdentity { lemma, pos })
+}
+
+fn frame_support(
+    frames: Option<&PredicateFrames>,
+    predicate: Option<&PredicateIdentity>,
+    subject: bool,
+    object: bool,
+) -> FrameSupport {
+    let Some(frames) = frames else {
+        return FrameSupport::ResourceUnavailable;
+    };
+    let Some(predicate) = predicate else {
+        return FrameSupport::IdentityUnresolved;
+    };
+    let mut has_pattern = false;
+    let mut partial = false;
+    for sense in frames.lookup(&predicate.lemma, predicate.pos) {
+        for pattern in &sense.patterns {
+            has_pattern = true;
+            let mut subjects = pattern.slots.iter().enumerate().filter(|(_, slot)| {
+                slot.markers.iter().any(|marker| {
+                    matches!(marker, FrameMarker::Particle(p) if matches!(p.as_ref(), "이" | "가" | "께서"))
+                })
+            });
+            let mut objects = pattern.slots.iter().enumerate().filter(|(_, slot)| {
+                slot.markers.iter().any(|marker| {
+                    matches!(marker, FrameMarker::Particle(p) if matches!(p.as_ref(), "을" | "를"))
+                })
+            });
+            let supported = match (subject, object) {
+                (true, true) => match (subjects.next(), objects.next()) {
+                    (Some((a, _)), Some((b, _))) => {
+                        a != b || subjects.next().is_some() || objects.next().is_some()
+                    }
+                    _ => false,
+                },
+                (true, false) => subjects.next().is_some(),
+                (false, true) => objects.next().is_some(),
+                (false, false) => false,
+            };
+            if supported {
+                if pattern.unresolved.is_empty() {
+                    return FrameSupport::ObservedCasesSupported;
+                }
+                partial = true;
+            }
+        }
+    }
+    match (has_pattern, subject || object, partial) {
+        (false, _, _) => FrameSupport::NoRecordedPattern,
+        (true, false, _) => FrameSupport::NoObservedCase,
+        (true, true, true) => FrameSupport::Partial,
+        (true, true, false) => FrameSupport::ObservedCasesUnrecorded,
+    }
+}
