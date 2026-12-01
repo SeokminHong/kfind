@@ -40,7 +40,10 @@ pub use predicate::{
     verify_predicate_continuation, verify_predicate_continuation_with_prefinal_context,
 };
 #[cfg(feature = "syntax-diagnostics")]
-pub use structure::{AdjacentSyntaxEvidence, SyntaxRelation};
+pub use structure::{
+    AdjacentSyntaxEvidence, LocalSyntax, LocalSyntaxPath, LocalSyntaxRelation, LocalSyntaxRole,
+    SyntaxRelation,
+};
 pub use structure::{
     BoundedTokenContext, ConstraintDecision, ConstraintOutcome, ConstraintResolver,
     ConstraintUnavailable, ConstraintViolation, PartialConstraintViolation,

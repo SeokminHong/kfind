@@ -1,0 +1,18 @@
+id	relation	left	right	judgment	text
+adverb-object-holdout	AccusativePredicate	그림을	말렸다	present	🎨 학생이 그림을 그늘에서 천천히 말렸다.
+scrambled-object-holdout	AccusativePredicate	모자를	찾았다	present	모자를 민수가 다시 찾았다.
+relative-subject-holdout	NominativePredicate	친구가	고른	present	친구가 어제 고른 옷을 입었다.
+relative-matrix-object-holdout	AccusativePredicate	옷을	입었다	present	친구가 어제 고른 옷을 입었다.
+relative-matrix-subject-holdout	NominativePredicate	친구가	입었다	absent	친구가 어제 고른 옷을 입었다.
+coordinated-object-holdout	AccusativePredicate	꽃을	다듬고	present	꽃을 다듬고 화병을 닦았다.
+coordinated-later-object-holdout	AccusativePredicate	화병을	닦았다	present	꽃을 다듬고 화병을 닦았다.
+parenthetical-object	AccusativePredicate	연필을	적었다	absent	준비물(긴 연필을 포함한다)을 칠판에 적었다.
+adnominal-head-holdout	AdnominalHead	그린	그림을	present	환자가 그린 작은 그림을 전시했다.
+genitive-head-holdout	GenitiveHead	마을의	가게를	present	마을의 그 작은 가게를 찾았다.
+adnominal-ambiguous-lemma-holdout	AdnominalHead	살	집을	present	중개인이 곧 살 집을 보여 줬다.
+progress-holdout	GoAuxiliary	기다리고	계십니다	present	승객이 입구에서 기다리고 계십니다.
+separated-result-holdout	ResultStateAuxiliary	깨어	있었다	present	환자가 밤새 깨어 조용히 있었다.
+quote-progress	GoAuxiliary	읽고	있었다	absent	그는 “계속 읽고”라는 문장을 읽고 나서 옆방에 있었다.
+condition-subject-holdout	NominativePredicate	눈이	내리면	present	눈이 내리면 둘이 산책한다.
+condition-matrix-subject-holdout	NominativePredicate	눈이	산책한다	absent	눈이 내리면 둘이 산책한다.
+ambiguous-shared-argument-holdout	AccusativePredicate	문을	잠갔다	uncertain	동생이 문을 닫고 잠갔다.
