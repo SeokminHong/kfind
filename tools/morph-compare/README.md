@@ -194,7 +194,8 @@ node tools/morph-compare/replay-pud-negative-corrections.mjs target/ud-audit/neg
 각 형태 분석 출처, 원문 UTF-8 범위와 구조 검증 완료 여부를 한 행씩 출력합니다.
 기록의 경계 정책을 NFC·NFD에 적용하며 제품 오류 행에서는 Smart·Token·Any를
 모두 출력합니다. `reproduced`는 기록의 NFC 전체 반환 배열 일치 여부입니다.
-이 출력은 사례 검토 근거이며, CI의 엄격 검증은 `verify-gold`가 수행합니다.
+이 출력은 사례 검토 근거입니다. 배포 CI는 `verify-gold --reviewed-differences`에
+아래 사례표를 전달해 등록된 차이의 원문과 전체 반환 범위를 확인합니다.
 
 ```sh
 node tools/morph-compare/trace-reviewed-differences.mjs "$audit" "$wasm_dir" \

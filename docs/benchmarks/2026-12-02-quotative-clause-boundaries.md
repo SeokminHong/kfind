@@ -25,7 +25,9 @@ Smart 자동과 명시 품사 모두 같은 결과를 냈다. `보다·주다`�
 32작업, Query matrix 2,592행, 독립 문법 215행, Robust 500행에서
 기존 결과와 비교해 반환 범위 차이는 없었다. Robust의 raw 및 계약
 행렬은 199/0/250/51이고 P/R/F1은 100.00/79.60/88.64%다.
-Robust 계약 검토는 0건이다. 엄격 gold 927건도 통과했다.
+Robust 계약 검토는 0건이다. 기본 gold 927건과 walk/hang 검사는
+`--reviewed-differences`를 적용한 검증에서 통과했다.
+[두 모드의 재현 결과](2026-12-02-standard-competition-goal.md#gold-검증)
 
 ## 실행 성능
 
