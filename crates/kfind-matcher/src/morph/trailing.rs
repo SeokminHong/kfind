@@ -464,6 +464,7 @@ impl MorphMatcher {
                     ) || resolver.has_exact_predicate_ending_path(token, source_pos))
             };
         let adnominal_interrogative = trailing.nfc().eq("가".chars()) && has_adnominal_rule;
+        let normalized_trailing = trailing.nfc().collect::<String>();
         let source_continuation = matches!(
             continuation,
             kfind_morph::ContinuationState::Past
@@ -471,8 +472,7 @@ impl MorphMatcher {
                 | kfind_morph::ContinuationState::Eu
         ) && !has_adnominal_rule
             && !ends_in_final_ending(candidate, branch)
-            && licensed_source_ending_surface(trailing);
-        let normalized_trailing = trailing.nfc().collect::<String>();
+            && licensed_source_ending_surface(&normalized_trailing);
         let source_ending_trailing = source_continuation
             && resolver.supports_ending_suffix_path(
                 &normalized_trailing,
