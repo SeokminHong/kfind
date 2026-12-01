@@ -1,0 +1,21 @@
+id	relation	left	right	judgment	text
+first-object	AccusativePredicate	귤을	깎고	present	동생이 귤을 깎고 누나가 사과를 잘랐다.
+second-object	AccusativePredicate	사과를	잘랐다	present	동생이 귤을 깎고 누나가 사과를 잘랐다.
+cross-object	AccusativePredicate	귤을	잘랐다	absent	동생이 귤을 깎고 누나가 사과를 잘랐다.
+first-subject	NominativePredicate	동생이	깎고	present	동생이 귤을 깎고 누나가 사과를 잘랐다.
+second-subject	NominativePredicate	누나가	잘랐다	present	동생이 귤을 깎고 누나가 사과를 잘랐다.
+cross-subject	NominativePredicate	동생이	잘랐다	absent	동생이 귤을 깎고 누나가 사과를 잘랐다.
+relative-subject	NominativePredicate	작가가	쓴	present	작가가 쓴 편지를 아이가 다시 읽었다.
+main-subject	NominativePredicate	아이가	읽었다	present	작가가 쓴 편지를 아이가 다시 읽었다.
+relative-main-cross	NominativePredicate	작가가	읽었다	absent	작가가 쓴 편지를 아이가 다시 읽었다.
+main-object	AccusativePredicate	편지를	읽었다	present	작가가 쓴 편지를 아이가 다시 읽었다.
+fronted-cross-relative	AccusativePredicate	자료를	읽었다	present	자료를 연구원이 정한 순서로 읽었다.
+shared-first	AccusativePredicate	상자를	들어	present	상자를 들어 옮겼다.
+shared-second	AccusativePredicate	상자를	옮겼다	present	상자를 들어 옮겼다.
+omitted-subject	NominativePredicate	상자를	옮겼다	absent	상자를 들어 옮겼다.
+kaist-first	AccusativePredicate	시구를	읊조리고	present	영어를 배우며 워즈워스의 시구를 읊조리고 브론테의 소설을 읽었다.
+kaist-second	AccusativePredicate	소설을	읽었다	present	영어를 배우며 워즈워스의 시구를 읊조리고 브론테의 소설을 읽었다.
+kaist-cross	AccusativePredicate	시구를	읽었다	absent	영어를 배우며 워즈워스의 시구를 읊조리고 브론테의 소설을 읽었다.
+kaist-fronted-dev	AccusativePredicate	단일성을	내세운다	present	출판상품은 내용의 전문성, 단일성을 중요한 사용가치로 내세운다.
+kaist-fronted-test	AccusativePredicate	신앙을	간주하게	present	또 교회와 신앙을 부차적인 것으로 간주하게 되었다.
+kaist-fronted-test-2	AccusativePredicate	완전개방을	삼으며	present	즉 농산물 수입의 완전개방을 궁극적인 목표로 삼으며
