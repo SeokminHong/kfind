@@ -3438,6 +3438,59 @@ impl ConstraintResolver {
     }
 
     #[must_use]
+    pub fn has_nga_interrogative(&self, text: &str) -> bool {
+        let Some(prefix) = text.strip_suffix('가').filter(|prefix| {
+            prefix
+                .chars()
+                .next_back()
+                .and_then(decompose_syllable)
+                .is_some_and(|syllable| syllable.jongseong == crate::hangul::JONG_NIEUN)
+        }) else {
+            return false;
+        };
+        let adnominal = |pos| pos == StructuralPos::ETM;
+        (prefix.ends_with('는') && self.has_predicate_adnominal_analysis(prefix))
+            || predicate_inflected_path(
+                &self.resource,
+                prefix,
+                |pos| {
+                    matches!(
+                        pos,
+                        StructuralPos::VA | StructuralPos::VCP | StructuralPos::VCN
+                    )
+                },
+                adnominal,
+            )
+            || derived_inflected_path(
+                &self.resource,
+                prefix,
+                |pos| pos == StructuralPos::XSA,
+                adnominal,
+            )
+            || predicate_inflected_path(
+                &self.resource,
+                text,
+                StructuralPos::is_predicate_tag,
+                |pos| pos == StructuralPos::EF,
+            )
+            || derived_inflected_path(
+                &self.resource,
+                text,
+                |_| true,
+                |pos| pos == StructuralPos::EF,
+            )
+    }
+
+    #[must_use]
+    pub fn has_sipda_inflection(text: &str) -> bool {
+        text.starts_with('싶')
+            && go_auxiliary_inflections().iter().any(|form| {
+                form.pos == PredicatePos::AuxiliaryAdjective
+                    && matches_predicate_branch_with_ending(text, form, |rule| rule.is_some())
+            })
+    }
+
+    #[must_use]
     pub fn has_exact_proper_name_surface(&self, text: &str) -> bool {
         has_exact_fine_pos(&self.resource, text, |pos| pos == DataFinePos::Nnp)
     }
