@@ -1,0 +1,35 @@
+id	split	gold	competitor	arguments	text
+walk-route	dev	VV:걷다	VV:걸다	object=을	연구원은 오솔길을 천천히 걸었다.
+hang-frame	dev	VV:걸다	VV:걷다	oblique=에,object=를	연구원은 복도 벽에 액자를 걸었다.
+go-location	dev	VV:가다	VV:갈다	oblique=에	기자는 내일 박물관에 간다.
+grind-tool	dev	VV:갈다	VV:가다	subject=가,oblique=에서,object=을	요리사가 작업대에서 칼을 간다.
+buy-house	dev	VV:사다	VV:살다	object=을	그 집을 살 사람을 만났다.
+live-house	dev	VV:살다	VV:사다	oblique=에	그 집에 살 사람을 만났다.
+write-letter	dev	VV:쓰다	VA:쓰다	object=를	편지를 쓴 시간이 궁금하다.
+bitter-medicine	dev	VA:쓰다	VV:쓰다		이렇게 쓴 약은 처음이다.
+hear-voice	dev	VV:듣다	VV:들다	subject=이,object=을	학생들이 소식을 들었다.
+lift-basket	dev	VV:들다	VV:듣다	subject=이,object=를	학생들이 바구니를 들었다.
+count-pages	dev	VV:세다	VA:세다	subject=이,object=를	학생이 쪽수를 셌다.
+strong-wind	dev	VA:세다	VV:세다	subject=이,oblique=보다	바람이 예상보다 셌다.
+attach-bell	dev	VV:달다	VA:달다	object=을	방울을 단 고양이가 지나갔다.
+sweet-drink	dev	VA:달다	VV:달다		유난히 단 음료를 피했다.
+ask-way	dev	VV:묻다	VV:물다	subject=이,oblique=에게,object=을	학생이 사서에게 길을 물었다.
+bite-toy	dev	VV:물다	VV:묻다	subject=가,object=을	개가 장난감을 물었다.
+ask-location	dev	VV:묻다	VV:물다	subject=가,oblique=에게,quote=-냐고	아이가 교사에게 집이 어디냐고 물었다.
+hear-claim	dev	VV:듣다	VV:들다	oblique=에게서,quote=-다고	어머니에게서 손님이 온다고 들었다.
+pick-from	dev	VV:사다	VV:살다	oblique=에게서,object=을	동료에게서 그 책을 살 예정이다.
+convert-complement	pilot	VV:되다	VA:되다	subject=이,complement=이	도서관이 연구실이 됐다.
+convert-clause	pilot	VV:되다	VA:되다	clause=-기로	다음 달부터 운영을 시작하기로 됐다.
+thick-dough	pilot	VA:되다	VV:되다	subject=이	어제보다 반죽이 더 됐다.
+fail-task	pilot	VV:못하다	VA:못하다	subject=가,object=을	그가 뜻한 일을 못했다.
+inferior-skill	pilot	VA:못하다	VV:못하다	subject=가,oblique=만	초보가 그 기량만 못했다.
+inform-quote	pilot	VV:이르다	VA:이르다	subject=이,oblique=에게,quote=-다고	학생이 선생님에게 위험하다고 일렀다.
+early-time	pilot	VA:이르다	VV:이르다	subject=이	시간이 너무 일렀다.
+dawn	pilot	VV:밝다	VA:밝다	subject=이	마침내 동이 밝았다.
+bright-room	pilot	VA:밝다	VV:밝다	subject=이	불을 켜니 방 안이 밝았다.
+health-recovery	pilot	VV:낫다	VA:낫다	subject=가	감기가 나으니 숨쉬기도 편했다.
+comparative-better	pilot	VA:낫다	VV:낫다	subject=이,oblique=보다	이번 안이 지난 안보다 나으니 검토해 보자.
+blow-wind	pilot	VV:불다	VV:붇다	subject=이,oblique=에서	북쪽에서 바람이 불었다.
+swell-noodle	pilot	VV:붇다	VV:불다	subject=이,oblique=에	오래 두어서 면이 물에 불었다.
+fill-vessel	pilot	VV:차다	VA:차다	subject=이,oblique=에	유리병에 물이 찼다.
+cold-hand	pilot	VA:차다	VV:차다	subject=이	추위로 손끝이 찼다.
