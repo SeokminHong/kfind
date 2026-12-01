@@ -3926,6 +3926,7 @@ python3 tools/morph-compare/score-ud-audit.py --residual "$fixture" "$output/can
 겹칠 때 왼쪽의 완결 분석을 선택하는 비중첩 반환 계약을 Smart와
 Any에 적용하면 7..19다.
 [국립국어원 한국어기초사전 -지요](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=85770)
+· [표준국어대사전 법이](https://stdict.korean.go.kr/search/searchView.do?word_no=144807&searchKeywordTo=3)
 · [한국불교학회 연구 논문의 독립 명사 용례](https://journal.kabs.re.kr/media/sites/ksbs/2025-084-00/N0060840004/N0060840004.pdf#page=11)
 · [일치 계약](../../specs/matching.md)
 
@@ -3940,3 +3941,30 @@ Any에 적용하면 7..19다.
 raw 차이는 25건으로 같고 계약 차이는 25→23건이다. UD 5,689검사의
 raw 676건과 계약 658건은 같다. 직전 배포 후보의 GitHub Actions
 Morphology smoke도 같은 UD 계약 차이로 실패했다.
+
+### 남은 계약 차이의 반환 형태
+
+`verify-gold`의 모든 실패 행에서 모드, 기대 종류, 전체 반환 범위를
+대조했다. UD 658검사 중 Smart 음성 범위 반환이 565건, Smart
+양성의 추가 범위가 91건, Any 음성 범위 반환이 2건이었다. 별도
+gold의 계약 차이 106건은 모두 Smart 음성 범위 반환이다. 양성에서
+기대 범위 자체가 빠진 검사는 이번 실행에서 0건이다. 이 집계는
+기존 계약과 관측값의 차이를 나타낸다. 각 추가 범위의 문법성을
+확정하려면 원문의 결합과 다른 분석을 검토해야 한다.
+
+Any의 두 음성은 Smart에도 같은 범위로 나타났다. 두 전체 문장 모두
+맞춤법과 띄어쓰기를 유지했다.
+
+| 문장 | 지정사 반환 UTF-8 범위 | 확인한 경쟁 분절 |
+| --- | --- | --- |
+| 편지를 쓰라느니 아니라느니 말이 많았다. | 10..22, 23..38 | `쓰-+-라느니`와 명사 `쓰` 뒤의 지정사 생략형 |
+| 네가 나한테 영화를 배우라면서? | 27..42 | `배우-+-라면서`와 명사 `배우` 뒤의 지정사 생략형 |
+
+MeCab 원천의 `쓰` 명사 태그에 대응하는 실제 동형 명사를
+우리말샘에서 확인했다. 통신 부호의 명칭과 일본 도시 이름을
+사전에 싣고 있다. 따라서 명사 태그 제거로는 해결할 수 없다.
+두 문장은 목적격이 실현된 선행 성분을 어느 절이 받아야 하는지,
+독립한 인용절이나 생략된 성분이 그 목적격을 허용하는지까지
+확인해야 한다. 이번 검토에서는 두 행의 원래 기대와 판정을 유지했다.
+[우리말샘 쓰(통신 부호)](https://opendict.korean.go.kr/dictionary/view?sense_no=538380)
+· [우리말샘 쓰(도시)](https://opendict.korean.go.kr/dictionary/view?sense_no=391112)
