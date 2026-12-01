@@ -5499,3 +5499,16 @@ NFD 0..9와 68..77이다. 두 원래 판정과 전체 계약 범위를
 함께 보존했다. 두 검사의 raw 차이는 유지되고 계약 차이는
 675→673건이다. 검색 실행 코드와 리소스는 동일하다.
 [국립국어원 한편의 관형사 성분](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=319241)
+
+`한편에`와 `한편이냐`에서도 같은 관형사 성분이 성립하지만
+현재 Smart 반환은 비어 있다. 사전에 정렬되고 뒤에 조사나 지정사가
+이어지는 성분을 일반화해 허용한 대조에서는 `갖은떡을`의
+`갖은`과 `긴긴밤을`의 `긴긴`도 복구됐다. 반면 `뒷거래를`의
+`뒷`과 `아랫사람에게`의 `아랫`까지 관형사로 새로 반환됐다.
+고정 MeCab `NNG.csv`에서 관형사로 시작하는 합성 분석 333개를
+첫 성분으로 집계했다. `뒷` 221개, `아랫` 78개와 그 밖의
+7종 34개가 있었다. `뒷`과 `아랫`은 조사 없는 `뒷거래`와
+`아랫사람`에서도 이미 반환된다. 원천의 사이시옷 성분을 직접
+교정할 때까지 조사가 붙은 관형사 반환 확대는 보류한다.
+[국립국어원 사이시옷 해설](https://korean.go.kr/kornorms/m/m_regltn.do?regltn_code=0002)
+· [국립국어원 관형사 합성어](https://www.korean.go.kr/common/download.do?book_seq=92&c_file_name=36c187f9-f727-4c6f-bc5d-a00bc0558be5_0.pdf&downGubun=bookData&file_path=bookData#page=18)
