@@ -17,6 +17,7 @@ pub enum SyntaxRelation {
     GoAuxiliary,
     ResultStateAuxiliary,
     VowelAuxiliary,
+    NegativeAuxiliary,
 }
 
 /// Positive evidence from two adjacent NFC token views. Several relations may
