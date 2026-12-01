@@ -109,6 +109,19 @@ python3 tools/nikl-lexicon/predicate_frames.py lookup \
 뜻풀이 선택과 검색 반환은 별도 판정입니다. 생성물에는
 [국립국어원 데이터 고지](../../data/enriched/NOTICE.md)를 적용합니다.
 
+Rust 런타임의 선택적 문형 자원은 같은 원천 ZIP에서 별도로 생성합니다.
+`compile`은 ZIP의 SHA-256을 확인하고 정렬된 뜻풀이와 파싱된 슬롯을
+바이너리로 내보냅니다. Rust 검사기는 모든 표제어·품사의 조회 결과와
+초기화·조회 지연을 확인합니다.
+
+```sh
+python3 tools/nikl-lexicon/predicate_frames.py compile \
+  "$HOME/Downloads/전체 내려받기_한국어기초사전_xml_20260619.zip" \
+  > target/predicate-frames/krdict.kfpf
+cargo run --locked --release -p kfind-data --bin kfind-data-inspect-predicate-frames -- \
+  target/predicate-frames/krdict.kfpf VV:걷다 VX:보다
+```
+
 ## 조사 catalog
 
 `scripts/audit-nikl-particles.sh`는 같은 snapshot에서

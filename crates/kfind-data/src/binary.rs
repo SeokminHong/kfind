@@ -405,7 +405,7 @@ fn write_varint(output: &mut Vec<u8>, mut value: u32) {
     output.push(value as u8);
 }
 
-fn read_varint(input: &[u8], cursor: &mut usize) -> Result<u32, DataError> {
+pub(crate) fn read_varint(input: &[u8], cursor: &mut usize) -> Result<u32, DataError> {
     let first = *input
         .get(*cursor)
         .ok_or_else(|| binary_error("varint가 중간에 끝났습니다"))?;
