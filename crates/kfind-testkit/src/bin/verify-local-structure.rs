@@ -191,6 +191,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                         SyntaxRelation::GoAuxiliary
                             | SyntaxRelation::ResultStateAuxiliary
                             | SyntaxRelation::VowelAuxiliary
+                            | SyntaxRelation::NegativeAuxiliary
                     )
                     && is_expected_token(&reverse.paths[edge.right].token)
             });

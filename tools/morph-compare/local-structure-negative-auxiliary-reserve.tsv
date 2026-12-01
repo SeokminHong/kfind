@@ -1,0 +1,24 @@
+id	edges	alternative_edges	roles	text
+gsd-train-s1915	NegativeAuxiliary:3>4			음식들이 정갈하고도 느끼하지 않아 아주 좋아요!
+gsd-train-s923	NegativeAuxiliary:9>10			신겐의 유언에 관해서 신뢰할 수 있는 동시대 사료는 존재하지 않는다.
+gsd-train-s4349	NegativeAuxiliary:7>8			엄청 성질 나서 두 번 다시 이용하지 않는다.
+gsd-train-s4307	NegativeAuxiliary:5>6			하지만 먹고 나면 돈이 아깝지 않아요
+kaist-MH2_0194-s50	NegativeAuxiliary:11>12			김치를 담글 때 없어서는 안 되는 양념인 마늘도 그때는 널리 재배되지 않았다.
+kaist-MH2_0091-s67	NegativeAuxiliary:4>5			특히 당신 건강 상하지 않도록 주의하시오.
+kaist-MH2_0043-s102	NegativeAuxiliary:6>7			불량 채권의 총규모는 현재까지 정확하게 파악되지 않고 있다.
+kaist-MH2_0028-s121	NegativeAuxiliary:7>8			삼국지 위지 동위전 이 기록은 종래까지 믿어지지 않았다.
+pud-n01057036	NegativeAuxiliary:3>4			그래도 여전히 풀리지 않은 의문이 있다.
+pud-n01015033	NegativeAuxiliary:6>7			한 유명인사의 이름은 처음에는 매우 흔치 않은 이름이었을 것이 분명하다.
+pud-n01095009	NegativeAuxiliary:5>6			나는 그것을 가볍게 짐승이라고 부르지 않는다.
+lex-break	NegativeAuxiliary:2>3			소나무는 꺾이지 않았다.
+lex-repair	NegativeAuxiliary:2>3			기계를 고치지 못해서 새로 샀다.
+lex-giveup	NegativeAuxiliary:3>4			어떤 일이든 포기하지만 말자.
+lex-lock	NegativeAuxiliary:2>3			출입문이 잠기질 않아서 수리했다.
+lex-vanish	NegativeAuxiliary:2>3			낙서는 사라지진 않았다.
+lex-delicate	NegativeAuxiliary:2>3			음색이 섬세하진 않았다.
+lex-branch				대부분 가지를 못 만져요.
+lex-leaf	NegativeAuxiliary:3>4			입에 상추를 말지 말고 깻잎을 말아요.
+lex-nominal				직원은 포장을 못한다.
+lex-punctuation				그는 오겠지. 못하겠다는 말도 했다.
+lex-notparticle				시험 날짜가 얼마 남았는지 못 알아냈다.
+lex-aux-chain	NegativeAuxiliary:3>4			짐을 챙겨 두지 않으면 곤란하다.
