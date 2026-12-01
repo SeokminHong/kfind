@@ -8,6 +8,7 @@ mod fixture;
 mod lexicon;
 mod mecab;
 mod morphology;
+mod predicate_frames;
 mod rules;
 mod tsv;
 mod validation;
@@ -48,6 +49,10 @@ pub use morphology::{
     MorphologyExpressionAlignmentKind, MorphologyExpressionComponent, MorphologyResourceStats,
     align_morphology_expression, decode_morphology_resource, encode_morphology_resource,
     morphology_pos_transitions, parse_sha256,
+};
+pub use predicate_frames::{
+    FrameMarker, FramePattern, FrameSense, FrameSlot, FrameSourcePos, PredicateFrameError,
+    PredicateFrames,
 };
 pub use rules::{
     AlternationRule, ContractionRule, DerivationRule, EndingCategory, EndingInitial, EndingRule,
