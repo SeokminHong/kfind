@@ -72,8 +72,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             if !apply_source_predicate_pos(&mut entry) {
                 continue;
             }
-            if entry.pos == "NNG" && entry.analysis_type == "Compound" {
-                if let Some(tail) = entry.expression.strip_prefix("한/NNG/*+")
+            if matches!(entry.pos.as_str(), "NNG" | "NNP") && entry.analysis_type == "Compound" {
+                if entry.pos == "NNG"
+                    && let Some(tail) = entry.expression.strip_prefix("한/NNG/*+")
                     && HAN_PREFIX_COMPOUNDS.contains(&entry.surface.as_str())
                 {
                     entry.expression = format!("한/XPN/*+{tail}");
