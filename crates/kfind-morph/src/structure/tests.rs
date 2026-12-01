@@ -22,6 +22,43 @@ use proptest::prelude::*;
 use std::ops::Range;
 use std::sync::Arc;
 
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn local_relations_share_a_path_and_preserve_homographic_alternatives() {
+    let resolver = resolver_from_entries([
+        expression("쓴", "VV+ETM", "쓰/VV/*+ᆫ/ETM/*"),
+        expression("쓴", "VA+ETM", "쓰/VA/*+ᆫ/ETM/*"),
+        atomic("약", "NNG"),
+        atomic("을", "JKO"),
+        expression("검사했다", "VV+EF", "검사하/VV/*+았다/EF/*"),
+    ]);
+    let text = "쓴 약을 검사했다";
+    let target = "쓴 ".len().."쓴 약을".len();
+    let graph = resolver
+        .local_syntax(text, target.clone(), 24, char::is_alphanumeric)
+        .unwrap();
+    let mut modifiers = graph
+        .relations
+        .iter()
+        .filter(|edge| edge.relation == SyntaxRelation::AdnominalHead);
+    let action = modifiers.next().unwrap();
+    let property = modifiers.next().unwrap();
+    assert!(modifiers.next().is_none());
+    let object = graph
+        .relations
+        .iter()
+        .find(|edge| edge.relation == SyntaxRelation::AccusativePredicate)
+        .unwrap();
+    assert_eq!(action.right, object.left);
+    assert!(graph.relations_compatible(&[action, object]));
+    assert!(graph.relations_compatible(&[property, object]));
+    assert!(!graph.relations_compatible(&[action, property, object]));
+    assert!(matches!(
+        resolver.local_syntax(text, target, 1, char::is_alphanumeric),
+        Err(ConstraintUnavailable::NodeLimit { limit: 1, .. })
+    ));
+}
+
 #[test]
 fn local_argument_markers_require_the_nominal_allomorph() {
     let resolver = resolver_from_entries([
