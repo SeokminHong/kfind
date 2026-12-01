@@ -22,6 +22,7 @@ impl MorphMatcher {
     pub fn local_analysis_candidates(&self, haystack: &[u8]) -> Vec<LocalAnalysisCandidate> {
         let mut candidates = Vec::new();
         let mut seen = HashSet::new();
+        let mut structural_cache = super::StructuralCache::default();
         for hit in self.anchor_hits(haystack, 0) {
             for branch_ref in self.anchor_programs.get(hit.anchor_index) {
                 let atom = &self.plan.atoms[branch_ref.atom_index];
@@ -35,6 +36,7 @@ impl MorphMatcher {
                     branch,
                     atom.boundary,
                     super::MatchMetadata::Provenance,
+                    &mut structural_cache,
                 ) else {
                     continue;
                 };
