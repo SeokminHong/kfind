@@ -1,5 +1,6 @@
 //! JavaScript bindings for the kfind in-memory matcher.
 
+mod candidate_retrieval;
 mod options;
 mod output;
 mod resources;
@@ -74,6 +75,19 @@ export interface Match {
 export interface SearchResult {
   readonly matches: readonly Match[];
   readonly structuralVerificationIncomplete: boolean;
+}
+
+export type CandidateExpr =
+  | { readonly kind: "all" }
+  | { readonly kind: "none" }
+  | { readonly kind: "contains"; readonly text: string }
+  | { readonly kind: "and"; readonly children: readonly number[] }
+  | { readonly kind: "or"; readonly children: readonly number[] };
+
+export interface CandidatePlan {
+  readonly version: 1;
+  readonly root: number;
+  readonly nodes: readonly CandidateExpr[];
 }
 
 export interface Kfind {
@@ -167,6 +181,11 @@ pub struct Matcher {
 
 #[wasm_bindgen]
 impl Matcher {
+    #[wasm_bindgen(js_name = candidatePlan, unchecked_return_type = "CandidatePlan")]
+    pub fn candidate_plan(&self) -> Result<JsValue, JsError> {
+        candidate_retrieval::serialize(&self.inner.candidate_plan())
+    }
+
     #[wasm_bindgen(js_name = findAll, unchecked_return_type = "readonly Match[]")]
     pub fn find_all(&self, text: &str) -> Result<JsValue, JsError> {
         if self.inner.plan().graph.is_none() {

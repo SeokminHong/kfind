@@ -45,6 +45,14 @@ const matches = matcher.findAll('길을 걸어 갔다.');
 `findAt(text, offset)` returns the first match at or after a UTF-16 offset, or `null`.
 `findAllWithDiagnostics(text)` returns the matches and `structuralVerificationIncomplete`.
 
+## Candidate retrieval [#candidate-plan]
+
+`matcher.candidatePlan()` returns a typed `CandidatePlan`. In `version: 1`, the `nodes` array contains `all`, `none`, `contains`, `and`, and `or` conditions. `root` identifies the final condition, and children precede their parents. Retrieve candidates using the UTF-8 bytes of `contains.text`.
+
+Fetch the complete original text for each candidate ID from the same snapshot and pass it to `findAllWithDiagnostics`. Widen conditions to the full scope when the index cannot retrieve a required anchor.
+
+- [External backend integration guide](https://github.com/SeokminHong/kfind/blob/main/docs/retrieval.md)
+
 ## UTF-16 spans [#spans]
 
 Match and atom start and end positions use UTF-16 code units and can be passed directly to JavaScript `slice`. An offset after an emoji is not a code-point count.
