@@ -1,0 +1,22 @@
+[package]
+name = "kfind-sqlite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+bundled = ["rusqlite/bundled"]
+
+[dependencies]
+kfind.workspace = true
+rusqlite = { version = "0.43.0", features = ["functions", "limits"] }
+serde_json = "1.0.140"
+
+[dev-dependencies]
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+
+[lints]
+workspace = true
