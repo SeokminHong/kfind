@@ -1,0 +1,23 @@
+id	query	pos	marked
+identify-vv	특정하다	verb	검사관이 장비에서 고장이 난 부위를 ‹특정했다›.
+identify-va	특정하다	adjective	검사관이 장비에서 고장이 난 부위를 ⟪특정했다⟫.
+aim-vv	노리다	verb	선수가 골대 오른쪽 구석을 ‹노렸다›.
+aim-va	노리다	adjective	선수가 골대 오른쪽 구석을 ⟪노렸다⟫.
+hang-vv	달다	verb	수리공이 현관에 새 명패를 ‹달았다›.
+hang-va	달다	adjective	수리공이 현관에 새 명패를 ⟪달았다⟫.
+paint-vv	바르다	verb	시설 담당자가 나무판에 접착제를 ‹발랐다›.
+paint-va	바르다	adjective	시설 담당자가 나무판에 접착제를 ⟪발랐다⟫.
+wrap-vv	싸다	verb	점원이 유리 그릇을 종이에 ‹쌌다›.
+wrap-va	싸다	adjective	점원이 유리 그릇을 종이에 ⟪쌌다⟫.
+receive-vv	맞다	verb	연구원이 보건소에서 독감 예방 주사를 ‹맞았다›.
+receive-va	맞다	adjective	연구원이 보건소에서 독감 예방 주사를 ⟪맞았다⟫.
+mould-vv	뜨다	verb	제작자가 석고로 조각의 본을 ‹떴다›.
+mould-va	뜨다	adjective	제작자가 석고로 조각의 본을 ⟪떴다⟫.
+exert-vv	가하다	verb	시험기를 조작하는 사람이 양쪽 판에 압력을 ‹가했다›.
+exert-va	가하다	adjective	시험기를 조작하는 사람이 양쪽 판에 압력을 ⟪가했다⟫.
+kick-vv	차다	verb	주장이 경기 종료 직전에 공을 ‹찼다›.
+kick-va	차다	adjective	주장이 경기 종료 직전에 공을 ⟪찼다⟫.
+sweet-after-subordinate	달다	adjective	설탕을 덜 넣었는데도 식힌 사탕이 지나치게 ‹달았다›.
+straight-after-subordinate	바르다	adjective	페인트를 발라도 판자의 나뭇결이 곧고 ‹바르다›.
+accurate-attribute	맞다	adjective	시료를 다시 조사한 뒤 내린 추측은 ‹맞았다›.
+cheap-attribute	싸다	adjective	가게를 여럿 둘러보니 맨 끝에 있던 접시가 가장 ‹쌌다›.
