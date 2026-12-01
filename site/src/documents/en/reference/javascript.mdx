@@ -33,12 +33,19 @@ const engine = Kfind.withResources({
 
 The API never guesses filesystem paths or URLs. Callers pass resource strings or `Uint8Array` values.
 
+Compile search box input without a part-of-speech option. The defaults are Smart, Inflection, and NFC. Load full-POS, enriched-predicate, and component resources at startup and reuse the Engine.
+
 ```javascript
 import { Kfind } from '@kfind/kfind';
 
-const engine = new Kfind();
-const matcher = engine.compile('걷다', { pos: 'verb' });
-const matches = matcher.findAll('길을 걸어 갔다.');
+const engine = Kfind.withResources({ fullPos, enrichedPredicates, component });
+const matcher = engine.compile('걷다');
+try {
+  console.log(matcher.findAllWithDiagnostics('길을 걸어 갔다.'));
+} finally {
+  matcher.free();
+  engine.free();
+}
 ```
 
 `findAllLimit(text, maxMatches)` throws if more matches exist than the limit.
@@ -52,6 +59,7 @@ const matches = matcher.findAll('길을 걸어 갔다.');
 Fetch the complete original text for each candidate ID from the same snapshot and pass it to `findAllWithDiagnostics`. Widen conditions to the full scope when the index cannot retrieve a required anchor.
 
 - [External backend integration guide](https://github.com/SeokminHong/kfind/blob/main/docs/retrieval.md)
+- [Node.js SQLite example](https://github.com/SeokminHong/kfind/tree/main/tools/retrieval-prototype)
 
 ## UTF-16 spans [#spans]
 

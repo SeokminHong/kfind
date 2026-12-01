@@ -28,6 +28,8 @@ Matcher는 UTF-8 byte slice를 검색하며 파일 순회·인코딩·출력은 
 
 `Engine::with_resources`는 선택적 full POS, enriched predicate와 구성 요소를 하나의 profile로 검증합니다. `Engine::new`는 embedded profile을 만듭니다.
 
+검색창의 입력에는 `CompileOptions::default()`를 사용합니다. 시작할 때 full POS, enriched predicate, component를 함께 로드하고 Engine을 재사용합니다. Smart 계획에 필요한 리소스가 없으면 질의 컴파일에 실패합니다.
+
 `load_component_resource`는 전체 검증 뒤 구성 요소 리소스를 교체합니다. 검증에 실패하면 기존 리소스를 유지합니다.
 
 ## expert API [#expert]

@@ -70,15 +70,29 @@ JavaScript와 TypeScript에서는 WebAssembly 패키지를 설치합니다.
 npm install @kfind/kfind@1.1.0
 ```
 
+검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는 같은 릴리즈의
+full POS `lexicon.bin`과 npm 패키지의 Smart 리소스를 시작할 때 읽습니다.
+
 ```js
+import { readFile } from "node:fs/promises";
 import { Kfind } from "@kfind/kfind";
+import { componentResourceFileUrl, enrichedPredicatesFileUrl } from "@kfind/kfind/assets";
 
-const engine = new Kfind();
-const matcher = engine.compile("걷다", { pos: "verb" });
-const text = "길을 걸어 갔다.";
-const matches = matcher.findAll(text);
-
-console.log(text.slice(matches[0].start, matches[0].end));
+const engine = Kfind.withResources({
+  fullPos: await readFile("lexicon.bin"),
+  enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
+  component: await readFile(componentResourceFileUrl),
+});
+const matcher = engine.compile("걷다");
+try {
+  const text = "길을 걸어 갔다.";
+  for (const match of matcher.findAll(text)) {
+    console.log(text.slice(match.start, match.end));
+  }
+} finally {
+  matcher.free();
+  engine.free();
+}
 ```
 
 npm 경량 CLI는 설치 없이도 실행할 수 있습니다. `yarn dlx`는 Yarn 2 이상을

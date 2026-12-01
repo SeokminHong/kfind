@@ -28,6 +28,8 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 `Engine::with_resources` validates optional full-POS, enriched-predicate, and component data as one profile. `Engine::new` creates an embedded profile.
 
+For search box input, use `CompileOptions::default()`. Load full-POS, enriched-predicate, and component data at startup and reuse the Engine. Compilation fails when a Smart plan requires missing resources.
+
 `load_component_resource` applies a replacement only after full validation and preserves the old resource on failure.
 
 ## Expert API [#expert]

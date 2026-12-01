@@ -1,0 +1,19 @@
+{
+  "queries": [
+    {"text":"사용자"}, {"text":"사용자 관리"}, {"text":"권한 확인하다"},
+    {"text":"데이터 처리"}, {"text":"API 요청"}, {"text":"검색하다"},
+    {"text":"만들다"}, {"text":"어렵다"}, {"text":"걷다"},
+    {"text":"길"}, {"text":"걷다","options":{"normalization":"canonical"}},
+    {"text":"(권한 | 사용자) 확인하다"}
+  ],
+  "documents": [
+    {"id":1,"tenant":1,"revision":1,"title":"사용자 관리","body":"사용자의 권한을 확인했습니다. 새 정책을 만들었습니다."},
+    {"id":2,"tenant":1,"revision":1,"title":"데이터","body":"처리 상태를 검색할 때 API 요청 ID를 기록합니다."},
+    {"id":3,"tenant":2,"revision":1,"title":"권한 확인","body":"권한을 확인하고 사용자를 관리합니다."},
+    {"id":4,"tenant":1,"revision":1,"title":"개발 일지","body":"🔎 처음에는 어려웠지만 길을 걸었다. api_request_42"},
+    {"id":5,"tenant":1,"revision":1,"title":"산책","body":"길을 걸었다."},
+    {"id":6,"tenant":1,"revision":1,"title":"데이터","body":"처리"},
+    {"id":7,"tenant":1,"revision":1,"title":"빈 내용","body":null},
+    {"id":8,"tenant":1,"revision":1,"title":"설정","body":"\u0000API 요청과 \"권한\"을 확인한다."}
+  ]
+}

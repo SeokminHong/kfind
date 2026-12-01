@@ -33,12 +33,19 @@ const engine = Kfind.withResources({
 
 API는 filesystem과 URL을 추정하지 않습니다. 호출자가 리소스 문자열이나 `Uint8Array`를 전달합니다.
 
+검색창 입력은 품사 옵션 없이 컴파일합니다. 기본값은 Smart, Inflection, NFC입니다. 서비스 시작 시 full POS, enriched predicate, component를 준비해 Engine을 재사용합니다.
+
 ```javascript
 import { Kfind } from '@kfind/kfind';
 
-const engine = new Kfind();
-const matcher = engine.compile('걷다', { pos: 'verb' });
-const matches = matcher.findAll('길을 걸어 갔다.');
+const engine = Kfind.withResources({ fullPos, enrichedPredicates, component });
+const matcher = engine.compile('걷다');
+try {
+  console.log(matcher.findAllWithDiagnostics('길을 걸어 갔다.'));
+} finally {
+  matcher.free();
+  engine.free();
+}
 ```
 
 `findAllLimit(text, maxMatches)`는 결과 수가 상한을 초과하면 오류를 던집니다.
@@ -52,6 +59,7 @@ const matches = matcher.findAll('길을 걸어 갔다.');
 백엔드에서 후보 ID를 읽은 뒤 같은 snapshot의 원문 전체를 `findAllWithDiagnostics`에 전달합니다. 필요한 앵커를 조회할 수 없는 조건은 전체 범위로 완화할 수 있습니다.
 
 - [외부 백엔드 통합 가이드](https://github.com/SeokminHong/kfind/blob/main/docs/retrieval.md)
+- [Node.js SQLite 실행 예제](https://github.com/SeokminHong/kfind/tree/main/tools/retrieval-prototype)
 
 ## UTF-16 span [#spans]
 

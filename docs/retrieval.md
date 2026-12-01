@@ -5,6 +5,30 @@ kfind는 질의를 분석해 활용형과 형태별 검색 경로를 준비합�
 품사를 태깅할 필요가 없습니다. 인덱스 문자열 포맷이 같으면 형태 사전과 규칙을
 바꿔도 인덱스를 재구축할 필요가 없습니다.
 
+## 검색창의 기본 설정
+
+검색창에서 받은 `사용자`, `권한 확인하다`, `API 요청`은 품사를 지정하지 않고
+컴파일합니다. 기본 설정은 Smart 경계, Inflection 확장, NFC입니다. 사전에 등재된
+기본형과 그 활용을 검색하며, 입력을 임의의 활용형에서 표제어로 역분석하거나
+동의어로 확장하지 않습니다. 명시적 품사와 Any를 사용하는 에이전트 자동화 설정은
+별도로 선택합니다.
+
+- Embedded core는 항상 포함되며 기본 어휘의 자동 품사 분석에 사용됩니다.
+- Full POS는 기본 어휘 밖의 등재어와 품사 후보를 추가합니다. Enriched predicate는
+  활용에 필요한 용언 메타데이터를 추가합니다.
+- Component는 Smart 경계의 형태 결합과 구조 판정에 쓰입니다. 필요한 component가
+  없으면 컴파일 오류를 반환합니다.
+- 사용자 사전은 CLI의 `--user-lexicon`이나 Rust expert의 호출자 구성 `Lexicons`에서
+  선택적으로 사용합니다. JavaScript의 공개 `withResources`에는 사용자 사전 필드가
+  없습니다.
+
+리소스는 배포한 kfind 버전에 맞추고 프로세스마다 초기화한 Engine을 재사용합니다.
+Node.js 패키지는 component와 enriched predicate를 별도 asset으로 제공합니다.
+Full POS는 `scripts/build-full-pos.sh OUTPUT_DIR`로 준비한 `lexicon.bin`을 공급합니다.
+브라우저에서는 호출자가 asset을 서빙하고 명시적으로 읽습니다.
+설치 용량과 초기화 비용은 [Untagged Smart 측정](benchmarks/2026-12-01-untagged-smart-retrieval.md)에
+정리되어 있습니다.
+
 ## 후보 조회 계약
 
 Rust의 `matcher.candidate_plan()`과 JavaScript의 `matcher.candidatePlan()`은
@@ -61,14 +85,14 @@ ID·revision을 연결합니다. 별개의 field를 이어 붙이면 원문에 �
 ## Rust
 
 ```rust
-use kfind::{BoundaryPolicy, CompileOptions, Engine, SearchDiagnostics};
+use kfind::{CompileOptions, Engine, ResourceBundle, SearchDiagnostics};
 
-let engine = Engine::new()?;
-let options = CompileOptions {
-    boundary: BoundaryPolicy::Any,
-    ..CompileOptions::default()
-};
-let matcher = engine.compile("(n:사과 | n:배) v:먹다", &options)?;
+let engine = Engine::with_resources(ResourceBundle {
+    full_pos: Some(&full_pos_bytes),
+    enriched_predicates: Some(&enriched_predicate_tsv),
+    component: Some(component_bytes),
+})?;
+let matcher = engine.compile("권한 확인하다", &CompileOptions::default())?;
 let plan = matcher.candidate_plan();
 let diagnostics = SearchDiagnostics::default();
 
@@ -80,6 +104,7 @@ for id in index.retrieve(&plan, snapshot)? {
         results.push((id, hits));
     }
 }
+let incomplete = diagnostics.structural_verification_incomplete();
 ```
 
 `CandidatePlan::accepts`는 원문 bytes에서 조건을 평가하는 메모리 참조 구현입니다.
@@ -91,22 +116,22 @@ for id in index.retrieve(&plan, snapshot)? {
 ```ts
 import { Kfind, type CandidatePlan } from "@kfind/kfind";
 
-const engine = new Kfind();
-const matcher = engine.compile("v:읽다", {
-  boundary: "any",
-  normalization: "canonical",
-});
-const plan: CandidatePlan = matcher.candidatePlan();
-
+// Prepare these assets when the service starts and reuse the engine across requests.
+const engine = Kfind.withResources({ fullPos, enrichedPredicates, component });
 try {
-  for await (const id of index.retrieve(plan, snapshot)) {
-    const document = await documents.load(id, snapshot);
-    const result = matcher.findAllWithDiagnostics(document.body);
-    structuralVerificationIncomplete ||= result.structuralVerificationIncomplete;
-    if (result.matches.length > 0) results.push({ id, matches: result.matches });
+  const matcher = engine.compile("권한 확인하다");
+  try {
+    const plan: CandidatePlan = matcher.candidatePlan();
+    for await (const id of index.retrieve(plan, scope, snapshot)) {
+      const document = await documents.load(id, scope, snapshot);
+      const result = matcher.findAllWithDiagnostics(document.body);
+      structuralVerificationIncomplete ||= result.structuralVerificationIncomplete;
+      if (result.matches.length > 0) results.push({ id, matches: result.matches });
+    }
+  } finally {
+    matcher.free();
   }
 } finally {
-  matcher.free();
   engine.free();
 }
 ```
@@ -116,4 +141,5 @@ try {
 `TextEncoder`와 같이 원문·앵커에 동일한 인코더를 적용합니다.
 
 - [SQLite 사용 가이드](sqlite.md)
+- [외부 어댑터 검증 도구 및 실행 예제](../tools/retrieval-prototype/README.md)
 - [PostgreSQL 후보 조회 실험 재현](../tools/retrieval-prototype/README.md)
