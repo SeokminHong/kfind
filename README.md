@@ -70,16 +70,16 @@ JavaScript와 TypeScript에서는 WebAssembly 패키지를 설치합니다.
 npm install @kfind/kfind@1.1.0
 ```
 
-검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는 같은 릴리즈의
-full POS `lexicon.bin`과 npm 패키지의 Smart 리소스를 시작할 때 읽습니다.
+검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는
+`fullPosFileUrl`을 지원하는 npm 빌드에서 패키지의 Smart 리소스를 시작할 때 읽습니다.
 
 ```js
 import { readFile } from "node:fs/promises";
 import { Kfind } from "@kfind/kfind";
-import { componentResourceFileUrl, enrichedPredicatesFileUrl } from "@kfind/kfind/assets";
+import { componentResourceFileUrl, enrichedPredicatesFileUrl, fullPosFileUrl } from "@kfind/kfind/assets";
 
 const engine = Kfind.withResources({
-  fullPos: await readFile("lexicon.bin"),
+  fullPos: await readFile(fullPosFileUrl),
   enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
   component: await readFile(componentResourceFileUrl),
 });

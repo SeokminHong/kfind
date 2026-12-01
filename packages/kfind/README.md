@@ -7,16 +7,16 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 npm install @kfind/kfind@1.1.0
 ```
 
-검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는 같은 릴리즈의
-full POS `lexicon.bin`과 npm 패키지의 Smart 리소스를 시작할 때 읽습니다.
+검색창의 입력은 품사 옵션 없이 컴파일합니다. Node.js에서 설치한 패키지의
+Smart 리소스를 시작할 때 읽고 Engine을 재사용합니다.
 
 ```js
 import { readFile } from "node:fs/promises";
 import { Kfind } from "@kfind/kfind";
-import { componentResourceFileUrl, enrichedPredicatesFileUrl } from "@kfind/kfind/assets";
+import { componentResourceFileUrl, enrichedPredicatesFileUrl, fullPosFileUrl } from "@kfind/kfind/assets";
 
 const engine = Kfind.withResources({
-  fullPos: await readFile("lexicon.bin"),
+  fullPos: await readFile(fullPosFileUrl),
   enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
   component: await readFile(componentResourceFileUrl),
 });
@@ -77,6 +77,7 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 패키지는 다음 asset을 export합니다.
 
 - `@kfind/kfind/assets`
+- `@kfind/kfind/assets/full-pos.bin`
 - `@kfind/kfind/assets/predicates.enriched.tsv`
 - `@kfind/kfind/assets/morphology-component-compact.kfc`
 
