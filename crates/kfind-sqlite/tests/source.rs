@@ -101,6 +101,11 @@ fn existing_rows_fields_and_scope_share_the_matcher_contract() {
         }
     }
     let matcher = engine.compile("(n:사과 | n:배) v:먹다", &options).unwrap();
+    let filter = body
+        .candidate_ids(&matcher.candidate_plan())
+        .unwrap()
+        .unwrap();
+    assert_eq!(filter.parameters().len(), 1);
     assert_eq!(
         run(&db, &matcher, Some(&body), "body", 10)
             .iter()
@@ -191,6 +196,42 @@ fn writers_replace_update_rowid_and_roll_back_with_the_index() {
     index.check_integrity().unwrap();
     index.rebuild().unwrap();
     assert_eq!(run(&reader, &matcher, Some(&index), "body", 10)[0].id, 11);
+}
+
+#[test]
+fn nested_set_conditions_and_sql_limits_preserve_scoped_results() {
+    let mut db = Connection::open_in_memory().unwrap();
+    fixture(&db);
+    SourceIndex::create(&mut db, BODY).unwrap();
+    let index = SourceIndex::open(&db, BODY.name).unwrap();
+    let engine = Engine::new().unwrap();
+    let options = CompileOptions {
+        boundary: BoundaryPolicy::Any,
+        ..CompileOptions::default()
+    };
+    let matcher = engine
+        .compile("(lit:사과 lit:먹었다 | lit:배) lit:먹었다", &options)
+        .unwrap();
+    let expected = run(&db, &matcher, None, "body", 10);
+    let lowered = index
+        .candidate_ids(&matcher.candidate_plan())
+        .unwrap()
+        .unwrap();
+    assert!(lowered.sql().starts_with("WITH "));
+    assert_eq!(run(&db, &matcher, Some(&index), "body", 10), expected);
+
+    let old = db
+        .set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_SQL_LENGTH, 220)
+        .unwrap();
+    assert!(
+        index
+            .candidate_ids(&matcher.candidate_plan())
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(run(&db, &matcher, Some(&index), "body", 10), expected);
+    db.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_SQL_LENGTH, old)
+        .unwrap();
 }
 
 #[test]

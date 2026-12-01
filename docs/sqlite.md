@@ -77,6 +77,11 @@ transaction 안에서 실행합니다. 문서당 일치 수 상한이나 SQLite 
 오류가 반환되며 이미 전달된 결과는 부분 결과입니다.
 같은 snapshot의 검색을 유지하려면 방문 함수에서 검색 연결에 쓰기를 실행하지 않습니다.
 
+희소한 앵커가 있는 검색은 인덱스로 원문 검증량을 줄일 수 있습니다. 권한 필터로
+범위가 이미 작거나 흔한 형태가 대부분의 행에 있으면 범위 SQL의 직접 스캔도
+비교합니다. 인덱스 실행에서는 단순한 gram 집합을 FTS Boolean 조건으로 보낸 뒤
+원문을 검증하고, 깊게 중첩된 경우 SQL 집합 연산으로 공통 경로를 공유합니다.
+
 ## 기존 테이블의 인덱스
 
 `SourceIndex`는 기존 main schema의 원문을 그대로 읽습니다. 인덱스마다
@@ -143,5 +148,21 @@ let status = verify_rows(&mut rows, &matcher, None, |document| {
 건너뛰며 빈 문자열은 matcher의 입력으로 처리합니다. JOIN에서 중복 행이 생기면
 원문 조회 단계에서 같은 ID와 field를 중복 제거합니다. 검증 후 결과를 제한하거나
 정렬하며, 여러 페이지가 같은 데이터에 속해야 하면 읽기 transaction에서 유지합니다.
+
+## 설치와 실행 경계
+
+| 방식 | 설치와 필요한 권한 |
+| --- | --- |
+| Rust와 `rusqlite` | `publish=false`인 `kfind-sqlite`를 workspace 또는 Git revision으로 고정합니다. 기존 연결에서 SQL 함수와 인덱스를 사용할 수 있습니다. |
+| Node.js와 WASM | 제공되는 SQLite 드라이버의 SQL을 실행하고 `@kfind/kfind`로 후보 원문을 검증합니다. 드라이버와 인덱스 계획은 호출자가 소유합니다. |
+| 호출자 관리 SQL과 인덱스 | 원문에 대한 조회 권한이 필요합니다. 인덱스는 대상 snapshot과 일치해야 합니다. |
+| 관리형 `IndexedStore` | 별도의 원문 테이블을 소유할 때 사용합니다. 원문과 인덱스는 한 SQLite DB에서 갱신됩니다. |
+
+SQLite loadable extension에는 플랫폼별 공유 라이브러리와 호스트의 extension
+loading 허용이 필요합니다. kfind의 SQLite 함수는 Rust 연결에 등록하고,
+Node.js는 WASM 패키지와 드라이버의 공개 API를 사용합니다.
+
+- [Node.js SQLite API](https://nodejs.org/api/sqlite.html)
+- [SQLite loadable extension](https://sqlite.org/loadext.html)
 
 - [외부 인덱스 조회 계약](retrieval.md)

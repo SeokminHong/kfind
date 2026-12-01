@@ -19,6 +19,7 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 `Matcher::candidate_plan()` provides byte-sequence conditions for selecting candidates from an external index. Fetch the original text for each candidate ID from the same snapshot and verify it with the matcher to obtain spans, routes, and provenance.
 
 `kfind-sqlite` provides scalar functions for scanning text on an existing SQLite connection and a reference index based on 1–3 grams of the original text.
+`SourceIndex` indexes an existing TEXT column and lets you combine its candidate IDs with application SQL for access control and tenant scope.
 
 - [External backend integration guide](https://github.com/SeokminHong/kfind/blob/main/docs/retrieval.md)
 - [SQLite integration guide](https://github.com/SeokminHong/kfind/blob/main/docs/sqlite.md)
