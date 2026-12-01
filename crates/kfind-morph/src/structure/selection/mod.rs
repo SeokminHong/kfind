@@ -498,11 +498,6 @@ fn has_unverified_particle_suffix(
         .starting_at(host.end)
         .iter()
         .any(|unit| unit.span.end == text.len() && unit.pos.is_particle())
-        && evidence
-            .units
-            .starting_at(host.start)
-            .iter()
-            .any(|unit| unit.evidence == StructuralEvidence::Whole && unit.pos.is_nominal())
         && !has_grammatical_particle_chain(stem, suffix)
         && !has_nominal_copula_tail(text, host, text.len(), evidence)
 }

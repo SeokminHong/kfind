@@ -1826,7 +1826,9 @@ regression.adverb-context.all-subject-not-adverb	모두	adverb	no-match	0	9	모�
 regression.adverb-context.all-object	모두	adverb	smart-exact	10	16	서류를 모두 확인했다.
 regression.adverb-topic.kaist-ttae-ron	때로	adverb	exact	60	66	시에 관한 비평적 자기견해를 표출하는 것도 때론 필요하지 않을까 생각해 본다.
 regression.adverb-topic.uncontracted	때로	adverb	smart-exact	0	9	때로는 침묵이 필요하다.
-regression.adverb-topic.nominal	때	noun	smart-exact	13	16	어려웠던 때론 돌아가고 싶지 않다.
+regression.adverb-topic.nominal	때	noun	smart-exact	13	16	어려웠던 때론 돌아가고 싶지 않다.	complete-inflection-span	13	19
+regression.adverb-topic.directional-consonant	집	noun	smart-only-exact	7	16	오늘 집으론 못 간다.
+regression.adverb-topic.directional-rieul	길	noun	smart-only-exact	4	10	그 길론 걸어갈 수 없다.
 regression.adverb-topic.nominal-not-adverb	때로	adverb	no-match	13	19	어려웠던 때론 돌아가고 싶지 않다.
 regression.adverb-topic.nominal-full-not-adverb	때로	adverb	no-match	13	22	어려웠던 때로는 돌아가고 싶지 않다.
 regression.adverb-topic.nominal-bare-not-adverb	때로	adverb	no-match	13	19	어려웠던 때로 돌아가고 싶지 않다.
