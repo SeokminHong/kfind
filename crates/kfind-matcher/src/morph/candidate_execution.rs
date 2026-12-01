@@ -8,14 +8,15 @@ use kfind_morph::{
     verify_predicate_continuation, verify_predicate_continuation_with_prefinal_context,
 };
 use kfind_query::{
-    AtomPlan, CandidateConsumption, CandidateLeftContext, CandidateProgram, CoreMapping, Origin,
-    VerifiedSpan,
+    AtomPlan, CandidateConsumption, CandidateLeftContext, CandidateProgram, CoreMapping,
+    NormalizationMode, Origin, VerifiedSpan,
 };
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
 use crate::AnchorHit;
 use crate::boundary::{
-    is_boundary_after, is_boundary_before, is_sentence_end_after, surrounding_token_span,
+    is_boundary_after, is_boundary_before, is_sentence_end_after, next_character_with_end,
+    surrounding_token_span,
 };
 
 use super::{
@@ -63,7 +64,20 @@ impl MorphMatcher {
         let (consumed_bytes, suffix_rules) = match &branch.consumption {
             CandidateConsumption::Anchor
             | CandidateConsumption::CopulaHostEndingCompose
-            | CandidateConsumption::FusedCopulaEnding => (0, Vec::new()),
+            | CandidateConsumption::FusedCopulaEnding => {
+                // Modern medial and trailing Hangul jamo start with this UTF-8 byte.
+                if self.plan.normalization == NormalizationMode::Canonical
+                    && haystack.get(hit.span.end) == Some(&0xe1)
+                    && let Some((_, next)) = next_character_with_end(haystack, hit.span.end)
+                    && matches!(next, '\u{1161}'..='\u{1175}' | '\u{11a8}'..='\u{11c2}')
+                    && anchor.nfc().last().is_some_and(|last| {
+                        unicode_normalization::char::compose(last, next).is_some()
+                    })
+                {
+                    return None;
+                }
+                (0, Vec::new())
+            }
             CandidateConsumption::PredicateContinuation {
                 continuation,
                 pos,

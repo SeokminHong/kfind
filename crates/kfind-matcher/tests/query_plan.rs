@@ -4417,6 +4417,35 @@ fn predicate_canonical_candidates_keep_the_whole_syllable() {
 }
 
 #[test]
+fn canonical_exact_programs_do_not_end_before_a_hangul_coda() {
+    for (query, pos, text, expected) in [
+        ("이", CoarsePos::Determiner, "이 설명을 읽었다.", "이"),
+        ("저", CoarsePos::Determiner, "저 아이가 젖었다.", "저"),
+        ("나", CoarsePos::Pronoun, "나는 잘 냈다.", "나는"),
+    ] {
+        let matcher = compile_embedded_with_resource(
+            query,
+            CompileOptions {
+                global_pos: Some(pos),
+                normalization: NormalizationMode::Canonical,
+                boundary: BoundaryPolicy::Any,
+                ..CompileOptions::default()
+            },
+            component_resource(),
+        );
+        let decomposed: String = text.nfd().collect();
+        for input in [text, decomposed.as_str()] {
+            let surfaces: Vec<String> = matcher
+                .find_all_with_meta(input.as_bytes())
+                .iter()
+                .map(|matched| input[matched.span.clone()].nfc().collect())
+                .collect();
+            assert_eq!(surfaces, [expected], "{query} {input}");
+        }
+    }
+}
+
+#[test]
 fn canonical_attached_auxiliary_uses_original_span() {
     let resource = component_resource_from_entries([
         component_expression_entry("서", "VV+EC", "서/VV/*+어/EC/*"),
