@@ -7,16 +7,16 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 npm install @kfind/kfind@1.1.0
 ```
 
-검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는 같은 릴리즈의
-full POS `lexicon.bin`과 npm 패키지의 Smart 리소스를 시작할 때 읽습니다.
+검색창의 입력은 품사 옵션 없이 컴파일합니다. Node.js에서 설치한 패키지의
+Smart 리소스를 시작할 때 읽고 Engine을 재사용합니다.
 
 ```js
 import { readFile } from "node:fs/promises";
 import { Kfind } from "@kfind/kfind";
-import { componentResourceFileUrl, enrichedPredicatesFileUrl } from "@kfind/kfind/assets";
+import { componentResourceFileUrl, enrichedPredicatesFileUrl, fullPosFileUrl } from "@kfind/kfind/assets";
 
 const engine = Kfind.withResources({
-  fullPos: await readFile("lexicon.bin"),
+  fullPos: await readFile(fullPosFileUrl),
   enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
   component: await readFile(componentResourceFileUrl),
 });
@@ -77,6 +77,7 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 패키지는 다음 asset을 export합니다.
 
 - `@kfind/kfind/assets`
+- `@kfind/kfind/assets/full-pos.bin`
 - `@kfind/kfind/assets/predicates.enriched.tsv`
 - `@kfind/kfind/assets/morphology-component-compact.kfc`
 
@@ -135,7 +136,7 @@ createServer((request, response) => {
 
 ### HTTP 배포 계약
 
-- KFC는 `application/octet-stream`, TSV는
+- Full POS와 KFC는 `application/octet-stream`, TSV는
   `text/tab-separated-values; charset=utf-8`로 응답하고
   `X-Content-Type-Options: nosniff`를 설정합니다.
 - Content hash 또는 package version이 URL에 포함된 asset만
@@ -147,7 +148,7 @@ createServer((request, response) => {
   header의 package version이 engine과 다르면 초기화를 거부합니다.
 
 Resolver 자체는 browser fetch나 서버 route를 정하지 않습니다. Browser에서는
-애플리케이션이 bundler가 출력한 URL에서 bytes를 읽어 binding에 전달합니다. 두 asset은
+애플리케이션이 bundler가 출력한 URL에서 bytes를 읽어 binding에 전달합니다. 세 asset은
 WASM binary에 포함되지 않습니다. 기본 constructor, `Kfind.withFullPos`와
 `loadComponentResource`도 사용할 수 있습니다.
 

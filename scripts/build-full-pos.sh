@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly LEXICON_SHA256="83dbefd455b04d9e8a00e059f34711ec6e31cfb9dcf4f48a72f27c12654a94d0"
-
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+readonly LEXICON_SHA256=$(<"${repo_root}/data/generated/full-pos.sha256")
 source "${repo_root}/scripts/lib/full-pos-source.sh"
 output_directory=${1:-"${repo_root}/data/generated/full-pos"}
 temporary_directory=$(mktemp -d)

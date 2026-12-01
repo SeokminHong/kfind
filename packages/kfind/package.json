@@ -4,7 +4,7 @@
   "description": "Fast Korean lemma and inflection search for files, CLI, Rust, and WebAssembly",
   "license": "SEE LICENSE IN LICENSES.md",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["./generated/kfind.js"],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SeokminHong/kfind.git",
@@ -52,6 +52,7 @@
       "import": "./assets.js",
       "default": "./assets.js"
     },
+    "./assets/full-pos.bin": "./assets/full-pos.bin",
     "./assets/morphology-component-compact.kfc": "./assets/morphology-component-compact.kfc",
     "./assets/predicates.enriched.tsv": "./assets/predicates.enriched.tsv"
   },

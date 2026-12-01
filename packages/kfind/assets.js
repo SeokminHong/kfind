@@ -7,3 +7,4 @@ export const enrichedPredicatesFileUrl = new URL(
   "./assets/predicates.enriched.tsv",
   import.meta.url,
 );
+export const fullPosFileUrl = new URL("./assets/full-pos.bin", import.meta.url);

@@ -73,6 +73,9 @@
 - WASM binary에는 compact component resource bytes를 `include_bytes!` 또는 동등한 방식으로
   포함하지 않는다. binding은 URL fetch, filesystem과 bundler asset resolution을 수행하지 않으며
   호출자가 외부 호스팅 URL 또는 별도 정적 asset에서 bytes를 읽어 생성자에 전달한다.
+- npm은 같은 배포의 full POS, enriched predicate, component를 `@kfind/kfind/assets`의
+  URL export로 제공한다. 호출자가 필요한 asset을 명시적으로 읽어 초기화하며 브라우저와
+  Node.js에서 같은 데이터 포맷을 사용한다. Full POS는 WASM에 내장하지 않는다.
 - `compile`은 선택적 camelCase 객체로 `expand`, `boundary`, `pos`, `normalization`,
   `maxGap`, `literal`을 받는다. 값 집합과 충돌 규칙은 CLI compile option과 동일하며
   알 수 없는 필드, 잘못된 값과 컴파일 실패는 JavaScript `Error`로 드러낸다.
@@ -174,6 +177,11 @@ SQLite 중단은 오류로 전달한다. 검색 결과에는 실제 검증에서
 여부와 호출자의 조기 종료 여부가 포함된다.
 
 ### SQLite 기존 테이블 인덱스
+
+검색창은 권한 범위의 원문을 대상으로 후보를 확인한 뒤 형태 검증을 수행하고 결과 수를
+제한한다. Cursor는 정렬 키를 포함하며 같은 원문 snapshot, 검색어와 권한 범위에서
+사용한다. 구조 검증 불완전은 읽은 원문에서 관측한 진단이며 소진, 페이지 경계 및
+사용자 취소는 별도의 실행 상태다.
 
 `SourceIndex`는 호출자가 소유한 main schema의 rowid 테이블을 대상으로 한다.
 인덱스마다 이름, 단일 `INTEGER PRIMARY KEY` 열과 단일 TEXT 열을 지정한다.

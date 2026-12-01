@@ -176,8 +176,8 @@ SQLite loadable extension에는 플랫폼별 공유 라이브러리와 호스트
 loading 허용이 필요합니다. kfind의 SQLite 함수는 Rust 연결에 등록하고,
 Node.js는 WASM 패키지와 드라이버의 공개 API를 사용합니다.
 [`node:sqlite` 예제](../tools/retrieval-prototype/sqlite-wasm.mjs)는 원문 수정과
-unigram posting 갱신을 한 transaction에 넣고 tenant 범위에서 page 단위로 원문을
-검증합니다. 모든 원문 쓰기가 이 갱신 경로를 사용해야 합니다. 관리형 `SourceIndex`는
+field별 1–3 gram FTS 갱신을 한 transaction에 넣고 tenant 범위에서 검증한 결과를
+페이지로 반환합니다. 모든 원문 쓰기가 이 갱신 경로를 사용해야 합니다. 관리형 `SourceIndex`는
 등록된 writer와 trigger로 갱신합니다. 기존 substring 인덱스를 사용할 때는 그
 표현의 필요조건을 검증합니다. 인덱스 동기화를 확인할 수 없으면 해당 권한 범위의
 원문을 직접 검증합니다.

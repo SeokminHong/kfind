@@ -39,7 +39,7 @@ On Node.js 20 or later, this command searches for the same lemma. The npm CLI ou
 printf '길을 걸었다.\n' | npx @kfind/kfind@1.1.0 --pos verb 걷다
 ```
 
-Use the [JavaScript API](/reference/javascript) to search strings in an application. The package does not include the full-POS lexicon; callers supply any additional resources required by the API as bytes.
+Use the [JavaScript API](/reference/javascript) to search strings in an application. Load full-POS, enriched-predicate, and component assets from the package and pass them to the Engine. [npm resources](/reference/resources#npm-assets)
 
 ## POS, phrases, and alternatives [#pos-and-phrase]
 

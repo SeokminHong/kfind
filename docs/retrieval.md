@@ -23,9 +23,10 @@ kfind는 질의를 분석해 활용형과 형태별 검색 경로를 준비합�
   없습니다.
 
 리소스는 배포한 kfind 버전에 맞추고 프로세스마다 초기화한 Engine을 재사용합니다.
-Node.js 패키지는 component와 enriched predicate를 별도 asset으로 제공합니다.
-Full POS는 `scripts/build-full-pos.sh OUTPUT_DIR`로 준비한 `lexicon.bin`을 공급합니다.
-브라우저에서는 호출자가 asset을 서빙하고 명시적으로 읽습니다.
+Node.js와 브라우저는 `@kfind/kfind/assets`의 `fullPosFileUrl`,
+`enrichedPredicatesFileUrl`, `componentResourceFileUrl`을 사용합니다.
+Full POS를 포함한 npm 빌드에서는 세 asset을 같은 패키지에서 얻습니다.
+브라우저에서는 bundler가 출력한 URL을 호출자가 명시적으로 요청합니다.
 설치 용량과 초기화 비용은 [Untagged Smart 측정](benchmarks/2026-12-01-untagged-smart-retrieval.md)에
 정리되어 있습니다.
 
