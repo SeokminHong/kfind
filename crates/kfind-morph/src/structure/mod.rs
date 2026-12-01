@@ -22,7 +22,10 @@ mod selection;
 mod support;
 
 #[cfg(feature = "syntax-diagnostics")]
-pub use local_syntax::{LocalSyntax, LocalSyntaxPath, LocalSyntaxRelation, LocalSyntaxRole};
+pub use local_syntax::{
+    LocalSyntax, LocalSyntaxCompatibility, LocalSyntaxEvidence, LocalSyntaxPath,
+    LocalSyntaxRelation, LocalSyntaxRole,
+};
 pub(crate) use probes::matches_interrogative_auxiliary_inflection;
 pub use probes::{
     allows_daga_auxiliary_host, allows_go_auxiliary_host, has_possible_negative_connective_tail,

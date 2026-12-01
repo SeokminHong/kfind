@@ -25,6 +25,8 @@ use std::sync::Arc;
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
 fn local_relations_share_a_path_and_preserve_homographic_alternatives() {
+    use crate::LocalSyntaxCompatibility;
+
     let resolver = resolver_from_entries([
         expression("쓴", "VV+ETM", "쓰/VV/*+ᆫ/ETM/*"),
         expression("쓴", "VA+ETM", "쓰/VA/*+ᆫ/ETM/*"),
@@ -53,10 +55,133 @@ fn local_relations_share_a_path_and_preserve_homographic_alternatives() {
     assert!(graph.relations_compatible(&[action, object]));
     assert!(graph.relations_compatible(&[property, object]));
     assert!(!graph.relations_compatible(&[action, property, object]));
+    assert_eq!(
+        graph.structure_compatibility(&[action, object]),
+        LocalSyntaxCompatibility::Compatible
+    );
+    assert_eq!(
+        graph.structure_compatibility(&[action, property, object]),
+        LocalSyntaxCompatibility::MorphologyConflict
+    );
     assert!(matches!(
         resolver.local_syntax(text, target, 1, char::is_alphanumeric),
         Err(ConstraintUnavailable::NodeLimit { limit: 1, .. })
     ));
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn direct_modifier_attachment_and_missing_morphology_have_distinct_outcomes() {
+    use crate::{LocalSyntaxCompatibility, LocalSyntaxEvidence};
+
+    let resolver = resolver_from_entries([
+        atomic("어떤", "MM"),
+        atomic("기호", "NNG"),
+        atomic("값", "NNG"),
+    ]);
+    let text = "어떤 미등록 기호 값";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 24, char::is_alphanumeric)
+        .unwrap();
+    let edge = graph.relations.first().expect("unresolved modifier edge");
+    assert_eq!(graph.relations.len(), 1);
+    assert_eq!(
+        edge.evidence,
+        LocalSyntaxEvidence::UnresolvedInterveningToken
+    );
+    let missing = "어떤 ".len().."어떤 미등록".len();
+    assert_eq!(
+        graph.unresolved_tokens.as_slice(),
+        std::slice::from_ref(&missing)
+    );
+    assert_eq!(
+        graph.structure_compatibility(&[edge]),
+        LocalSyntaxCompatibility::Unresolved
+    );
+
+    // Explicitly select two direct hosts, with identical morphology assignments.
+    let mut conflicting = edge.clone();
+    conflicting.right = graph.paths.len() - 1;
+    assert!(graph.relations_compatible(&[edge, &conflicting]));
+    assert_eq!(
+        graph.structure_compatibility(&[edge, &conflicting]),
+        LocalSyntaxCompatibility::DirectAttachmentConflict
+    );
+}
+
+#[test]
+fn separate_prefinals_cannot_substitute_for_clause_endings() {
+    let resolver = resolver_from_entries([
+        atomic("가", "VV"),
+        atomic("읽", "VV"),
+        atomic("적", "VV"),
+        atomic("시", "EF"),
+        atomic("으시", "EC"),
+        atomic("었", "EF"),
+        atomic("겠", "EF"),
+        atomic("시", "EP"),
+        atomic("으시", "EP"),
+        atomic("었", "EP"),
+        atomic("겠", "EP"),
+        atomic("다", "EF"),
+        atomic("고", "EC"),
+    ]);
+    for token in ["가시", "읽으시", "읽었", "적겠"] {
+        let observed = resolver.observe_adjacent_syntax("", " ", token);
+        assert!(!observed.right_independent_final, "{token}");
+        assert!(
+            !resolver
+                .observe_adjacent_syntax(token, " ", "")
+                .left_connective,
+            "{token}"
+        );
+    }
+    for token in ["가시다", "읽었다", "적겠다"] {
+        assert!(
+            resolver
+                .observe_adjacent_syntax("", " ", token)
+                .right_independent_final,
+            "{token}"
+        );
+    }
+    assert!(
+        resolver
+            .observe_adjacent_syntax("읽으시고", " ", "")
+            .left_connective
+    );
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
+fn local_predicate_paths_preserve_the_derived_stem_records() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("학생", "NNG"),
+        atomic("이", "JKS"),
+        atomic("정리", "NNG"),
+        expression("했", "XSV+EP", "하/XSV/*+았/EP/*"),
+        atomic("다", "EF"),
+    ]);
+    let text = "학생이 정리했다";
+    let syntax = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    let relation = syntax
+        .relations
+        .iter()
+        .find(|edge| edge.relation == SyntaxRelation::NominativePredicate)
+        .expect("derived predicate can host a subject");
+    let predicate = &syntax.paths[relation.right];
+    assert_eq!(predicate.role, LocalSyntaxRole::Final);
+    assert_eq!(
+        predicate
+            .records
+            .iter()
+            .map(|(span, record)| (&text[span.clone()], record.pos()))
+            .collect::<Vec<_>>(),
+        [("정리", "NNG"), ("했", "XSV+EP"), ("다", "EF")],
+    );
 }
 
 #[test]

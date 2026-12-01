@@ -11,13 +11,35 @@ use kfind_matcher::{
     AnalysisWindow, AnalysisWindowError, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character,
 };
 use kfind_morph::{
-    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, LocalSyntaxRole, SyntaxRelation,
+    ConstraintResolver, DEFAULT_LATTICE_NODE_LIMIT, LocalSyntaxEvidence, LocalSyntaxRole,
+    SyntaxRelation,
 };
 use unicode_normalization::UnicodeNormalization;
 
-fn span_of(text: &str, word: &str) -> Option<Range<usize>> {
-    let start = text.find(word)?;
-    Some(start..start + word.len())
+#[path = "verify_local_structure/inventory.rs"]
+mod inventory;
+
+fn token_spans(text: &str) -> impl Iterator<Item = Range<usize>> {
+    let mut start = None;
+    text.char_indices()
+        .chain([(text.len(), ' ')])
+        .filter_map(move |(offset, ch)| {
+            if is_token_character(ch) {
+                start.get_or_insert(offset);
+                None
+            } else {
+                start.take().map(|start| start..offset)
+            }
+        })
+}
+
+fn span_of(text: &str, selector: &str) -> Option<Range<usize>> {
+    if let Some(ordinal) = selector.strip_prefix('#') {
+        return token_spans(text).nth(ordinal.parse::<usize>().ok()?.checked_sub(1)?);
+    }
+    let mut matches = token_spans(text).filter(|span| &text[span.clone()] == selector);
+    let span = matches.next()?;
+    matches.next().is_none().then_some(span)
 }
 
 fn source_window(text: &str, target: Range<usize>) -> Result<AnalysisWindow, AnalysisWindowError> {
@@ -58,14 +80,18 @@ fn main() -> Result<(), Box<dyn Error>> {
         &COMPONENT_RESOURCE_SOURCE_DIGEST,
     )?));
     let mut out = io::BufWriter::new(io::stdout().lock());
-    writeln!(
-        out,
-        "id\tform\tjudgment\tobserved\ttarget_paths\twindow_bytes\tpaths\trelations\telapsed_ns\tright_context_role\tundeclared_tokens\tleft_utf8\tright_utf8\tleft_utf16\tright_utf16\tcounterparts_utf8"
-    )?;
     let fixture = fs::read_to_string(fixture)?;
+    if fixture.lines().next() == Some(inventory::HEADER) {
+        inventory::verify(&resolver, &fixture, &mut out)?;
+        return Ok(());
+    }
     if fixture.lines().next() != Some("id\trelation\tleft\tright\tjudgment\ttext") {
         return Err("invalid local structure fixture header".into());
     }
+    writeln!(
+        out,
+        "id\tform\tjudgment\tobserved\ttarget_paths\twindow_bytes\tpaths\trelations\telapsed_ns\tright_context_role\tundeclared_tokens\tleft_utf8\tright_utf8\tleft_utf16\tright_utf16\tcounterparts_utf8\tauxiliary_support\tindependent_support"
+    )?;
     let mut mismatches = 0;
     for row in fixture.lines().skip(1) {
         let [id, relation, left, right, judgment, text]: [&str; 6] = row
@@ -86,8 +112,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                 [text, left, right].map(|value| value.nfd().collect::<String>()),
             ),
         ] {
-            let target = span_of(&text, &left).ok_or("missing target")?;
-            let expected = span_of(&text, &right).ok_or("missing counterpart")?;
+            let target = span_of(&text, &left)
+                .ok_or_else(|| format!("{id}: missing or ambiguous target {left}"))?;
+            let expected = span_of(&text, &right)
+                .ok_or_else(|| format!("{id}: missing or ambiguous counterpart {right}"))?;
             let window = source_window(&text, target.clone())?;
             let normalized_target = window
                 .normalized_span(target.clone())
@@ -105,7 +133,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             let expected_edge = |structure: &kfind_morph::LocalSyntax<'_>,
                                  window: &AnalysisWindow| {
                 structure.relations.iter().any(|edge| {
-                    format!("{:?}", edge.relation) == relation
+                    edge.evidence == LocalSyntaxEvidence::MorphologySupported
+                        && format!("{:?}", edge.relation) == relation
                         && window.original_span(structure.paths[edge.left].token.clone())
                             == Some(target.clone())
                         && window.original_span(structure.paths[edge.right].token.clone())
@@ -117,7 +146,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .relations
                 .iter()
                 .filter(|edge| {
-                    format!("{:?}", edge.relation) == relation
+                    edge.evidence == LocalSyntaxEvidence::MorphologySupported
+                        && format!("{:?}", edge.relation) == relation
                         && window.original_span(structure.paths[edge.left].token.clone())
                             == Some(target.clone())
                 })
@@ -149,12 +179,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                 reverse_window.original_span(token.clone()) == Some(expected.clone())
             };
             let auxiliary_support = reverse.relations.iter().any(|edge| {
-                matches!(
-                    edge.relation,
-                    SyntaxRelation::GoAuxiliary
-                        | SyntaxRelation::ResultStateAuxiliary
-                        | SyntaxRelation::VowelAuxiliary
-                ) && is_expected_token(&reverse.paths[edge.right].token)
+                edge.evidence == LocalSyntaxEvidence::MorphologySupported
+                    && matches!(
+                        edge.relation,
+                        SyntaxRelation::GoAuxiliary
+                            | SyntaxRelation::ResultStateAuxiliary
+                            | SyntaxRelation::VowelAuxiliary
+                    )
+                    && is_expected_token(&reverse.paths[edge.right].token)
             });
             let independent_support = reverse
                 .paths
@@ -195,7 +227,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             writeln!(
                 out,
-                "{id}\t{form}\t{judgment}\t{observed}\t{target_paths}\t{}\t{}\t{}\t{elapsed}\t{contextual_role}\t{}\t{}..{}\t{}..{}\t{}\t{}\t{counterparts}",
+                "{id}\t{form}\t{judgment}\t{observed}\t{target_paths}\t{}\t{}\t{}\t{elapsed}\t{contextual_role}\t{}\t{}..{}\t{}..{}\t{}\t{}\t{counterparts}\t{auxiliary_support}\t{independent_support}",
                 window.raw_span().len(),
                 structure.paths.len(),
                 structure.relations.len(),

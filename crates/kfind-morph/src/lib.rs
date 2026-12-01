@@ -41,8 +41,8 @@ pub use predicate::{
 };
 #[cfg(feature = "syntax-diagnostics")]
 pub use structure::{
-    AdjacentSyntaxEvidence, LocalSyntax, LocalSyntaxPath, LocalSyntaxRelation, LocalSyntaxRole,
-    SyntaxRelation,
+    AdjacentSyntaxEvidence, LocalSyntax, LocalSyntaxCompatibility, LocalSyntaxEvidence,
+    LocalSyntaxPath, LocalSyntaxRelation, LocalSyntaxRole, SyntaxRelation,
 };
 pub use structure::{
     BoundedTokenContext, ConstraintDecision, ConstraintOutcome, ConstraintResolver,

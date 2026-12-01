@@ -1,17 +1,22 @@
 use std::ops::Range;
+use std::sync::Arc;
 
-use kfind_data::{ComponentAnalysisRef, ComponentPos as Pos};
+use kfind_data::ComponentAnalysisRef;
 
-use super::lexical::{
-    PARTICLE_VERIFIER, complete_inflected_ending, ends_in_vowel_connective_surface,
-};
-use super::{ConstraintResolver, ConstraintUnavailable, SyntaxRelation};
+use super::lexical::ends_in_vowel_connective_surface;
+use super::{ConstraintResolver, ConstraintUnavailable, SyntaxRelation, is_syntax_line_break};
 use crate::PredicatePos;
 
+mod paths;
+
+/// The role a token's morphology can support before choosing a syntactic head.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LocalSyntaxRole {
+    /// Nominal with an observed nominative marker.
     Subject,
+    /// Nominal with an observed accusative marker.
     Object,
+    /// Nominal with an observed genitive marker.
     Genitive,
     Nominal,
     Adverbial,
@@ -20,6 +25,7 @@ pub enum LocalSyntaxRole {
     Connective,
     Final,
     Auxiliary,
+    UnresolvedPredicate,
 }
 
 #[derive(Clone, Debug)]
@@ -35,7 +41,23 @@ pub struct LocalSyntaxRelation {
     pub relation: SyntaxRelation,
     pub left: usize,
     pub right: usize,
-    pub through: Vec<Vec<usize>>,
+    pub through: Vec<Arc<[usize]>>,
+    pub evidence: LocalSyntaxEvidence,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LocalSyntaxEvidence {
+    MorphologySupported,
+    UnresolvedInterveningToken,
+    UnresolvedConnectiveEnding,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LocalSyntaxCompatibility {
+    Compatible,
+    MorphologyConflict,
+    DirectAttachmentConflict,
+    Unresolved,
 }
 
 #[derive(Debug)]
@@ -55,7 +77,7 @@ impl LocalSyntax<'_> {
                 std::slice::from_ref(&relation.left),
                 std::slice::from_ref(&relation.right),
             ]);
-            allowed.extend(relation.through.iter().map(Vec::as_slice));
+            allowed.extend(relation.through.iter().map(Arc::as_ref));
         }
         allowed.iter().all(|choices| {
             let token = &self.paths[choices[0]].token;
@@ -65,6 +87,43 @@ impl LocalSyntax<'_> {
                     .all(|other| self.paths[other[0]].token != *token || other.contains(choice))
             })
         })
+    }
+
+    /// Checks selected direct attachments and their shared morphology paths.
+    #[must_use]
+    pub fn structure_compatibility(
+        &self,
+        relations: &[&LocalSyntaxRelation],
+    ) -> LocalSyntaxCompatibility {
+        use LocalSyntaxCompatibility as Compatibility;
+        if !self.relations_compatible(relations) {
+            return Compatibility::MorphologyConflict;
+        }
+        let mut modifier_heads = std::collections::HashMap::new();
+        for edge in relations {
+            if matches!(
+                edge.relation,
+                SyntaxRelation::AdnominalHead
+                    | SyntaxRelation::GenitiveHead
+                    | SyntaxRelation::DeterminerHead
+            ) {
+                let head = self.paths[edge.right].token.start;
+                if modifier_heads
+                    .insert(edge.left, head)
+                    .is_some_and(|other| other != head)
+                {
+                    return Compatibility::DirectAttachmentConflict;
+                }
+            }
+        }
+        if relations
+            .iter()
+            .any(|edge| edge.evidence != LocalSyntaxEvidence::MorphologySupported)
+        {
+            Compatibility::Unresolved
+        } else {
+            Compatibility::Compatible
+        }
     }
 }
 
@@ -94,9 +153,9 @@ impl ConstraintResolver {
             }
         }
         let adjacent = |left: &Range<usize>, right: &Range<usize>| {
-            text[left.end..right.start].chars().all(|ch| {
-                ch.is_whitespace() && !matches!(ch, '\n' | '\r' | '\u{2028}' | '\u{2029}')
-            })
+            text[left.end..right.start]
+                .chars()
+                .all(|ch| ch.is_whitespace() && !is_syntax_line_break(ch))
         };
         let mut relations = Vec::new();
         use LocalSyntaxRole as Role;
@@ -105,18 +164,29 @@ impl ConstraintResolver {
                 let role = paths[left].role;
                 if matches!(
                     role,
-                    Role::Nominal | Role::Adverbial | Role::Final | Role::Auxiliary
+                    Role::Nominal
+                        | Role::Adverbial
+                        | Role::Final
+                        | Role::Auxiliary
+                        | Role::UnresolvedPredicate
                 ) {
                     continue;
                 }
                 let mut previous = span;
                 let mut through = Vec::new();
+                let mut evidence = LocalSyntaxEvidence::MorphologySupported;
                 for (next, destination_paths) in &tokens[index + 1..] {
-                    if !adjacent(previous, next) || destination_paths.is_empty() {
+                    if !adjacent(previous, next) {
                         break;
+                    }
+                    previous = next;
+                    if destination_paths.is_empty() {
+                        evidence = LocalSyntaxEvidence::UnresolvedInterveningToken;
+                        continue;
                     }
                     let mut auxiliary = None;
                     for right in destination_paths.clone() {
+                        let mut edge_evidence = evidence;
                         let relation = match (role, paths[right].role) {
                             (Role::Subject, Role::Adnominal | Role::Connective | Role::Final) => {
                                 SyntaxRelation::NominativePredicate
@@ -140,15 +210,8 @@ impl ConstraintResolver {
                                         &text[next.clone()],
                                     )
                                 });
-                                let host =
-                                    paths[left].records.first().and_then(
-                                        |(_, record)| match record.positions().first() {
-                                            Some(&Pos::VV) => Some(PredicatePos::Verb),
-                                            Some(&Pos::VA) => Some(PredicatePos::Adjective),
-                                            _ => None,
-                                        },
-                                    );
-                                match (*found, host) {
+                                let host = paths[left].predicate_pos();
+                                let relation = match (*found, host) {
                                     (
                                         Some(SyntaxRelation::GoAuxiliary),
                                         Some(PredicatePos::Verb),
@@ -168,7 +231,24 @@ impl ConstraintResolver {
                                         SyntaxRelation::VowelAuxiliary
                                     }
                                     _ => continue,
+                                };
+                                match paths[left].connective_ending(text) {
+                                    Some("고") if relation == SyntaxRelation::GoAuxiliary => {}
+                                    Some("아" | "어" | "여")
+                                        if relation != SyntaxRelation::GoAuxiliary => {}
+                                    Some(tail)
+                                        if relation != SyntaxRelation::GoAuxiliary
+                                            && crate::predicate::has_resultative_vowel_connective(tail) => {}
+                                    None
+                                        if relation != SyntaxRelation::GoAuxiliary
+                                            && host.is_some_and(|pos| paths[left].has_generated_vowel_connective(text, pos)) => {}
+                                    Some(_) => continue,
+                                    None => {
+                                        edge_evidence =
+                                            LocalSyntaxEvidence::UnresolvedConnectiveEnding;
+                                    }
                                 }
+                                relation
                             }
                             _ => continue,
                         };
@@ -186,6 +266,7 @@ impl ConstraintResolver {
                                 left,
                                 right,
                                 through: through.clone(),
+                                evidence: edge_evidence,
                             });
                         }
                     }
@@ -207,8 +288,7 @@ impl ConstraintResolver {
                     if transparent.is_empty() {
                         break;
                     }
-                    through.push(transparent);
-                    previous = next;
+                    through.push(Arc::from(transparent));
                 }
             }
         }
@@ -221,160 +301,5 @@ impl ConstraintResolver {
             relations,
             unresolved_tokens,
         })
-    }
-
-    fn syntax_paths<'a>(
-        &'a self,
-        text: &str,
-        span: Range<usize>,
-        paths: &mut Vec<LocalSyntaxPath<'a>>,
-        limit: usize,
-    ) -> Result<(), ConstraintUnavailable> {
-        let word = &text[span.clone()];
-        use LocalSyntaxRole as Role;
-        let initial = paths.len();
-        let mut observed = 0;
-        let mut add = |role, records, generated_auxiliary| {
-            observed += 1;
-            if paths.len() < limit {
-                paths.push(LocalSyntaxPath {
-                    token: span.clone(),
-                    role,
-                    records,
-                    generated_auxiliary,
-                });
-            }
-        };
-        let subject = self.has_subject_marked_nominal(word);
-        let object = self.has_object_marked_nominal(word);
-        let adnominal = super::relations::has_adnominal_final(word);
-        let verified_tail =
-            |tail: &str, prefix: &str| PARTICLE_VERIFIER.verify_exact(prefix, tail).is_some();
-        let role = |positions: &[Pos], split: usize| {
-            let first = *positions.first()?;
-            let last = *positions.last()?;
-            if first.is_nominal_tag() {
-                return match last {
-                    Pos::JKS if subject => Some(Role::Subject),
-                    Pos::JKO if object => Some(Role::Object),
-                    Pos::JKS | Pos::JKO => None,
-                    Pos::JKG => Some(Role::Genitive),
-                    Pos::JKB => Some(Role::Adverbial),
-                    _ if last.is_nominal_tag() || last.is_particle() => Some(Role::Nominal),
-                    _ => None,
-                };
-            }
-            match (first, last, split == word.len()) {
-                (Pos::MM, Pos::MM, true) => Some(Role::Determiner),
-                (Pos::MAG, Pos::MAG, true) => Some(Role::Adverbial),
-                (Pos::VX, Pos::EF | Pos::EC | Pos::ETM, _) => Some(Role::Auxiliary),
-                (pos, Pos::ETM, _) if pos.is_predicate() && adnominal => Some(Role::Adnominal),
-                (pos, Pos::EC, _) if pos.is_predicate() => Some(Role::Connective),
-                (pos, Pos::EF, _) if pos.is_predicate() => Some(Role::Final),
-                _ => None,
-            }
-        };
-        self.resource
-            .common_prefix_analysis_refs(word.as_bytes(), |end, head| {
-                let whole = span.start..span.start + end;
-                if end == word.len() {
-                    if let Some(found) = role(head.positions(), end) {
-                        add(found, vec![(whole, head)], false);
-                    }
-                    return;
-                }
-                let (prefix, tail) = word.split_at(end);
-                let head_tags = head.positions();
-                self.resource
-                    .common_prefix_analysis_refs(tail.as_bytes(), |n, suffix| {
-                        if n != tail.len() {
-                            return;
-                        }
-                        let suffix_tags = suffix.positions();
-                        let Some(&last) = suffix_tags.last() else {
-                            return;
-                        };
-                        let supported = head_tags.first().is_some_and(|head| head.is_nominal_tag())
-                            && head_tags.last().is_some_and(|head| head.is_nominal_tag())
-                            && matches!(suffix_tags, [tag] if tag.is_particle())
-                            && verified_tail(tail, prefix)
-                            || head_tags.first().is_some_and(|head| head.is_predicate())
-                                && complete_inflected_ending(
-                                    &self.resource,
-                                    word,
-                                    end,
-                                    &head_tags[1..],
-                                    |ending| ending == last,
-                                )
-                                && suffix_tags[..suffix_tags.len() - 1]
-                                    .iter()
-                                    .all(|tag| *tag == Pos::EP);
-                        if supported && let Some(found) = role(&[head_tags[0], last], end) {
-                            add(
-                                found,
-                                vec![(whole.clone(), head), (whole.end..span.end, suffix)],
-                                false,
-                            );
-                        }
-                    });
-                if head_tags.first().is_some_and(|tag| tag.is_predicate())
-                    && head_tags[1..].iter().all(|tag| *tag == Pos::EP)
-                {
-                    self.resource
-                        .common_prefix_analysis_refs(tail.as_bytes(), |n, prefinal| {
-                            if n >= tail.len()
-                                || prefinal.positions().is_empty()
-                                || !prefinal.positions().iter().all(|tag| *tag == Pos::EP)
-                            {
-                                return;
-                            }
-                            self.resource.common_prefix_analysis_refs(
-                                &tail.as_bytes()[n..],
-                                |m, ending| {
-                                    let Some(&last) = ending.positions().last() else {
-                                        return;
-                                    };
-                                    if n + m == tail.len()
-                                        && ending.positions()[..ending.positions().len() - 1]
-                                            .iter()
-                                            .all(|tag| *tag == Pos::EP)
-                                        && complete_inflected_ending(
-                                            &self.resource,
-                                            word,
-                                            end,
-                                            &head_tags[1..],
-                                            |tag| tag == last,
-                                        )
-                                        && let Some(found) = role(&[head_tags[0], last], end)
-                                    {
-                                        let split = whole.end + n;
-                                        add(
-                                            found,
-                                            vec![
-                                                (whole.clone(), head),
-                                                (whole.end..split, prefinal),
-                                                (split..span.end, ending),
-                                            ],
-                                            false,
-                                        );
-                                    }
-                                },
-                            );
-                        });
-                }
-            });
-        if self.has_go_auxiliary_form(word)
-            || self.has_vowel_auxiliary_inflection(word, PredicatePos::Verb)
-            || self.has_vowel_auxiliary_inflection(word, PredicatePos::Adjective)
-        {
-            add(Role::Auxiliary, Vec::new(), true);
-        }
-        if initial + observed > limit {
-            return Err(ConstraintUnavailable::NodeLimit {
-                actual: initial + observed,
-                limit,
-            });
-        }
-        Ok(())
     }
 }

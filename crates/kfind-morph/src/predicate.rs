@@ -16,6 +16,8 @@ use crate::{
 
 mod alternation;
 mod continuation;
+#[cfg(feature = "syntax-diagnostics")]
+pub(crate) use continuation::has_resultative_vowel_connective;
 pub(crate) use continuation::{a_or_eo_seo_suffix, has_complete_resultative_inflection};
 
 pub use continuation::{
@@ -192,12 +194,23 @@ pub fn generate_predicate_branches(
 /// Checks a vowel connective against the lexical entry's inflection.
 #[must_use]
 pub fn has_vowel_connective_surface(entry: &PredicateEntry, surface: &str) -> bool {
+    vowel_connectives(entry).is_some_and(|forms| forms.iter().any(|form| form.surface == surface))
+}
+
+fn vowel_connectives(entry: &PredicateEntry) -> Option<Vec<DerivedSurface>> {
     entry
         .lemma
         .strip_suffix('다')
         .filter(|stem| !stem.is_empty())
         .and_then(|stem| aeo_surfaces(entry, stem).ok())
-        .is_some_and(|forms| forms.iter().any(|form| form.surface == surface))
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+pub(crate) fn vowel_connective_surfaces(entry: &PredicateEntry) -> impl Iterator<Item = String> {
+    vowel_connectives(entry)
+        .into_iter()
+        .flatten()
+        .map(|form| form.surface)
 }
 
 fn contract_eoji_stem(entry: &PredicateEntry, stem: &str) -> Option<String> {
