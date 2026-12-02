@@ -20,6 +20,53 @@ use super::*;
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn contextual_regular_past_frame_requires_a_fused_source_analysis() {
+    use kfind_data::PredicateFrames;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let entries = [
+        component_entry("보냈", "VV+EP", 0),
+        component_entry("다", "EF", 0),
+    ];
+    let bytes = encode_component_resource(source, &entries).unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let plan = Arc::new(compile_query("보내다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    let frames =
+        PredicateFrames::decode(include_bytes!("../../../../data/frames/krdict.kfpf")).unwrap();
+    for text in ["보냈다".to_owned(), "보냈다".nfd().collect()] {
+        for loaded in [None, Some(&frames)] {
+            let hits = matcher
+                .find_all_with_contextual_evidence(&text, Some(&resolver), loaded)
+                .unwrap();
+            assert_eq!(hits.len(), 1, "{text}");
+            let paths = hits[0].alternatives.as_ref().unwrap();
+            assert!(paths.iter().any(|path| path.predicate.is_none()));
+            assert_eq!(
+                paths.iter().any(|path| {
+                    path.supports_query_origin == Some(true)
+                        && path
+                            .predicate
+                            .as_ref()
+                            .is_some_and(|identity| identity.lemma.as_ref() == "보내다")
+                }),
+                loaded.is_some(),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_clause_argument_crosses_a_pure_adverb_and_stops_at_other_roles() {
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
 

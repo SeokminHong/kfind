@@ -132,11 +132,16 @@ impl LocalSyntaxPath<'_> {
             .flat_map(|(_, pos, origins)| origins.iter().filter(move |origin| origin.pos == pos))
     }
 
-    /// A verified vowel surface and the lexicon entries that can generate it.
+    /// A verified past analysis with the unaligned vowel surface, when present,
+    /// and the lexicon entries that can generate the realization.
     pub fn past_vowel_analysis(
         &self,
         text: &str,
-    ) -> Option<(String, PredicatePos, &'static [LocalVowelConnective])> {
+    ) -> Option<(
+        Option<String>,
+        PredicatePos,
+        &'static [LocalVowelConnective],
+    )> {
         use crate::hangul::JONG_SSANGSIOT;
         use crate::{ContinuationState, decompose_syllable, drop_last_final};
 
@@ -179,7 +184,9 @@ impl LocalSyntaxPath<'_> {
         let origins = known_vowel_connectives()
             .get(surface.as_str())
             .map_or(&[][..], Vec::as_slice);
-        Some((surface, pos, origins))
+        let unaligned =
+            record.positions().len() == 2 && self.aligned_predicate_stem(text).is_none();
+        Some((unaligned.then_some(surface), pos, origins))
     }
 
     /// A recognized `-하다` realization on an independently segmented root.

@@ -467,7 +467,7 @@ fn collect_alternatives(
             },
         };
         let first = alternatives.len();
-        if let Some((surface, predicate_pos, origins)) =
+        if let Some((unaligned, predicate_pos, origins)) =
             path.past_vowel_analysis(window.normalized())
         {
             let pos = if predicate_pos == PredicatePos::Verb {
@@ -475,7 +475,7 @@ fn collect_alternatives(
             } else {
                 DataFinePos::Va
             };
-            let regular = frames.and_then(|frames| {
+            let regular = frames.zip(unaligned).and_then(|(frames, surface)| {
                 let lemma = format!("{surface}다").into_boxed_str();
                 if frames.lookup(&lemma, pos).is_empty() {
                     return None;
