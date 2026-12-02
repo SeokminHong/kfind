@@ -66,6 +66,8 @@ Core는 `Kfind`, `Matcher`를 내보낸다. Contextual에는
 각 프로필의 두 타깃은 동일 WASM을 생성했다. Core WASM
 SHA-256은 `20efcb9b8da9a0f357b9d9b0bd136af8a1158623b655bfc23f4312dfe1c9a062`,
 Contextual은 `5e2a763493bf3bce01f6606115a0cac18bdb69cb15c0fd5368af0b1fa9a839c5`다.
+지정 기준의 Node WASM은 Core 2,555,767 B, Contextual
+2,678,372 B였다. 통합 대조에서 각각 108 B와 22,007 B 늘었다.
 
 공개 npm 조회에서 `@kfind/kfind`의 `latest`는 `1.1.0`,
 `next`는 `1.0.0-rc.4`였고 `@kfind/contextual`은 404를 반환했다.
