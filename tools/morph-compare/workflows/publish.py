@@ -10,7 +10,7 @@ from pathlib import Path
 
 from charts import draw_charts, median
 
-from compare import frontiers, index_pairs, write_csv
+from compare import compare, frontiers, index_pairs, row_key, write_csv
 from run import ROOT, atomic_json
 from analysis import process_summary
 
@@ -192,6 +192,13 @@ def main():
     parser.add_argument("--scale", type=Path)
     parser.add_argument("--normalization", type=Path)
     parser.add_argument("--wasm-runtime", type=Path)
+    parser.add_argument("--upstream-quality", type=Path)
+    parser.add_argument("--upstream-build", type=Path)
+    parser.add_argument("--official-morphology", type=Path)
+    parser.add_argument("--strict-gold", type=Path)
+    parser.add_argument("--reviewed-gold", type=Path)
+    parser.add_argument("--container-legacy", type=Path)
+    parser.add_argument("--sqlite-concurrency", type=Path)
     parser.add_argument("--profile", type=Path)
     parser.add_argument("--sqlite", type=Path)
     parser.add_argument("--wiki", type=Path)
@@ -200,7 +207,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     labels = ["quality", "corpus", "repeat"] + [
         name
-        for name in ("legacy", "scale", "normalization", "wasm_runtime")
+        for name in (
+            "legacy",
+            "scale",
+            "normalization",
+            "wasm_runtime",
+            "upstream_quality",
+        )
         if getattr(args, name)
     ]
     paths = {name: getattr(args, name) for name in labels}
@@ -208,19 +221,89 @@ def main():
     build, browser, ripgrep = (
         load(getattr(args, name)) for name in ("build", "browser", "ripgrep")
     )
+    published_build = build
+    if args.upstream_build:
+        updated = load(args.upstream_build)
+        by_profile = {(row["target"], row["profile"]): row for row in updated["rows"]}
+        published_build = {
+            **build,
+            "updated_profile_environment": updated["environment"],
+            "rows": [
+                by_profile.get((row["target"], row["profile"]), row)
+                for row in build["rows"]
+            ],
+        }
+    published_quality = cohorts["quality"]
+    if args.upstream_quality:
+        updated = cohorts["upstream_quality"]
+        by_configuration = {row_key(row): row for row in updated["rows"]}
+        published_quality = {
+            **published_quality,
+            "environment": updated["environment"],
+            "rows": [
+                by_configuration.get(row_key(row), row)
+                for row in published_quality["rows"]
+            ],
+        }
     rows = [row for cohort in cohorts.values() for row in cohort["rows"]]
-    parity = list(index_pairs(rows))
+    parity = [
+        {"cohort": label, **pair}
+        for label, cohort in cohorts.items()
+        for pair in index_pairs(cohort["rows"], paths[label].parent / "raw")
+    ]
     if any(not row["same_hits"] for row in parity):
         parser.error("index and scan results differ")
     report = {
         "schema_version": 1,
         "cohorts": cohorts,
-        "build": build,
+        "build": published_build,
         "browser": browser,
         "ripgrep": ripgrep,
         "index_parity": parity,
         "frontiers": list(frontiers(rows)),
     }
+    if args.upstream_build:
+        report["build_baseline"] = build
+    if args.upstream_quality:
+        report["upstream_comparison"] = compare(
+            cohorts["quality"], cohorts["upstream_quality"]
+        )
+    if args.official_morphology:
+        import shutil
+
+        with args.official_morphology.open("rb") as source, (
+            out / "official-morphology.json.gz"
+        ).open("wb") as destination:
+            with gzip.GzipFile(fileobj=destination, filename="", mtime=0) as compressed:
+                shutil.copyfileobj(source, compressed)
+    if args.container_legacy:
+        atomic_json(
+            out / "container-legacy.json", safely_printable(load(args.container_legacy))
+        )
+    for name in ("strict_gold", "reviewed_gold"):
+        if path := getattr(args, name):
+            with (out / f"{name.replace('_', '-')}.log.gz").open("wb") as destination:
+                with gzip.GzipFile(
+                    fileobj=destination, filename="", mtime=0
+                ) as compressed:
+                    compressed.write(safely_printable(path.read_text()).encode())
+    if args.sqlite_concurrency:
+        path = args.sqlite_concurrency
+        runs = {
+            item.stem: [json.loads(line) for line in item.read_text().splitlines()]
+            for label in ("read", "mixed")
+            for item in sorted(path.glob(f"{label}-*.jsonl"))
+        }
+        atomic_json(
+            out / "sqlite-concurrency.json",
+            safely_printable(
+                {
+                    "build": load(path / "build.json"),
+                    "checksums": (path / "environment.txt").read_text(),
+                    "runs": runs,
+                }
+            ),
+        )
     if args.profile:
         report["profile"] = load(args.profile)
         trace = args.profile.with_name("stacks.txt")
@@ -239,18 +322,21 @@ def main():
             out / "native-sqlite.json", safely_printable(sqlite_runs(args.sqlite))
         )
     if args.legacy:
-        from compare import compare
-
         report["version_comparison"] = compare(cohorts["legacy"], cohorts["quality"])
     atomic_json(out / "report.json", safely_printable(report))
     atomic_json(out / "ripgrep.json", safely_printable(ripgrep))
     (out / "quality-tables.md").write_text(
-        quality_tables(cohorts["quality"]), encoding="utf-8"
+        quality_tables(published_quality), encoding="utf-8"
     )
     with (out / "summary.csv").open("w", encoding="utf-8", newline="") as stream:
         write_csv(rows, stream)
     archive_runs(out / "observations.jsonl.gz", cohorts, paths)
-    draw_charts(out, cohorts, build, cohorts["quality"]["environment"])
+    draw_charts(
+        out,
+        {**cohorts, "quality": published_quality},
+        published_build,
+        published_quality["environment"],
+    )
 
 
 if __name__ == "__main__":

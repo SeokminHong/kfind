@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import statistics
 import sys
 from pathlib import Path
 
@@ -99,7 +100,36 @@ def compare(before, after):
     }
 
 
-def index_pairs(rows):
+def crossover(delta):
+    counts = sorted(delta, key=int)
+    return next(
+        (
+            int(count)
+            for offset, count in enumerate(counts)
+            if all(delta[later] <= 0 for later in counts[offset:])
+        ),
+        None,
+    )
+
+
+def incremental_prefix(raw_dir, row, counts):
+    values = {count: [] for count in counts}
+    for observation in row["observations"][1:]:
+        run = json.loads((raw_dir / observation).read_bytes())
+        if run["status"] != "ok":
+            continue
+        index_setup = sum(
+            value
+            for stage, value in run["stages_ns"].items()
+            if stage.startswith("index_") and stage != "index_reopen_schema"
+        )
+        costs = [sample["total_ns"] for sample in run["samples"]]
+        for count in counts:
+            values[count].append(index_setup + sum(costs[: int(count)]))
+    return {count: statistics.median(samples) for count, samples in values.items()}
+
+
+def index_pairs(rows, raw_dir=None):
     by_workload = {}
     for row in rows:
         if "hit_digest" not in row:
@@ -126,23 +156,26 @@ def index_pairs(rows):
                     - reference["prefix_ns"][count]["median"]
                     for count in counts
                 }
-                crossing = next(
-                    (
-                        int(count)
-                        for offset, count in enumerate(counts)
-                        if all(delta[later] <= 0 for later in counts[offset:])
-                    ),
-                    None,
-                )
-                yield {
+                comparison = {
                     "dataset": key[0],
                     "pattern": key[2],
                     "reference": group[0],
                     "adapter": alternate,
                     "same_hits": row["hit_digest"] == reference["hit_digest"],
-                    "first_sustained_observed_crossover_query_count": crossing,
+                    "first_sustained_observed_crossover_query_count": crossover(delta),
                     "prefix_delta_ns": delta,
                 }
+                if raw_dir and key[2] != "fixture":
+                    original = incremental_prefix(raw_dir, reference, counts)
+                    changed = incremental_prefix(raw_dir, row, counts)
+                    incremental = {
+                        count: changed[count] - original[count] for count in counts
+                    }
+                    comparison["incremental_prefix_delta_ns"] = incremental
+                    comparison["incremental_crossover_query_count"] = crossover(
+                        incremental
+                    )
+                yield comparison
 
 
 def frontiers(rows):
@@ -232,8 +265,11 @@ def main():
     parser.add_argument("--csv", type=Path)
     args = parser.parse_args()
     report = json.loads(args.report.read_bytes())
+    raw_dir = args.report.parent / "raw"
     result = {
-        "index_parity": list(index_pairs(report["rows"])),
+        "index_parity": list(
+            index_pairs(report["rows"], raw_dir if raw_dir.is_dir() else None)
+        ),
         "frontiers": list(frontiers(report["rows"])),
     }
     if args.baseline:

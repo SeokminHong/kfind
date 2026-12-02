@@ -198,6 +198,36 @@ def draw_charts(out, cohorts, build, env):
         ax.set(xticks=range(len(labels)), xticklabels=labels, ylabel="WASM binary MiB")
         ax.legend()
 
+    def wiki_scale(ax):
+        rows = [row for row in cohorts["scale"]["rows"] if row.get("version")]
+        for adapter in sorted({row["adapter"] for row in rows}):
+            series = sorted(
+                (row for row in rows if row["adapter"] == adapter),
+                key=lambda row: row["dataset"]["bytes"],
+            )
+            sizes = [row["dataset"]["bytes"] for row in series]
+            (line,) = ax.plot(
+                sizes,
+                [median(row, "first_query_ns") / 1e6 for row in series],
+                marker="o",
+                label=f"{adapter} · query",
+            )
+            ax.plot(
+                sizes,
+                [median(row, "process_total_ns") / 1e6 for row in series],
+                marker="s",
+                linestyle="--",
+                color=line.get_color(),
+                label=f"{adapter} · full process",
+            )
+        ax.set(
+            xscale="log",
+            yscale="log",
+            xlabel="Original UTF-8 bytes",
+            ylabel="Time (ms)",
+        )
+        ax.legend(fontsize=8)
+
     def tradeoffs(ax):
         series = [
             row
@@ -361,6 +391,14 @@ def draw_charts(out, cohorts, build, env):
         scaling,
     )
     chart(out, "wasm-build-size", "Node.js WASM release profiles", env, sizes)
+    if "scale" in cohorts:
+        chart(
+            out,
+            "wikipedia-scale",
+            "Korean Wikipedia · first no-hit query",
+            env,
+            wiki_scale,
+        )
     chart(out, "pareto-f2", "Native modes · Robust fixture", env, tradeoffs)
     chart(
         out,

@@ -23,7 +23,15 @@ case "${1:-}" in
     "$dest/legacy-venv/bin/python" -m pip install --only-binary=:all: \
       'kiwipiepy==0.23.2' \
       'numpy==2.5.5' 'tqdm==4.70.1'
-    "$dest/legacy-venv/bin/python" -m pip install 'mecab-ko==1.0.2'
+    ;;
+  legacy-container)
+    mkdir -p "$dest/container-legacy"
+    docker build -f "$repo/tools/morph-compare/external/Dockerfile" \
+      --build-arg KIWIPIEPY_VERSION=0.23.2 --build-arg KIWIPIEPY_MODEL_VERSION=0.23.0 \
+      --build-arg MECAB_KO_VERSION=1.0.2 --tag kfind-morph-baseline-legacy:local "$repo"
+    docker run --rm --network none --user "$(id -u):$(id -g)" \
+      --volume "$dest/container-legacy:/snapshot" kfind-morph-baseline-legacy:local \
+      --backends kiwi,mecab-ko --output /snapshot/baselines.json
     ;;
   garu)
     npm install --prefix "$dest/node" --save-exact garu-ko@0.15.3
@@ -65,7 +73,7 @@ case "${1:-}" in
       --split test --query-mode explicit-pos
     ;;
   *)
-    printf 'usage: %s {python|legacy-python|garu|browser|nori|komoran|fixtures} [destination]\n' "$0" >&2
+    printf 'usage: %s {python|legacy-python|legacy-container|garu|browser|nori|komoran|fixtures} [destination]\n' "$0" >&2
     exit 2
     ;;
 esac

@@ -95,6 +95,11 @@ Kiwi 스캔과 두 인덱스의 반환 범위 동일성을 검사합니다. 같�
 입력·환경·질의 순서의 report로 re-run 비교를 수행하며, 표본 사이 중첩을
 고려해 중앙값 증감과 신뢰구간 분리를 함께 기록합니다.
 
+`setup.sh legacy-python`은 이전 Kiwi와 모델을 별도 환경에 설치합니다.
+이전 MeCab-ko wheel까지 같은 Python 3.12 조건에서 비교하려면
+`scripts/refresh-morph-baselines.sh`로 기본 이미지를 준비한 뒤
+`setup.sh legacy-container`를 전역 lock 아래 실행합니다.
+
 ## 배포 빌드와 브라우저
 
 ```sh
@@ -118,5 +123,27 @@ macOS의 `profile_native.py`는 같은 원문과 질의로 표집 전후의 결�
 검증하고 `sample`의 CPU 스택에 phase별 원시 관측을 첨부합니다. 긴
 워크로드의 hot path를 확인하는 별도 실행입니다.
 
+SQLite 연결 수를 바꿀 때는 `kfind-sqlite`의 `scale` 예제를 bundled
+Release로 빌드합니다. 위키백과 JSONL의 첫 64개 `text`를 한 줄당
+JSON 문자열로 변환해 `scale build DB_PATH`의 stdin에 전달합니다.
+`scale parallel DB_PATH WORKERS 8`에서 연결 1·2·4·8개를 측정하며
+`KFIND_SCALE_MIXED=1`은 WAL writer가 붙는 실행입니다.
+
 기존 [독립 형태 비교](../README.md), [SQLite 검색과 도구 계약](../../../docs/benchmarks/README.md)은
 기존 fixture, 인덱스 의미와 전용 통계를 보존합니다.
+
+## 보고서 생성
+
+`publish.py`는 프로세스 관측을 gzip JSONL, 요약을 JSON·CSV, 차트를 SVG로 생성합니다.
+다음 인자의 경로는 각 실행의 출력입니다. `--help`에서 프로파일, 이전 버전,
+스트레스 규모, 새 main 비교와 기존 site의 원본 보고서도 지정할 수 있습니다.
+
+```sh
+p=target/benchmark
+python3 -m venv "$p/plots"
+"$p/plots/bin/python" -m pip install matplotlib==3.11.0
+"$p/plots/bin/python" tools/morph-compare/workflows/publish.py "$p/public" \
+  --quality "$p/quality-final/report.json" --corpus "$p/corpus-final/report.json" \
+  --repeat "$p/repeat-final/report.json" --build "$p/builds/report.json" \
+  --browser "$p/browser.json" --ripgrep "$p/ripgrep16/report.json"
+```
