@@ -21,9 +21,14 @@ const MAX_PREPARED_CONTEXT_CACHE_ENTRIES: usize = 256;
 #[derive(Default)]
 pub(super) struct StructuralCache<'a> {
     diagnostics: Option<&'a SearchDiagnostics>,
+    structural: Option<StructuralWindows<'a>>,
+    vowel_topic: Option<VowelTopic>,
+}
+
+#[derive(Default)]
+struct StructuralWindows<'a> {
     windows: HashMap<(usize, usize, bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
     prepared_contexts: PreparedStructuralContextCache,
-    vowel_topic: Option<VowelTopic>,
 }
 
 pub(super) struct VowelTopic {
@@ -41,7 +46,9 @@ impl<'a> StructuralCache<'a> {
     }
 
     pub(super) fn clear_windows(&mut self) {
-        self.windows.clear();
+        if let Some(structural) = &mut self.structural {
+            structural.windows.clear();
+        }
     }
 
     pub(super) fn vowel_topic(
@@ -71,7 +78,11 @@ impl<'a> StructuralCache<'a> {
         core: Range<usize>,
         preparation: StructuralPreparation<'_>,
     ) -> Option<&PreparedStructuralContextAnalysis<'a>> {
-        self.windows
+        let structural = self
+            .structural
+            .get_or_insert_with(StructuralWindows::default);
+        structural
+            .windows
             .entry((
                 window.start,
                 window.end,
@@ -83,7 +94,7 @@ impl<'a> StructuralCache<'a> {
                     haystack,
                     core,
                     preparation,
-                    &mut self.prepared_contexts,
+                    &mut structural.prepared_contexts,
                 )
             })
             .as_ref()
