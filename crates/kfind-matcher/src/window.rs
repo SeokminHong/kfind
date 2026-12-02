@@ -155,6 +155,13 @@ impl<'a> AnalysisWindowRef<'a> {
         )
     }
 
+    /// Moves the coordinate base after the caller establishes identical raw bytes.
+    #[cfg(feature = "contextual-evidence")]
+    pub(crate) fn relocate_identical_span(&mut self, raw_span: Range<usize>) {
+        debug_assert_eq!(self.raw_span.len(), raw_span.len());
+        self.raw_span = raw_span;
+    }
+
     pub(crate) fn normalized_span(&self, original: Range<usize>) -> Option<Range<usize>> {
         normalized_span(
             &self.raw_span,

@@ -52,15 +52,19 @@ fn contextual_search_preserves_each_smart_return_and_reads_its_own_context() {
     } else {
         MorphMatcher::new(plan).unwrap()
     };
-    let nfc = "아이가 사과를 먹었다. 손님이 사과를 먹었다.";
+    let nfc = "아이가 사과를 먹었다. 손님이 사과를 먹었다. 손님이 사과를 먹었다.";
     for text in [nfc.to_owned(), nfc.nfd().collect()] {
         let smart = matcher.find_all_with_meta(text.as_bytes());
         let contextual = matcher
             .find_all_with_contextual_evidence(&text, Some(&resolver), None)
             .unwrap();
-        assert_eq!(contextual.len(), 2, "{text}");
+        assert_eq!(contextual.len(), 3, "{text}");
+        let mut previous_end = None;
         for ((hit, expected), subject) in
-            contextual.into_iter().zip(smart).zip(["아이가", "손님이"])
+            contextual
+                .into_iter()
+                .zip(smart)
+                .zip(["아이가", "손님이", "손님이"])
         {
             assert_eq!(hit.matched, expected);
             let alternative = hit
@@ -75,6 +79,10 @@ fn contextual_search_preserves_each_smart_return_and_reads_its_own_context() {
                 .expect("the actual source path recovers the predicate");
             assert_eq!(alternative.supports_query_origin, Some(true));
             assert_eq!(alternative.observed_subjects.len(), 1);
+            if let Some(end) = previous_end {
+                assert!(alternative.observed_subjects[0].start > end);
+            }
+            previous_end = Some(hit.matched.span.end);
             assert_eq!(
                 text[alternative.observed_subjects[0].clone()]
                     .nfc()
