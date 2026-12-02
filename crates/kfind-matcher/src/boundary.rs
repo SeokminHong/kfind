@@ -37,17 +37,24 @@ pub(crate) fn accepts_requirements(
 
 #[must_use]
 pub fn is_token_character(character: char) -> bool {
-    character == '_'
-        || character.is_ascii_alphanumeric()
-        || matches!(character, '\u{ac00}'..='\u{d7a3}')
-        || (!character.is_ascii() && character.is_alphanumeric())
-        || (!character.is_ascii()
-            && matches!(
-                get_general_category(character),
-                GeneralCategory::NonspacingMark
-                    | GeneralCategory::SpacingMark
-                    | GeneralCategory::EnclosingMark
-            ))
+    if character.is_ascii() {
+        return character == '_' || character.is_ascii_alphanumeric();
+    }
+    // Modern Hangul's precomposed syllables and their canonical decomposition
+    // into leading, medial, and trailing jamo are all Unicode letters.
+    matches!(
+        character,
+        '\u{ac00}'..='\u{d7a3}'
+            | '\u{1100}'..='\u{1112}'
+            | '\u{1161}'..='\u{1175}'
+            | '\u{11a8}'..='\u{11c2}'
+    ) || character.is_alphanumeric()
+        || matches!(
+            get_general_category(character),
+            GeneralCategory::NonspacingMark
+                | GeneralCategory::SpacingMark
+                | GeneralCategory::EnclosingMark
+        )
 }
 
 fn valid_ranges(length: usize, core: &Range<usize>, token: &Range<usize>) -> bool {
@@ -279,6 +286,18 @@ mod tests {
                     | GeneralCategory::SpacingMark
                     | GeneralCategory::EnclosingMark
             )
+    }
+
+    #[test]
+    fn decomposed_modern_hangul_matches_unicode_token_membership() {
+        for character in (0x10ff..=0x1200).filter_map(char::from_u32) {
+            assert_eq!(
+                is_token_character(character),
+                reference_is_token_character(character),
+                "U+{:04X}",
+                u32::from(character)
+            );
+        }
     }
 
     fn reference_previous_character_with_start(
