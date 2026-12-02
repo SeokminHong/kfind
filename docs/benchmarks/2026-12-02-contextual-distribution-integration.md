@@ -5,6 +5,15 @@
 Apple M1 Max, macOS 26.6.2, Rust 1.97.0, Node.js 26.11.1,
 wasm-pack 0.15.0에서 실행했다.
 
+전체 변경을 포함한 머지 그룹
+`e3e8ff0ad12199dd4ecab414dda3f229cacb1cff`에서 Rust workspace·
+전체 feature Clippy·Python 검증, 기본 검색 회귀와 문맥 판정,
+프로필 동등성, npm 소비자 설치를 재실행했다. 이 revision의
+`crates/`, `packages/`, `scripts/`, `data/`는 실측 후보
+`9eb1593567c31d8f0bc82aeeac3f3ff9acf3e736`와 같았다.
+같은 tarball을 Node.js 20.20.2와 26.11.1의 Core 단독,
+Contextual 단독, 두 패키지를 설치한 소비자에서 각각 검증했다.
+
 ## 배포와 초기화
 
 Core와 Contextual을 각각 Node·bundler용 WASM으로 빌드한다.
@@ -137,6 +146,11 @@ node tools/morph-compare/competition/measure-frame-string-pool.cjs data/frames/k
 Smart 정답/추가 76/75, Precision 76/55였다. 기존 자연 원문
 29작업에서는 각각 21/8과 21/5였다. 이 두 비교는 원래 채점과
 계약 보정이 같다.
+
+독립 원문의 NFC Evidence 214범위 중 74범위는 분석 창 한도에
+도달했다. 정규화 스칼라 53범위, 원문 바이트 21범위였다.
+NFD에서는 각각 52·22범위로 합계가 같았다. NFC의 보정 추가 반환
+10개 중 5개가 이 한도에 도달했고 나머지 5개는 분석 뒤 유지됐다.
 
 독립 GSD에서 실제 반환과 원문 좌표를 Syntax 400배열과
 Evidence·Precision 400배열로 대조했다. 기존 1,732개 작업에서도
