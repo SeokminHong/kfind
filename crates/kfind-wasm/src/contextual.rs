@@ -46,11 +46,27 @@ impl ContextualMatcher {
         frames: &PredicateFrameResource,
         precision: Option<bool>,
     ) -> Result<JsValue, JsError> {
+        self.find_all_with_resource(text, Some(&frames.0), precision == Some(true))
+    }
+
+    #[wasm_bindgen(js_name = findAllWithSyntax)]
+    pub fn find_all_with_syntax(&self, text: &str) -> Result<JsValue, JsError> {
+        self.find_all_with_resource(text, None, false)
+    }
+}
+
+impl ContextualMatcher {
+    fn find_all_with_resource(
+        &self,
+        text: &str,
+        frames: Option<&PredicateFrames>,
+        precision: bool,
+    ) -> Result<JsValue, JsError> {
         let mut results = self
             .0
-            .find_all(text, Some(&frames.0))
+            .find_all(text, frames)
             .map_err(|error| JsError::new(&error.to_string()))?;
-        if precision == Some(true) {
+        if precision {
             results.retain(|hit| hit.disposition == ContextualDisposition::Retain);
         }
         let output = convert(text, results).map_err(|error| JsError::new(&error))?;

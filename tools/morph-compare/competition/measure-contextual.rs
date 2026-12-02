@@ -50,11 +50,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (0, counts, delays)
     } else {
         let frame_start = Instant::now();
-        let frames = PredicateFrames::decode(&fs::read(frames)?)?;
-        let frame_ns = frame_start.elapsed().as_nanos();
+        let frames = if mode == "syntax" {
+            None
+        } else {
+            Some(PredicateFrames::decode(&fs::read(frames)?)?)
+        };
+        let frame_ns = frames.as_ref().map_or(0, |_| frame_start.elapsed().as_nanos());
         let matcher = engine.compile_contextual(query, &options)?;
         let (counts, delays) = observations(|| {
-            let matches = matcher.find_all(&text, Some(&frames)).unwrap();
+            let matches = matcher.find_all(&text, frames.as_ref()).unwrap();
             let matches = black_box(matches);
             if mode == "precision" {
                 matches
