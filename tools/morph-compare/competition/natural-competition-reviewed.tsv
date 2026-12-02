@@ -1,0 +1,52 @@
+split	index	side	source	label	reason
+development	2	rival	MH2_0072-s540	relevant	밀리다는 밀다의 사전 근거가 있는 피동 파생으로 기존 형태 검색 계약에 포함된다.
+development	3	rival	MH2_0204-s229	relevant	속도와 시기에 관계없이가 같은 부사화 형태다.
+development	4	positive	train-s1992	allowed	저는은 말하는 이의 주제 표현이다.
+development	5	positive	MH2_0084-s262	allowed	둥근은 둥글다의 관형형이다.
+development	8	positive	MH2_0051-s187	allowed	원문은 머무르다 또는 머물다의 활용이다.
+development	10	positive	MH2_0014-s360	allowed	소설 전체의 슬픔은 파생 명사와 명사화의 구별이 불명확하다.
+development	11	rival	MH2_0068-s234	relevant	특청하 주석은 원문 특정한에 해당한다.
+development	13	positive	train-s1060	allowed	백도의 자를 설명하는 명사구다.
+development	14	positive	M2TA_091-s69	allowed	기막힌은 기막히다의 관형형이다.
+development	15	positive	MH2_0066-s333	allowed	비교 표현에 못지 않다는 못하다에서 온 형태다.
+development	19	positive	MH2_0081-s107	allowed	들음과 뒤 사건을 잇는 듣다의 연결형이다.
+development	20	rival	MH2_0181-s141	allowed	두 자연스레는 동일한 부사화 표현이다.
+development	23	positive	M2TA_083-s25	allowed	해 줄은 보조 동사 주다의 관형형이다.
+development	24	positive	train-s1121	allowed	천지만물을 지으시고는 짓다의 높임 활용이다.
+development	25	rival	MH2_0176-s27	allowed	가능한은 가능한 한의 압축으로도 볼 수 있다.
+development	26	rival	train-s1903	relevant	독도 33바퀴 헤엄쳐 돌기는 용언의 명사화다.
+development	29	positive	MH2_0037-s167	allowed	힘세고 약한은 약하다의 관형형이다.
+development	33	positive	MH2_0091-s370	allowed	검찰에 불려는 불리다의 피동형이다.
+development	34	rival	MH2_0132-s65	relevant	확실치 않다는 확실하다의 축약 부정이다.
+development	37	positive	MH2_0091-s526	allowed	열을 지어는 짓다의 활용이다.
+development	38	rival	train-s1166	allowed	두 이리하여의 실제 문법 기능이 같다.
+development	40	positive	MH2_0034-s193	allowed	존재의 높임 계시다는 동사다.
+development	41	positive	MH2_0066-s710	allowed	무릎쓰다는 원문 무릅쓰고의 표제어가 아니다.
+development	42	rival	MH2_0132-s62	relevant	필요치 않다는 필요하다의 축약 부정이다.
+development	45	rival	MH2_0194-s281	relevant	원문과 통사 결합이 팔러다니다에 해당한다.
+development	46	rival	MH2_0081-s188	allowed	두 서슴없이의 실제 문법 기능이 같다.
+development	48	rival	MH2_0176-s103	relevant	찾아보게 만든은 만들다의 사동 문형이다.
+development	49	positive	MH2_0194-s242	allowed	농사를 지었다는 짓다의 과거형이다.
+development	50	positive	MH2_0013-s126	allowed	문두 최소한은 정도 부사다.
+development	51	positive	MH2_0037-s241	allowed	기차의 움직임은 파생 명사와 명사화의 구별이 불명확하다.
+development	53	rival	MH2_0066-s160	allowed	두 빠짐없이의 실제 문법 기능이 같다.
+development	55	rival	MH2_0042-s257	relevant	불타게 만들었던은 만들다의 사동 문형이다.
+development	56	rival	MH2_0146-s146	relevant	충분치 않은은 충분하다의 축약 부정이다.
+development	59	rival	MH2_0285-s134	relevant	어쩔 수 없이는 어찌하다 관형형과 의존 명사 수의 구조다.
+development	61	rival	MH2_0091-s485	relevant	우울하게 만들고는 만들다의 사동 문형이다.
+development	62	positive	MH2_0072-s8	allowed	둘러 싸여에서 둘르다와 두르다의 구별을 확정하기 어렵다.
+development	68	rival	MH2_0194-s591	relevant	흔치 않았으며는 흔하다의 축약 부정이다.
+development	71	rival	MH2_0285-s157	relevant	마음과 힘을 의식적으로 쓰는 애쓰다의 연결형이 성립한다.
+development	74	rival	MH2_0174-s59	relevant	기나긴 여행의 기나긴은 기나길다의 관형형이다.
+development	78	rival	MH2_0021-s132	relevant	싼값에 들어가 살다에서 들어가는 용언이다.
+development	79	positive	MH2_0017-s4	allowed	적지 아니하다는 보조 용언을 포함한 부정이다.
+development	80	positive	MH2_0094-s798	allowed	문화재를 함께 갖는다는 첨가 부사 용법이 성립한다.
+development	83	positive	MH2_0184-s112	allowed	앞뒤 문장이 깨져 희다의 관형형을 확인하기 어렵다.
+development	83	rival	MH2_0174-s306	relevant	흰 서리의 흰은 희다의 관형형이다.
+development	86	rival	MH2_0204-s182	relevant	짐작케 한다는 짐작하다에 사동을 잇는 구성이다.
+development	92	positive	MH2_0204-s87	allowed	긴 과거는 길다의 관형형이다.
+development	99	positive	MH2_0021-s106	allowed	재산공개라는 느낌은 파생 명사와 명사화의 구별이 불명확하다.
+heldout	2	rival	MH2_0169-s628	relevant	물건을 살은 사다의 관형형이다.
+heldout	7	positive	MH2_0031-s195	allowed	사유재산에 맞서는 맞서다의 연결형이다.
+heldout	8	rival	MH2_0169-s8	relevant	오랜 감옥생활의 오랜은 오래다의 관형형이다.
+heldout	11	rival	MH2_0148-s431	allowed	두 끊임없이의 실제 문법 기능이 같다.
