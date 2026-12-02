@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import selectors
 import signal
 import subprocess
 import sys
@@ -27,7 +28,10 @@ path = pathlib.Path(sys.argv[1])
 with path.open("a", encoding="utf-8") as output:
     output.write(f"start {time.monotonic()}\\n")
     output.flush()
-time.sleep(float(sys.argv[2]))
+if len(sys.argv) > 2:
+    release = pathlib.Path(sys.argv[2])
+    while not release.exists():
+        time.sleep(0.01)
 with path.open("a", encoding="utf-8") as output:
     output.write(f"end {time.monotonic()}\\n")
 """
@@ -149,25 +153,35 @@ class BenchmarkGuardTest(unittest.TestCase):
     def test_commands_run_exclusively(self) -> None:
         first_timeline = self.lock_directory / "first.txt"
         second_timeline = self.lock_directory / "second.txt"
+        release = self.lock_directory / "release-first"
         first = self.start_guard(
             "first",
-            [sys.executable, "-c", CHILD_TIMELINE, str(first_timeline), "0.4"],
+            [sys.executable, "-c", CHILD_TIMELINE, str(first_timeline), str(release)],
         )
-        self.wait_for_metadata()
-        second = self.start_guard(
-            "second",
-            [sys.executable, "-c", CHILD_TIMELINE, str(second_timeline), "0.1"],
-        )
-
-        first_stdout, first_stderr = first.communicate(timeout=5)
-        second_stdout, second_stderr = second.communicate(timeout=5)
+        second = None
+        try:
+            self.wait_for_metadata()
+            second = self.start_guard(
+                "second", [sys.executable, "-c", CHILD_TIMELINE, str(second_timeline)]
+            )
+            assert second.stderr is not None
+            with selectors.DefaultSelector() as selector:
+                selector.register(second.stderr, selectors.EVENT_READ)
+                self.assertTrue(selector.select(timeout=5), "no lock status from the waiter")
+                self.assertIn("benchmark lock busy", second.stderr.readline())
+            self.assertFalse(second_timeline.exists())
+        finally:
+            release.touch()
+            first_stdout, first_stderr = first.communicate(timeout=5)
+            if second is not None:
+                second_stdout, second_stderr = second.communicate(timeout=5)
+        assert second is not None
         self.assertEqual((first.returncode, first_stdout), (0, ""), first_stderr)
         self.assertEqual((second.returncode, second_stdout), (0, ""), second_stderr)
 
         first_end = float(first_timeline.read_text().splitlines()[1].split()[1])
         second_start = float(second_timeline.read_text().splitlines()[0].split()[1])
         self.assertGreaterEqual(second_start, first_end)
-        self.assertIn("benchmark lock busy", second_stderr)
 
     def test_wait_timeout_does_not_start_command(self) -> None:
         with mock.patch.dict(os.environ, self.environment):
