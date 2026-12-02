@@ -209,8 +209,19 @@ jobs:
           node-version: 24
       - name: Build and validate the package
         run: pnpm --dir packages/kfind run pack:check
-      - name: Build and validate the Contextual WASM profile
-        run: scripts/build-wasm-profiles.sh contextual
+      - name: Build and verify the independent Contextual package
+        run: scripts/check-contextual-package.sh
+      - name: Upload verified Contextual distribution files
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: contextual-npm
+          path: |
+            target/contextual-package/kfind-contextual-*.tgz
+            target/wasm-profiles/contextual.json
+            data/frames/krdict.kfpf
+            data/frames/NOTICE.md
+            data/generated/predicate-frames.sha256
+          if-no-files-found: error
 
   chocolatey-package:
     name: Chocolatey package
