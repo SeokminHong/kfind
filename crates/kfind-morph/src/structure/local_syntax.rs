@@ -69,6 +69,7 @@ pub enum LocalSyntaxEvidence {
     UnresolvedConnectiveEnding,
     UnresolvedNegativeHost,
     UnresolvedNominalBoundary,
+    UnresolvedRelativeArgument,
     UnresolvedNominalPredicate,
     UnresolvedObjectGovernor,
     UnresolvedCloserNominalHead,
@@ -230,6 +231,7 @@ impl ConstraintResolver {
                         continue;
                     }
                     let mut auxiliary = None;
+                    let mut relative_argument = false;
                     for right in destination_paths.clone() {
                         let mut edge_evidence = if crossed_marked_head
                             && evidence == LocalSyntaxEvidence::MorphologySupported
@@ -355,6 +357,14 @@ impl ConstraintResolver {
                         {
                             edge_evidence = LocalSyntaxEvidence::UnresolvedBareCompoundHead;
                         }
+                        relative_argument |= edge_evidence
+                            == LocalSyntaxEvidence::MorphologySupported
+                            && matches!(
+                                relation,
+                                SyntaxRelation::NominativePredicate
+                                    | SyntaxRelation::AccusativePredicate
+                            )
+                            && paths[right].role == Role::Adnominal;
                         if touches_target(span) || touches_target(next) {
                             let output = if crossed_nominal_phrase {
                                 &mut across_nominal_phrases
@@ -497,6 +507,12 @@ impl ConstraintResolver {
                                     }
                                 }
                                 if !heads.is_empty() {
+                                    if relative_argument
+                                        && through.is_empty()
+                                        && evidence == LocalSyntaxEvidence::MorphologySupported
+                                    {
+                                        evidence = LocalSyntaxEvidence::UnresolvedRelativeArgument;
+                                    }
                                     through.extend([Arc::from(modifiers), Arc::from(heads)]);
                                     previous = head;
                                     remaining.next();
