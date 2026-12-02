@@ -128,15 +128,21 @@ impl LocalSyntaxPath<'_> {
         &self,
         text: &str,
     ) -> impl Iterator<Item = &'static LocalVowelConnective> {
-        self.past_vowel_form(text)
+        self.past_vowel_analysis(text)
             .into_iter()
-            .flat_map(|(forms, pos)| forms.iter().filter(move |origin| origin.pos == pos))
+            .flat_map(|(_, pos, origins)| origins.iter().filter(move |origin| origin.pos == pos))
     }
 
-    fn past_vowel_form(
+    /// A verified past analysis with the unaligned vowel surface, when present,
+    /// and the lexicon entries that can generate the realization.
+    pub fn past_vowel_analysis(
         &self,
         text: &str,
-    ) -> Option<(&'static [LocalVowelConnective], PredicatePos)> {
+    ) -> Option<(
+        Option<String>,
+        PredicatePos,
+        &'static [LocalVowelConnective],
+    )> {
         use crate::hangul::JONG_SSANGSIOT;
         use crate::{ContinuationState, decompose_syllable, drop_last_final};
 
@@ -173,10 +179,15 @@ impl LocalSyntaxPath<'_> {
         };
         let past = text.get(self.token.start..past_end)?;
         let tail = text.get(past_end..self.token.end)?;
-        let bases = known_vowel_connectives().get(drop_last_final(past)?.as_str())?;
+        let surface = drop_last_final(past)?;
         crate::verify_predicate_continuation(ContinuationState::Past, pos, past, tail)
             .filter(|ending| ending.consumed_bytes == tail.len())?;
-        Some((bases, pos))
+        let origins = known_vowel_connectives()
+            .get(surface.as_str())
+            .map_or(&[][..], Vec::as_slice);
+        let unaligned =
+            record.positions().len() == 2 && self.aligned_predicate_stem(text).is_none();
+        Some((unaligned.then_some(surface), pos, origins))
     }
 
     /// A recognized `-하다` realization on an independently segmented root.

@@ -467,32 +467,50 @@ fn collect_alternatives(
             },
         };
         let first = alternatives.len();
-        for origin in path.past_vowel_origins(window.normalized()) {
-            let pos = if origin.pos == PredicatePos::Verb {
+        if let Some((unaligned, predicate_pos, origins)) =
+            path.past_vowel_analysis(window.normalized())
+        {
+            let pos = if predicate_pos == PredicatePos::Verb {
                 DataFinePos::Vv
             } else {
                 DataFinePos::Va
             };
-            if alternative
-                .predicate
-                .as_ref()
-                .is_some_and(|identity| identity.pos == pos && identity.lemma == origin.lemma)
+            let regular = frames.zip(unaligned).and_then(|(frames, surface)| {
+                let lemma = format!("{surface}다").into_boxed_str();
+                if frames.lookup(&lemma, pos).is_empty() {
+                    return None;
+                }
+                let entry = kfind_morph::PredicateEntry::new(
+                    lemma.as_ref(),
+                    predicate_pos,
+                    kfind_morph::LexicalAlternation::Regular,
+                );
+                kfind_morph::has_vowel_connective_surface(&entry, &surface).then_some(lemma)
+            });
+            for lemma in origins
+                .iter()
+                .filter(|origin| origin.pos == predicate_pos)
+                .map(|origin| origin.lemma.clone())
+                .chain(regular)
             {
-                continue;
-            }
-            let predicate = PredicateIdentity {
-                lemma: origin.lemma.clone(),
-                pos,
-            };
-            let supported = ContextualAlternative {
-                frame_support: supports_frame(Some(&predicate)),
-                supports_query_origin: Some(supports_query_origin(&predicate)),
-                clause_arguments: clause_arguments(Some(&predicate)),
-                predicate: Some(predicate),
-                ..alternative.clone()
-            };
-            if !alternatives.contains(&supported) {
-                alternatives.push(supported);
+                if alternative
+                    .predicate
+                    .as_ref()
+                    .is_some_and(|identity| identity.pos == pos && identity.lemma == lemma)
+                {
+                    continue;
+                }
+                let predicate = PredicateIdentity { lemma, pos };
+                let supported = ContextualAlternative {
+                    frame_support: supports_frame(Some(&predicate)),
+                    supports_query_origin: Some(supports_query_origin(&predicate)),
+                    clause_arguments: clause_arguments(Some(&predicate)),
+                    predicate: Some(predicate),
+                    ..alternative.clone()
+                };
+                if !alternatives.contains(&supported) {
+                    alternatives.push(supported);
+                }
             }
         }
         if !alternatives.contains(&alternative) {
