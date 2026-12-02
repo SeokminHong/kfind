@@ -31,7 +31,7 @@ wasm-pack build "$repo_root/crates/kfind-wasm" --target nodejs \
 rm -f "$output_dir/generated/.gitignore" "$output_dir/generated/package.json" \
   "$output_dir/generated/README.md" "$output_dir/node/.gitignore" "$output_dir/node/README.md"
 
-feature_tree="$(cargo tree -p kfind-wasm --target wasm32-unknown-unknown \
+feature_tree="$(cargo tree --color never -p kfind-wasm --target wasm32-unknown-unknown \
   --edges normal --prefix none --format '{p}|{f}' "${cargo_args[@]}")"
 node "$repo_root/scripts/lib/wasm-profile.mjs" "$profile" "$output_dir" \
   "$feature_tree" "$profile_json"
