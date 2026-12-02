@@ -58,14 +58,23 @@ def ranges(case: dict, result: dict) -> set[tuple[int, int]]:
     return spans
 
 
+def outcome(spans: set[tuple[int, int]], expected: bool, gold: tuple, overlap: bool) -> str:
+    if not expected:
+        return "fp" if spans else "tn"
+    if gold in spans or (overlap and any(left < gold[1] and gold[0] < right for left, right in spans)):
+        return "tp"
+    return "fn"
+
+
 def evaluate(cases: list[dict], off: dict[str, dict], on: dict[str, dict], overlap: bool) -> dict:
     decisions = {"off": Counter(), "candidate": Counter()}
+    transitions = Counter()
     recoveries = Counter()
     by_rule: dict[str, Counter] = {}
     deltas = []
     losses = 0
-    retained = 0
-    exact = 0
+    exact = Counter()
+    returned_spans = Counter()
     provenance = Counter()
     for case in cases:
         ident = case["id"]
@@ -77,27 +86,24 @@ def evaluate(cases: list[dict], off: dict[str, dict], on: dict[str, dict], overl
         losses += len(before - after)
         expected = case["expected"]
         gold = (case["gold_byte_start"], case["gold_byte_end"])
+        previous, current = outcome(before, expected, gold, overlap), outcome(after, expected, gold, overlap)
+        decisions["off"][previous] += 1
+        decisions["candidate"][current] += 1
+        transitions[f"{previous}_to_{current}"] += 1
+        returned_spans["off"] += len(before)
+        returned_spans["candidate"] += len(after)
         if expected:
-            if overlap:
-                accepts = lambda spans: any(left < gold[1] and gold[0] < right for left, right in spans)
-            else:
-                accepts = lambda spans: gold in spans
-            old_hit, new_hit = accepts(before), accepts(after)
-            deltas.append(int(new_hit) - int(old_hit))
-            retained += int(old_hit and new_hit)
-            exact += int(gold in after)
-            decisions["off"]["tp" if old_hit else "fn"] += 1
-            decisions["candidate"]["tp" if new_hit else "fn"] += 1
+            deltas.append(int(current == "tp") - int(previous == "tp"))
+            exact["off"] += int(gold in before)
+            exact["candidate"] += int(gold in after)
         else:
-            decisions["off"]["fp" if before else "tn"] += 1
-            decisions["candidate"]["fp" if after else "tn"] += 1
             recoveries["negative_cases"] += int(bool(after - before))
         for span in after - before:
             evidence = reported[span]
             rule = evidence["rule_id"]
-            outcome = "exact" if expected and span == gold else "extra"
-            recoveries[outcome] += 1
-            by_rule.setdefault(rule, Counter())[outcome] += 1
+            span_outcome = "exact" if expected and span == gold else "extra"
+            recoveries[span_outcome] += 1
+            by_rule.setdefault(rule, Counter())[span_outcome] += 1
             if "gold_rule_id" in case:
                 provenance["reviewed"] += 1
                 provenance["correct"] += int(
@@ -107,11 +113,20 @@ def evaluate(cases: list[dict], off: dict[str, dict], on: dict[str, dict], overl
     raw_quality = {}
     for mode, counts in decisions.items():
         tp, fp, tn, fn = (counts[key] for key in ("tp", "fp", "tn", "fn"))
+        f_scores = {}
+        for beta in (1, 2, 3):
+            numerator = (1 + beta**2) * tp
+            denominator = numerator + beta**2 * fn + fp
+            f_scores[f"f{beta}"] = numerator / denominator if denominator else None
         raw_quality[mode] = {
             "matrix": [tp, fp, tn, fn],
             "precision": ratio(tp, tp + fp),
             "recall": ratio(tp, tp + fn),
-            "f1": 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else None,
+            **f_scores,
+            "fn_rate": ratio(fn, tp + fn),
+            "exact_span_recall": ratio(exact[mode], tp + fn),
+            "false_positive_density": ratio(fp, len(cases)),
+            "extra_span_density": (returned_spans[mode] - exact[mode]) / len(cases) if cases else None,
         }
     total_negative = decisions["candidate"]["fp"] + decisions["candidate"]["tn"]
     return {
@@ -120,13 +135,46 @@ def evaluate(cases: list[dict], off: dict[str, dict], on: dict[str, dict], overl
         "recall_delta": sum(deltas) / len(deltas) if deltas else None,
         "paired_bootstrap95": paired_interval(deltas),
         "baseline_ranges_lost": losses,
-        "canonical_retention": ratio(retained, decisions["off"]["tp"]),
+        "transitions": dict(sorted(transitions.items())),
+        "cost_delta": {
+            str(weight): weight * (decisions["candidate"]["fn"] - decisions["off"]["fn"])
+            + decisions["candidate"]["fp"] - decisions["off"]["fp"]
+            for weight in (1, 2, 5, 10)
+        },
+        "canonical_retention": ratio(transitions["tp_to_tp"], decisions["off"]["tp"]),
         "robust_only_exact_precision": ratio(recoveries["exact"], recoveries["exact"] + recoveries["extra"]),
         "over_acceptance": ratio(recoveries["negative_cases"], total_negative),
-        "exact_raw_span": ratio(exact, decisions["candidate"]["tp"]),
+        "exact_raw_span": ratio(exact["candidate"], decisions["candidate"]["tp"]),
         "provenance_accuracy": ratio(provenance["correct"], provenance["reviewed"]),
         "new_spans_by_rule": by_rule,
     }
+
+
+def case_details(cases: list[dict], base: dict, candidate: dict, overlap: bool) -> list[dict]:
+    details = []
+    for case in cases:
+        ident = case["id"]
+        before, after = ranges(case, base[ident]), ranges(case, candidate[ident])
+        expected = case["expected"]
+        gold = (case["gold_byte_start"], case["gold_byte_end"])
+        previous, current = outcome(before, expected, gold, overlap), outcome(after, expected, gold, overlap)
+        exact_span_missing = expected and gold not in after
+        if before == after and not exact_span_missing:
+            continue
+        details.append({
+            **case,
+            "baseline_outcome": previous,
+            "candidate_outcome": current,
+            "baseline_spans": sorted(before),
+            "candidate_spans": sorted(after),
+            "exact_span_missing": exact_span_missing,
+            "baseline_recovery_diagnostics": base[ident].get("recovery_diagnostics"),
+            "candidate_recovery_diagnostics": candidate[ident].get("recovery_diagnostics"),
+            "baseline_recoveries": base[ident].get("recoveries", []),
+            "candidate_recoveries": candidate[ident].get("recoveries", []),
+            "candidate_recovery_trace": candidate[ident].get("recovery_trace"),
+        })
+    return details
 
 
 def main() -> None:
@@ -135,6 +183,7 @@ def main() -> None:
     parser.add_argument("off", type=Path)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--overlap", action="store_true")
+    parser.add_argument("--cases", action="store_true", help="include misses and changed ranges")
     args = parser.parse_args()
     contents = args.fixture.read_bytes()
     cases = [json.loads(line) for line in contents.splitlines() if line.strip()]
@@ -148,7 +197,7 @@ def main() -> None:
     if base.keys() != candidate.keys() or base.keys() != indexed(cases).keys():
         raise ValueError("fixture and execution IDs differ")
     groups = {}
-    for key in ("noise_scope", "noise_class"):
+    for key in ("noise_scope", "noise_class", "pos"):
         groups[key] = {
             label: evaluate([case for case in cases if case.get(key) == label], base, candidate, args.overlap)
             for label in sorted({case[key] for case in cases if key in case})
@@ -156,6 +205,7 @@ def main() -> None:
     print(json.dumps({
         "overall": evaluate(cases, base, candidate, args.overlap),
         "by": groups,
+        **({"cases": case_details(cases, base, candidate, args.overlap)} if args.cases else {}),
     }, ensure_ascii=False, indent=2))
 
 
