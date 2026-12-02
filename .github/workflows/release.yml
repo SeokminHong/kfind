@@ -33,7 +33,6 @@ jobs:
   prepare:
     name: Bump and validate version
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
     outputs:
       prerelease: ${{ steps.version.outputs.prerelease }}
       sha: ${{ steps.commit.outputs.sha }}
@@ -104,6 +103,7 @@ jobs:
           cargo test --workspace --locked
           cargo clippy --workspace --all-targets --locked -- -D warnings
           pnpm --dir packages/kfind run pack:check
+          scripts/check-contextual-package.sh
           pnpm --dir site install --frozen-lockfile
           pnpm --dir site run build
       - name: Merge the version bump
@@ -160,33 +160,40 @@ jobs:
 
             git fetch origin main
             test "$(git rev-parse origin/main)" = "$base_sha"
-            merge_state=
-            for _ in {1..60}; do
-              merge_state=$(gh pr view "$pr_number" \
-                --repo "$GITHUB_REPOSITORY" \
-                --json mergeStateStatus \
-                --jq .mergeStateStatus)
-              if [[ "$merge_state" == CLEAN ]]; then
-                break
-              fi
-              if [[ "$merge_state" == DIRTY ]]; then
-                exit 1
-              fi
-              sleep 2
-            done
-            test "$merge_state" = CLEAN
             gh pr merge "$pr_number" \
               --repo "$GITHUB_REPOSITORY" \
-              --squash \
-              --delete-branch \
-              --subject "chore(release): ${VERSION}"
-            merge_sha=$(gh pr view "$pr_number" \
-              --repo "$GITHUB_REPOSITORY" \
-              --json mergeCommit \
-              --jq .mergeCommit.oid)
-            test -n "$merge_sha"
+              --auto \
+              --match-head-commit "$head_sha"
+            while :; do
+              pr=$(gh pr view "$pr_number" --repo "$GITHUB_REPOSITORY" \
+                --json state,headRefOid,mergeCommit,mergeStateStatus)
+              state=$(jq -r .state <<<"$pr")
+              merge_state=$(jq -r .mergeStateStatus <<<"$pr")
+              test "$(jq -r .headRefOid <<<"$pr")" = "$head_sha"
+              if [[ "$state" == MERGED ]]; then
+                merge_sha=$(jq -er .mergeCommit.oid <<<"$pr")
+                break
+              fi
+              if [[ "$state" != OPEN || "$merge_state" == DIRTY ]]; then
+                echo "Release PR #$pr_number cannot merge: $state $merge_state" >&2
+                exit 1
+              fi
+              merge_request=$(gh api graphql \
+                -f query='query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){isInMergeQueue autoMergeRequest{enabledAt}}}}' \
+                -f owner="${GITHUB_REPOSITORY%/*}" -f repo="${GITHUB_REPOSITORY#*/}" -F pr="$pr_number" \
+                --jq '.data.repository.pullRequest | .isInMergeQueue or (.autoMergeRequest != null)')
+              if [[ "$merge_request" != true ]]; then
+                state=$(gh pr view "$pr_number" --repo "$GITHUB_REPOSITORY" --json state --jq .state)
+                if [[ "$state" != MERGED ]]; then
+                  echo "Release PR #$pr_number is no longer queued for merge" >&2
+                  exit 1
+                fi
+              fi
+              sleep 15
+            done
             git fetch origin main
-            test "$(git rev-parse origin/main)" = "$merge_sha"
+            git merge-base --is-ancestor "$merge_sha" origin/main
+            git diff --quiet "$head_sha" "$merge_sha"
           else
             git fetch origin main
             test "$(git rev-parse origin/main)" = "$base_sha"
@@ -285,6 +292,7 @@ jobs:
           mkdir -p dist/assets
           scripts/build-full-pos.sh dist/full-pos
           scripts/build-component-resource.sh dist/component
+          scripts/build-predicate-frames.sh --frozen dist/predicate-frames
           cargo run --locked --package kfind-testkit --bin verify-gold -- \
             dist/full-pos/lexicon.bin \
             dist/component/morphology-component-compact.kfc \
@@ -303,6 +311,9 @@ jobs:
           tar --sort=name --mtime='UTC 1970-01-01' \
             --owner=0 --group=0 --numeric-owner \
             -czf "dist/kfind-component-${VERSION}.tar.gz" -C dist/component .
+          tar --sort=name --mtime='UTC 1970-01-01' \
+            --owner=0 --group=0 --numeric-owner \
+            -czf "dist/kfind-predicate-frames-${VERSION}.tar.gz" -C dist/predicate-frames .
           tar --sort=name --mtime='UTC 1970-01-01' \
             --owner=0 --group=0 --numeric-owner \
             -czf "dist/kfind-assets-${VERSION}.tar.gz" -C dist/assets .
@@ -326,6 +337,7 @@ jobs:
             dist/kfind-${{ needs.prepare.outputs.version }}.tar.gz
             dist/kfind-full-pos-${{ needs.prepare.outputs.version }}.tar.gz
             dist/kfind-component-${{ needs.prepare.outputs.version }}.tar.gz
+            dist/kfind-predicate-frames-${{ needs.prepare.outputs.version }}.tar.gz
             dist/kfind-assets-${{ needs.prepare.outputs.version }}.tar.gz
             dist/kfind-${{ needs.prepare.outputs.version }}.rb
           if-no-files-found: error
@@ -374,9 +386,14 @@ jobs:
             if [[ "$PRERELEASE" == true ]]; then
               flags+=(--prerelease)
             fi
+            notes_file="docs/releases/${VERSION}.md"
+            if [[ -f "$notes_file" ]]; then
+              flags+=(--notes-file "$notes_file")
+            else
+              flags+=(--generate-notes)
+            fi
             gh release create "$tag" \
               --verify-tag \
-              --generate-notes \
               --title "kfind ${VERSION}" \
               "${flags[@]}"
           fi

@@ -6,6 +6,8 @@
 
 Full POS `lexicon.bin`은 넓은 표제어·세부 품사를 제공합니다. Enriched TSV는 검증된 용언 alternation·derivation을 제공합니다. Compact KFC는 `smart` plan이 원문 token 내부의 같은 품사 구성 요소 span과 인접 token 구조를 검증하는 index입니다.
 
+용언 문형은 GitHub Release의 `kfind-predicate-frames-VERSION.tar.gz`에서 별도로 받습니다. 압축을 풀면 `krdict.kfpf`(약 1.6 MiB), 사전 snapshot과 엔진 검증 버전·SHA-256을 적은 `MANIFEST.json`, `NOTICE.md`가 나옵니다. Frame Precision을 요청할 때 체크섬을 확인하고 같은 패키지 인스턴스의 `PredicateFrameResource`에 bytes를 전달합니다. Syntax Precision은 구성 요소 자원으로 통사 구조를 확인합니다. [문형 라이선스](/reference/licenses#distribution)
+
 ## npm asset export [#npm-assets]
 
 `@kfind/kfind/assets`는 `fullPosFileUrl`, `enrichedPredicatesFileUrl`, `componentResourceFileUrl`을 같은 패키지의 정적 asset URL로 제공합니다. 파일 복사 방식은 `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, `@kfind/kfind/assets/morphology-component-compact.kfc`를 사용할 수 있습니다.
@@ -82,7 +84,7 @@ Content hash나 패키지 버전이 URL에 들어간 파일은 `public, max-age=
 
 ## schema [#schemas]
 
-Manifest는 source URL·checksum, 생성 도구와 output digest를 기록합니다. Binary header에는 schema, 패키지 버전과 source identity가 포함됩니다.
+Manifest는 원천과 checksum, 생성한 파일의 digest를 기록합니다. KFC 헤더에는 패키지 버전과 원천 식별자가 들어갑니다. 문형 헤더에는 KFPF 형식 버전과 한국어기초사전 원천 해시가 들어갑니다.
 
 TSV와 TOML은 build 단계에서 NFC, tag, rule ID와 중복 충돌을 검증합니다.
 

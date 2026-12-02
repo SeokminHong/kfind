@@ -678,21 +678,27 @@ Release workflow는 `main`에서만 실행하며 `major`, `minor`, `patch` 중 b
 입력받는다. Bump 기준은 저장소의 최신 stable `vMAJOR.MINOR.PATCH` tag다. Stable 입력은 선택한
 SemVer component를 올린 version을 만들고, prerelease 입력은 같은 core version의 기존
 `vVERSION-rc.N` tag에서 가장 큰 N 다음 번호를 붙이며 없으면 `rc.1`부터 시작한다. 예를 들어 최신
-stable이 `0.2.1`이고 `v1.1.0`이 있으면 `major + stable`은 `1.1.0`,
-`major + prerelease`는 `1.1.0`다.
+stable이 `1.1.0`이고 `2.0.0` 계열의 RC가 없으면 `major + stable`은 `2.0.0`,
+`major + prerelease`는 `2.0.0-rc.1`이다.
 
 Release workflow는 계산한 version을 workspace package, lockfile, npm·site metadata, 현재 버전을
 보여 주는 문서와 component resource header·checksum에 동기화한다. 고정 Rust toolchain의 source,
-resource, npm과 site 검증을 통과한 변경만 release commit으로 `main`에 반영한다. Windows archive와
-Chocolatey package, source, full POS, component, CLI asset과 Homebrew formula를 모두 만든 뒤 해당
+resource, Core·Contextual npm과 site 검증을 통과한 변경만 release commit으로 `main`에 반영한다. Windows archive와
+Chocolatey package, source, full POS, component, 문형, CLI asset과 Homebrew formula를 모두 만든 뒤 해당
 commit에 annotated tag를 붙이고 GitHub Release를 생성한다. RC는 GitHub prerelease로 표시한다.
 Workspace와 도구 lockfile 동기화는 component resource 생성을 포함한 모든 `--locked` 검증보다
 먼저 완료하며, 기존 외부 dependency version은 갱신하지 않는다.
 Cargo manifest의 버전 변경은 `[workspace.package].version`과 독립 benchmark runner의
 `[package].version`에 한정한다. 같은 값이나 접두부를 가진 dependency requirement는 보존한다.
-`main`의 pull request 보호 규칙을 우회하지 않는다. Version bump는 실행별 release branch에
-commit하고 release PR을 만든 뒤 같은 commit의 필수 CI를 명시적으로 실행하여 squash merge한다.
-이후 asset과 tag는 merge commit만 참조한다.
+`main`의 version bump는 실행별 release branch에 commit한다. 같은 commit의 CI를 직접 요청하고
+release PR을 머지 큐에 등록한다. 머지 상태와 검증한 tree를 확인한 뒤 asset과 tag는
+merge commit을 참조한다. 릴리스 노트가 `docs/releases/VERSION.md`에 있으면 GitHub Release
+본문에 사용한다.
+
+`kfind-predicate-frames-VERSION.tar.gz`에는 `krdict.kfpf`, `MANIFEST.json`과
+`NOTICE.md`가 들어간다. 고정 artifact의 SHA-256과 KFPF decoder 검증을 통과한
+파일을 사용한다. Manifest는 형식, 검증한 엔진 버전, 사전 snapshot과 원천 해시,
+산출물 크기와 해시를 제공한다.
 이 workflow는 npm, Homebrew와 Chocolatey registry에는 게시하지 않는다. 동일 workflow의 동시
 실행을 직렬화하고, tag나 GitHub Release 생성 전 실패한 같은 version은 다음 실행에서 이어서
 검증할 수 있어야 한다.

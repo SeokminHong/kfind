@@ -3,10 +3,13 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ "$#" -lt 1 || "$#" -gt 2 ]]; then
-  echo "Usage: $0 ARCHIVE [OUTPUT]" >&2
+  echo "Usage: $0 {ARCHIVE|--frozen} [OUTPUT]" >&2
   exit 2
 fi
-archive="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+source_input="$1"
+if [[ "$source_input" != --frozen ]]; then
+  source_input="$(cd "$(dirname "$source_input")" && pwd)/$(basename "$source_input")"
+fi
 output_dir="${2:-$repo_root/target/predicate-frames}"
 mkdir -p "$output_dir"
 output_dir="$(cd "$output_dir" && pwd)"
@@ -16,7 +19,11 @@ trap 'rm -rf -- "$stage"' EXIT
 cd "$repo_root"
 source "$repo_root/scripts/lib/full-pos-source.sh"
 resource="$stage/krdict.kfpf"
-python3 tools/nikl-lexicon/predicate_frames.py compile "$archive" > "$resource"
+if [[ "$source_input" == --frozen ]]; then
+  install -m 0644 "$repo_root/data/frames/krdict.kfpf" "$resource"
+else
+  python3 tools/nikl-lexicon/predicate_frames.py compile "$source_input" > "$resource"
+fi
 sha256="$(sha256_file "$resource")"
 expected="$(<data/generated/predicate-frames.sha256)"
 if [[ "$sha256" != "$expected" ]]; then
