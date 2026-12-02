@@ -44,6 +44,37 @@ fn recovers_at_a_separate_location_and_preserves_standard_provenance() {
 }
 
 #[test]
+fn recovers_a_trailing_compatibility_consonant_only_after_a_complete_token() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    let matcher = engine
+        .compile_robust("학교", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    for (text, core) in [
+        ("🙂 학교에서ㄱ 학교ㄱㄱ 학교ㄱ행", "학교"),
+        ("🙂 학교에서ㄱ 학교ㄱㄱ 학교ㄱ행", "학교"),
+    ] {
+        let end = text.find("ㄱ ").unwrap() + 'ㄱ'.len_utf8();
+        let span = "🙂 ".len()..end;
+        let (matches, _) = matcher.find_all(text);
+        assert_eq!(matches.len(), 1);
+        let found = &matches[0];
+        assert_eq!(found.matched.span, span);
+        assert_eq!(found.matched.atoms[0].token, span);
+        assert_eq!(&text[found.matched.atoms[0].core.clone()], core);
+        let evidence = found.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::RemoveJamo);
+        assert_eq!(&text[evidence.raw_edit.clone()], "ㄱ");
+        assert_eq!(evidence.analysis_input, "학교에서");
+    }
+}
+
+#[test]
 fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
     let engine = Engine::with_component_resource(
         encode_component_resource(

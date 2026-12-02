@@ -22,7 +22,7 @@ pub(super) struct ExactEdit {
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum RecoveryBranch {
-    InsertSpace,
+    BoundaryEdit,
     ParticleAllomorph,
     Edit(ExactEdit),
     Local(SurfaceBranch),
@@ -152,7 +152,7 @@ impl RobustPlan {
             }
             if !limited {
                 for &anchor in &surfaces {
-                    if !registry.add_surface(anchor, RecoveryBranch::InsertSpace)
+                    if !registry.add_surface(anchor, RecoveryBranch::BoundaryEdit)
                         || !registry.surface_edits(anchor, &surfaces)
                     {
                         limited = true;

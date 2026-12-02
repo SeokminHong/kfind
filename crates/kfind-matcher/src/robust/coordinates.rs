@@ -56,6 +56,14 @@ impl<'a> RecoveredWindow<'a> {
         self.original.raw_span()
     }
 
+    pub(super) fn removes_compatibility_consonant(&self) -> bool {
+        if !self.analysis_edit.is_empty() {
+            return false;
+        }
+        let mut removed = self.original.normalized()[self.normalized_edit.clone()].chars();
+        matches!(removed.next(), Some('ㄱ'..='ㅎ')) && removed.next().is_none()
+    }
+
     pub(super) fn raw_span(&self, range: Range<usize>) -> Option<Range<usize>> {
         self.analysis.get(range.clone())?;
         if range.is_empty() {
