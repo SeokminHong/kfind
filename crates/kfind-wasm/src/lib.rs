@@ -6,6 +6,8 @@ mod contextual;
 mod options;
 mod output;
 mod resources;
+#[cfg(feature = "robust")]
+mod robust;
 
 use kfind::expert::MatcherExt;
 use kfind::{Engine, Matcher as RustMatcher, SearchDiagnostics};
