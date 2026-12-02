@@ -5,254 +5,23 @@ import csv
 import gzip
 import io
 import json
+import statistics
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from charts import draw_charts, median
 
 from compare import frontiers, index_pairs, write_csv
 from run import ROOT, atomic_json
+from analysis import process_summary
 
 
 def load(path):
     return json.loads(path.read_bytes())
 
 
-def median(row, field):
-    return row.get(field, {}).get("median")
-
-
-def chart(out, name, title, env, draw):
-    plt.rcParams["svg.hashsalt"] = "kfind-benchmarks"
-    fig, ax = plt.subplots(figsize=(11, 5.8), layout="constrained")
-    ax.set_title(title, loc="left", size=14)
-    fig.text(
-        0.985,
-        0.005,
-        f"{env['cpu']} · {env['revision'][:12]} · report.json",
-        ha="right",
-        size=8,
-    )
-    draw(ax)
-    ax.grid(axis="y", alpha=0.2)
-    fig.savefig(out / f"{name}.svg", metadata={"Date": None})
-    plt.close(fig)
-
-
-def draw_charts(out, cohorts, build, env):
-    rows = cohorts["quality"]["rows"]
-    canonical = [
-        row
-        for row in rows
-        if row["dataset"]["name"] == "canonical" and row.get("quality")
-    ]
-    noisy = [
-        row for row in rows if row["dataset"]["name"] == "robust" and row.get("quality")
-    ]
-    corpus = [row for row in cohorts["corpus"]["rows"] if row.get("version")]
-    repeat = [row for row in cohorts["repeat"]["rows"] if row.get("version")]
-
-    def quality_latency(ax):
-        series = [
-            row
-            for row in noisy
-            if row["adapter"]
-            in {
-                "native-inflection-smart",
-                "native-inflection-any",
-                "native-exploratory",
-                "kiwi-scan",
-                "garu-scan",
-                "mecab-ko-scan",
-                "lindera-scan",
-                "komoran-scan",
-                "nori-lucene",
-            }
-        ]
-        for row in series:
-            x = median(row, "query_median_ns") / 1e3
-            raw = 100 * row["quality"]["raw"]["recall"]
-            adjusted = 100 * row["quality"]["contract_adjusted"]["recall"]
-            point = ax.scatter(x, raw, s=37, label=row["adapter"])
-            ax.scatter(x, adjusted, marker="+", color=point.get_facecolors()[0])
-        ax.set(
-            xscale="log",
-            xlabel="Process median query time (µs; includes first compile on each case)",
-            ylabel="Anchored recall (%)",
-        )
-        ax.legend(fontsize=8, ncol=2, title="Raw ● · contract-adjusted +")
-
-    def precision_recall(ax):
-        for row in canonical:
-            if row["adapter"] not in {
-                "native-inflection-smart",
-                "native-inflection-any",
-                "kiwi-scan",
-                "mecab-ko-scan",
-                "garu-scan",
-                "nori-lucene",
-                "lindera-scan",
-                "komoran-scan",
-            }:
-                continue
-            raw, adj = (row["quality"][panel] for panel in ("raw", "contract_adjusted"))
-            point = ax.scatter(raw["recall"], raw["precision"], label=row["adapter"])
-            ax.scatter(
-                adj["recall"],
-                adj["precision"],
-                marker="+",
-                color=point.get_facecolors()[0],
-            )
-        ax.set(xlabel="Recall", ylabel="Precision")
-        ax.legend(fontsize=8, ncol=2, title="Raw ● · contract-adjusted +")
-
-    def cumulative(ax):
-        for row in repeat:
-            if (
-                row["dataset"]["layout"] != "split"
-                or row["dataset"]["pattern"] != "mixed"
-            ):
-                continue
-            if row["adapter"] not in {
-                "literal-scan",
-                "literal-trigram",
-                "kiwi-scan",
-                "kiwi-postings",
-                "kiwi-sqlite",
-                "native-inflection-any",
-            }:
-                continue
-            points = [
-                (int(count), value["median"] / 1e6)
-                for count, value in row["prefix_ns"].items()
-            ]
-            ax.plot(*zip(*points), marker="o", label=row["adapter"])
-        ax.set(
-            xscale="log",
-            yscale="log",
-            xlabel="Number of queries",
-            ylabel="Setup + measured query prefix (ms)",
-        )
-        ax.legend(fontsize=8)
-
-    def stages(ax):
-        series = [
-            row
-            for row in corpus
-            if row["dataset"]["pattern"] == "mixed"
-            and row["dataset"]["layout"] == "split"
-            and row["dataset"]["byte_budget"] == 102400
-        ]
-        keys = sorted(
-            {stage for row in series for stage in row["stages_ns"] if stage != "input"}
-        )
-        left = [0] * len(series)
-        names = [row["adapter"] for row in series]
-        for stage in keys:
-            values = [
-                row["stages_ns"].get(stage, {}).get("median", 0) / 1e6 for row in series
-            ]
-            ax.barh(names, values, left=left, label=stage)
-            left = [value + offset for value, offset in zip(values, left, strict=True)]
-        ax.set(xlabel="Directly observed setup stages (ms)")
-        ax.legend(fontsize=7, ncol=2)
-
-    def scaling(ax):
-        for name in (
-            "literal-scan",
-            "kiwi-scan",
-            "kiwi-sqlite",
-            "native-inflection-any",
-            "wasm-core",
-            "nori-lucene",
-        ):
-            series = sorted(
-                (
-                    row
-                    for row in corpus
-                    if row["adapter"] == name
-                    and row["dataset"]["layout"] == "split"
-                    and row["dataset"]["pattern"] == "mixed"
-                ),
-                key=lambda row: row["dataset"]["bytes"],
-            )
-            if series:
-                ax.plot(
-                    [row["dataset"]["bytes"] for row in series],
-                    [median(row, "prepared_median_ns") / 1e3 for row in series],
-                    marker="o",
-                    label=name,
-                )
-        ax.set(
-            xscale="log",
-            yscale="log",
-            xlabel="Source UTF-8 bytes",
-            ylabel="Prepared query median (µs)",
-        )
-        ax.legend(fontsize=8)
-
-    def sizes(ax):
-        series = [
-            row
-            for row in build["rows"]
-            if row["target"] == "wasm" and row.get("artifacts")
-        ]
-        labels = [row["profile"] for row in series]
-        for index, (label, field) in enumerate(
-            [("raw", "bytes"), ("gzip 9", "gzip_bytes"), ("Brotli 5", "brotli_bytes")]
-        ):
-            ax.bar(
-                [n + (index - 1) * 0.24 for n in range(len(series))],
-                [row["artifacts"][0][field] / 1024**2 for row in series],
-                0.24,
-                label=label,
-            )
-        ax.set(xticks=range(len(labels)), xticklabels=labels, ylabel="WASM binary MiB")
-        ax.legend()
-
-    chart(
-        out,
-        "robust-latency-recall",
-        "Robust fixture · 500 labelled searches",
-        env,
-        quality_latency,
-    )
-    chart(
-        out,
-        "canonical-precision-recall",
-        "Canonical fixture · 1,000 labelled searches",
-        env,
-        precision_recall,
-    )
-    chart(
-        out,
-        "repeated-query-cost",
-        "UD Korean-Kaist · split documents · mixed queries",
-        env,
-        cumulative,
-    )
-    chart(
-        out,
-        "setup-stages",
-        "UD Korean-Kaist · 100 KiB budget · split documents",
-        env,
-        stages,
-    )
-    chart(
-        out,
-        "document-size",
-        "UD Korean-Kaist · split documents · mixed queries",
-        env,
-        scaling,
-    )
-    chart(out, "wasm-build-size", "Node.js WASM release profiles", env, sizes)
-
-
 def safely_printable(value):
     if isinstance(value, str):
-        return value.replace(str(ROOT), "${REPO}")
+        return value.replace(str(ROOT), "${REPO}").replace(str(Path.home()), "${HOME}")
     if isinstance(value, dict):
         return {key: safely_printable(item) for key, item in value.items()}
     if isinstance(value, list):
@@ -283,16 +52,157 @@ def archive_runs(output, cohorts, paths):
                     stream.write("\n")
 
 
+def sqlite_runs(path):
+    measurements = []
+    grouped = {}
+    for log in sorted(path.glob("*.jsonl")):
+        if log.name == "artifacts.jsonl":
+            continue
+        count, lines, run, variant = log.stem.split("-")
+        measurements.append(
+            {
+                "rows": int(count),
+                "lines_per_document": int(lines),
+                "iteration": int(run),
+                "variant": variant,
+                "process_stats": log.with_suffix(".time").read_text(),
+                "samples": [json.loads(line) for line in log.read_text().splitlines()],
+            }
+        )
+        if int(run) > 0:
+            grouped.setdefault((int(count), int(lines), variant), []).append(
+                measurements[-1]
+            )
+    summaries = []
+    for (count, lines, variant), runs in sorted(grouped.items()):
+        storage = [entry["samples"][-1] for entry in runs]
+        queries = {}
+        for run in runs:
+            per_process = {}
+            for sample in run["samples"][:-1]:
+                key = sample["category"], sample["iteration"] == 0
+                per_process.setdefault(key, []).append(sample)
+            for key, samples in per_process.items():
+                queries.setdefault(key, []).append(
+                    (
+                        statistics.median(item["searchNs"] for item in samples),
+                        samples[0]["candidateDocuments"],
+                        samples[0]["matchedDocuments"],
+                    )
+                )
+        summaries.append(
+            {
+                "rows": count,
+                "lines_per_document": lines,
+                "variant": variant,
+                "input_bytes": storage[0]["inputBytes"],
+                "database_bytes": storage[0]["databaseBytes"],
+                "sqlite": storage[0]["sqlite"],
+                "storage_stages_ns": {
+                    key: process_summary([sample[key] for sample in storage])
+                    for key in (
+                        "buildNs",
+                        "initializationNs",
+                        "insertNs",
+                        "updateNs",
+                        "deleteNs",
+                        "rebuildNs",
+                    )
+                },
+                "queries": [
+                    {
+                        "category": category,
+                        "first": first,
+                        "search_ns": process_summary([item[0] for item in samples]),
+                        "candidate_documents": samples[0][1],
+                        "matched_documents": samples[0][2],
+                    }
+                    for (category, first), samples in sorted(queries.items())
+                ],
+            }
+        )
+    return {
+        "environment": (path / "environment.txt").read_text(),
+        "observations": measurements,
+        "summaries": summaries,
+    }
+
+
+def quality_tables(report):
+    lines = [
+        "# 고정 평가군의 검색 결과",
+        "",
+        "TP/FP/FN/TN과 precision/recall/F1은 원문 위치를 포함한 질의 단위입니다.",
+        "지연은 프로세스별 질의 시간의 p50과 p95를 구한 뒤의 중앙값입니다.",
+        "원시 표본과 전체 품사·오류별 수치는 [report.json](report.json)에 있습니다.",
+    ]
+
+    def quality(panel):
+        counts = "/".join(str(panel[field]) for field in ("tp", "fp", "fn", "tn"))
+        scores = "/".join(
+            f"{100 * panel[field]:.2f}" if panel[field] is not None else "—"
+            for field in ("precision", "recall", "f1")
+        )
+        return f"{counts} · {scores}"
+
+    fixture_names = dict.fromkeys(row["dataset"]["name"] for row in report["rows"])
+    for name in fixture_names:
+        rows = [
+            row
+            for row in report["rows"]
+            if row["dataset"]["name"] == name and row.get("quality")
+        ]
+        if not rows:
+            continue
+        lines.extend(
+            [
+                "",
+                f"## {name}",
+                "",
+                f"입력 질의 {rows[0]['dataset']['queries']:,}건.",
+                "",
+                "| 구성 | Raw TP/FP/FN/TN · P/R/F1 (%) | 보정 TP/FP/FN/TN · P/R/F1 (%) | 검토 / 미지원 | p50 / p95 (µs) | RSS (MiB) |",
+                "| --- | --- | --- | ---: | ---: | ---: |",
+            ]
+        )
+        for row in rows:
+            p50, p95 = [
+                median(row, field) for field in ("query_median_ns", "query_p95_ns")
+            ]
+            rss = median(row, "peak_rss_bytes")
+            stats = " / ".join(
+                f"{val / 1000:.2f}" if val is not None else "—" for val in (p50, p95)
+            )
+            mem = f"{rss / 1024**2:.2f}" if rss is not None else "—"
+            review = row["quality"]["reviewed_cases"]
+            unsupported = len(row["unsupported_query_ids"])
+            lines.append(
+                f"| {row['adapter']} | {quality(row['quality']['raw'])} | "
+                f"{quality(row['quality']['contract_adjusted'])} | {review} / {unsupported} | {stats} | {mem} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     for name in ("quality", "corpus", "repeat", "build", "browser", "ripgrep"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--legacy", type=Path)
+    parser.add_argument("--scale", type=Path)
+    parser.add_argument("--normalization", type=Path)
+    parser.add_argument("--wasm-runtime", type=Path)
+    parser.add_argument("--profile", type=Path)
+    parser.add_argument("--sqlite", type=Path)
+    parser.add_argument("--wiki", type=Path)
     args = parser.parse_args()
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
-    labels = ["quality", "corpus", "repeat"] + (["legacy"] if args.legacy else [])
+    labels = ["quality", "corpus", "repeat"] + [
+        name
+        for name in ("legacy", "scale", "normalization", "wasm_runtime")
+        if getattr(args, name)
+    ]
     paths = {name: getattr(args, name) for name in labels}
     cohorts = {name: load(path) for name, path in paths.items()}
     build, browser, ripgrep = (
@@ -311,11 +221,32 @@ def main():
         "index_parity": parity,
         "frontiers": list(frontiers(rows)),
     }
+    if args.profile:
+        report["profile"] = load(args.profile)
+        trace = args.profile.with_name("stacks.txt")
+        with (out / "native-stacks.txt.gz").open("wb") as result:
+            with gzip.GzipFile(fileobj=result, filename="", mtime=0) as compressed:
+                compressed.write(safely_printable(trace.read_text()).encode())
+        for name in ("reference", "profiled"):
+            atomic_json(
+                out / f"native-{name}.json",
+                safely_printable(load(args.profile.with_name(f"{name}.json"))),
+            )
+    if args.wiki:
+        report["wiki_source"] = load(args.wiki)
+    if args.sqlite:
+        atomic_json(
+            out / "native-sqlite.json", safely_printable(sqlite_runs(args.sqlite))
+        )
     if args.legacy:
         from compare import compare
 
         report["version_comparison"] = compare(cohorts["legacy"], cohorts["quality"])
     atomic_json(out / "report.json", safely_printable(report))
+    atomic_json(out / "ripgrep.json", safely_printable(ripgrep))
+    (out / "quality-tables.md").write_text(
+        quality_tables(cohorts["quality"]), encoding="utf-8"
+    )
     with (out / "summary.csv").open("w", encoding="utf-8", newline="") as stream:
         write_csv(rows, stream)
     archive_runs(out / "observations.jsonl.gz", cohorts, paths)
