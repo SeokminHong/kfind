@@ -39,7 +39,7 @@ pub enum FrameSupport {
     ObservedCasesUnrecorded,
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContextualAlternative {
     pub role: LocalSyntaxRole,
     pub predicate: Option<PredicateIdentity>,
@@ -52,7 +52,7 @@ pub struct ContextualAlternative {
     pub frame_support: FrameSupport,
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContextualRelativeClause {
     pub span: Range<usize>,
     pub head: Range<usize>,
@@ -343,25 +343,25 @@ fn collect_alternatives(
             ))?;
     let mut alternatives = Vec::new();
     let clause_markers = OnceCell::new();
+    let supports_query_origin = |predicate: &PredicateIdentity| {
+        matched.origins.iter().any(|origin| {
+            query_analyses
+                .get(usize::from(origin.analysis_index))
+                .is_some_and(|analysis| {
+                    analysis.lemma == predicate.lemma
+                        && matches!(
+                            (analysis.fine_pos, predicate.pos),
+                            (FinePos::Verb, DataFinePos::Vv)
+                                | (FinePos::Adjective, DataFinePos::Va)
+                        )
+                })
+        })
+    };
     for (index, path) in syntax.paths.iter().enumerate() {
         if path.token.start > normalized.start || path.token.end < normalized.end {
             continue;
         }
         let predicate = predicate_identity(path, window.normalized(), frames);
-        let supports_query_origin = predicate.as_ref().map(|predicate| {
-            matched.origins.iter().any(|origin| {
-                query_analyses
-                    .get(usize::from(origin.analysis_index))
-                    .is_some_and(|analysis| {
-                        analysis.lemma == predicate.lemma
-                            && matches!(
-                                (analysis.fine_pos, predicate.pos),
-                                (FinePos::Verb, DataFinePos::Vv)
-                                    | (FinePos::Adjective, DataFinePos::Va)
-                            )
-                    })
-            })
-        });
         let mut observed_subjects = Vec::new();
         let mut observed_objects = Vec::new();
         let mut subject_edges = Vec::new();
@@ -393,38 +393,44 @@ fn collect_alternatives(
                     .iter()
                     .any(|object| syntax.relations_compatible(&[subject, object]))
             });
-        let frame_support = if compatible {
-            frame_support(
-                frames,
-                predicate.as_ref(),
-                !observed_subjects.is_empty(),
-                !observed_objects.is_empty(),
-            )
-        } else {
-            FrameSupport::Partial
+        let has_subject = !observed_subjects.is_empty();
+        let has_object = !observed_objects.is_empty();
+        let supports_frame = |predicate: Option<&PredicateIdentity>| {
+            if compatible {
+                frame_support(frames, predicate, has_subject, has_object)
+            } else {
+                FrameSupport::Partial
+            }
         };
         let compound_predicates = if full_evidence && path.role == LocalSyntaxRole::Connective {
             compound::observations(sentence, index)
         } else {
             Vec::new()
         };
-        let clause_arguments = if full_evidence
+        let markers = if full_evidence
             && matches!(
                 path.role,
                 LocalSyntaxRole::Final | LocalSyntaxRole::Connective | LocalSyntaxRole::Adnominal
             ) {
-            let markers = clause_markers
-                .get_or_init(|| clause::preceding_markers(sentence, path.token.start));
-            clause::arguments(markers, predicate.as_ref(), frames)
+            Some(
+                clause_markers
+                    .get_or_init(|| clause::preceding_markers(sentence, path.token.start)),
+            )
         } else {
-            Vec::new()
+            None
+        };
+        let clause_arguments = |predicate: Option<&PredicateIdentity>| {
+            markers.map_or_else(Vec::new, |markers| {
+                clause::arguments(markers, predicate, frames)
+            })
         };
         let alternative = ContextualAlternative {
             role: path.role,
+            frame_support: supports_frame(predicate.as_ref()),
+            supports_query_origin: predicate.as_ref().map(supports_query_origin),
+            clause_arguments: clause_arguments(predicate.as_ref()),
             predicate,
-            supports_query_origin,
             compound_predicates,
-            clause_arguments,
             observed_subjects,
             observed_objects,
             relative_clauses: if full_evidence
@@ -459,10 +465,38 @@ fn collect_alternatives(
             } else {
                 Vec::new()
             },
-            frame_support,
         };
+        let first = alternatives.len();
+        for origin in path.past_vowel_origins(window.normalized()) {
+            let pos = if origin.pos == PredicatePos::Verb {
+                DataFinePos::Vv
+            } else {
+                DataFinePos::Va
+            };
+            if alternative
+                .predicate
+                .as_ref()
+                .is_some_and(|identity| identity.pos == pos && identity.lemma == origin.lemma)
+            {
+                continue;
+            }
+            let predicate = PredicateIdentity {
+                lemma: origin.lemma.clone(),
+                pos,
+            };
+            let supported = ContextualAlternative {
+                frame_support: supports_frame(Some(&predicate)),
+                supports_query_origin: Some(supports_query_origin(&predicate)),
+                clause_arguments: clause_arguments(Some(&predicate)),
+                predicate: Some(predicate),
+                ..alternative.clone()
+            };
+            if !alternatives.contains(&supported) {
+                alternatives.push(supported);
+            }
+        }
         if !alternatives.contains(&alternative) {
-            alternatives.push(alternative);
+            alternatives.insert(first, alternative);
         }
     }
     let has_other_predicate = syntax.paths.iter().any(|path| {

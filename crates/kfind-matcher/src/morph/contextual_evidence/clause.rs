@@ -6,7 +6,7 @@ use kfind_morph::{LocalSyntaxRole, is_syntax_line_break};
 use super::{ContextualSentence, FrameSupport, PredicateIdentity};
 
 /// A typed clause ending that can attach to the candidate governor.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContextualClauseArgument {
     /// Source coordinates of the observed predicate, which may cover only part of the clause.
     pub predicate: Range<usize>,
