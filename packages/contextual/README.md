@@ -36,6 +36,9 @@ try {
 범위와 판정 상태가 필요하면 `findAllSummary(text, frames, true)`를 사용합니다.
 파일의 `MANIFEST.json`과 `NOTICE.md`는 원천, 호환 형식과 라이선스를 설명합니다.
 
-리소스 원본 bytes는 여러 엔진의 초기화에 사용할 수 있습니다. 생성된
-엔진, 매처, 문형 객체는 각각 생성한 WASM 인스턴스에 속합니다.
-사용이 끝난 객체에는 `free()`를 호출합니다.
+Core도 설치한다면 같은 버전의 `@kfind/kfind/assets`에서 compact component,
+full POS, 보강 용언 자원의 URL을 가져와 한 번 읽은 원본 bytes를 두 엔진에
+전달할 수 있습니다. Contextual을 단독 설치한 환경에서는 배포 자원의 경로를
+직접 지정합니다. 각 WASM 인스턴스는 자체 메모리를 사용하며 엔진, 매처,
+문형 객체는 생성한 인스턴스에 속합니다. 사용이 끝난 객체에는 `free()`를
+호출합니다.
