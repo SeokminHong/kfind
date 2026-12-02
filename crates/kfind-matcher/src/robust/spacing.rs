@@ -16,6 +16,18 @@ pub(super) enum WordBreak {
     BeforeCountedNoun,
 }
 
+pub(super) fn has_separate_marked_nominal(
+    matcher: &crate::MorphMatcher,
+    resource: &ComponentResource,
+    left: &str,
+    right: &str,
+) -> bool {
+    has_whole_positions(resource, left, |positions| {
+        positions.first().is_some_and(|pos| pos.is_nominal_tag())
+            && positions.iter().skip(1).any(|pos| pos.is_particle())
+    }) && matcher.has_attested_competing_surface(resource, right)
+}
+
 impl WordBreak {
     pub(super) fn new(
         resource: &ComponentResource,

@@ -18,6 +18,7 @@ use kfind_query::{PhraseMatch, VerifiedSpan};
 use self::coordinates::RecoveredWindow;
 use self::plan::{RecoveryBranch, RobustPlan};
 use self::spacing::WordBreak;
+use crate::boundary::{is_boundary_after, is_boundary_before};
 use crate::{AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -157,6 +158,15 @@ impl RobustMatcher {
         {
             for hit in anchors.hits(input.as_bytes(), 0) {
                 diagnostics.anchor_hits += 1;
+                let branches = &plan.branches[hit.anchor_index];
+                let whole_standard = standard_token_contains(&canonical, input, &hit.span);
+                if whole_standard
+                    && !branches
+                        .iter()
+                        .any(RecoveryBranch::may_return_inside_a_standard_token)
+                {
+                    continue;
+                }
                 let Ok(window) = AnalysisWindow::extract(
                     input.as_bytes(),
                     hit.span.clone(),
@@ -185,7 +195,10 @@ impl RobustMatcher {
                         &mut recovered,
                     );
                 };
-                for branch in &plan.branches[hit.anchor_index] {
+                for branch in branches {
+                    if whole_standard && !branch.may_return_inside_a_standard_token() {
+                        continue;
+                    }
                     match branch {
                         RecoveryBranch::InsertSpace => {
                             if overlaps_standard(&canonical, &hit.span) {
@@ -214,6 +227,19 @@ impl RobustMatcher {
                         }
                         RecoveryBranch::Edit(edit) => {
                             let start = anchor.start + edit.offset;
+                            if edit.rule == RecoveryRule::RemoveInternalSpace
+                                && self.component.as_deref().is_some_and(|resource| {
+                                    let text = window.normalized();
+                                    spacing::has_separate_marked_nominal(
+                                        matcher,
+                                        resource,
+                                        &text[..start],
+                                        &text[start + edit.observed_bytes..],
+                                    )
+                                })
+                            {
+                                continue;
+                            }
                             verify(
                                 start..start + edit.observed_bytes,
                                 &edit.replacement,
@@ -382,6 +408,16 @@ fn has_same_standard_span(canonical: &[PhraseMatch], span: &Range<usize>) -> boo
     canonical
         .get(first)
         .is_some_and(|standard| standard.span == *span)
+}
+
+fn standard_token_contains(canonical: &[PhraseMatch], input: &str, anchor: &Range<usize>) -> bool {
+    let first = canonical.partition_point(|matched| matched.span.end <= anchor.start);
+    canonical.get(first).is_some_and(|matched| {
+        matched.span.start <= anchor.start
+            && matched.span.end >= anchor.end
+            && is_boundary_before(input.as_bytes(), matched.span.start)
+            && is_boundary_after(input.as_bytes(), matched.span.end)
+    })
 }
 
 fn project_match(repair: &RecoveredWindow<'_>, matched: &PhraseMatch) -> Option<PhraseMatch> {

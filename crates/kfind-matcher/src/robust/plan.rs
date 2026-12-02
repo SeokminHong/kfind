@@ -26,6 +26,12 @@ pub(super) enum RecoveryBranch {
     Local(SurfaceBranch),
 }
 
+impl RecoveryBranch {
+    pub(super) const fn may_return_inside_a_standard_token(&self) -> bool {
+        matches!(self, Self::Edit(_))
+    }
+}
+
 #[derive(Debug)]
 pub(super) struct RobustPlan {
     pub(super) anchors: Option<AnchorEngine>,
