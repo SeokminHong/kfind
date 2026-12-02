@@ -153,52 +153,35 @@ jobs:
             0.3.0 1.97.0 "$checksum" "$checksum" "$checksum" "$checksum" MIT "$output"
           grep -Fqx '  license :cannot_represent' "$output"
 
-  test:
-    name: Test (${{ matrix.runner }})
+  test-linux:
+    name: Test (ubuntu-24.04)
     needs: changes
-    if: ${{ !cancelled() }}
-    strategy:
-      fail-fast: false
-      matrix:
-        runner:
-          - ubuntu-24.04
-          - macos-15
-          - windows-2025
-    runs-on: ${{ needs.changes.outputs.docs-only == 'true' && 'ubuntu-24.04' || matrix.runner }}
-    env:
-      FULL_CI: ${{ needs.changes.outputs.docs-only != 'true' }}
-    steps:
-      - name: Confirm documentation-only change
-        if: env.FULL_CI == 'false'
-        run: echo 'Documentation-only change'
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    runs-on: ubuntu-24.04
+    steps: &rust-tests
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: env.FULL_CI == 'true'
       - name: Test benchmark guard
-        if: env.FULL_CI == 'true' && runner.os != 'Windows'
+        if: runner.os != 'Windows'
         run: >-
           python3 -m unittest discover
           --start-directory tools/benchmark-guard
           --pattern 'test_*.py'
       - name: Install Rust
-        if: env.FULL_CI == 'true'
         run: rustup toolchain install stable --profile minimal
       - name: Test the workspace
-        if: env.FULL_CI == 'true'
         run: cargo +stable test --workspace --locked
       - name: Test the NIKL classifier
-        if: env.FULL_CI == 'true'
         run: cargo +stable test --manifest-path tools/nikl-lexicon/classifier/Cargo.toml --locked
       - name: Test the morphology runner
-        if: env.FULL_CI == 'true'
         run: cargo +stable test --manifest-path tools/morph-compare/runner/Cargo.toml --locked
       - name: Build and verify the Windows portable CLI
-        if: env.FULL_CI == 'true' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           cargo +stable build --release --package kfind-cli --bin kfind --locked
           ./scripts/test-windows-portable-binary.ps1 -Binary target/release/kfind.exe
       - name: Test the PowerShell TUI
-        if: env.FULL_CI == 'true' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         run: >-
           cargo +stable test
           --package kfind-cli
@@ -207,8 +190,22 @@ jobs:
           --locked
           -- --nocapture
       - name: Test the morph index benchmark
-        if: env.FULL_CI == 'true' && runner.os != 'Windows'
+        if: runner.os != 'Windows'
         run: cargo +stable test --manifest-path tools/morph-index-benchmark/Cargo.toml --locked
+
+  test-macos:
+    name: Test (macos-15)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    runs-on: macos-15
+    steps: *rust-tests
+
+  test-windows:
+    name: Test (windows-2025)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    runs-on: windows-2025
+    steps: *rust-tests
 
   fuzz:
     name: Fuzz targets
@@ -308,43 +305,36 @@ jobs:
         shell: pwsh
         run: ./scripts/test-chocolatey-package.ps1
 
-  site-quality:
-    name: Site ${{ matrix.check.name }}
+  site-format:
+    name: Site format
     needs: changes
-    if: ${{ !cancelled() }}
-    strategy:
-      fail-fast: false
-      matrix:
-        check:
-          - name: format
-            script: format:check
-          - name: lint
-            script: lint
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
     env:
-      FULL_CI: ${{ needs.changes.outputs.docs-only != 'true' }}
-    steps:
-      - name: Confirm documentation-only change
-        if: env.FULL_CI == 'false'
-        run: echo 'Documentation-only change'
+      SITE_CHECK: format:check
+    steps: &site-checks
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: env.FULL_CI == 'true'
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-        if: env.FULL_CI == 'true'
         with:
           version: 10.33.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: env.FULL_CI == 'true'
         with:
           node-version: 24
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
       - name: Install dependencies
-        if: env.FULL_CI == 'true'
         run: pnpm --dir site install --frozen-lockfile
-      - name: Run ${{ matrix.check.name }} check
-        if: env.FULL_CI == 'true'
-        run: pnpm --dir site run ${{ matrix.check.script }}
+      - name: Run ${{ env.SITE_CHECK }}
+        run: pnpm --dir site run "$SITE_CHECK"
+
+  site-lint:
+    name: Site lint
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    runs-on: ubuntu-24.04
+    env:
+      SITE_CHECK: lint
+    steps: *site-checks
 
   site:
     name: Documentation site
