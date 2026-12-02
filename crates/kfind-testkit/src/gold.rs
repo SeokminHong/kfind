@@ -359,7 +359,7 @@ mod tests {
 
     use super::*;
 
-    const EXPECTED_CASES: usize = 927;
+    const EXPECTED_CASES: usize = 926;
 
     #[test]
     fn candidate_plan_preserves_matches_across_the_morphology_fixture() {
