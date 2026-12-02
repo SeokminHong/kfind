@@ -115,12 +115,15 @@ Rust 런타임의 선택적 문형 자원은 같은 원천 ZIP에서 별도로 �
 초기화·조회 지연을 확인합니다.
 
 ```sh
-python3 tools/nikl-lexicon/predicate_frames.py compile \
+scripts/build-predicate-frames.sh \
   "$HOME/Downloads/전체 내려받기_한국어기초사전_xml_20260619.zip" \
-  > target/predicate-frames/krdict.kfpf
+  target/predicate-frames
 cargo run --locked --release -p kfind-data --bin kfind-data-inspect-predicate-frames -- \
   target/predicate-frames/krdict.kfpf VV:걷다 VX:보다
 ```
+
+`krdict.kfpf`는 `MANIFEST.json`, `NOTICE.md`와 함께 배포합니다.
+Contextual 엔진에 문형이 필요할 때 파일의 bytes를 명시적으로 전달합니다.
 
 ## 조사 catalog
 
