@@ -11,6 +11,13 @@
 고정 품질 fixture와 실제 문서 규모·갱신·반복 질의를 각각 실행할 수 있다.
 빌드별 배포 크기, 브라우저 main thread와 Worker 및 스택 표본은 독립 실행으로 기록한다.
 
+## 누적 성능 기준선
+
+주요 최적화와 릴리스는 직전 main에 더해 동일한 과거·릴리스 기준선과
+비교한다. 기준별 Git revision과 tree, 실행기, 자원·입력 체크섬, 원시 관측,
+전체 반환의 체크섬을 보존한다. 실제 배포 구성과 공통 입력·자원 대조에는
+서로 다른 원시 관측을 사용한다.
+
 ## 전역 실행 lock
 
 공식 benchmark script는 build와 resource 준비 전에 Git common directory의 global lock을
