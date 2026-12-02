@@ -182,12 +182,13 @@ impl ConstraintResolver {
         self.local_syntax_relations(text, target, limit, source, false)
     }
 
-    /// Builds sentence relations only when the source token supports a final predicate.
+    /// Builds the relations requested by final-predicate or predicate-nominalization selection.
     /// Returns no graph when the requested evidence cannot affect selection.
-    pub fn local_syntax_for_final_predicate<'a>(
+    pub fn local_syntax_for_precision<'a>(
         &'a self,
         text: &str,
         target: Range<usize>,
+        nominalizing_origin: bool,
         limit: usize,
         is_token_character: impl Fn(char) -> bool,
     ) -> Result<Option<LocalSyntax<'a>>, ConstraintUnavailable> {
@@ -209,19 +210,28 @@ impl ConstraintResolver {
         let token = start..end;
         let mut paths = Vec::new();
         self.syntax_paths(text, token.clone(), &mut paths, limit)?;
-        if !paths.iter().any(|path| path.role == LocalSyntaxRole::Final) {
+        let nominal_rival = nominalizing_origin
+            && paths
+                .iter()
+                .any(|path| path.lexical_nominal_head_at(&target))
+            && !paths
+                .iter()
+                .any(|path| path.predicate_nominalization_at(&target));
+        let final_predicate = paths.iter().any(|path| path.role == LocalSyntaxRole::Final);
+        if !nominal_rival && !final_predicate {
             return Ok(None);
         }
         let source =
             self.local_syntax_tokens(text, limit, &is_token_character, Some((token, paths)))?;
-        if !source
-            .paths
-            .iter()
-            .any(|path| path.token.end <= target.start && path.role == LocalSyntaxRole::Object)
+        if !nominal_rival
+            && !source
+                .paths
+                .iter()
+                .any(|path| path.token.end <= target.start && path.role == LocalSyntaxRole::Object)
         {
             return Ok(None);
         }
-        self.local_syntax_relations(text, 0..text.len(), limit, source, true)
+        self.local_syntax_relations(text, 0..text.len(), limit, source, !nominal_rival)
             .map(Some)
     }
 

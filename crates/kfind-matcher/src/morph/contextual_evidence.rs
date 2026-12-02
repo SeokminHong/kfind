@@ -90,6 +90,7 @@ pub enum ContextualDisposition {
     Retain,
     CompetingFrameBetterSupported,
     CompetingArgumentAttribution,
+    CompetingNominalAttribution,
 }
 
 #[derive(Debug)]
@@ -232,6 +233,10 @@ impl MorphMatcher {
                     .ok_or(ContextualUnavailable::ComponentResource)
                     .and_then(|resolver| {
                         let target = matched.atoms[0].core.clone();
+                        let origins = &matched.atoms[0].origins;
+                        let nominalizing_origin = frames.is_some()
+                            && !origins.is_empty()
+                            && origins.iter().all(Origin::ends_with_nominalizer);
                         let sentence = match &mut cached {
                             Some((span, observation))
                                 if span.start <= target.start
@@ -283,9 +288,10 @@ impl MorphMatcher {
                                                 ),
                                             )?;
                                             let Some(syntax) = resolver
-                                                .local_syntax_for_final_predicate(
+                                                .local_syntax_for_precision(
                                                     window.normalized(),
                                                     core,
+                                                    nominalizing_origin,
                                                     DEFAULT_LATTICE_NODE_LIMIT,
                                                     is_token_character,
                                                 )
@@ -323,6 +329,17 @@ impl MorphMatcher {
                         }
                         .as_mut()
                         .map_err(|error| *error)?;
+                        if nominalizing_origin
+                            && let Some(syntax) = resolver
+                                .complete_case_projection(
+                                    sentence.window.normalized(),
+                                    DEFAULT_LATTICE_NODE_LIMIT,
+                                    &sentence.syntax,
+                                )
+                                .map_err(ContextualUnavailable::LocalStructure)?
+                        {
+                            sentence.syntax = syntax;
+                        }
                         let matched = &matched.atoms[0];
                         let normalized = sentence
                             .window
@@ -348,6 +365,7 @@ impl MorphMatcher {
                             query_analyses,
                             frames,
                             full_evidence,
+                            nominalizing_origin,
                         );
                         if matches_only
                             && disposition != ContextualDisposition::Retain
@@ -367,6 +385,7 @@ impl MorphMatcher {
                                 query_analyses,
                                 frames,
                                 false,
+                                nominalizing_origin,
                             );
                         }
                         if let Some(cache) = &mut sentence.repeated_decisions {
@@ -500,6 +519,7 @@ fn collect_alternatives(
     query_analyses: &[Analysis],
     frames: Option<&PredicateFrames>,
     full_evidence: bool,
+    nominalizing_origin: bool,
 ) -> (Vec<ContextualAlternative>, ContextualDisposition) {
     let ContextualSentence {
         window,
@@ -702,6 +722,8 @@ fn collect_alternatives(
     });
     let disposition = if sentence.partial {
         ContextualDisposition::Retain
+    } else if nominalizing_origin && selection::nominal_phrase_supports_rival(syntax, normalized) {
+        ContextualDisposition::CompetingNominalAttribution
     } else if selection::object_attribution_supports_rival(
         sentence,
         normalized,
