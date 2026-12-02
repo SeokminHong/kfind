@@ -13,6 +13,8 @@ use super::MorphMatcher;
 use crate::window::AnalysisWindowRef;
 use crate::{AnalysisWindowError, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character};
 
+mod selection;
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PredicateIdentity {
     pub lemma: Box<str>,
@@ -66,6 +68,7 @@ pub struct ContextualMatch {
 pub enum ContextualDisposition {
     Retain,
     CompetingFrameBetterSupported,
+    CompetingArgumentAttribution,
 }
 
 #[derive(Debug)]
@@ -335,7 +338,14 @@ fn collect_alternatives(
                     | LocalSyntaxRole::UnresolvedPredicate
             )
     });
-    let disposition = if !has_other_predicate && syntax.unresolved_tokens.is_empty() {
+    let disposition = if selection::object_attribution_supports_rival(
+        sentence,
+        &normalized,
+        &alternatives,
+        frames,
+    ) {
+        ContextualDisposition::CompetingArgumentAttribution
+    } else if !has_other_predicate && syntax.unresolved_tokens.is_empty() {
         frame_preference(&alternatives)
     } else {
         ContextualDisposition::Retain
