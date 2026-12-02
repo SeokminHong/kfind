@@ -7,7 +7,7 @@ use kfind_morph::{
     LocalSyntax, LocalSyntaxEvidence, LocalSyntaxPath, LocalSyntaxRole, PredicatePos,
     SyntaxRelation, is_syntax_line_break,
 };
-use kfind_query::{Analysis, BoundaryPolicy, PhraseMatch, VerifiedSpan};
+use kfind_query::{Analysis, BoundaryPolicy, Origin, PhraseMatch, VerifiedSpan};
 
 use super::MorphMatcher;
 use crate::window::AnalysisWindowRef;
@@ -102,6 +102,13 @@ struct ContextualSentence<'a, 'b> {
     window: AnalysisWindowRef<'a>,
     syntax: LocalSyntax<'b>,
     relative: OnceCell<Vec<LocalRelativeCandidate>>,
+    repeated_decisions: Option<Vec<CachedDecision>>,
+}
+
+struct CachedDecision {
+    target: Range<usize>,
+    origins: Vec<Origin>,
+    disposition: ContextualDisposition,
 }
 
 impl MorphMatcher {
@@ -200,6 +207,11 @@ impl MorphMatcher {
                                                 sentence
                                                     .window
                                                     .relocate_identical_span(span.clone());
+                                                if !full_evidence {
+                                                    sentence
+                                                        .repeated_decisions
+                                                        .get_or_insert_with(Vec::new);
+                                                }
                                                 sentence
                                             },
                                         )
@@ -231,21 +243,54 @@ impl MorphMatcher {
                                             window,
                                             syntax,
                                             relative: OnceCell::new(),
+                                            repeated_decisions: None,
                                         })
                                     }),
                                 };
                                 &mut cache.insert((span, observation)).1
                             }
                         }
-                        .as_ref()
+                        .as_mut()
                         .map_err(|error| *error)?;
-                        collect_alternatives(
+                        let matched = &matched.atoms[0];
+                        let normalized = sentence
+                            .window
+                            .normalized_span(matched.core.clone())
+                            .ok_or(ContextualUnavailable::Window(
+                                AnalysisWindowError::InvalidTarget,
+                            ))?;
+                        let previous = sentence.repeated_decisions.as_ref().and_then(|cache| {
+                            cache
+                                .iter()
+                                .position(|decision| decision.target == normalized)
+                        });
+                        if let Some(decision) = previous
+                            .and_then(|index| sentence.repeated_decisions.as_ref()?.get(index))
+                            .filter(|decision| decision.origins == matched.origins)
+                        {
+                            return Ok((Vec::new(), decision.disposition));
+                        }
+                        let (alternatives, disposition) = collect_alternatives(
                             sentence,
-                            &matched.atoms[0],
+                            matched,
+                            &normalized,
                             query_analyses,
                             frames,
                             full_evidence,
-                        )
+                        );
+                        if let Some(cache) = &mut sentence.repeated_decisions {
+                            let decision = CachedDecision {
+                                target: normalized,
+                                origins: matched.origins.clone(),
+                                disposition,
+                            };
+                            if let Some(index) = previous {
+                                cache[index] = decision;
+                            } else {
+                                cache.push(decision);
+                            }
+                        }
+                        Ok((alternatives, disposition))
                     });
                 project(matched, alternatives)
             })
@@ -329,21 +374,17 @@ fn sentence_span(
 fn collect_alternatives(
     sentence: &ContextualSentence<'_, '_>,
     matched: &VerifiedSpan,
+    normalized: &Range<usize>,
     query_analyses: &[Analysis],
     frames: Option<&PredicateFrames>,
     full_evidence: bool,
-) -> Observation {
+) -> (Vec<ContextualAlternative>, ContextualDisposition) {
     let ContextualSentence {
         window,
         syntax,
         relative,
+        ..
     } = sentence;
-    let normalized =
-        window
-            .normalized_span(matched.core.clone())
-            .ok_or(ContextualUnavailable::Window(
-                AnalysisWindowError::InvalidTarget,
-            ))?;
     let mut alternatives = Vec::new();
     let clause_markers = OnceCell::new();
     let supports_query_origin = |predicate: &PredicateIdentity| {
@@ -533,7 +574,7 @@ fn collect_alternatives(
     });
     let disposition = if selection::object_attribution_supports_rival(
         sentence,
-        &normalized,
+        normalized,
         &alternatives,
         frames,
     ) {
@@ -543,7 +584,7 @@ fn collect_alternatives(
     } else {
         ContextualDisposition::Retain
     };
-    Ok((alternatives, disposition))
+    (alternatives, disposition)
 }
 
 fn frame_preference(alternatives: &[ContextualAlternative]) -> ContextualDisposition {
