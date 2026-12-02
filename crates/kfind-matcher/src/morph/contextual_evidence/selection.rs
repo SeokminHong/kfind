@@ -36,7 +36,10 @@ pub(super) fn structural_preference(
     None
 }
 
-fn nominal_phrase_supports_rival(syntax: &LocalSyntax<'_>, target: &Range<usize>) -> bool {
+pub(super) fn nominal_phrase_supports_rival(
+    syntax: &LocalSyntax<'_>,
+    target: &Range<usize>,
+) -> bool {
     if syntax
         .paths
         .iter()

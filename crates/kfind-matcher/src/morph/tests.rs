@@ -332,6 +332,81 @@ fn contextual_direct_quote_uses_a_paired_marker_and_an_original_predicate_span()
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn contextual_clause_frame_keeps_a_competing_nominal_attachment_uncertain() {
+    use kfind_data::PredicateFrames;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let bytes = encode_component_resource(
+        source,
+        &[
+            component_entry("책", "NNG", 0),
+            component_entry("을", "JKO", 0),
+            component_entry("그", "MM", 0),
+            component_entry("주기", "NNG", 0),
+            component_entry("로", "JKB", 0),
+            component_expression_entry("읽기로", "VV+EC", "읽/VV/*+기로/EC/*", 0),
+            component_expression_entry("주기로", "VV+EC", "주/VV/*+기로/EC/*", 0),
+            component_expression_entry("결정하고", "VV+EC", "결정하/VV/*+고/EC/*", 0),
+        ],
+    )
+    .unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let plan = Arc::new(compile_query("결정하다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    let frames =
+        PredicateFrames::decode(include_bytes!("../../../../data/frames/krdict.kfpf")).unwrap();
+    for (source, marker_token, support) in [
+        (
+            "책을 읽기로 결정하고 갔다.",
+            "읽기로",
+            FrameSupport::ObservedCasesSupported,
+        ),
+        ("그 주기로 결정하고 갔다.", "주기로", FrameSupport::Partial),
+    ] {
+        for text in [source.to_owned(), source.nfd().collect()] {
+            let hits = matcher
+                .find_all_with_contextual_evidence(&text, Some(&resolver), Some(&frames))
+                .unwrap();
+            assert_eq!(hits.len(), 1, "{text}");
+            let arguments: Vec<_> = hits[0]
+                .alternatives
+                .as_ref()
+                .unwrap()
+                .iter()
+                .filter(|alternative| alternative.supports_query_origin == Some(true))
+                .flat_map(|alternative| &alternative.clause_arguments)
+                .collect();
+            assert!(!arguments.is_empty(), "{text}");
+            for argument in arguments {
+                assert_eq!(argument.frame_support, support, "{text}");
+                assert_eq!(argument.marker.as_ref(), "기로");
+                assert_eq!(
+                    text[argument.predicate.clone()].nfc().collect::<String>(),
+                    marker_token
+                );
+            }
+            assert_eq!(
+                matcher
+                    .find_all_with_contextual_precision(&text, Some(&resolver), &frames)
+                    .unwrap(),
+                matcher
+                    .find_all_with_syntax_precision(&text, Some(&resolver))
+                    .unwrap(),
+            );
+        }
+    }
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_compound_keeps_the_object_and_requires_a_relative_head() {
     use kfind_morph::LocalSyntaxEvidence;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};

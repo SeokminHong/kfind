@@ -3,7 +3,7 @@ use std::ops::Range;
 use kfind_data::{FrameMarker, PredicateFrames};
 use kfind_morph::{LocalSyntaxRole, is_syntax_line_break};
 
-use super::{ContextualSentence, FrameSupport, PredicateIdentity};
+use super::{ContextualSentence, FrameSupport, PredicateIdentity, selection};
 
 pub(super) fn starts_direct_quotation_tail(tail: &str) -> bool {
     let Some(tail) = tail.strip_prefix(['”', '"']) else {
@@ -27,6 +27,7 @@ pub(super) struct ClauseMarker<'a> {
     predicate: Range<usize>,
     surface: &'a str,
     quotation: bool,
+    competing_nominal_head: bool,
 }
 
 pub(super) fn preceding_markers<'a>(
@@ -84,6 +85,12 @@ pub(super) fn preceding_markers<'a>(
             predicate: predicate.clone(),
             surface: marker,
             quotation,
+            competing_nominal_head: marker == "기로"
+                && text[token.clone()].ends_with(marker)
+                && selection::nominal_phrase_supports_rival(
+                    &sentence.syntax,
+                    &(token.start..token.end - '로'.len_utf8()),
+                ),
         });
     }
     markers
@@ -123,6 +130,7 @@ fn direct_quotation<'a>(
         predicate: sentence.window.original_span(path.token.clone())?,
         surface: marker,
         quotation: true,
+        competing_nominal_head: false,
     })
 }
 
@@ -133,10 +141,19 @@ pub(super) fn arguments(
 ) -> Vec<ContextualClauseArgument> {
     markers
         .iter()
-        .map(|marker| ContextualClauseArgument {
-            predicate: marker.predicate.clone(),
-            marker: marker.surface.into(),
-            frame_support: compare_marker(frames, identity, marker.surface, marker.quotation),
+        .map(|marker| {
+            let support = compare_marker(frames, identity, marker.surface, marker.quotation);
+            ContextualClauseArgument {
+                predicate: marker.predicate.clone(),
+                marker: marker.surface.into(),
+                frame_support: if marker.competing_nominal_head
+                    && support == FrameSupport::ObservedCasesSupported
+                {
+                    FrameSupport::Partial
+                } else {
+                    support
+                },
+            }
         })
         .collect()
 }
