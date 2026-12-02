@@ -1,0 +1,5 @@
+source_split	sent_id	observed	canonical	query	pos	expected
+test	ARG-CZH_03_3_03	사람ㅇ	사람	사람	noun	1
+test	ARG-CZH_03_3_03	사람ㅇ	사람	사랑	noun	0
+train	KH-C200018-12-7228	사형죄를ㄹ	사형죄를	사형죄	noun	1
+train	KH-C200018-12-7228	사형죄를ㄹ	사형죄를	사형수	noun	0

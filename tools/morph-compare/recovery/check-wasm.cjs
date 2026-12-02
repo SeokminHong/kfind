@@ -33,6 +33,27 @@ for (const normalization of ["NFC", "NFD"]) {
   if (normalization === "NFD") {
     assert.deepEqual(nfc.findAll(text).matches, []);
   }
+
+  const noun = "학교에서".normalize(normalization);
+  const withJamo = noun + "ㄱ";
+  const jamoText = `🙂 ${withJamo} 다음`;
+  const recovered = canonical.findAll(jamoText, true).matches.find(({ recovery }) =>
+    recovery?.ruleId === "hangul-typo.remove-jamo");
+  assert.ok(recovered);
+  assert.equal(jamoText.slice(recovered.start, recovered.end), withJamo);
+  assert.equal(jamoText.slice(recovered.recovery.rawEdit.start, recovered.recovery.rawEdit.end), "ㄱ");
+  assert.equal(
+    jamoText.slice(recovered.recovery.atoms[0].rawCore.start, recovered.recovery.atoms[0].rawCore.end),
+    clean,
+  );
+  assert.equal(recovered.recovery.analysisInput, "학교에서");
+
+  if (PredicateFrameResource) {
+    const recoveredSyntax = canonical.findAllSyntaxPrecision(jamoText, true).matches
+      .find(({ recovery }) => recovery?.ruleId === "hangul-typo.remove-jamo");
+    assert.ok(recoveredSyntax);
+    assert.equal(jamoText.slice(recoveredSyntax.start, recoveredSyntax.end), withJamo);
+  }
 }
 
 if (PredicateFrameResource) {
