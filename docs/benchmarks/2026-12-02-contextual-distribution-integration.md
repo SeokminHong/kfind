@@ -91,7 +91,17 @@ node tools/morph-compare/competition/measure-frame-string-pool.cjs data/frames/k
 
 이 세 평가의 원래 채점과 계약 보정은 같고 검토는 0건이다.
 가능한 모든 음성 관계·역할을 정의하지 않아 TN은 집계하지
-않았다. 기존 GSD 17곳에서 관형절 머리·종료점 16곳을 유지하고
+않았다. 독립 237문장을 출처별로 층화하고 시작과 통합의 같은
+문장을 10,000번 쌍으로 재표집했다. 직접 관계 F1 변화는
++0.71%p이고 95% 백분위수 구간은 [−0.03, +1.56]%p였다.
+역할 정답 후보 포함률은 +0.82%p, 구간은 [+0.35, +1.33]%p였다.
+관계 F1 구간은 0을 포함해 효과 크기를 확정하기 어렵다.
+
+역할 누락은 관형 기능 12→4, 명사 7→5, 연결형 11→10,
+종결형 6→5였다. 같은 문장의 기존 정답 역할은 모두 남았다.
+부사 기능 11개, 관형격 1개, 관형사 2개의 누락은 그대로였다.
+
+기존 GSD 17곳에서 관형절 머리·종료점 16곳을 유지하고
 전체 범위를 2→3곳으로 늘렸다. 확정 범위는 2곳, 범위 초과는
 0곳이었다. 새 GSD 별도 8곳에는 진단의 한도 도달 6곳을 포함했고,
 분석한 2곳 중 전체 범위 1곳을 맞혔다.
@@ -123,6 +133,8 @@ Python 97개 검증 도구 테스트를 통과했다.
 ```sh
 node tools/morph-compare/competition/compare-smart-profiles.cjs \
   "$core_node" "$contextual_node" "$full_pos" "$component" "$predicates" < "$jobs"
+node tools/morph-compare/competition/paired-structure-intervals.cjs \
+  "$baseline_structure" "$candidate_structure"
 ```
 
 Robust 500행은 Smart·Precision 모두 TP/FP/TN/FN 199/0/250/51
@@ -300,8 +312,7 @@ WASM 329.172 MiB였다. 비반복에서는 각각 85.156 MiB와
 Smart의 첫 위치 확인은 `findAt`으로 0번 좌표를 질의한다.
 128 KiB NFC에서 이 호출의 중앙값은 반복 Rust 0.410 ms와
 WASM 15.992 ms, 비반복 Rust 0.874 ms와 WASM 20.015 ms였다.
-이는 전체 문서의 첫 적중을 찾는 시간이 아니다. 문맥 API에서
-호출자가 관측하는 첫 결과 지연은 첫 전체 반환 시간이다.
+문맥 API에서 호출자가 관측하는 첫 결과 지연은 첫 전체 반환 시간이다.
 
 4 KiB 분해 원문 SHA-256은 반복
 `4fa717e950a0539a865c6adec6928a13dbc5d7e3b7532718e1e61e6973fa3379`,
