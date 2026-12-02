@@ -61,6 +61,15 @@ Core는 `Kfind`, `Matcher`를 내보낸다. Contextual에는
 SHA-256은 `20efcb9b8da9a0f357b9d9b0bd136af8a1158623b655bfc23f4312dfe1c9a062`,
 Contextual은 `5e2a763493bf3bce01f6606115a0cac18bdb69cb15c0fd5368af0b1fa9a839c5`다.
 
+공개 npm 조회에서 `@kfind/kfind`의 `latest`는 `1.1.0`,
+`next`는 `1.0.0-rc.4`였고 `@kfind/contextual`은 404를 반환했다.
+Contextual의 첫 공개 게시에는 `@kfind` scope 등록 권한과 별도의
+승인이 필요하다. 이후 Trusted Publisher에는 GitHub 조직
+`kfind-project`, 저장소 `kfind`, 실제 Contextual 게시 workflow의
+파일명과 사용 시 환경 이름을 등록해야 한다. 현재 `publish.yml`의
+npm 대상은 Core이며 Contextual은 독립 tarball로 검증한다.
+[npm Trusted Publisher 등록 계약](https://docs.npmjs.com/trusted-publishers/#for-github-actions)
+
 문형은 1,681,104바이트의 KFPF1 독립 자원이다. Syntax에서는
 문형을 열지 않았고 문형이 필요한 API는 자원 누락을 오류로
 돌려줬다. 통사 전용 빌드의 원본 WASM 감소는 0.41%였고
