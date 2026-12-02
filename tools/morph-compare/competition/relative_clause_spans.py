@@ -2,6 +2,7 @@
 
 import json
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -37,6 +38,17 @@ def starts(available, predicate):
     return leftmost, min(covered)
 
 
+def token_spans(text):
+    start = None
+    for offset, char in enumerate(text + " "):
+        if char == "_" or char.isalnum() or unicodedata.category(char).startswith("M"):
+            if start is None:
+                start = offset
+        elif start is not None:
+            yield start, offset
+            start = None
+
+
 def evaluate(fixture, corpus, observations):
     observed = {row["id"]: row for row in rows(observations) if row["form"] == "NFC"}
     texts = {row["id"]: row["text"] for row in rows(corpus)}
@@ -63,13 +75,22 @@ def evaluate(fixture, corpus, observations):
         if relative not in confirmed:
             continue
         direct, expanded = starts(confirmed, predicate)
+        text = texts[row["id"]]
+        units = list(token_spans(text))
+
+        def adjacent_to_previous(ordinal):
+            if ordinal <= 1:
+                return False
+            between = text[units[ordinal - 2][1]:units[ordinal - 1][0]]
+            return all(char.isspace() and char not in "\n\r\u2028\u2029" for char in between)
+
         local_adverbs = set()
         for record in actual["records"].split(","):
             if ":Adverbial=" in record and record.endswith(":MAG"):
                 token, _ = record.split(":", 1)
                 local_adverbs.add(int(token))
         adjacent = expanded
-        while adjacent - 1 in local_adverbs:
+        while adjacent - 1 in local_adverbs and adjacent_to_previous(adjacent):
             adjacent -= 1
         # Treat bare nominal and adverbial predecessors as a wider hypothesis.
         expandable = set()
@@ -80,9 +101,8 @@ def evaluate(fixture, corpus, observations):
                 or (description.startswith("Nominal=") and description.endswith((":NNP", ":NNG")))
             ):
                 expandable.add(int(index))
-        units = texts[row["id"]].split()
         broad = adjacent
-        while broad - 1 in expandable and units[broad - 2][-1].isalnum():
+        while broad - 1 in expandable and adjacent_to_previous(broad):
             broad -= 1
         totals["direct_exact"] += direct == start
         totals["expanded_exact"] += expanded == start
