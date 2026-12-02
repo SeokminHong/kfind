@@ -11,7 +11,9 @@ use kfind_query::{Analysis, BoundaryPolicy, PhraseMatch, VerifiedSpan};
 
 use super::MorphMatcher;
 use crate::window::AnalysisWindowRef;
-use crate::{AnalysisWindowError, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character};
+use crate::{
+    AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PredicateIdentity {
@@ -117,9 +119,8 @@ impl MorphMatcher {
                             }
                             cache => {
                                 let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
-                                let span =
-                                    sentence_span(text, target.clone(), limits.max_raw_bytes)
-                                        .map_err(ContextualUnavailable::Window)?;
+                                let span = sentence_span(text, target.clone(), limits)
+                                    .map_err(ContextualUnavailable::Window)?;
                                 let raw = &text[span.clone()];
                                 let observation = match cache.take() {
                                     Some((previous, observation))
@@ -141,6 +142,14 @@ impl MorphMatcher {
                                     )
                                     .map_err(ContextualUnavailable::Window)
                                     .and_then(|window| {
+                                        if window.normalized().len() > limits.max_raw_bytes {
+                                            return Err(ContextualUnavailable::Window(
+                                                AnalysisWindowError::RawBytes {
+                                                    minimum: span.len(),
+                                                    limit: limits.max_raw_bytes,
+                                                },
+                                            ));
+                                        }
                                         let syntax = resolver
                                             .local_syntax(
                                                 window.normalized(),
@@ -183,7 +192,7 @@ impl MorphMatcher {
 fn sentence_span(
     text: &str,
     target: Range<usize>,
-    maximum: usize,
+    limits: AnalysisWindowLimits,
 ) -> Result<Range<usize>, AnalysisWindowError> {
     let hard_break =
         |ch| is_syntax_line_break(ch) || matches!(ch, '.' | '!' | '?' | '。' | '！' | '？');
@@ -191,29 +200,46 @@ fn sentence_span(
     let right = &text[target.end..];
     let mut start = target.start;
     let mut end = target.end;
+    let mut maximum = limits.max_raw_bytes;
+    let mut check_extent = |start: usize, end: usize| {
+        if end - start <= maximum {
+            return Ok(());
+        }
+        if maximum == limits.max_raw_bytes {
+            let examined = &text[start..end];
+            let mut previous = None;
+            if examined.chars().any(|current| {
+                let lead = previous.replace(current);
+                matches!(lead, Some('\u{1100}'..='\u{1112}'))
+                    && matches!(current, '\u{1161}'..='\u{1175}')
+            }) {
+                // A modern Hangul syllable has at most three UTF-8 jamo.
+                let max_jamo_bytes = '\u{1100}'.len_utf8() * 3;
+                maximum = maximum.max(limits.max_normalized_scalars.saturating_mul(max_jamo_bytes));
+            }
+        }
+        if end - start > maximum {
+            return Err(AnalysisWindowError::RawBytes {
+                minimum: end - start,
+                limit: limits.max_raw_bytes,
+            });
+        }
+        Ok(())
+    };
+    check_extent(start, end)?;
     for (at, ch) in left.char_indices().rev() {
         if hard_break(ch) {
             break;
         }
         start = at;
-        if end - start > maximum {
-            return Err(AnalysisWindowError::RawBytes {
-                minimum: end - start,
-                limit: maximum,
-            });
-        }
+        check_extent(start, end)?;
     }
     for ch in right.chars() {
         if hard_break(ch) {
             break;
         }
         end += ch.len_utf8();
-        if end - start > maximum {
-            return Err(AnalysisWindowError::RawBytes {
-                minimum: end - start,
-                limit: maximum,
-            });
-        }
+        check_extent(start, end)?;
     }
     Ok(start..end)
 }
@@ -465,5 +491,38 @@ fn frame_support(
         (true, false, _) => FrameSupport::NoObservedCase,
         (true, true, true) => FrameSupport::Partial,
         (true, true, false) => FrameSupport::ObservedCasesUnrecorded,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use unicode_normalization::UnicodeNormalization;
+
+    #[test]
+    fn decomposed_modern_hangul_uses_the_same_normalized_sentence_budget() {
+        let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
+        let prefix = "깊숙한 ".repeat(11);
+        let text = format!("{prefix}먹었다.");
+        let nfd: String = text.nfd().collect();
+        let nfd_prefix_bytes: usize = prefix.nfd().map(char::len_utf8).sum();
+        let nfd_target_bytes: usize = "먹었다".nfd().map(char::len_utf8).sum();
+        let target = nfd_prefix_bytes..nfd_prefix_bytes + nfd_target_bytes;
+        let span = sentence_span(&nfd, target.clone(), limits).unwrap();
+        assert!(span.len() > limits.max_raw_bytes);
+        let window =
+            AnalysisWindowRef::from_raw(span.clone(), &nfd[span], limits.max_normalized_scalars)
+                .unwrap();
+        assert_eq!(window.normalized(), text.trim_end_matches('.'));
+        assert_eq!(
+            window.original_span(prefix.len()..text.len() - 1),
+            Some(target)
+        );
+
+        let long_ascii = "x".repeat(limits.max_raw_bytes + 1);
+        assert!(matches!(
+            sentence_span(&long_ascii, 0..1, limits),
+            Err(AnalysisWindowError::RawBytes { limit, .. }) if limit == limits.max_raw_bytes
+        ));
     }
 }
