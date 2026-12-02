@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
-const { brotliCompressSync, gzipSync } = require('node:zlib');
+const { brotliCompressSync, constants, gzipSync } = require('node:zlib');
 
 const data = readFileSync(process.argv[2]);
 const payload = data.subarray(70);
@@ -111,5 +111,10 @@ const decoded = transcode(reader, () => {
 }, string);
 assert.deepEqual(decoded, payload);
 
-const sizes = bytes => ({ raw: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, brotli: brotliCompressSync(bytes).length });
+const sizes = bytes => ({
+    raw: bytes.length,
+    gzip9: gzipSync(bytes, { level: 9 }).length,
+    brotli6: brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } }).length,
+    brotli11: brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+});
 console.log(JSON.stringify({ uniqueStrings: frequencies.size, pooledStrings: pool.length, current: sizes(data), candidate: sizes(candidate) }));
