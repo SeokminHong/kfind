@@ -11,7 +11,8 @@ use crate::{
 };
 use kfind_data::{
     DICTIONARY_ADVERBIAL_I_RULE_ID, DICTIONARY_CONJUGATION_RULE_ID,
-    DICTIONARY_RELATED_ADVERB_RULE_ID, DICTIONARY_VOICE_DERIVATION_RULE_ID, DerivationRule,
+    DICTIONARY_RELATED_ADVERB_RULE_ID, DICTIONARY_RELATED_NOMINAL_RULE_ID,
+    DICTIONARY_VOICE_DERIVATION_RULE_ID, DerivationRule,
 };
 use kfind_morph::{
     CoarsePos, ComponentCapability, FinePos, ParticleAllomorph, PredicatePosSet, RuleId,
@@ -538,7 +539,21 @@ fn compile_analysis(
     }
 
     match &analysis.morphology {
-        Morphology::Predicate(_) => {
+        Morphology::Predicate(predicate) => {
+            if predicate.alternation == kfind_morph::LexicalAlternation::SurfaceOnly
+                && let Some(form) = predicate.overrides.first()
+                && form.rule_id.as_str() == DICTIONARY_RELATED_NOMINAL_RULE_ID
+            {
+                if options.expand == ExpandMode::Derivation {
+                    output.push(derived_nominal_branch(
+                        form.surface.to_string(),
+                        analysis_index,
+                        vec![form.rule_id.clone()],
+                        particle_rules,
+                    ));
+                }
+                return Ok(());
+            }
             compile_predicate(
                 analysis,
                 analysis_index,
@@ -1158,21 +1173,12 @@ fn compile_derivations(
                 output,
             )?;
         } else if rule.result_pos.is_nominal() {
-            output.push(DraftBranch {
-                anchor: derived_lemma,
-                consumption: CandidateConsumption::NominalParticleChain {
-                    initial_allowed_rule_ids: Arc::clone(particle_rules),
-                    allowed_rule_ids: Arc::clone(particle_rules),
-                    blocked_rule_ids: Arc::from([]),
-                },
-                core_mapping: CoreMapping::WholeAnchor,
-                origins: vec![Origin {
-                    analysis_index,
-                    rule_path: derivation_path,
-                }],
-                smart_left: true,
-                decision: DraftDecision::Structural(ComponentCapability::SourceAndRuntime),
-            });
+            output.push(derived_nominal_branch(
+                derived_lemma,
+                analysis_index,
+                derivation_path,
+                particle_rules,
+            ));
         } else {
             output.push(exact_branch(
                 &derived_lemma,
@@ -1183,6 +1189,29 @@ fn compile_derivations(
         }
     }
     Ok(())
+}
+
+fn derived_nominal_branch(
+    anchor: String,
+    analysis_index: u16,
+    rule_path: Vec<RuleId>,
+    particle_rules: &Arc<[RuleId]>,
+) -> DraftBranch {
+    DraftBranch {
+        anchor,
+        consumption: CandidateConsumption::NominalParticleChain {
+            initial_allowed_rule_ids: Arc::clone(particle_rules),
+            allowed_rule_ids: Arc::clone(particle_rules),
+            blocked_rule_ids: Arc::from([]),
+        },
+        core_mapping: CoreMapping::WholeAnchor,
+        origins: vec![Origin {
+            analysis_index,
+            rule_path,
+        }],
+        smart_left: true,
+        decision: DraftDecision::Structural(ComponentCapability::SourceAndRuntime),
+    }
 }
 
 fn blocked_override_rules(nominal: &crate::NominalMorphology) -> Arc<[RuleId]> {

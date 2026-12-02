@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use kfind_data::{
     DICTIONARY_ADVERBIAL_I_RULE_ID, DICTIONARY_CONJUGATION_RULE_ID,
-    DICTIONARY_RELATED_ADVERB_RULE_ID, DICTIONARY_VOICE_DERIVATION_RULE_ID, DataAlternation,
-    DerivationRule, PredicateRecord,
+    DICTIONARY_RELATED_ADVERB_RULE_ID, DICTIONARY_RELATED_NOMINAL_RULE_ID,
+    DICTIONARY_VOICE_DERIVATION_RULE_ID, DataAlternation, DerivationRule, PredicateRecord,
 };
 use kfind_morph::{
     LexicalAlternation, PredicateEntry, PredicateFlags, PredicatePos, generate_predicate_branches,
@@ -18,6 +18,7 @@ pub enum SurfaceKind {
     Conjugation,
     AttestedAdverbial,
     RelatedAdverb,
+    RelatedNominal,
 }
 
 impl SurfaceKind {
@@ -26,6 +27,7 @@ impl SurfaceKind {
             Self::Conjugation => DICTIONARY_CONJUGATION_RULE_ID,
             Self::AttestedAdverbial => DICTIONARY_ADVERBIAL_I_RULE_ID,
             Self::RelatedAdverb => DICTIONARY_RELATED_ADVERB_RULE_ID,
+            Self::RelatedNominal => DICTIONARY_RELATED_NOMINAL_RULE_ID,
         }
     }
 
@@ -34,6 +36,7 @@ impl SurfaceKind {
             Self::Conjugation => "dictionary-conjugation",
             Self::AttestedAdverbial => "dictionary-adverbial-i",
             Self::RelatedAdverb => "dictionary-related-adverb",
+            Self::RelatedNominal => "dictionary-related-nominal",
         }
     }
 }
@@ -93,6 +96,7 @@ pub fn collect_surfaces(
     let mut conjugations = BTreeMap::<SurfaceKey, Evidence>::new();
     let mut attested_adverbials = BTreeMap::<SurfaceKey, Evidence>::new();
     let mut related_adverbs = BTreeMap::<SurfaceKey, Evidence>::new();
+    let mut related_nominals = BTreeMap::<SurfaceKey, Evidence>::new();
     let general_predicates = records
         .iter()
         .filter(|record| record.lexical_status == "일반어")
@@ -126,6 +130,21 @@ pub fn collect_surfaces(
                     })
                     .or_default()
                     .add(&record.source, &record.source_id);
+            }
+        }
+        if record.source == "stdict" {
+            for (surface, targets) in &record.related_nominals {
+                let evidence = related_nominals
+                    .entry(SurfaceKey {
+                        lemma: record.lemma.clone(),
+                        pos: record.pos.clone(),
+                        surface: surface.clone(),
+                        kind: SurfaceKind::RelatedNominal,
+                    })
+                    .or_default();
+                for target in targets {
+                    evidence.add(&record.source, &format!("{}>{target}", record.source_id));
+                }
             }
         }
         if record.source == "krdict" {
@@ -244,6 +263,11 @@ pub fn collect_surfaces(
     let surface_related_adverb_count = related_adverbs.len();
     output.extend(
         related_adverbs
+            .into_iter()
+            .map(|(key, evidence)| SurfaceCandidate { key, evidence }),
+    );
+    output.extend(
+        related_nominals
             .into_iter()
             .map(|(key, evidence)| SurfaceCandidate { key, evidence }),
     );
@@ -460,6 +484,7 @@ mod tests {
                 })
                 .into_iter()
                 .collect(),
+            related_nominals: BTreeMap::new(),
         }
     }
 
@@ -487,6 +512,7 @@ mod tests {
                 .into_iter()
                 .collect(),
             attested_adverbials: BTreeMap::new(),
+            related_nominals: BTreeMap::new(),
         }
     }
 

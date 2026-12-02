@@ -45,6 +45,7 @@ class PredicateRecord:
     related_adverbs: tuple[str, ...]
     related_voice_derivations: tuple[tuple[str, str], ...]
     attested_adverbials: tuple[tuple[str, str], ...]
+    related_nominals: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,7 @@ class ImportStats:
     attested_adverbial_count: int
     sanitized_byte_count: int
     sanitized_locations: tuple[str, ...]
+    related_nominal_count: int = 0
 
 
 def normalize_text(value: str) -> str:
@@ -334,6 +336,54 @@ def attach_krdict_relations(
     )
 
 
+def attach_stdict_related_nominals(
+    records: list[PredicateRecord], path: Path, cache_directory: Path | None
+) -> list[PredicateRecord]:
+    sha256 = file_sha256(path)
+    if sha256 != STDICT_SHA256:
+        raise ValueError(f"stdict: expected SHA-256 {STDICT_SHA256}, found {sha256}")
+
+    by_predicate: dict[str, set[tuple[str, str]]] = {}
+    for _, raw in snapshot_members("stdict", path, sha256, cache_directory):
+        for _, item in ET.iterparse(io.BytesIO(raw), events=("end",)):
+            if item.tag != "item":
+                continue
+            for predicate, surface, noun_id in stdict_related_nominals(item):
+                by_predicate.setdefault(predicate, set()).add((surface, noun_id))
+            item.clear()
+
+    return [
+        replace(record, related_nominals=tuple(sorted(by_predicate.get(record.lemma, ()))))
+        if record.lexical_status == "일반어"
+        else record
+        for record in records
+    ]
+
+
+def stdict_related_nominals(item: ET.Element) -> Iterable[tuple[str, str, str]]:
+    word_info = item.find("./word_info")
+    if word_info is None:
+        return
+    origin = normalize_text(word_info.findtext("./origin", ""))
+    # The derivation must describe the headword itself, rather than a part of a larger word.
+    relation = re.search(r"←([가-힣]+)-\+-(?:음|움)$", origin)
+    if relation is None:
+        return
+    stem = relation.group(1)
+    raw_word = normalize_text(word_info.findtext("./word", ""))
+    surface, _ = normalize_headword(raw_word)
+    if not raw_word.startswith(f"{stem}-") or surface != f"{stem}음":
+        return
+    for pos_info in word_info.findall("./pos_info"):
+        if normalize_text(pos_info.findtext("./pos", "")) != "명사":
+            continue
+        types = descendant_texts(pos_info, (".//sense_info/type",))
+        definitions = descendant_texts(pos_info, (".//sense_info/definition",))
+        noun_id = normalize_text(pos_info.findtext("./pos_code", ""))
+        if noun_id and lexical_status(types, definitions) == "일반어":
+            yield f"{stem}다", surface, noun_id
+
+
 def krdict_related_adverbs(
     entries: dict[str, KrDictEntry],
 ) -> dict[str, tuple[str, ...]]:
@@ -598,6 +648,7 @@ def write_records(path: Path, records: Iterable[PredicateRecord]) -> None:
                 "related_adverbs",
                 "related_voice_derivations",
                 "attested_adverbials",
+                "related_nominals",
             )
         )
         for record in records:
@@ -619,6 +670,9 @@ def write_records(path: Path, records: Iterable[PredicateRecord]) -> None:
                         f"{surface}={target_id}"
                         for surface, target_id in record.attested_adverbials
                     ),
+                    "|".join(
+                        f"{surface}={target_id}" for surface, target_id in record.related_nominals
+                    ),
                 )
             )
 
@@ -632,7 +686,7 @@ def write_stats(path: Path, stats: Iterable[ImportStats]) -> None:
         'extracted_fields = ["source_id", "homonym", "lemma", '
         '"part-of-speech", "conjugation", "related-form-id", "related-form-surface", '
         '"attested-adverb-id", "attested-adverb-surface", '
-        '"voice-target-id", "voice-target-lemma"]',
+        '"voice-target-id", "voice-target-lemma", "nominal-target-id", "nominal-target-surface"]',
     ]
     for value in stats:
         lines.extend(
@@ -649,6 +703,7 @@ def write_stats(path: Path, stats: Iterable[ImportStats]) -> None:
                 f"related_adverb_count = {value.related_adverb_count}",
                 f"related_voice_derivation_count = {value.related_voice_derivation_count}",
                 f"attested_adverbial_count = {value.attested_adverbial_count}",
+                f"related_nominal_count = {value.related_nominal_count}",
                 f"sanitized_byte_count = {value.sanitized_byte_count}",
                 "sanitized_locations = ["
                 + ", ".join(toml_string(location) for location in value.sanitized_locations)

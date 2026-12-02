@@ -18,6 +18,7 @@ from nikl_import import (
     normalize_headword,
     opendict_record,
     stdict_record,
+    stdict_related_nominals,
 )
 from nikl_endings import ending_categories, krdict_endings, normalize_ending, stdict_endings
 from nikl_particles import (
@@ -34,6 +35,23 @@ class NiklImportTest(unittest.TestCase):
     def test_normalizes_hyphens_and_preserves_homonym_suffix(self) -> None:
         self.assertEqual(normalize_headword("다르다01"), ("다르다", "01"))
         self.assertEqual(normalize_headword("푸르-다"), ("푸르다", ""))
+
+    def test_related_nominal_needs_headword_segmentation_and_direct_nominal_origin(self) -> None:
+        for headword, origin, pos, expected in [
+            ("얼-음01", "＜어름＜훈해＞←얼-+-음", "명사", [("얼다", "얼음", "123")]),
+            ("울-음", "＜우룸＜석상＞←울-+-움", "명사", [("울다", "울음", "123")]),
+            ("얼음02", "", "명사", []),
+            ("살-얼음", "←살-+얼-+-음", "명사", []),
+            ("울음-소리", "←울-+-움+-ㅅ+소리", "명사", []),
+            ("얼-음", "←얼-+-음", "부사", []),
+        ]:
+            with self.subTest(headword=headword, origin=origin, pos=pos):
+                item = ET.fromstring(f"""<item><word_info>
+                    <word>{headword}</word><origin>{origin}</origin>
+                    <pos_info><pos_code>123</pos_code><pos>{pos}</pos>
+                    <sense_info><type>일반어</type></sense_info></pos_info>
+                    </word_info></item>""")
+                self.assertEqual(list(stdict_related_nominals(item)), expected)
 
     def test_imports_krdict_conjugations_by_source_record(self) -> None:
         source = b"""<?xml version="1.0" encoding="UTF-8"?>
