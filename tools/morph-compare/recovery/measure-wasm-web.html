@@ -43,6 +43,12 @@
   }
 
   try {
+    const options = new URLSearchParams(location.search);
+    const baseline = options.get("baseline") ?? "audit";
+    const candidate = options.get("candidate") ?? "jamo";
+    if (![baseline, candidate].every((build) => /^[a-z-]+$/.test(build))) {
+      throw new Error("invalid build directory name");
+    }
     const component = new Uint8Array(await read("./browser-component.kfc"));
     const decoder = new TextDecoder();
     const inputs = {};
@@ -50,12 +56,12 @@
       inputs[id] = decoder.decode(await read(`./browser-${id}-131072.txt`));
     }
     const wasm = {};
-    for (const build of ["audit", "jamo"]) {
+    for (const build of [baseline, candidate]) {
       wasm[build] = await read(`./browser-${build}/kfind_bg.wasm`);
     }
     const runs = [];
     for (let iteration = 0; iteration <= 5; iteration += 1) {
-      const order = iteration % 2 === 0 ? ["audit", "jamo"] : ["jamo", "audit"];
+      const order = iteration % 2 === 0 ? [baseline, candidate] : [candidate, baseline];
       for (const build of order) {
         const run = await measure(build, iteration, component, wasm[build], inputs);
         if (iteration > 0) runs.push(run);
