@@ -1133,6 +1133,9 @@ fn an_arguments_relative_and_main_clause_attachments_compete() {
     use crate::LocalSyntaxEvidence;
 
     let resolver = resolver_from_entries([
+        atomic("친구", "NNG"),
+        atomic("의", "JKG"),
+        atomic("빨리", "MAG"),
         atomic("상자", "NNG"),
         atomic("를", "JKO"),
         atomic("연구원", "NNG"),
@@ -1146,15 +1149,31 @@ fn an_arguments_relative_and_main_clause_attachments_compete() {
         expression("맡겼다", "VV+EF", "맡기/VV/*+었다/EF/*"),
         expression("만들었다", "VV+EF", "만들/VV/*+었다/EF/*"),
     ]);
-    for (text, internal, external, relation) in [
+    for (text, argument, internal, external, relation) in [
+        (
+            "친구의 상자를 포장한 창고에 맡겼다",
+            "상자를",
+            "포장한",
+            "맡겼다",
+            SyntaxRelation::AccusativePredicate,
+        ),
+        (
+            "상자를 빨리 포장한 창고에 맡겼다",
+            "상자를",
+            "포장한",
+            "맡겼다",
+            SyntaxRelation::AccusativePredicate,
+        ),
         (
             "상자를 포장한 창고에 맡겼다",
+            "상자를",
             "포장한",
             "맡겼다",
             SyntaxRelation::AccusativePredicate,
         ),
         (
             "연구원이 고른 재료로 만들었다",
+            "연구원이",
             "고른",
             "만들었다",
             SyntaxRelation::NominativePredicate,
@@ -1171,7 +1190,7 @@ fn an_arguments_relative_and_main_clause_attachments_compete() {
                 graph.relations.iter().any(|edge| {
                     edge.relation == relation
                         && edge.evidence == expected
-                        && graph.paths[edge.left].token.start == 0
+                        && &text[graph.paths[edge.left].token.clone()] == argument
                         && &text[graph.paths[edge.right].token.clone()] == predicate
                 }),
                 "{text}: {predicate}"

@@ -67,14 +67,22 @@ impl LocalSyntax<'_> {
                 && !self.paths[edge.left].is_nominal_modifier()
         }) {
             let mut selected = vec![seed];
-            let mut pending = vec![seed.left];
+            let mut pending = vec![(seed.left, false)];
             let mut visited = vec![false; self.paths.len()];
             let mut extent_uncertain = false;
-            while let Some(right) = pending.pop() {
+            while let Some((right, nominal_modifiers_only)) = pending.pop() {
                 if std::mem::replace(&mut visited[right], true) {
                     continue;
                 }
                 for &edge in &incoming[right] {
+                    if nominal_modifiers_only
+                        && !matches!(
+                            edge.relation,
+                            Relation::DeterminerHead | Relation::GenitiveHead
+                        )
+                    {
+                        continue;
+                    }
                     if competing[edge.left] {
                         extent_uncertain = true;
                         if outgoing[edge.left]
@@ -87,7 +95,9 @@ impl LocalSyntax<'_> {
                             })
                         {
                             selected.push(edge);
-                            if !self.relations_compatible(&selected) {
+                            if self.relations_compatible(&selected) {
+                                pending.push((edge.left, true));
+                            } else {
                                 selected.pop();
                             }
                         }
@@ -96,7 +106,7 @@ impl LocalSyntax<'_> {
                     selected.push(edge);
                     // The destination precheck already excludes competing heads.
                     if self.relations_compatible(&selected) {
-                        pending.push(edge.left);
+                        pending.push((edge.left, nominal_modifiers_only));
                     } else {
                         selected.pop();
                         extent_uncertain = true;

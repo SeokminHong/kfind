@@ -594,7 +594,12 @@ impl ConstraintResolver {
                                 }
                                 if !heads.is_empty() {
                                     if relative_argument
-                                        && through.is_empty()
+                                        && through.iter().all(|choices: &Arc<[usize]>| {
+                                            choices.iter().all(|&choice| {
+                                                paths[choice].role == Role::Adverbial
+                                                    && !paths[choice].has_nominal_head()
+                                            })
+                                        })
                                         && evidence == LocalSyntaxEvidence::MorphologySupported
                                     {
                                         evidence = LocalSyntaxEvidence::UnresolvedRelativeArgument;
