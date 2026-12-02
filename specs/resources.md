@@ -137,6 +137,9 @@ lemma	pos	alternation	flags
 `krdict.kfpf`, 원천과 산출물의 SHA-256, 레코드 및 표제어·품사 조회 키
 통계를 담은 `MANIFEST.json`, 국립국어원 출처와 CC BY-SA 2.0 KR을
 명시한 `NOTICE.md`가 들어간다.
+저장소의 `data/frames/krdict.kfpf`는 같은 생성 명령으로 만든 고정
+산출물이다. 배포 검증은 이 파일과 `data/generated/predicate-frames.sha256`을
+사용해 원천 ZIP 없이 재현할 수 있다.
 
 호환 엔진은 `KFPF1`과 manifest에 기록한 원천 SHA-256을 지원하는
 Contextual 빌드다. 디코더는 형식, 원천, 본문 체크섬과 레코드를 검사하고
