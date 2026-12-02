@@ -440,6 +440,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   공통 사전과 문형 파일은 호출자가 필요에 따라 같은 엔진 버전에서 사용할
   수 있는 bytes로 공급한다. 문형 파일은 독립 자원으로 배포한다.
   기존 `@kfind/kfind`의 release 설정과 게시 workflow는 그대로 적용한다.
+  Contextual 검증은 설치용 tarball과 자원을 CI artifact로 제공한다.
+  npm registry 게시에는 `@kfind/contextual` 이름의 등록 권한과
+  해당 package에 연결된 별도 Trusted Publisher 설정이 필요하다.
 
 - npm package 이름은 public organization-scoped `@kfind/kfind`다. prerelease는
   `npm install @kfind/kfind@next`, 고정 버전은 `npm install @kfind/kfind@1.1.0`로

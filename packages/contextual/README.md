@@ -4,6 +4,9 @@
 제공합니다. Node.js 20 이상 또는 WASM을 지원하는 브라우저 번들러에서
 사용할 수 있습니다.
 
+CI의 `contextual-npm` artifact에서 tarball을 받아
+`npm install /path/to/kfind-contextual-1.1.0.tgz`로 설치할 수 있습니다.
+
 ```js
 import { Kfind } from "@kfind/contextual";
 
