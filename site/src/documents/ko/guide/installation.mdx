@@ -8,7 +8,9 @@
 
 Homebrew 배포물은 native CLI와 `full-POS`, `enriched predicate`, `compact component` 리소스를 함께 설치합니다. Cargo 설치는 소스에서 native CLI를 빌드하며, 사용자가 배포 리소스 경로를 준비해야 합니다.
 
-npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니다. `enriched predicate`와 `compact component`는 포함하지만 `full-POS`는 포함하지 않습니다.
+npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니다. 배포물에 full POS, 보강 용언과 compact component가 포함됩니다. JavaScript API는 호출자가 전달한 자원을 사용하며, npm CLI는 full POS를 자동으로 로딩하지 않습니다.
+
+`@kfind/contextual`은 기본 검색과 선택형 Syntax·Frame Precision을 제공하는 JavaScript 패키지입니다. 정밀 검색에 사용할 구성 요소와 선택형 문형 파일은 호출자가 읽어서 전달합니다. [2.0 마이그레이션](/guide/migration-2)
 
 | 항목      | 네이티브 CLI                | npm 경량 CLI                           |
 | --------- | --------------------------- | -------------------------------------- |

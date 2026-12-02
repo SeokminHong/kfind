@@ -1,0 +1,90 @@
+<Eyebrow>GET STARTED · MIGRATION</Eyebrow>
+
+# Migration from 1.1.0 to 2.0
+
+## Defaults and compatibility [#compatibility]
+
+Default search uses Inflection, Smart, and NFC. POS tags, phrase search, CLI exit codes 0, 1, and 2, and the existing text and JSON output contracts still apply. Existing calls to Rust’s `Engine::compile` or JavaScript’s `Kfind.compile` and `Matcher.findAll` work as before. Updated morphology rules and dictionary entries can change the spans returned for some inputs.
+
+The native CLI and Rust report byte offsets. JavaScript and the npm CLI report UTF-16 code-unit offsets. JavaScript’s new `candidatePlan()` returns candidate conditions in `version: 1` format. Use your source index to find candidates and verify them against the same source text.
+
+Unquoted parentheses group phrases and alternatives in 2.0. To search for a parenthesis character, quote it as in `lit:"("`. Unmatched parentheses and empty groups that 1.1.0 treated as text now produce query errors.
+
+```bash
+printf '길을 걸었다.\n' | kfind --pos verb 걷다
+printf '(괄호)\n' | kfind 'lit:"("'
+```
+
+```javascript
+import { Kfind } from '@kfind/kfind';
+
+const engine = new Kfind();
+try {
+  const matcher = engine.compile('걷다', { pos: 'verb' });
+  try {
+    const text = '길을 걸었다.';
+    console.log(
+      matcher.findAll(text).map(({ start, end }) => text.slice(start, end)),
+    );
+  } finally {
+    matcher.free();
+  }
+} finally {
+  engine.free();
+}
+```
+
+## Package and resource upgrades [#resources]
+
+- `@kfind/kfind` remains the package for the JavaScript API and npm CLI. Core embeds its base lexicon. Full POS, enriched predicates, and the compact component resource are separate assets. The published 1.1.0 npm package did not include a full-POS asset. The new package provides `fullPosFileUrl`.
+- `@kfind/contextual` is a separate package for Node.js and browser bundlers. You can use the CI tarball before the prerelease is published. Core and Contextual can share input bytes. Engines, matchers, and decoded frames belong to the WASM instance that created them.
+- The compact component header must match the engine version. Upgrade the binary and its resources together. The browser cache downloads a compatible component resource when needed. Verify the KFPF format and published SHA-256 for predicate frames.
+
+For a native installation, check `kfind --version` and `kfind --check-data`. In a browser bundler, serve the assets you need using URLs from `@kfind/kfind/assets`. [Resource loading and offsets](/reference/resources)
+
+## Precision search and experimental recovery [#contextual]
+
+Precision search applies to a single Smart atom. Syntax checks local sentence structure. Frame checks that structure against recorded patterns from the Korean Basic Dictionary. Both preserve candidates when the evidence is incomplete. Summary and detailed calls expose uncertainty and candidate analyses.
+
+```javascript
+import { readFile } from 'node:fs/promises';
+import { Kfind, PredicateFrameResource } from '@kfind/contextual';
+import { componentResourceFileUrl } from '@kfind/kfind/assets';
+
+const engine = Kfind.withResources({
+  component: await readFile(componentResourceFileUrl),
+});
+try {
+  const matcher = engine.compileContextual('v:먹다');
+  try {
+    const text = '사과를 먹고 밥을 먹었다.';
+    console.log(matcher.findAllSyntaxPrecision(text));
+    const frames = new PredicateFrameResource(await readFile('./krdict.kfpf'));
+    try {
+      console.log(matcher.findAllSummary(text, frames, true));
+    } finally {
+      frames.free();
+    }
+  } finally {
+    matcher.free();
+  }
+} finally {
+  engine.free();
+}
+```
+
+The Rust `contextual-evidence` feature exposes `Engine::compile_contextual` and `PredicateFrames::decode`. The separate `robust` feature is experimental. The Core and Contextual npm packages ship without experimental recovery. Try both precision and recovery in the browser [Playground](/playground).
+
+```bash
+cargo build --release --locked -p kfind-cli --features robust --bin kfind-robust
+printf '답이 아니다면 고칩니다.\n' |
+  target/release/kfind-robust 아니다 --pos adjective --policy exploratory
+```
+
+Conservative currently returns the same spans as Off. Exploratory tries edits for a single Smart atom and reports both the original and repaired analysis spans.
+
+## Runtime costs [#cost]
+
+Default calls use the Core search path. Syntax and Frame examine local structure around candidates, so cost depends on the input and candidate density. Frame also initializes a separate dictionary resource. Summary and detailed results include additional evidence. Recovery checks edited candidates and can cost more than Off for the same query.
+
+See [Search quality and runtime costs](/benchmarks) for workload definitions and measured artifact sizes.
