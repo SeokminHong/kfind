@@ -324,24 +324,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
       - name: Install dependencies
-        id: dependencies
         run: pnpm --dir site install --frozen-lockfile
       - name: Check formatting
         run: pnpm --dir site run format:check
       - name: Run lint
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: pnpm --dir site run lint
-
-  site-format:
-    name: Site format
-    needs: site-lint
-    if: ${{ !cancelled() && needs.site-lint.result == 'failure' }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Report the combined check failure
-        run: |
-          echo 'See Site lint for the formatting and lint results.' >&2
-          exit 1
 
   site:
     name: Documentation site
