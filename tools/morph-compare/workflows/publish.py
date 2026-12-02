@@ -31,7 +31,7 @@ def safely_printable(value):
 
 def archive_runs(output, cohorts, paths):
     with output.open("wb") as destination, gzip.GzipFile(
-        fileobj=destination, mtime=0, filename=""
+        mode="wb", fileobj=destination, mtime=0, filename=""
     ) as compressed:
         with io.TextIOWrapper(compressed, encoding="utf-8") as stream:
             for label, cohort in sorted(cohorts.items()):
@@ -278,7 +278,9 @@ def main():
         with args.official_morphology.open("rb") as source, (
             out / "official-morphology.json.gz"
         ).open("wb") as destination:
-            with gzip.GzipFile(fileobj=destination, filename="", mtime=0) as compressed:
+            with gzip.GzipFile(
+                mode="wb", fileobj=destination, filename="", mtime=0
+            ) as compressed:
                 shutil.copyfileobj(source, compressed)
     if args.container_legacy:
         atomic_json(
@@ -288,7 +290,7 @@ def main():
         if path := getattr(args, name):
             with (out / f"{name.replace('_', '-')}.log.gz").open("wb") as destination:
                 with gzip.GzipFile(
-                    fileobj=destination, filename="", mtime=0
+                    mode="wb", fileobj=destination, filename="", mtime=0
                 ) as compressed:
                     compressed.write(safely_printable(path.read_text()).encode())
     if args.sqlite_concurrency:
@@ -312,7 +314,9 @@ def main():
         report["profile"] = load(args.profile)
         trace = args.profile.with_name("stacks.txt")
         with (out / "native-stacks.txt.gz").open("wb") as result:
-            with gzip.GzipFile(fileobj=result, filename="", mtime=0) as compressed:
+            with gzip.GzipFile(
+                mode="wb", fileobj=result, filename="", mtime=0
+            ) as compressed:
                 compressed.write(safely_printable(trace.read_text()).encode())
         for name in ("reference", "profiled"):
             atomic_json(
