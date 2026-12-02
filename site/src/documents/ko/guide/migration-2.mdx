@@ -73,7 +73,15 @@ try {
 }
 ```
 
-Rust 라이브러리는 Cargo 기능 `contextual-evidence`에서 `Engine::compile_contextual`과 `PredicateFrames::decode`를 제공합니다. `robust`는 별도의 실험 기능입니다. npm의 Core와 Contextual 배포에는 실험 복구가 포함되지 않습니다. 브라우저에서는 [Playground](/playground)에서 정밀도와 복구를 선택할 수 있습니다.
+Rust 소비자는 릴리스 소스의 `crates/kfind`를 Cargo 경로 의존성으로 사용합니다. `contextual-evidence` 기능은 `Engine::compile_contextual`과 `PredicateFrames::decode`를 제공하고, `robust`는 별도로 활성화합니다. npm의 Core와 Contextual 배포에는 실험 복구가 포함되지 않습니다. 브라우저에서는 [Playground](/playground)에서 정밀도와 복구를 선택할 수 있습니다.
+
+```bash
+cargo build --release --locked -p kfind-cli --features contextual-evidence --bin kfind-contextual-evidence
+printf '%s\n' '{"id":"example","query":"v:먹다","text":"사과를 먹었다.","precision":true}' |
+  target/release/kfind-contextual-evidence "$full_pos" "$component" -
+```
+
+마지막 인자에 `-`를 주면 Syntax, `krdict.kfpf`의 경로를 주면 Frame을 실행합니다. `full_pos`와 `component`에는 같은 릴리스의 자원 파일 경로를 지정합니다. JSONL 범위의 단위는 UTF-8 바이트입니다.
 
 ```bash
 cargo build --release --locked -p kfind-cli --features robust --bin kfind-robust

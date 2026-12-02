@@ -56,6 +56,19 @@ The workload suite measures setup, repeated queries, and document updates across
 
 See the [comprehensive report and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-02-search-workflows.md) for versions, input sizes, query semantics, environments, and cumulative costs.
 
+## 2.0.0 release candidate [#release-2-0]
+
+| Evaluation                               | 2.0.0-rc.1 result                                                                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1,000 standard sentences                 | Smart Inflection F1 was 98.58% raw and 98.67% contract-adjusted. Smart Derivation F1 was 98.79% raw and 98.88% contract-adjusted. |
+| 167 film reviews · explicit POS          | Syntax and Frame each kept Smart's 67 true positives and removed five false positives.                                            |
+| 18 sentences with object markers         | Frame kept Syntax's 12 true positives and removed three false positives.                                                          |
+| 500 natural KSL error cases · exact span | Off found 134 exact spans and Exploratory found 148. Exploratory added one hit among 250 negatives.                               |
+| Chrome · 1 MiB source                    | Both revisions returned the same 941 UTF-16 spans and used 4.94 MiB of WASM linear memory after search.                           |
+| WASM and external frames                 | Core is 2,558,142 bytes, Contextual is 2,741,485 bytes, and KFPF1 is 1,681,104 bytes.                                             |
+
+The standard-input fixture has three contract reviews. Other quality rows shown here have zero reviews, so raw and contract-adjusted values coincide. KSL document hits, overlaps, and exact spans are scored separately. The release snapshot includes setup and repeated-query costs, full confusion matrices, dataset sources, revisions, and raw observations. [2.0.0 release benchmark](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-release-2.0.0.md)
+
 ## Source evidence [#source-evidence]
 
 The approved snapshot records the source report’s Git revision and SHA-256. The report contains the environment, fixture checksums, tool versions, and case-level failures.

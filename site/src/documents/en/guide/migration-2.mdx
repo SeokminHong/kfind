@@ -73,7 +73,15 @@ try {
 }
 ```
 
-The Rust `contextual-evidence` feature exposes `Engine::compile_contextual` and `PredicateFrames::decode`. The separate `robust` feature is experimental. The Core and Contextual npm packages ship without experimental recovery. Try both precision and recovery in the browser [Playground](/playground).
+Rust consumers use `crates/kfind` from the release source as a Cargo path dependency. The `contextual-evidence` feature exposes `Engine::compile_contextual` and `PredicateFrames::decode`. Enable `robust` separately. The Core and Contextual npm builds omit experimental recovery. Try precision and recovery in the browser [Playground](/playground).
+
+```bash
+cargo build --release --locked -p kfind-cli --features contextual-evidence --bin kfind-contextual-evidence
+printf '%s\n' '{"id":"example","query":"v:먹다","text":"사과를 먹었다.","precision":true}' |
+  target/release/kfind-contextual-evidence "$full_pos" "$component" -
+```
+
+Pass `-` as the last argument for Syntax or the path to `krdict.kfpf` for Frame. Set `full_pos` and `component` to resource files from the same release. JSONL ranges are UTF-8 byte offsets.
 
 ```bash
 cargo build --release --locked -p kfind-cli --features robust --bin kfind-robust
