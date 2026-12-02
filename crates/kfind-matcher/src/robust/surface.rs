@@ -1,6 +1,8 @@
 use std::ops::Range;
 use std::sync::Arc;
 
+use kfind_data::ComponentResource;
+use kfind_morph::verify_copula_surface_after_nominal;
 use unicode_normalization::char::decompose_canonical;
 
 use super::RecoveryRule;
@@ -13,6 +15,28 @@ pub(super) fn trailing_compatibility_jamo(text: &str) -> Option<Range<usize>> {
     let (start, last) = tail.next()?;
     (matches!(last, 'ㄱ'..='ㅎ') && tail.next().is_some_and(|(_, c)| is_hangul_syllable(c)))
         .then_some(start..text.len())
+}
+
+pub(super) fn has_nominal_copula_boundary(
+    resource: &ComponentResource,
+    text: &str,
+    boundary: usize,
+) -> bool {
+    let (nominal, suffix) = text.split_at(boundary);
+    if !nominal
+        .chars()
+        .next_back()
+        .is_some_and(|last| verify_copula_surface_after_nominal(last, suffix))
+    {
+        return false;
+    }
+    let mut attested = false;
+    resource.common_prefix_positions(nominal.as_bytes(), |length, positions| {
+        if length == nominal.len() {
+            attested = matches!(positions, [position] if position.is_nominal_tag());
+        }
+    });
+    attested
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]

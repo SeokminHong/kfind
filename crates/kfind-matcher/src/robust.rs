@@ -238,6 +238,7 @@ impl RobustMatcher {
                 };
                 let mut competing_surface = None;
                 let mut standard_local_surface = None;
+                let mut copula_repetition_competitor = false;
                 let mut has_source_competitor = || {
                     *competing_surface.get_or_insert_with(|| {
                         CHECK_SOURCE
@@ -380,7 +381,19 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement, rule| {
-                                    if has_source_competitor() {
+                                    let source_competitor = has_source_competitor();
+                                    let copula_boundary = !source_competitor
+                                        && CHECK_SOURCE
+                                        && rule == RecoveryRule::CollapseRepeatedSyllable
+                                        && self.component.as_deref().is_some_and(|resource| {
+                                            surface::has_nominal_copula_boundary(
+                                                resource,
+                                                window.normalized(),
+                                                edit.start + replacement.len(),
+                                            )
+                                        });
+                                    copula_repetition_competitor |= copula_boundary;
+                                    if source_competitor || copula_boundary {
                                         site.record_window(
                                             RecoveryTraceStage::AttestedSourceCompetition,
                                             rule,
@@ -408,7 +421,9 @@ impl RobustMatcher {
                     }
                 }
                 diagnostics.competing_surface_windows += usize::from(
-                    competing_surface == Some(true) || standard_local_surface == Some(true),
+                    competing_surface == Some(true)
+                        || standard_local_surface == Some(true)
+                        || copula_repetition_competitor,
                 );
             }
         }
