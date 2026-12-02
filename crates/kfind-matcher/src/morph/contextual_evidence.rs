@@ -307,7 +307,10 @@ fn sentence_span(
     };
     check_extent(start, end)?;
     for (at, ch) in left.char_indices().rev() {
-        if hard_break(ch) {
+        if hard_break(ch)
+            && (is_syntax_line_break(ch)
+                || !clause::starts_direct_quotation_tail(&left[at + ch.len_utf8()..]))
+        {
             break;
         }
         start = at;

@@ -5,6 +5,15 @@ use kfind_morph::{LocalSyntaxRole, is_syntax_line_break};
 
 use super::{ContextualSentence, FrameSupport, PredicateIdentity};
 
+pub(super) fn starts_direct_quotation_tail(tail: &str) -> bool {
+    let Some(tail) = tail.strip_prefix(['”', '"']) else {
+        return false;
+    };
+    tail.strip_prefix("라고")
+        .or_else(|| tail.strip_prefix("라고"))
+        .is_some_and(|tail| tail.starts_with(char::is_whitespace))
+}
+
 /// A typed clause ending that can attach to the candidate governor.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContextualClauseArgument {
@@ -29,6 +38,9 @@ pub(super) fn preceding_markers<'a>(
     let mut right = governor_start;
     let mut cursor = paths.partition_point(|path| path.token.start < right);
     let (token, preceding) = loop {
+        if let Some(marker) = direct_quotation(sentence, right) {
+            return vec![marker];
+        }
         let Some(previous) = paths[..cursor].last() else {
             return Vec::new();
         };
@@ -75,6 +87,43 @@ pub(super) fn preceding_markers<'a>(
         });
     }
     markers
+}
+
+fn direct_quotation<'a>(
+    sentence: &'a ContextualSentence<'_, '_>,
+    governor: usize,
+) -> Option<ClauseMarker<'a>> {
+    let text = sentence.window.normalized();
+    let prefix = text[..governor]
+        .trim_end_matches(|ch: char| ch.is_whitespace() && !is_syntax_line_break(ch));
+    let unmarked = prefix.strip_suffix("라고")?;
+    let marker = &prefix[unmarked.len()..];
+    let close = unmarked.chars().next_back()?;
+    let open = match close {
+        '”' => '“',
+        '"' => '"',
+        _ => return None,
+    };
+    let quoted = &unmarked[..unmarked.len() - close.len_utf8()];
+    let opener = quoted.rfind(open)? + open.len_utf8();
+    let end = quoted
+        .trim_end_matches(|ch: char| {
+            (ch.is_whitespace() && !is_syntax_line_break(ch))
+                || matches!(ch, '.' | '!' | '?' | '。' | '！' | '？')
+        })
+        .len();
+    let paths = &sentence.syntax.paths;
+    let stop = paths.partition_point(|path| path.token.start < end);
+    let path = paths[..stop]
+        .iter()
+        .rev()
+        .take_while(|path| path.token.end == end && path.token.start >= opener)
+        .find(|path| path.role == LocalSyntaxRole::Final)?;
+    Some(ClauseMarker {
+        predicate: sentence.window.original_span(path.token.clone())?,
+        surface: marker,
+        quotation: true,
+    })
 }
 
 pub(super) fn arguments(
