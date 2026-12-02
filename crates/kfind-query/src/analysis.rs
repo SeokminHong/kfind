@@ -244,7 +244,7 @@ impl LexiconQueryAnalyzer {
         atom: &QueryAtom,
         options: &CompileOptions,
     ) -> Result<Vec<Analysis>, AnalyzeError> {
-        if atom.quoted_literal {
+        if atom.quoted_literal || atom.forced_pos == Some(CoarsePos::Literal) {
             return Ok(vec![exact_analysis(
                 &atom.raw,
                 atom.forced_pos.unwrap_or(CoarsePos::Literal),
@@ -319,10 +319,7 @@ impl LexiconQueryAnalyzer {
             }
             return Ok(matching);
         }
-        if options.expand != ExpandMode::Literal
-            && forced_pos != CoarsePos::Literal
-            && self.lexicons.has_curated_pos(lemma)
-        {
+        if options.expand != ExpandMode::Literal && self.lexicons.has_curated_pos(lemma) {
             return Ok(Vec::new());
         }
 
