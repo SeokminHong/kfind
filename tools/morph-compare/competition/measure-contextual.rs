@@ -77,12 +77,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .filter(|hit| hit.disposition == ContextualDisposition::Retain)
                     .count();
             }
-            let matches = matcher.find_all(&text, frames.as_ref()).unwrap();
+            let matches = matcher
+                .find_all_with_construction(&text, frames.as_ref())
+                .unwrap();
             let matches = black_box(matches);
             if mode == "precision" {
                 matches
                     .iter()
-                    .filter(|hit| hit.disposition == ContextualDisposition::Retain)
+                    .filter(|result| result.hit.disposition == ContextualDisposition::Retain)
                     .count()
             } else {
                 matches.len()

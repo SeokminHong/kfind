@@ -76,10 +76,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 MorphMatcher::new(plan)?
             };
         let results = matcher
-            .find_all_with_contextual_evidence(&task.text, Some(&resolver), frames.as_ref())?
+            .find_all_with_contextual_construction(&task.text, Some(&resolver), frames.as_ref())?
             .into_iter()
-            .filter(|hit| !task.precision || hit.disposition == ContextualDisposition::Retain)
-            .map(|hit| {
+            .filter(|result| !task.precision || result.hit.disposition == ContextualDisposition::Retain)
+            .map(|result| {
+                let hit = result.hit;
+                let construction = result.construction;
                 let span = hit.matched.span;
                 let disposition = format!("{:?}", hit.disposition);
                 match hit.alternatives {
@@ -114,6 +116,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         });
                         if let Some(scope) = hit.partial_span {
                             result["partialSpan"] = json!([scope.start, scope.end]);
+                        }
+                        if let Some(proof) = construction {
+                            result["construction"] = json!({
+                                "requirement": format!("{:?}", proof.requirement),
+                                "support": format!("{:?}", proof.support),
+                                "anchor": [proof.anchor.start, proof.anchor.end],
+                                "analyzed": [proof.analyzed.start, proof.analyzed.end],
+                            });
                         }
                         result
                     }

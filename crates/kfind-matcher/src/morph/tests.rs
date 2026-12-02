@@ -47,10 +47,24 @@ fn contextual_nominal_attribution_preserves_a_competing_overt_object() {
     let nfc = "고단한 삶을 살았다. 그는 그의 삶을 삶.";
     for text in [nfc.to_owned(), nfc.nfd().collect()] {
         let actual = matcher
-            .find_all_with_contextual_evidence(&text, Some(&resolver), Some(&frames))
+            .find_all_with_contextual_construction(&text, Some(&resolver), Some(&frames))
             .unwrap();
-        let first = actual.first().unwrap();
-        let last = actual.last().unwrap();
+        let proof = actual.first().unwrap().construction.as_ref().unwrap();
+        assert_eq!(
+            proof.requirement,
+            crate::ContextualConstructionRequirement::NominalizedClause
+        );
+        assert_eq!(
+            proof.support,
+            crate::ContextualConstructionSupport::AdnominalHead
+        );
+        assert_eq!(
+            text[proof.anchor.clone()].nfc().collect::<String>(),
+            "고단한"
+        );
+        let first = &actual.first().unwrap().hit;
+        let last = &actual.last().unwrap().hit;
+        assert!(actual.last().unwrap().construction.is_none());
         assert_eq!(
             text[first.matched.span.clone()].nfc().collect::<String>(),
             "삶을"
@@ -90,6 +104,7 @@ fn contextual_nominal_attribution_preserves_a_competing_overt_object() {
 #[cfg(feature = "contextual-evidence")]
 #[test]
 fn syntax_precision_requires_a_closed_right_boundary_for_an_adnominal_rival() {
+    use crate::ContextualConstructionSupport as Support;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
 
     let source = [42; 32];
@@ -128,33 +143,93 @@ fn syntax_precision_requires_a_closed_right_boundary_for_an_adnominal_rival() {
     };
     let prefix = "오래전에 동쪽 지방에서 만나고 나서 최근에 다시 만나 몇 달 동안 같이 +                  여러 도시를 구경하고 먼 길을 함께 돌아온 아이는";
     let cases = [
-        ("자다", "잘 먹었다.".to_owned(), "잘", false, false),
-        ("덜다", "덜 먹었다.".to_owned(), "덜", false, false),
-        ("입다", "입을 다물었다.".to_owned(), "입을", false, false),
-        ("자다", "잘 되어 있었다.".to_owned(), "잘", false, false),
-        ("벌다", "한 벌 챙겼다.".to_owned(), "벌", false, false),
-        ("벌다", "벌 돈을 세었다.".to_owned(), "벌", true, false),
-        ("자다", "잘 준비했다.".to_owned(), "잘", true, false),
-        ("자다", "잘 곳을 찾았다.".to_owned(), "잘", true, false),
-        ("자다", format!("{prefix} 잘 먹었다."), "잘", false, true),
+        (
+            "자다",
+            "잘 먹었다.".to_owned(),
+            "잘",
+            Some((Support::LexicalAdverb, "먹었다")),
+            false,
+        ),
+        (
+            "덜다",
+            "덜 먹었다.".to_owned(),
+            "덜",
+            Some((Support::LexicalAdverb, "먹었다")),
+            false,
+        ),
+        (
+            "입다",
+            "입을 다물었다.".to_owned(),
+            "입을",
+            Some((Support::AccusativePredicate, "다물었다")),
+            false,
+        ),
+        (
+            "자다",
+            "잘 되어 있었다.".to_owned(),
+            "잘",
+            Some((Support::LexicalAdverb, "되어")),
+            false,
+        ),
+        (
+            "벌다",
+            "한 벌 챙겼다.".to_owned(),
+            "벌",
+            Some((Support::DeterminerHead, "한")),
+            false,
+        ),
+        ("벌다", "벌 돈을 세었다.".to_owned(), "벌", None, false),
+        ("자다", "잘 준비했다.".to_owned(), "잘", None, false),
+        ("자다", "잘 곳을 찾았다.".to_owned(), "잘", None, false),
+        (
+            "자다",
+            format!("{prefix} 잘 먹었다."),
+            "잘",
+            Some((Support::LexicalAdverb, "먹었다")),
+            true,
+        ),
         (
             "자다",
             format!("잘 곳을 찾아 {prefix} 돌아왔다."),
             "잘",
-            true,
+            None,
             true,
         ),
     ];
-    for (query, text, surface, retained, partial) in cases {
+    for (query, text, surface, expected, partial) in cases {
         let plan = Arc::new(compile_query(query, &options, &analyzer).unwrap());
         let matcher = MorphMatcher::with_component_resource(plan, Arc::clone(&resource)).unwrap();
         for text in [text.clone(), text.nfd().collect()] {
             let detailed = matcher
-                .find_all_with_contextual_evidence(&text, Some(&resolver), None)
+                .find_all_with_contextual_construction(&text, Some(&resolver), None)
                 .unwrap();
-            let [hit] = detailed.as_slice() else {
+            let [result] = detailed.as_slice() else {
                 panic!("expected one Smart hit in {text}");
             };
+            let hit = &result.hit;
+            assert_eq!(
+                result.construction.as_ref().map(|proof| {
+                    assert_eq!(
+                        proof.requirement,
+                        crate::ContextualConstructionRequirement::AdnominalHead
+                    );
+                    assert_eq!(
+                        proof.analyzed.end,
+                        text.trim_end_matches('.').len(),
+                        "{text}"
+                    );
+                    if let Some(span) = &hit.partial_span {
+                        assert_eq!(proof.analyzed, *span, "{text}");
+                    }
+                    (
+                        proof.support,
+                        text[proof.anchor.clone()].nfc().collect::<String>(),
+                    )
+                }),
+                expected.map(|(support, anchor)| (support, anchor.to_owned())),
+                "{text}"
+            );
+            let retained = expected.is_none();
             assert_eq!(
                 text[hit.matched.span.clone()].nfc().collect::<String>(),
                 surface

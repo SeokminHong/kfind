@@ -5,6 +5,8 @@ use kfind_morph::{
     AdnominalRival, LocalSyntax, LocalSyntaxEvidence, LocalSyntaxRole, SyntaxRelation,
 };
 
+use super::ContextualConstructionSupport as Support;
+
 /// A complete predicate tail conflicts with an adnominal origin if the tail
 /// provides no nominal host and the target has a construction of its own.
 pub(super) fn lacks_required_head(
@@ -12,13 +14,13 @@ pub(super) fn lacks_required_head(
     text: &str,
     target: &Range<usize>,
     rival: AdnominalRival,
-) -> bool {
+) -> Option<(Support, usize)> {
     let adjacent = |left: usize, right: usize| {
         left < right && text[left..right].chars().all(char::is_whitespace)
     };
     let right = |span: &Range<usize>| span.start >= target.end;
     if !syntax.can_test_adnominal_head(target.end) {
-        return false;
+        return None;
     }
 
     let has_adverb = rival == AdnominalRival::NominalOrAdverb
@@ -33,7 +35,7 @@ pub(super) fn lacks_required_head(
         )
     };
     let supported = |evidence| evidence == LocalSyntaxEvidence::MorphologySupported;
-    let determiner = syntax.relations.iter().any(|edge| {
+    let determiner = syntax.relations.iter().find(|edge| {
         edge.relation == SyntaxRelation::DeterminerHead
             && supported(edge.evidence)
             && edge.through.is_empty()
@@ -47,8 +49,8 @@ pub(super) fn lacks_required_head(
             && syntax.paths[edge.left].token == *target
             && adjacent(target.end, syntax.paths[edge.right].token.start)
     });
-    if !has_adverb && !determiner && direct_case.clone().next().is_none() {
-        return false;
+    if !has_adverb && determiner.is_none() && direct_case.clone().next().is_none() {
+        return None;
     }
 
     let mut closed = vec![false; syntax.paths.len()];
@@ -85,9 +87,24 @@ pub(super) fn lacks_required_head(
                     && adjacent(path.token.end, syntax.paths[edge.right].token.start)
             });
     }
-    (has_adverb || determiner)
-        && syntax.paths.iter().zip(&closed).any(|(path, closed)| {
+    if (has_adverb || determiner.is_some())
+        && let Some(next) = syntax.paths.iter().zip(&closed).position(|(path, closed)| {
             *closed && path.token.start >= target.end && adjacent(target.end, path.token.start)
         })
-        || direct_case.clone().any(|edge| closed[edge.right])
+    {
+        return Some(determiner.map_or((Support::LexicalAdverb, next), |edge| {
+            (Support::DeterminerHead, edge.left)
+        }));
+    }
+    direct_case
+        .clone()
+        .find(|edge| closed[edge.right])
+        .map(|edge| {
+            let support = if edge.relation == SyntaxRelation::NominativePredicate {
+                Support::NominativePredicate
+            } else {
+                Support::AccusativePredicate
+            };
+            (support, edge.right)
+        })
 }

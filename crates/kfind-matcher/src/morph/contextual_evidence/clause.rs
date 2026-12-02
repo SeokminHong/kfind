@@ -90,7 +90,8 @@ pub(super) fn preceding_markers<'a>(
                 && selection::nominal_phrase_supports_rival(
                     &sentence.syntax,
                     &(token.start..token.end - '로'.len_utf8()),
-                ),
+                )
+                .is_some(),
         });
     }
     markers
