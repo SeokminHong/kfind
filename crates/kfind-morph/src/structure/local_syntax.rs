@@ -97,6 +97,11 @@ pub struct LocalSyntax<'a> {
     pub nominal_boundary_complete: bool,
 }
 
+struct LocalSyntaxTokens<'a> {
+    paths: Vec<LocalSyntaxPath<'a>>,
+    tokens: Vec<(Range<usize>, Range<usize>, bool)>,
+}
+
 impl LocalSyntax<'_> {
     /// A structure assigns a single morphology path to each token.
     #[must_use]
@@ -170,6 +175,60 @@ impl ConstraintResolver {
         if target.is_empty() || text.get(target.clone()).is_none() {
             return Err(ConstraintUnavailable::InvalidSpans);
         }
+        let source = self.local_syntax_tokens(text, limit, &is_token_character, None)?;
+        self.local_syntax_relations(text, target, limit, source)
+    }
+
+    /// Builds sentence relations only when the source token supports a final predicate.
+    /// Returns no graph when the requested evidence cannot affect selection.
+    pub fn local_syntax_for_final_predicate<'a>(
+        &'a self,
+        text: &str,
+        target: Range<usize>,
+        limit: usize,
+        is_token_character: impl Fn(char) -> bool,
+    ) -> Result<Option<LocalSyntax<'a>>, ConstraintUnavailable> {
+        let Some(core) = text.get(target.clone()).filter(|core| !core.is_empty()) else {
+            return Err(ConstraintUnavailable::InvalidSpans);
+        };
+        if !core.chars().all(&is_token_character) {
+            return Ok(None);
+        }
+        let start = text[..target.start]
+            .char_indices()
+            .rev()
+            .find(|&(_, ch)| !is_token_character(ch))
+            .map_or(0, |(at, ch)| at + ch.len_utf8());
+        let end = text[target.end..]
+            .char_indices()
+            .find(|&(_, ch)| !is_token_character(ch))
+            .map_or(text.len(), |(at, _)| target.end + at);
+        let token = start..end;
+        let mut paths = Vec::new();
+        self.syntax_paths(text, token.clone(), &mut paths, limit)?;
+        if !paths.iter().any(|path| path.role == LocalSyntaxRole::Final) {
+            return Ok(None);
+        }
+        let source =
+            self.local_syntax_tokens(text, limit, &is_token_character, Some((token, paths)))?;
+        if !source
+            .paths
+            .iter()
+            .any(|path| path.token.end <= target.start && path.role == LocalSyntaxRole::Object)
+        {
+            return Ok(None);
+        }
+        self.local_syntax_relations(text, 0..text.len(), limit, source)
+            .map(Some)
+    }
+
+    fn local_syntax_tokens<'a>(
+        &'a self,
+        text: &str,
+        limit: usize,
+        is_token_character: &impl Fn(char) -> bool,
+        mut prepared: Option<(Range<usize>, Vec<LocalSyntaxPath<'a>>)>,
+    ) -> Result<LocalSyntaxTokens<'a>, ConstraintUnavailable> {
         let mut paths = Vec::new();
         let mut start = None;
         let mut tokens = Vec::new();
@@ -178,7 +237,19 @@ impl ConstraintResolver {
                 start.get_or_insert(at);
             } else if let Some(from) = start.take() {
                 let first = paths.len();
-                self.syntax_paths(text, from..at, &mut paths, limit)?;
+                if let Some((_, mut token_paths)) =
+                    prepared.take_if(|(span, _)| *span == (from..at))
+                {
+                    if paths.len() + token_paths.len() > limit {
+                        return Err(ConstraintUnavailable::NodeLimit {
+                            actual: limit.saturating_add(1),
+                            limit,
+                        });
+                    }
+                    paths.append(&mut token_paths);
+                } else {
+                    self.syntax_paths(text, from..at, &mut paths, limit)?;
+                }
                 let token_paths = &paths[first..];
                 let competing_predicate = token_paths.iter().any(|path| path.nominal_predicate)
                     && token_paths
@@ -187,6 +258,17 @@ impl ConstraintResolver {
                 tokens.push((from..at, first..paths.len(), competing_predicate));
             }
         }
+        Ok(LocalSyntaxTokens { paths, tokens })
+    }
+
+    fn local_syntax_relations<'a>(
+        &self,
+        text: &str,
+        target: Range<usize>,
+        limit: usize,
+        source: LocalSyntaxTokens<'a>,
+    ) -> Result<LocalSyntax<'a>, ConstraintUnavailable> {
+        let LocalSyntaxTokens { paths, tokens } = source;
         let adjacent = |left: &Range<usize>, right: &Range<usize>| {
             text[left.end..right.start]
                 .chars()

@@ -782,6 +782,37 @@ fn an_aligned_regular_stem_coexists_with_an_irregular_identity() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn final_predicate_selection_opens_relations_only_with_a_preceding_object() {
+    let resolver = resolver_from_entries([
+        atomic("약", "NNG"),
+        atomic("을", "JKO"),
+        expression("먹고", "VV+EC", "먹/VV/*+고/EC/*"),
+        expression("먹었다", "VV+EP+EF", "먹/VV/*+었/EP/*+다/EF/*"),
+    ]);
+    for (text, start, required) in [
+        ("약을 먹고", "약을 ".len(), false),
+        ("먹었다 약을", 0, false),
+        ("약을 먹었다", "약을 ".len(), true),
+    ] {
+        let target = start..start + "먹".len();
+        let syntax = resolver
+            .local_syntax_for_final_predicate(text, target, 64, char::is_alphanumeric)
+            .unwrap();
+        if required {
+            let syntax = syntax.unwrap();
+            assert!(syntax.relations.iter().any(|edge| {
+                edge.relation == SyntaxRelation::AccusativePredicate
+                    && &text[syntax.paths[edge.left].token.clone()] == "약을"
+                    && &text[syntax.paths[edge.right].token.clone()] == "먹었다"
+            }));
+        } else {
+            assert!(syntax.is_none(), "{text}");
+        }
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_relations_share_a_path_and_preserve_homographic_alternatives() {
     use crate::LocalSyntaxCompatibility;
 
