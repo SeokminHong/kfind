@@ -64,6 +64,7 @@ impl LocalSyntax<'_> {
         for seed in self.relations.iter().filter(|edge| {
             edge.relation == Relation::AdnominalHead
                 && edge.evidence == LocalSyntaxEvidence::MorphologySupported
+                && !self.paths[edge.left].is_nominal_modifier()
         }) {
             let mut selected = vec![seed];
             let mut pending = vec![seed.left];
@@ -155,6 +156,9 @@ impl LocalSyntax<'_> {
             let nominal_start = nominal_starts[edge.left].unwrap_or(source.start);
             let predicate_start = predicate_starts[edge.left].unwrap_or(source.start);
             let (start, starts) = match edge.relation {
+                Relation::AdnominalHead if self.paths[edge.left].is_nominal_modifier() => {
+                    (nominal_start, &mut nominal_starts)
+                }
                 Relation::AdnominalHead => {
                     relative_clauses.push(LocalRelativeClause {
                         predicate: edge.left,

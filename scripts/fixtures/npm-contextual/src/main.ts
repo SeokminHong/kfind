@@ -21,12 +21,12 @@ async function search(mode: string) {
     return matcher.findAll(text).map(({ start, end }) => text.slice(start, end));
   }
   if (!engine.componentResourceLoaded) engine.loadComponentResource(await bytes("component.kfc"));
-  using matcher = engine.compileContextual("먹다", {});
+  using matcher = engine.compileContextual("먹다");
   if (mode === "syntax") {
-    return matcher.findAllWithSyntax(text).map(({ start, end }: { start: number; end: number }) => text.slice(start, end));
+    return matcher.findAllWithSyntax(text).map(({ start, end }) => text.slice(start, end));
   }
   frames ??= new bindings.PredicateFrameResource(await bytes("krdict.kfpf"));
-  return matcher.findAll(text, frames, true).map(({ start, end }: { start: number; end: number }) => text.slice(start, end));
+  return matcher.findAllPrecision(text, frames).map(({ start, end }) => text.slice(start, end));
 }
 
 for (const button of document.querySelectorAll("button")) {

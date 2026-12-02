@@ -33,3 +33,24 @@ done
 scripts/build-wasm-profiles.sh core
 scripts/build-wasm-profiles.sh contextual
 ```
+
+## 통사 전용 WASM 비교
+
+시작 기준에서 문형 자원 생성자와 문형을 받는 `findAll` export를
+제외한 실험용 Node WASM을 만들었다. `findAllWithSyntax`는 같은
+native 검색기에 문형 없음으로 전달했다. 배포용 Contextual의
+`findAllWithSyntax`와 같은 자원에서 4 KiB 반복 원문 182범위를
+반환했다. 프로세스 예열 1회 뒤 실측 5회에서 얻은 중앙값
+[최소, 최대]다.
+
+| 실행 | 원본 / gzip / Brotli B | 엔진 초기화 ms | 첫 전체 ms | 정상 p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Contextual | 2,678,372 / 943,044 / 799,141 | 229.060 [223.795, 230.873] | 33.573 [32.888, 34.218] | 7.663 [7.576, 7.947] |
+| 실험용 Syntax | 2,667,338 / 939,543 / 796,036 | 228.810 [226.547, 230.863] | 33.700 [33.367, 36.914] | 7.725 [7.387, 7.875] |
+
+Syntax 실험의 WASM SHA-256은
+`c16bf76f43ccbd0eb578373fc4c97b61b5bc8ab88617e8dba4836e35e65bcf42`다.
+원본 크기는 0.41% 줄었고 초기화·검색 표본 범위는 겹쳤다.
+두 배포 프로필을 사용하고 문형 자원의 로딩을 선택 사항으로 유지한다.
+
+[반복 4 KiB 원문·자원 및 측정 명령](2026-12-02-contextual-output-levels.md#입력과-재현)

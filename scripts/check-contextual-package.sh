@@ -41,6 +41,7 @@ install_consumer() {
 install_consumer core "$core_tgz"
 install_consumer contextual "$contextual_tgz"
 install_consumer both "$core_tgz" "$contextual_tgz"
+install -m 0644 "$repo_root/scripts/fixtures/npm-contextual/ownership.ts" "$out/both/ownership.ts"
 
 component="$core/assets/morphology-component-compact.kfc"
 node "$out/core/test.mjs" core "$component" "$frames"
@@ -60,6 +61,8 @@ install -m 0644 "$notice" "$out/contextual/public/resources/NOTICE.md"
     vite@8.1.4 vite-plugin-wasm@3.6.0 typescript@6.0.3
   ./node_modules/.bin/tsc --strict --noEmit --target esnext \
     --module esnext --moduleResolution bundler --lib esnext,dom src/main.ts
+  ./node_modules/.bin/tsc --strict --noEmit --target esnext \
+    --module esnext --moduleResolution bundler --lib esnext,dom ../both/ownership.ts
   ./node_modules/.bin/vite build
   ./node_modules/.bin/vite build --ssr src/ssr.ts --outDir dist-ssr
   node dist-ssr/ssr.mjs

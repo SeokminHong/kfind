@@ -7,7 +7,7 @@ use kfind_morph::{
     LocalSyntax, LocalSyntaxEvidence, LocalSyntaxPath, LocalSyntaxRole, PredicatePos,
     SyntaxRelation, is_syntax_line_break,
 };
-use kfind_query::{Analysis, BoundaryPolicy, PhraseMatch, VerifiedSpan};
+use kfind_query::{Analysis, BoundaryPolicy, Origin, PhraseMatch, VerifiedSpan};
 
 use super::MorphMatcher;
 use crate::window::AnalysisWindowRef;
@@ -102,6 +102,20 @@ struct ContextualSentence<'a, 'b> {
     window: AnalysisWindowRef<'a>,
     syntax: LocalSyntax<'b>,
     relative: OnceCell<Vec<LocalRelativeCandidate>>,
+    repeated_decisions: Option<Vec<CachedDecision>>,
+}
+
+struct CachedDecision {
+    target: Range<usize>,
+    origins: Vec<Origin>,
+    disposition: ContextualDisposition,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ContextualOutput {
+    Evidence,
+    Summary,
+    Matches,
 }
 
 impl MorphMatcher {
@@ -112,14 +126,20 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualMatch>, ContextualQueryError> {
-        self.contextual_search(text, resolver, frames, true, |matched, observation| {
-            let (alternatives, disposition) = unpack_observation(observation);
-            Some(ContextualMatch {
-                matched,
-                alternatives,
-                disposition,
-            })
-        })
+        self.contextual_search(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Evidence,
+            |matched, observation| {
+                let (alternatives, disposition) = unpack_observation(observation);
+                Some(ContextualMatch {
+                    matched,
+                    alternatives,
+                    disposition,
+                })
+            },
+        )
     }
 
     pub fn find_all_with_contextual_summary(
@@ -128,14 +148,20 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualSummary>, ContextualQueryError> {
-        self.contextual_search(text, resolver, frames, false, |matched, observation| {
-            let (alternatives, disposition) = unpack_observation(observation);
-            Some(ContextualSummary {
-                matched,
-                disposition,
-                unavailable: alternatives.err(),
-            })
-        })
+        self.contextual_search(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Summary,
+            |matched, observation| {
+                let (alternatives, disposition) = unpack_observation(observation);
+                Some(ContextualSummary {
+                    matched,
+                    disposition,
+                    unavailable: alternatives.err(),
+                })
+            },
+        )
     }
 
     pub fn find_all_with_contextual_precision(
@@ -148,7 +174,7 @@ impl MorphMatcher {
             text,
             resolver,
             Some(frames),
-            false,
+            ContextualOutput::Matches,
             |matched, observation| {
                 let (_, disposition) = unpack_observation(observation);
                 (disposition == ContextualDisposition::Retain).then_some(matched)
@@ -161,7 +187,7 @@ impl MorphMatcher {
         text: &str,
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
-        full_evidence: bool,
+        output: ContextualOutput,
         mut project: impl FnMut(PhraseMatch, Observation) -> Option<T>,
     ) -> Result<Vec<T>, ContextualQueryError> {
         if self.plan.atoms.len() != 1
@@ -172,10 +198,25 @@ impl MorphMatcher {
         }
         let mut cached: Option<(Range<usize>, Result<_, _>)> = None;
         let query_analyses = &self.plan.atoms[0].analyses;
+        let full_evidence = output == ContextualOutput::Evidence;
+        let is_predicate =
+            |analysis: &Analysis| matches!(analysis.fine_pos, FinePos::Verb | FinePos::Adjective);
+        let check_predicate_origin =
+            output == ContextualOutput::Matches && !query_analyses.iter().all(is_predicate);
         Ok(self
             .find_all_with_meta(text.as_bytes())
             .into_iter()
             .filter_map(|matched| {
+                // Frame decisions require a verb or adjective origin recorded for this match.
+                if check_predicate_origin
+                    && !matched.atoms[0].origins.iter().any(|origin| {
+                        query_analyses
+                            .get(usize::from(origin.analysis_index))
+                            .is_some_and(is_predicate)
+                    })
+                {
+                    return project(matched, Ok((Vec::new(), ContextualDisposition::Retain)));
+                }
                 let alternatives = resolver
                     .ok_or(ContextualUnavailable::ComponentResource)
                     .and_then(|resolver| {
@@ -200,6 +241,11 @@ impl MorphMatcher {
                                                 sentence
                                                     .window
                                                     .relocate_identical_span(span.clone());
+                                                if !full_evidence {
+                                                    sentence
+                                                        .repeated_decisions
+                                                        .get_or_insert_with(Vec::new);
+                                                }
                                                 sentence
                                             },
                                         )
@@ -231,21 +277,54 @@ impl MorphMatcher {
                                             window,
                                             syntax,
                                             relative: OnceCell::new(),
+                                            repeated_decisions: None,
                                         })
                                     }),
                                 };
                                 &mut cache.insert((span, observation)).1
                             }
                         }
-                        .as_ref()
+                        .as_mut()
                         .map_err(|error| *error)?;
-                        collect_alternatives(
+                        let matched = &matched.atoms[0];
+                        let normalized = sentence
+                            .window
+                            .normalized_span(matched.core.clone())
+                            .ok_or(ContextualUnavailable::Window(
+                                AnalysisWindowError::InvalidTarget,
+                            ))?;
+                        let previous = sentence.repeated_decisions.as_ref().and_then(|cache| {
+                            cache
+                                .iter()
+                                .position(|decision| decision.target == normalized)
+                        });
+                        if let Some(decision) = previous
+                            .and_then(|index| sentence.repeated_decisions.as_ref()?.get(index))
+                            .filter(|decision| decision.origins == matched.origins)
+                        {
+                            return Ok((Vec::new(), decision.disposition));
+                        }
+                        let (alternatives, disposition) = collect_alternatives(
                             sentence,
-                            &matched.atoms[0],
+                            matched,
+                            &normalized,
                             query_analyses,
                             frames,
                             full_evidence,
-                        )
+                        );
+                        if let Some(cache) = &mut sentence.repeated_decisions {
+                            let decision = CachedDecision {
+                                target: normalized,
+                                origins: matched.origins.clone(),
+                                disposition,
+                            };
+                            if let Some(index) = previous {
+                                cache[index] = decision;
+                            } else {
+                                cache.push(decision);
+                            }
+                        }
+                        Ok((alternatives, disposition))
                     });
                 project(matched, alternatives)
             })
@@ -329,21 +408,17 @@ fn sentence_span(
 fn collect_alternatives(
     sentence: &ContextualSentence<'_, '_>,
     matched: &VerifiedSpan,
+    normalized: &Range<usize>,
     query_analyses: &[Analysis],
     frames: Option<&PredicateFrames>,
     full_evidence: bool,
-) -> Observation {
+) -> (Vec<ContextualAlternative>, ContextualDisposition) {
     let ContextualSentence {
         window,
         syntax,
         relative,
+        ..
     } = sentence;
-    let normalized =
-        window
-            .normalized_span(matched.core.clone())
-            .ok_or(ContextualUnavailable::Window(
-                AnalysisWindowError::InvalidTarget,
-            ))?;
     let mut alternatives = Vec::new();
     let clause_markers = OnceCell::new();
     let supports_query_origin = |predicate: &PredicateIdentity| {
@@ -522,6 +597,7 @@ fn collect_alternatives(
     }
     let has_other_predicate = syntax.paths.iter().any(|path| {
         !path.token.contains(&normalized.start)
+            && !path.is_nominal_modifier()
             && matches!(
                 path.role,
                 LocalSyntaxRole::Final
@@ -533,7 +609,7 @@ fn collect_alternatives(
     });
     let disposition = if selection::object_attribution_supports_rival(
         sentence,
-        &normalized,
+        normalized,
         &alternatives,
         frames,
     ) {
@@ -543,7 +619,7 @@ fn collect_alternatives(
     } else {
         ContextualDisposition::Retain
     };
-    Ok((alternatives, disposition))
+    (alternatives, disposition)
 }
 
 fn frame_preference(alternatives: &[ContextualAlternative]) -> ContextualDisposition {

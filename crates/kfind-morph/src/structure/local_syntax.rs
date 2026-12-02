@@ -241,10 +241,14 @@ impl ConstraintResolver {
                             evidence
                         };
                         let relation = match (role, paths[right].role) {
-                            (Role::Subject, Role::Adnominal | Role::Connective | Role::Final) => {
+                            (Role::Subject, Role::Adnominal | Role::Connective | Role::Final)
+                                if !paths[right].is_nominal_modifier() =>
+                            {
                                 SyntaxRelation::NominativePredicate
                             }
-                            (Role::Object, Role::Adnominal | Role::Connective | Role::Final) => {
+                            (Role::Object, Role::Adnominal | Role::Connective | Role::Final)
+                                if !paths[right].is_nominal_modifier() =>
+                            {
                                 if edge_evidence == LocalSyntaxEvidence::MorphologySupported
                                     && (paths[right].predicate_pos()
                                         == Some(PredicatePos::Adjective)
