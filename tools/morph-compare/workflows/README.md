@@ -49,6 +49,17 @@ CoNLL-U의 문장 줄이나 UTF-8 텍스트 파일의 줄을 읽습니다. 크�
 못 미치면 해당 크기를 `skipped_datasets`에 기록합니다. `--corpus-normalization`은
 입력의 NFC·NFD 또는 교대 혼합을 선택합니다.
 
+고정 Wikimedia 덤프의 실제 문서 규모를 만들 때는 다음 명령으로
+ns=0의 redirect 아닌 문서를 덤프 순서로 추출합니다. 결과 JSONL에는
+문서 title과 revision이 있으며 `--corpus-source`로 읽을 수 있습니다.
+
+```sh
+scripts/benchmark-run.sh run --name wiki-corpus -- \
+  python3 tools/morph-compare/workflows/prepare_wiki.py \
+  https://dumps.wikimedia.org/kowiki/20261201/kowiki-20261201-pages-articles.xml.bz2 \
+  target/benchmark/wiki/kowiki-20261201.jsonl --bytes 1073741824
+```
+
 | 단계 | 크기 기본값 | 질의 순서 |
 | --- | --- | --- |
 | Quick | 1 KiB, 분리 문서 | 혼합 12회 |
@@ -102,6 +113,10 @@ scripts/benchmark-run.sh run --name browser-wasm -- \
 격리된 프로필에서 main thread·Worker를 각각 새 프로세스로 실행합니다.
 브라우저 WebAssembly의 메모리는 linear memory 크기입니다. 네이티브나
 Node의 process RSS와 단위나 의미를 섞지 않습니다.
+
+macOS의 `profile_native.py`는 같은 원문과 질의로 표집 전후의 결과를
+검증하고 `sample`의 CPU 스택에 phase별 원시 관측을 첨부합니다. 긴
+워크로드의 hot path를 확인하는 별도 실행입니다.
 
 기존 [독립 형태 비교](../README.md), [SQLite 검색과 도구 계약](../../../docs/benchmarks/README.md)은
 기존 fixture, 인덱스 의미와 전용 통계를 보존합니다.

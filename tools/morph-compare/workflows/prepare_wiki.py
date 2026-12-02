@@ -44,14 +44,13 @@ def main():
         parser.error("byte budget must be positive")
     total = characters = documents = 0
     sha256 = hashlib.sha256()
-    request = urllib.request.Request(
-        args.source, headers={"User-Agent": "kfind-benchmark/1.1"}
-    )
-    archive = (
-        urllib.request.urlopen(request)
-        if args.source.startswith("https://")
-        else Path(args.source).open("rb")
-    )
+    if args.source.startswith("https://"):
+        request = urllib.request.Request(
+            args.source, headers={"User-Agent": "kfind-benchmark/1.1"}
+        )
+        archive = urllib.request.urlopen(request)
+    else:
+        archive = Path(args.source).open("rb")
     output = args.output
     output.parent.mkdir(parents=True, exist_ok=True)
     pending = output.with_suffix(".tmp")

@@ -1,4 +1,7 @@
+import bz2
+import json
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -12,6 +15,32 @@ from python_worker import index_delete, index_insert, sqlite_setup, trigram_ids
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_wiki_local_archive_keeps_article_provenance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            archive = path / "wiki.xml.bz2"
+            output = path / "docs.jsonl"
+            xml = """<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/">
+            <page><title>이름</title><ns>0</ns><redirect title="대상"/></page>
+            <page><title>대상</title><ns>0</ns><revision><id>12</id><text>본문</text></revision></page>
+            </mediawiki>"""
+            archive.write_bytes(bz2.compress(xml.encode()))
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(Path(__file__).with_name("prepare_wiki.py")),
+                    str(archive),
+                    str(output),
+                    "--bytes",
+                    "7",
+                ],
+                check=True,
+            )
+            self.assertEqual(
+                json.loads(output.read_bytes()),
+                {"title": "대상", "revision": "12", "text": "본문"},
+            )
+
     def test_whole_document_boundary_is_distinct_from_source_exhaustion(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "input.jsonl"
