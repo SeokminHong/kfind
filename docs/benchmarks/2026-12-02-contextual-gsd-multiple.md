@@ -49,13 +49,11 @@ train이며 CC BY-SA 4.0이다. 원천 SHA-256은
 
 ```sh
 suite=tools/morph-compare
-prior=()
-for file in "$suite"/*.tsv "$suite/competition"/*.tsv; do
-  if [[ "$file" != */gsd-contextual-multiple-reviewed.tsv ]]; then prior+=("$file"); fi
-done
+git worktree add --detach "$prior_source" 1508f1a9
+prior_suite="$prior_source/tools/morph-compare"
 for mode in jobs gold reviewed-gold; do
   node "$suite/competition/gsd-contextual-multiple.cjs" \
-    "$gsd" "$mode" "${prior[@]}" > "$out/$mode.jsonl"
+    "$gsd" "$mode" "$prior_suite"/*.tsv "$prior_suite"/competition/*.tsv > "$out/$mode.jsonl"
 done
 node "$suite/competition/run-contextual.cjs" \
   "$wasm" "$full_pos" "$component" "$predicates" "$frames" \
