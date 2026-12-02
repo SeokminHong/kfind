@@ -46,11 +46,27 @@ impl ContextualMatcher {
         frames: &PredicateFrameResource,
         precision: Option<bool>,
     ) -> Result<JsValue, JsError> {
+        self.find_all_with_resource(text, Some(&frames.0), precision == Some(true))
+    }
+
+    #[wasm_bindgen(js_name = findAllWithSyntax)]
+    pub fn find_all_with_syntax(&self, text: &str) -> Result<JsValue, JsError> {
+        self.find_all_with_resource(text, None, false)
+    }
+}
+
+impl ContextualMatcher {
+    fn find_all_with_resource(
+        &self,
+        text: &str,
+        frames: Option<&PredicateFrames>,
+        precision: bool,
+    ) -> Result<JsValue, JsError> {
         let mut results = self
             .0
-            .find_all(text, Some(&frames.0))
+            .find_all(text, frames)
             .map_err(|error| JsError::new(&error.to_string()))?;
-        if precision == Some(true) {
+        if precision {
             results.retain(|hit| hit.disposition == ContextualDisposition::Retain);
         }
         let output = convert(text, results).map_err(|error| JsError::new(&error))?;
@@ -80,6 +96,8 @@ struct Alternative {
     subjects: Vec<[usize; 2]>,
     objects: Vec<[usize; 2]>,
     relative_clauses: Vec<RelativeClause>,
+    compound_predicates: Vec<CompoundPredicate>,
+    clause_arguments: Vec<ClauseArgument>,
     frame_support: String,
 }
 
@@ -89,6 +107,24 @@ struct RelativeClause {
     span: [usize; 2],
     head: [usize; 2],
     extent_uncertain: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CompoundPredicate {
+    relation: String,
+    evidence: String,
+    host: [usize; 2],
+    auxiliary: [usize; 2],
+    ending: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ClauseArgument {
+    predicate: [usize; 2],
+    marker: Box<str>,
+    frame_support: String,
 }
 
 fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String> {
@@ -101,9 +137,19 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                     .iter()
                     .chain(&alt.observed_objects)
                     .chain(
+                        alt.clause_arguments
+                            .iter()
+                            .map(|argument| &argument.predicate),
+                    )
+                    .chain(
                         alt.relative_clauses
                             .iter()
                             .flat_map(|clause| [&clause.span, &clause.head]),
+                    )
+                    .chain(
+                        alt.compound_predicates
+                            .iter()
+                            .flat_map(|compound| [&compound.host, &compound.auxiliary]),
                     )
             }) {
                 offsets.extend([span.start, span.end]);
@@ -154,7 +200,34 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                                             })
                                         })
                                         .collect::<Result<_, _>>()?,
+                                    compound_predicates: alternative
+                                        .compound_predicates
+                                        .into_iter()
+                                        .map(|compound| {
+                                            Ok::<_, String>(CompoundPredicate {
+                                                relation: format!("{:?}", compound.relation),
+                                                evidence: format!("{:?}", compound.evidence),
+                                                host: unit(compound.host)?,
+                                                auxiliary: unit(compound.auxiliary)?,
+                                                ending: format!("{:?}", compound.ending),
+                                            })
+                                        })
+                                        .collect::<Result<_, _>>()?,
                                     frame_support: format!("{:?}", alternative.frame_support),
+                                    clause_arguments: alternative
+                                        .clause_arguments
+                                        .into_iter()
+                                        .map(|argument| {
+                                            Ok::<_, String>(ClauseArgument {
+                                                predicate: unit(argument.predicate)?,
+                                                marker: argument.marker,
+                                                frame_support: format!(
+                                                    "{:?}",
+                                                    argument.frame_support
+                                                ),
+                                            })
+                                        })
+                                        .collect::<Result<_, _>>()?,
                                 })
                             })
                             .collect::<Result<_, _>>()?,

@@ -77,7 +77,9 @@ impl LocalSyntaxPath<'_> {
         })
     }
 
-    pub(super) fn connective_ending<'t>(&self, text: &'t str) -> Option<&'t str> {
+    /// Returns the connective marker when its final source range is known.
+    #[must_use]
+    pub fn connective_ending<'t>(&self, text: &'t str) -> Option<&'t str> {
         let (span, record) = self
             .records
             .iter()

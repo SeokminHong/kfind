@@ -9,7 +9,7 @@ const engine = Kfind.withResources({
     component: readFileSync(component),
     enrichedPredicates: readFileSync(predicates, 'utf8'),
 });
-const frameResource = new PredicateFrameResource(readFileSync(frames));
+const frameResource = frames === '-' ? undefined : new PredicateFrameResource(readFileSync(frames));
 try {
     for (const line of readFileSync(0, 'utf8').trimEnd().split('\n')) {
         const { id, query, pos, text, precision } = JSON.parse(line);
@@ -17,7 +17,9 @@ try {
         const matcher = engine.compileContextual(query, options);
         const smart = engine.compile(query, options);
         try {
-            const results = matcher.findAll(text, frameResource, precision);
+            const results = frameResource
+                ? matcher.findAll(text, frameResource, precision)
+                : matcher.findAllWithSyntax(text);
             const actual = results.map(hit => [hit.start, hit.end]);
             const expected = smart.findAll(text).map(hit => [hit.start, hit.end]);
             if (!precision) {
@@ -32,6 +34,6 @@ try {
         }
     }
 } finally {
-    frameResource.free();
+    frameResource?.free();
     engine.free();
 }
