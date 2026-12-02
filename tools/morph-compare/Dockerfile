@@ -10,6 +10,7 @@ COPY tools/morph-compare/*-context-cases.jsonl tools/morph-compare/*-contract-re
 COPY tools/morph-compare/*-corpus-reviews.tsv ./
 COPY tools/morph-compare/score-ud-audit.py tools/morph-compare/contract-contrast-evidence.jsonl ./
 COPY tools/morph-compare/python ./python
+COPY tools/morph-compare/recovery/score.py ./recovery/
 RUN python -m unittest discover --start-directory python --pattern 'test_*.py'
 RUN python python/fetch_sources.py --manifest sources.json --output /corpora \
     && python python/dataset.py \
@@ -152,6 +153,7 @@ COPY tools/morph-compare/external/query-matrix-baselines.json \
 COPY tools/morph-compare/external/robustness-baselines.json \
     /opt/morph-benchmark/robustness-external-baselines.json
 COPY tools/morph-compare/python /opt/morph-benchmark/python
+COPY --from=corpus-builder /build/recovery/ /opt/morph-benchmark/recovery/
 COPY --from=corpus-builder /build/score-ud-audit.py /build/contract-contrast-evidence.jsonl /opt/morph-benchmark/
 COPY --from=corpus-builder /build/*-corpus-reviews.tsv /opt/morph-benchmark/
 COPY tools/morph-compare/sources.json /opt/morph-benchmark/sources.json

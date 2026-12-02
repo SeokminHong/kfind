@@ -33,7 +33,8 @@ impl RobustMatcher {
                 .find_all_with_syntax_precision(text, resolver.as_ref()),
         };
         let canonical = precision(input)?;
-        let (candidates, mut diagnostics) = self.find_with_canonical(input, canonical);
+        let (candidates, mut diagnostics) =
+            self.find_with_canonical::<true, true>(input, canonical, &());
         let mut verified = Vec::with_capacity(candidates.len());
         for mut candidate in candidates {
             let Some(evidence) = candidate.recovery.as_mut() else {

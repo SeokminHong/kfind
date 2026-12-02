@@ -7,6 +7,7 @@ mod particles;
 mod plan;
 mod spacing;
 mod surface;
+mod trace;
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -18,6 +19,8 @@ use kfind_query::{PhraseMatch, VerifiedSpan};
 use self::coordinates::RecoveredWindow;
 use self::plan::{RecoveryBranch, RobustPlan};
 use self::spacing::WordBreak;
+use self::trace::RecoveryTrace;
+pub use self::trace::{RecoveryTraceEvent, RecoveryTraceStage};
 use crate::boundary::{is_boundary_after, is_boundary_before};
 use crate::{AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
 
@@ -108,6 +111,14 @@ pub struct RecoveryDiagnostics {
     pub contextual_window_rejections: usize,
 }
 
+/// Competition checks to disable in a recovery evaluation.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RecoveryAblation {
+    pub attested_source: bool,
+    pub local_standard: bool,
+}
+
 #[derive(Debug)]
 pub struct RobustMatcher {
     matcher: MorphMatcher,
@@ -131,7 +142,38 @@ impl RobustMatcher {
 
     pub fn find_all(&self, input: &str) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
-        self.find_with_canonical(input, canonical)
+        self.find_with_canonical::<true, true>(input, canonical, &())
+    }
+
+    #[doc(hidden)]
+    pub fn find_all_ablation(
+        &self,
+        input: &str,
+        ablation: RecoveryAblation,
+    ) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
+        let canonical = self.matcher.find_all_with_meta(input.as_bytes());
+        match (ablation.attested_source, ablation.local_standard) {
+            (false, false) => self.find_with_canonical::<true, true>(input, canonical, &()),
+            (true, false) => self.find_with_canonical::<false, true>(input, canonical, &()),
+            (false, true) => self.find_with_canonical::<true, false>(input, canonical, &()),
+            (true, true) => self.find_with_canonical::<false, false>(input, canonical, &()),
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn find_all_traced(
+        &self,
+        input: &str,
+    ) -> (
+        Vec<RobustMatch>,
+        RecoveryDiagnostics,
+        Vec<RecoveryTraceEvent>,
+    ) {
+        let canonical = self.matcher.find_all_with_meta(input.as_bytes());
+        let trace = std::cell::RefCell::default();
+        let (matches, diagnostics) =
+            self.find_with_canonical::<true, true>(input, canonical, &trace);
+        (matches, diagnostics, trace.into_inner())
     }
 
     #[must_use]
@@ -144,10 +186,11 @@ impl RobustMatcher {
         self.matcher.verification_counters(input.as_bytes())
     }
 
-    fn find_with_canonical(
+    fn find_with_canonical<const CHECK_SOURCE: bool, const CHECK_LOCAL: bool>(
         &self,
         input: &str,
         canonical: Vec<PhraseMatch>,
+        trace: &impl RecoveryTrace,
     ) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
         let matcher = &self.matcher;
         let mut diagnostics = RecoveryDiagnostics {
@@ -160,6 +203,11 @@ impl RobustMatcher {
         {
             for hit in anchors.hits(input.as_bytes(), 0) {
                 diagnostics.anchor_hits += 1;
+                let site = RecoverySite {
+                    anchor: &hit.span,
+                    trace,
+                };
+                site.record_anchor(RecoveryTraceStage::Anchor);
                 let branches = &plan.branches[hit.anchor_index];
                 let whole_standard = standard_token_contains(&canonical, input, &hit.span);
                 if whole_standard
@@ -167,6 +215,7 @@ impl RobustMatcher {
                         .iter()
                         .any(RecoveryBranch::may_return_inside_a_standard_token)
                 {
+                    site.record_anchor(RecoveryTraceStage::StandardCoverage);
                     continue;
                 }
                 let Ok(window) = AnalysisWindow::extract(
@@ -175,30 +224,39 @@ impl RobustMatcher {
                     DEFAULT_ANALYSIS_WINDOW_LIMITS,
                 ) else {
                     diagnostics.window_rejections += 1;
+                    site.record_anchor(RecoveryTraceStage::WindowLimit);
                     continue;
                 };
                 let Some(anchor) = window.normalized_span(hit.span.clone()) else {
+                    site.record_anchor(RecoveryTraceStage::AnchorProjection);
                     continue;
                 };
                 let mut competing_surface = None;
                 let mut standard_local_surface = None;
                 let mut has_source_competitor = || {
                     *competing_surface.get_or_insert_with(|| {
-                        self.component.as_deref().is_some_and(|resource| {
-                            matcher.has_attested_competing_surface(resource, window.normalized())
-                        })
+                        CHECK_SOURCE
+                            && self.component.as_deref().is_some_and(|resource| {
+                                matcher
+                                    .has_attested_competing_surface(resource, window.normalized())
+                            })
                     })
                 };
-                let mut verify = |edit, replacement, rule, word_break: Option<WordBreak>| {
-                    let Some(repair) = RecoveredWindow::new(&window, edit, replacement) else {
+                let mut verify = |edit: Range<usize>,
+                                  replacement,
+                                  rule,
+                                  word_break: Option<WordBreak>| {
+                    let Some(repair) = RecoveredWindow::new(&window, edit.clone(), replacement)
+                    else {
                         diagnostics.window_rejections += 1;
+                        site.record_window(RecoveryTraceStage::EditedWindow, rule, &window, edit);
                         return;
                     };
                     diagnostics.verification_attempts += 1;
                     verify_repair(
                         matcher,
                         &canonical,
-                        &hit.span,
+                        &site,
                         &repair,
                         rule,
                         word_break,
@@ -212,10 +270,12 @@ impl RobustMatcher {
                     match branch {
                         RecoveryBranch::InsertSpace => {
                             if overlaps_standard(&canonical, &hit.span) {
+                                site.record_anchor(RecoveryTraceStage::StandardOverlap);
                                 continue;
                             }
                             let Some(component) = self.component.as_deref() else {
                                 diagnostics.spacing_context_unavailable = true;
+                                site.record_anchor(RecoveryTraceStage::MissingComponent);
                                 continue;
                             };
                             let text = window.normalized();
@@ -227,6 +287,12 @@ impl RobustMatcher {
                                     WordBreak::new(component, text, cut, cut == anchor.start)
                                 {
                                     if has_source_competitor() {
+                                        site.record_window(
+                                            RecoveryTraceStage::AttestedSourceCompetition,
+                                            RecoveryRule::InsertWordSpace,
+                                            &window,
+                                            cut..cut,
+                                        );
                                         break;
                                     }
                                     verify(
@@ -251,6 +317,12 @@ impl RobustMatcher {
                                     )
                                 })
                             {
+                                site.record_window(
+                                    RecoveryTraceStage::SeparateMarkedNominal,
+                                    edit.rule,
+                                    &window,
+                                    start..start + edit.observed_bytes,
+                                );
                                 continue;
                             }
                             verify(
@@ -269,7 +341,14 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement| {
-                                    if !has_source_competitor() {
+                                    if has_source_competitor() {
+                                        site.record_window(
+                                            RecoveryTraceStage::AttestedSourceCompetition,
+                                            RecoveryRule::RepairParticleAllomorph,
+                                            &window,
+                                            edit,
+                                        );
+                                    } else {
                                         verify(
                                             edit,
                                             replacement,
@@ -285,13 +364,26 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement, rule| {
-                                    if !has_source_competitor()
-                                        && !*standard_local_surface.get_or_insert_with(|| {
-                                            let raw = window.normalized();
-                                            matcher.find_span_at(raw.as_bytes(), 0)
+                                    if has_source_competitor() {
+                                        site.record_window(
+                                            RecoveryTraceStage::AttestedSourceCompetition,
+                                            rule,
+                                            &window,
+                                            edit,
+                                        );
+                                    } else if *standard_local_surface.get_or_insert_with(|| {
+                                        let raw = window.normalized();
+                                        CHECK_LOCAL
+                                            && matcher.find_span_at(raw.as_bytes(), 0)
                                                 == Some(0..raw.len())
-                                        })
-                                    {
+                                    }) {
+                                        site.record_window(
+                                            RecoveryTraceStage::LocalStandardCompetition,
+                                            rule,
+                                            &window,
+                                            edit,
+                                        );
+                                    } else {
                                         verify(edit, replacement, rule, None);
                                     }
                                 },
@@ -318,17 +410,58 @@ impl RobustMatcher {
     }
 }
 
+struct RecoverySite<'a, T> {
+    anchor: &'a Range<usize>,
+    trace: &'a T,
+}
+
+impl<T: RecoveryTrace> RecoverySite<'_, T> {
+    fn record_anchor(&self, stage: RecoveryTraceStage) {
+        self.trace
+            .record(|| RecoveryTraceEvent::new(self.anchor, stage));
+    }
+
+    fn record_window(
+        &self,
+        stage: RecoveryTraceStage,
+        rule: RecoveryRule,
+        window: &AnalysisWindow,
+        edit: Range<usize>,
+    ) {
+        self.trace.record(|| RecoveryTraceEvent {
+            rule: Some(rule),
+            raw_window: Some(window.raw_span()),
+            raw_edit: window.original_span(edit),
+            ..RecoveryTraceEvent::new(self.anchor, stage)
+        });
+    }
+}
+
 fn verify_repair(
     matcher: &MorphMatcher,
     canonical: &[PhraseMatch],
-    anchor: &Range<usize>,
+    site: &RecoverySite<'_, impl RecoveryTrace>,
     repair: &RecoveredWindow<'_>,
     rule: RecoveryRule,
     word_break: Option<WordBreak>,
     recovered: &mut BTreeMap<(usize, usize), RobustMatch>,
 ) {
     let edit = repair.analysis_edit();
-    for analysis_match in matcher.find_all_with_meta(repair.analysis().as_bytes()) {
+    let analysis_matches = matcher.find_all_with_meta(repair.analysis().as_bytes());
+    let record = |stage, candidate: Option<&Range<usize>>| {
+        site.trace.record(|| RecoveryTraceEvent {
+            rule: Some(rule),
+            raw_window: Some(repair.raw_window()),
+            raw_edit: Some(repair.raw_edit()),
+            raw_candidate: candidate.cloned(),
+            analysis_input: Some(repair.analysis().to_owned()),
+            ..RecoveryTraceEvent::new(site.anchor, stage)
+        });
+    };
+    if analysis_matches.is_empty() {
+        record(RecoveryTraceStage::QueryMatch, None);
+    }
+    for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match rule {
             RecoveryRule::InsertWordSpace => word_break
@@ -344,18 +477,23 @@ fn verify_repair(
             _ => span.start == 0 && span.end == repair.analysis().len(),
         };
         if !uses_edit {
+            record(RecoveryTraceStage::EditSupport, None);
             continue;
         }
         let Some(matched) = project_match(repair, &analysis_match) else {
+            record(RecoveryTraceStage::SourceProjection, None);
             continue;
         };
         let span = &matched.span;
-        if span.start > anchor.start
-            || span.end < anchor.end
-            || has_same_standard_span(canonical, span)
-        {
+        if span.start > site.anchor.start || span.end < site.anchor.end {
+            record(RecoveryTraceStage::AnchorCoverage, Some(span));
             continue;
         }
+        if has_same_standard_span(canonical, span) {
+            record(RecoveryTraceStage::StandardSpan, Some(span));
+            continue;
+        }
+        record(RecoveryTraceStage::Verified, Some(span));
         let result = recovered.entry((span.start, span.end));
         let evidence = || RecoveryEvidence {
             rule,
