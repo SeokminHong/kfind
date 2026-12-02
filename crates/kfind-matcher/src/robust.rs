@@ -202,10 +202,10 @@ impl RobustMatcher {
         };
         let mut recovered = BTreeMap::new();
         let mut trailing_jamo_window_start = None;
-        let mut verification_reuse = VerificationReuse::default();
         if let Some(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors
         {
+            let mut verification_reuse = VerificationReuse::default();
             for hit in anchors.hits(input.as_bytes(), 0) {
                 diagnostics.anchor_hits += 1;
                 let site = RecoverySite {
