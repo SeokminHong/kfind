@@ -123,6 +123,62 @@ impl LocalSyntaxPath<'_> {
         Some((text.get(stem)?, pos))
     }
 
+    /// Lexical vowel forms that generate this path's overt past realization.
+    pub fn past_vowel_origins(
+        &self,
+        text: &str,
+    ) -> impl Iterator<Item = &'static LocalVowelConnective> {
+        self.past_vowel_form(text)
+            .into_iter()
+            .flat_map(|(forms, pos)| forms.iter().filter(move |origin| origin.pos == pos))
+    }
+
+    fn past_vowel_form(
+        &self,
+        text: &str,
+    ) -> Option<(&'static [LocalVowelConnective], PredicatePos)> {
+        use crate::hangul::JONG_SSANGSIOT;
+        use crate::{ContinuationState, decompose_syllable, drop_last_final};
+
+        if !matches!(
+            self.role,
+            LocalSyntaxRole::Final | LocalSyntaxRole::Connective | LocalSyntaxRole::Adnominal
+        ) {
+            return None;
+        }
+        let ((stem, record), following) = self.records.split_first()?;
+        let pos = match *record.positions().first()? {
+            Pos::VV => PredicatePos::Verb,
+            Pos::VA => PredicatePos::Adjective,
+            _ => return None,
+        };
+        let marker = match record.positions() {
+            [_, Pos::EP] => text[stem.clone()].chars().next_back()?,
+            [_] => {
+                let (prefinal, record) = following.first()?;
+                if record.positions().first() != Some(&Pos::EP) || stem.end != prefinal.start {
+                    return None;
+                }
+                text[prefinal.clone()].chars().next()?
+            }
+            _ => return None,
+        };
+        if decompose_syllable(marker)?.jongseong != JONG_SSANGSIOT {
+            return None;
+        }
+        let past_end = if record.positions().len() == 2 {
+            stem.end
+        } else {
+            stem.end + marker.len_utf8()
+        };
+        let past = text.get(self.token.start..past_end)?;
+        let tail = text.get(past_end..self.token.end)?;
+        let bases = known_vowel_connectives().get(drop_last_final(past)?.as_str())?;
+        crate::verify_predicate_continuation(ContinuationState::Past, pos, past, tail)
+            .filter(|ending| ending.consumed_bytes == tail.len())?;
+        Some((bases, pos))
+    }
+
     /// A recognized `-하다` realization on an independently segmented root.
     #[must_use]
     pub fn ha_derivation_root<'t>(&self, text: &'t str) -> Option<(&'t str, PredicatePos)> {
