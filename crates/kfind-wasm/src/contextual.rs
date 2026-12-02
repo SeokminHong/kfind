@@ -97,6 +97,7 @@ struct Alternative {
     objects: Vec<[usize; 2]>,
     relative_clauses: Vec<RelativeClause>,
     compound_predicates: Vec<CompoundPredicate>,
+    clause_arguments: Vec<ClauseArgument>,
     frame_support: String,
 }
 
@@ -118,6 +119,14 @@ struct CompoundPredicate {
     ending: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ClauseArgument {
+    predicate: [usize; 2],
+    marker: Box<str>,
+    frame_support: String,
+}
+
 fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String> {
     let mut offsets = Vec::new();
     for hit in &results {
@@ -127,6 +136,11 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                 alt.observed_subjects
                     .iter()
                     .chain(&alt.observed_objects)
+                    .chain(
+                        alt.clause_arguments
+                            .iter()
+                            .map(|argument| &argument.predicate),
+                    )
                     .chain(
                         alt.relative_clauses
                             .iter()
@@ -200,6 +214,20 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                                         })
                                         .collect::<Result<_, _>>()?,
                                     frame_support: format!("{:?}", alternative.frame_support),
+                                    clause_arguments: alternative
+                                        .clause_arguments
+                                        .into_iter()
+                                        .map(|argument| {
+                                            Ok::<_, String>(ClauseArgument {
+                                                predicate: unit(argument.predicate)?,
+                                                marker: argument.marker,
+                                                frame_support: format!(
+                                                    "{:?}",
+                                                    argument.frame_support
+                                                ),
+                                            })
+                                        })
+                                        .collect::<Result<_, _>>()?,
                                 })
                             })
                             .collect::<Result<_, _>>()?,

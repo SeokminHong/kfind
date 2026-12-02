@@ -35,6 +35,11 @@ for (const [index, job] of jobs.entries()) {
                         host: pair(compound.host), auxiliary: pair(compound.auxiliary),
                     })),
                 }),
+                ...(alt.clauseArguments && {
+                    clauseArguments: alt.clauseArguments.map(argument => ({
+                        ...argument, predicate: pair(argument.predicate),
+                    })),
+                }),
             })),
         }),
     }));
