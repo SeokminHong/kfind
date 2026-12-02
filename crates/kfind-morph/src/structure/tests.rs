@@ -1049,6 +1049,55 @@ fn overt_argument_can_cross_an_adnominal_marked_adverbial_phrase() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn derived_nominal_can_modify_a_head_without_governing_an_argument() {
+    use crate::LocalSyntaxRole;
+    use kfind_data::ComponentPos;
+
+    let resolver = resolver_from_entries([
+        atomic("민수", "NNP"),
+        atomic("가", "JKS"),
+        atomic("문화", "NNG"),
+        atomic("적", "XSN"),
+        atomic("적", "NNB"),
+        atomic("사건", "NNG"),
+        atomic("을", "JKO"),
+    ]);
+    let text = "민수가 문화적 사건을";
+    let syntax = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    let modifier = syntax
+        .paths
+        .iter()
+        .position(|path| path.is_nominal_modifier())
+        .unwrap();
+    let records = &syntax.paths[modifier].records;
+    assert_eq!(records[0].1.positions(), [ComponentPos::NNG]);
+    assert_eq!(records[1].1.positions(), [ComponentPos::XSN]);
+    assert!(
+        syntax.relations.iter().any(|edge| {
+            edge.relation == SyntaxRelation::AdnominalHead && edge.left == modifier
+        })
+    );
+    assert!(!syntax.relations.iter().any(|edge| {
+        edge.relation == SyntaxRelation::NominativePredicate && edge.right == modifier
+    }));
+    assert!(syntax.relative_constituents().is_empty());
+
+    let text = "문화 적";
+    let separated = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    assert!(
+        separated
+            .paths
+            .iter()
+            .all(|path| { path.role != LocalSyntaxRole::Adnominal && !path.is_nominal_modifier() })
+    );
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn an_arguments_relative_and_main_clause_attachments_compete() {
     use crate::LocalSyntaxEvidence;
 
