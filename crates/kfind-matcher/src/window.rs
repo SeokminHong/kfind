@@ -3,6 +3,7 @@ use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::ops::Range;
 
+use unicode_normalization::char::decompose_canonical;
 use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc, is_nfc_quick};
 
 use crate::boundary::bounded_surrounding_token_span;
@@ -272,13 +273,44 @@ fn normalized_boundary(
 }
 
 fn stable_normalized_boundaries(raw: &str, normalized: &str) -> Vec<(usize, usize)> {
+    aligned_hangul_boundaries(raw, normalized)
+        .unwrap_or_else(|| normalized_prefix_boundaries(raw, normalized))
+}
+
+fn aligned_hangul_boundaries(raw: &str, normalized: &str) -> Option<Vec<(usize, usize)>> {
+    let mut source = raw.char_indices();
+    let mut boundaries = Vec::with_capacity(normalized.chars().count().saturating_add(1));
+    for (normalized_start, scalar) in normalized.char_indices() {
+        let (raw_start, first) = source.next()?;
+        if first != scalar {
+            if !('가'..='힣').contains(&scalar) {
+                return None;
+            }
+            let mut parts = std::iter::once(first).chain(source.by_ref().map(|(_, part)| part));
+            let mut aligned = true;
+            decompose_canonical(scalar, |part| aligned &= parts.next() == Some(part));
+            if !aligned {
+                return None;
+            }
+        }
+        // A partial sequence of Hangul jamo never matches the composed scalar.
+        boundaries.push((normalized_start, raw_start));
+    }
+    if source.next().is_some() {
+        return None;
+    }
+    boundaries.push((normalized.len(), raw.len()));
+    Some(boundaries)
+}
+
+fn normalized_prefix_boundaries(raw: &str, normalized: &str) -> Vec<(usize, usize)> {
     let mut boundaries = Vec::with_capacity(raw.chars().count().saturating_add(1));
     boundaries.push((0, 0));
     for raw_end in raw
         .char_indices()
         .map(|(offset, _)| offset)
         .skip(1)
-        .chain(std::iter::once(raw.len()))
+        .chain((!raw.is_empty()).then_some(raw.len()))
     {
         let prefix = raw[..raw_end].nfc().collect::<String>();
         if normalized.starts_with(&prefix) {
@@ -457,6 +489,7 @@ mod tests {
             let raw = characters.into_iter().collect::<String>();
             let normalized = raw.nfc().collect::<String>();
             let normalized_to_raw = stable_normalized_boundaries(&raw, &normalized);
+            prop_assert_eq!(&normalized_to_raw, &normalized_prefix_boundaries(&raw, &normalized));
             let raw_start = 11;
             let window = AnalysisWindow {
                 raw_span: raw_start..raw_start + raw.len(),
@@ -474,6 +507,31 @@ mod tests {
                     Some(normalized..normalized)
                 );
             }
+        }
+
+        #[test]
+        fn decomposed_hangul_boundaries_equal_prefix_normalization(
+            characters in prop::collection::vec(
+                (
+                    prop_oneof![prop::char::range('가', '힣'), Just(' '), Just('🌱'), Just('é')],
+                    any::<bool>(),
+                ),
+                0..64,
+            )
+        ) {
+            let mut raw = String::new();
+            for (character, decompose) in characters {
+                if decompose && ('가'..='힣').contains(&character) {
+                    decompose_canonical(character, |part| raw.push(part));
+                } else {
+                    raw.push(character);
+                }
+            }
+            let normalized = raw.nfc().collect::<String>();
+            prop_assert_eq!(
+                aligned_hangul_boundaries(&raw, &normalized),
+                Some(normalized_prefix_boundaries(&raw, &normalized))
+            );
         }
     }
 }
