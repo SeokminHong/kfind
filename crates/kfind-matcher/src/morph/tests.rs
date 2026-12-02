@@ -89,6 +89,100 @@ fn contextual_nominal_attribution_preserves_a_competing_overt_object() {
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn syntax_precision_requires_a_closed_right_boundary_for_an_adnominal_rival() {
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let bytes = encode_component_resource(
+        source,
+        &[
+            component_entry("잘", "MAG", 0),
+            component_entry("덜", "MAG", 0),
+            component_entry("입", "NNG", 0),
+            component_entry("을", "JKO", 0),
+            component_entry("한", "MM", 0),
+            component_entry("벌", "NNB", 0),
+            component_entry("돈", "NNG", 0),
+            component_entry("곳", "NNB", 0),
+            component_expression_entry("먹었다", "VV+EP+EF", "먹/VV/*+었/EP/*+다/EF/*", 0),
+            component_expression_entry("되어", "VV+EC", "되/VV/*+어/EC/*", 0),
+            component_expression_entry("있었다", "VX+EP+EF", "있/VX/*+었/EP/*+다/EF/*", 0),
+            component_expression_entry("챙겼다", "VV+EP+EF", "챙기/VV/*+었/EP/*+다/EF/*", 0),
+            component_expression_entry("다물었다", "VV+EP+EF", "다물/VV/*+었/EP/*+다/EF/*", 0),
+            component_expression_entry(
+                "준비했다",
+                "NNG+XSV+EP+EF",
+                "준비/NNG/*+하/XSV/*+였/EP/*+다/EF/*",
+                0,
+            ),
+        ],
+    )
+    .unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let prefix = "오래전에 동쪽 지방에서 만나고 나서 최근에 다시 만나 몇 달 동안 같이 +                  여러 도시를 구경하고 먼 길을 함께 돌아온 아이는";
+    let cases = [
+        ("자다", "잘 먹었다.".to_owned(), "잘", false, false),
+        ("덜다", "덜 먹었다.".to_owned(), "덜", false, false),
+        ("입다", "입을 다물었다.".to_owned(), "입을", false, false),
+        ("자다", "잘 되어 있었다.".to_owned(), "잘", false, false),
+        ("벌다", "한 벌 챙겼다.".to_owned(), "벌", false, false),
+        ("벌다", "벌 돈을 세었다.".to_owned(), "벌", true, false),
+        ("자다", "잘 준비했다.".to_owned(), "잘", true, false),
+        ("자다", "잘 곳을 찾았다.".to_owned(), "잘", true, false),
+        ("자다", format!("{prefix} 잘 먹었다."), "잘", false, true),
+        (
+            "자다",
+            format!("잘 곳을 찾아 {prefix} 돌아왔다."),
+            "잘",
+            true,
+            true,
+        ),
+    ];
+    for (query, text, surface, retained, partial) in cases {
+        let plan = Arc::new(compile_query(query, &options, &analyzer).unwrap());
+        let matcher = MorphMatcher::with_component_resource(plan, Arc::clone(&resource)).unwrap();
+        for text in [text.clone(), text.nfd().collect()] {
+            let detailed = matcher
+                .find_all_with_contextual_evidence(&text, Some(&resolver), None)
+                .unwrap();
+            let [hit] = detailed.as_slice() else {
+                panic!("expected one Smart hit in {text}");
+            };
+            assert_eq!(
+                text[hit.matched.span.clone()].nfc().collect::<String>(),
+                surface
+            );
+            assert_eq!(hit.partial_span.is_some(), partial, "{text}");
+            assert_eq!(
+                hit.disposition == ContextualDisposition::Retain,
+                retained,
+                "{text}"
+            );
+            let precision = matcher
+                .find_all_with_syntax_precision(&text, Some(&resolver))
+                .unwrap();
+            assert_eq!(
+                precision.as_slice(),
+                if retained {
+                    std::slice::from_ref(&hit.matched)
+                } else {
+                    &[]
+                },
+                "{text}"
+            );
+        }
+    }
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_regular_past_frame_requires_a_fused_source_analysis() {
     use kfind_data::PredicateFrames;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};

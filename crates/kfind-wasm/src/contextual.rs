@@ -15,7 +15,7 @@ use crate::{
 const CONTEXTUAL_TYPES: &str = r#"
 type ContextualRange = readonly [number, number];
 
-export type ContextualDisposition = "Retain" | "CompetingFrameBetterSupported" | "CompetingArgumentAttribution" | "CompetingNominalAttribution";
+export type ContextualDisposition = "Retain" | "CompetingFrameBetterSupported" | "CompetingArgumentAttribution" | "CompetingNominalAttribution" | "CompetingStructure";
 
 export type FrameSupport =
     | "ResourceUnavailable"

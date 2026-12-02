@@ -23,9 +23,10 @@ mod support;
 
 #[cfg(feature = "syntax-diagnostics")]
 pub use local_syntax::{
-    LocalConstituents, LocalNominalPhrase, LocalRelativeCandidate, LocalRelativeClause,
-    LocalSyntax, LocalSyntaxCompatibility, LocalSyntaxEvidence, LocalSyntaxPath,
-    LocalSyntaxRelation, LocalSyntaxRole, LocalVowelConnective,
+    AdnominalRival, LocalConstituents, LocalNominalPhrase, LocalPrecisionDemand,
+    LocalRelativeCandidate, LocalRelativeClause, LocalSyntax, LocalSyntaxCompatibility,
+    LocalSyntaxEvidence, LocalSyntaxPath, LocalSyntaxRelation, LocalSyntaxRole,
+    LocalVowelConnective,
 };
 pub(crate) use probes::matches_interrogative_auxiliary_inflection;
 pub use probes::{

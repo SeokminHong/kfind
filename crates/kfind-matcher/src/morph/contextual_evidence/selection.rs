@@ -1,14 +1,42 @@
 use super::{
-    ContextualAlternative, ContextualSentence, FrameSupport, frame_support, predicate_identity,
+    ContextualAlternative, ContextualDisposition, ContextualSentence, FrameSupport, adnominal,
+    frame_support, predicate_identity,
 };
 use kfind_data::{DataFinePos, PredicateFrames};
-use kfind_morph::{LocalSyntax, LocalSyntaxEvidence, LocalSyntaxRole, SyntaxRelation};
+use kfind_morph::{
+    LocalPrecisionDemand, LocalSyntax, LocalSyntaxEvidence, LocalSyntaxRole, SyntaxRelation,
+};
+use kfind_query::VerifiedSpan;
 use std::ops::Range;
 
-pub(super) fn nominal_phrase_supports_rival(
-    syntax: &LocalSyntax<'_>,
-    target: &Range<usize>,
-) -> bool {
+pub(super) fn structural_preference(
+    sentence: &ContextualSentence<'_, '_>,
+    matched: &VerifiedSpan,
+    normalized: &Range<usize>,
+    demand: LocalPrecisionDemand,
+) -> Option<ContextualDisposition> {
+    if !sentence.partial
+        && demand.nominalization
+        && nominal_phrase_supports_rival(&sentence.syntax, normalized)
+    {
+        return Some(ContextualDisposition::CompetingNominalAttribution);
+    }
+    if sentence.right_boundary_observed
+        && let Some(rival) = demand.adnominal_head
+        && let Some(token) = sentence.window.normalized_span(matched.token.clone())
+        && adnominal::lacks_required_head(
+            &sentence.syntax,
+            sentence.window.normalized(),
+            &token,
+            rival,
+        )
+    {
+        return Some(ContextualDisposition::CompetingStructure);
+    }
+    None
+}
+
+fn nominal_phrase_supports_rival(syntax: &LocalSyntax<'_>, target: &Range<usize>) -> bool {
     if syntax
         .paths
         .iter()

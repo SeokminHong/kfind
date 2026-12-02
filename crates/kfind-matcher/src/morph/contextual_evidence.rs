@@ -3,11 +3,11 @@ use std::ops::Range;
 
 use kfind_data::{DataFinePos, FrameMarker, PredicateFrames};
 use kfind_morph::{
-    ConstraintUnavailable, DEFAULT_LATTICE_NODE_LIMIT, FinePos, LocalRelativeCandidate,
-    LocalSyntax, LocalSyntaxEvidence, LocalSyntaxPath, LocalSyntaxRole, PredicatePos,
-    SyntaxRelation, is_syntax_line_break,
+    AdnominalRival, ConstraintUnavailable, DEFAULT_LATTICE_NODE_LIMIT, FinePos,
+    LocalPrecisionDemand, LocalRelativeCandidate, LocalSyntax, LocalSyntaxEvidence,
+    LocalSyntaxPath, LocalSyntaxRole, PredicatePos, SyntaxRelation, is_syntax_line_break,
 };
-use kfind_query::{Analysis, BoundaryPolicy, Origin, PhraseMatch, VerifiedSpan};
+use kfind_query::{Analysis, BoundaryPolicy, Lexicons, Origin, PhraseMatch, VerifiedSpan};
 
 use super::MorphMatcher;
 use crate::window::AnalysisWindowRef;
@@ -15,6 +15,7 @@ use crate::{
     AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character,
 };
 
+mod adnominal;
 mod clause;
 mod compound;
 mod partial;
@@ -91,6 +92,7 @@ pub enum ContextualDisposition {
     CompetingFrameBetterSupported,
     CompetingArgumentAttribution,
     CompetingNominalAttribution,
+    CompetingStructure,
 }
 
 #[derive(Debug)]
@@ -110,6 +112,7 @@ struct ContextualSentence<'a, 'b> {
     relative: OnceCell<Vec<LocalRelativeCandidate>>,
     repeated_decisions: Option<Vec<CachedDecision>>,
     partial: bool,
+    right_boundary_observed: bool,
 }
 
 struct CachedDecision {
@@ -234,10 +237,33 @@ impl MorphMatcher {
             .into_iter()
             .filter_map(|matched| {
                 let origins = &matched.atoms[0].origins;
-                let nominalizing_origin =
-                    !origins.is_empty() && origins.iter().all(Origin::ends_with_nominalizer);
+                let demand = LocalPrecisionDemand {
+                    nominalization: !origins.is_empty()
+                        && origins.iter().all(Origin::ends_with_nominalizer),
+                    adnominal_head: (matched.span == matched.atoms[0].token
+                        && !origins.is_empty()
+                        && origins.iter().all(|origin| {
+                            origin.rule_path.last().is_some_and(|rule| {
+                                Lexicons::is_adnominal_ending_rule(rule.as_str())
+                            })
+                        }))
+                    .then(|| {
+                        if origins.iter().all(|origin| {
+                            origin
+                                .rule_path
+                                .last()
+                                .is_some_and(|rule| rule.as_str() == "ending.future-adnominal")
+                        }) {
+                            AdnominalRival::NominalOrAdverb
+                        } else {
+                            AdnominalRival::Nominal
+                        }
+                    }),
+                    object_frame: frames.is_some(),
+                };
                 if matches_only
-                    && !nominalizing_origin
+                    && !demand.nominalization
+                    && demand.adnominal_head.is_none()
                     && (frames.is_none()
                         || check_predicate_origin
                             && !origins.iter().any(|origin| {
@@ -289,16 +315,35 @@ impl MorphMatcher {
                                             Err(
                                                 AnalysisWindowError::RawBytes { .. }
                                                 | AnalysisWindowError::NormalizedScalars { .. },
-                                            ) if !matches_only => (
-                                                partial::window(text, target.clone(), limits)
-                                                    .map_err(ContextualUnavailable::Window)?,
-                                                true,
-                                            ),
+                                            ) if !matches_only
+                                                || demand.adnominal_head.is_some()
+                                                    && partial::can_reach_right_boundary(
+                                                        text, &target, limits,
+                                                    ) =>
+                                            {
+                                                (
+                                                    partial::window(text, target.clone(), limits)
+                                                        .map_err(ContextualUnavailable::Window)?,
+                                                    true,
+                                                )
+                                            }
                                             Err(error) => {
                                                 return Err(ContextualUnavailable::Window(error));
                                             }
                                         };
                                         let span = window.raw_span();
+                                        let right_boundary_observed = !partial
+                                            || text[span.end..]
+                                                .chars()
+                                                .next()
+                                                .is_none_or(hard_sentence_break);
+                                        if matches_only && !right_boundary_observed {
+                                            return Ok((
+                                                Vec::new(),
+                                                ContextualDisposition::Retain,
+                                                None,
+                                            ));
+                                        }
                                         let syntax = if matches_only {
                                             let core = window.normalized_span(target).ok_or(
                                                 ContextualUnavailable::Window(
@@ -309,8 +354,14 @@ impl MorphMatcher {
                                                 .local_syntax_for_precision(
                                                     window.normalized(),
                                                     core,
-                                                    nominalizing_origin,
-                                                    frames.is_some(),
+                                                    if partial {
+                                                        LocalPrecisionDemand {
+                                                            adnominal_head: demand.adnominal_head,
+                                                            ..LocalPrecisionDemand::default()
+                                                        }
+                                                    } else {
+                                                        demand
+                                                    },
                                                     DEFAULT_LATTICE_NODE_LIMIT,
                                                     is_token_character,
                                                 )
@@ -339,6 +390,7 @@ impl MorphMatcher {
                                             relative: OnceCell::new(),
                                             repeated_decisions: None,
                                             partial,
+                                            right_boundary_observed,
                                         });
                                         (span, observation)
                                     }
@@ -348,7 +400,16 @@ impl MorphMatcher {
                         }
                         .as_mut()
                         .map_err(|error| *error)?;
-                        if nominalizing_origin
+                        if sentence.syntax.is_case_projection()
+                            && (demand.nominalization
+                                || demand.adnominal_head.is_some()
+                                    && sentence.right_boundary_observed
+                                    && sentence
+                                        .window
+                                        .normalized_span(matched.atoms[0].token.clone())
+                                        .is_some_and(|token| {
+                                            sentence.syntax.can_test_adnominal_head(token.end)
+                                        }))
                             && let Some(syntax) = resolver
                                 .complete_case_projection(
                                     sentence.window.normalized(),
@@ -384,7 +445,7 @@ impl MorphMatcher {
                             query_analyses,
                             frames,
                             full_evidence,
-                            nominalizing_origin,
+                            demand,
                         );
                         if matches_only
                             && disposition != ContextualDisposition::Retain
@@ -404,7 +465,7 @@ impl MorphMatcher {
                                 query_analyses,
                                 frames,
                                 false,
-                                nominalizing_origin,
+                                demand,
                             );
                         }
                         if let Some(cache) = &mut sentence.repeated_decisions {
@@ -538,7 +599,7 @@ fn collect_alternatives(
     query_analyses: &[Analysis],
     frames: Option<&PredicateFrames>,
     full_evidence: bool,
-    nominalizing_origin: bool,
+    demand: LocalPrecisionDemand,
 ) -> (Vec<ContextualAlternative>, ContextualDisposition) {
     let ContextualSentence {
         window,
@@ -546,7 +607,28 @@ fn collect_alternatives(
         relative,
         ..
     } = sentence;
+    let structural = selection::structural_preference(sentence, matched, normalized, demand);
+    let covers_target = |path: &LocalSyntaxPath<'_>| {
+        path.token.start <= normalized.start && normalized.end <= path.token.end
+    };
+    if !full_evidence
+        && (frames.is_none()
+            || structural.is_some()
+            || sentence.partial
+            || !syntax.relations.iter().any(|edge| {
+                edge.relation == SyntaxRelation::AccusativePredicate
+                    && edge.evidence == LocalSyntaxEvidence::MorphologySupported
+                    && syntax.paths[edge.right].role == LocalSyntaxRole::Final
+                    && covers_target(&syntax.paths[edge.right])
+            }))
+    {
+        return (
+            Vec::new(),
+            structural.unwrap_or(ContextualDisposition::Retain),
+        );
+    }
     let mut alternatives = Vec::new();
+    let mut nonfinal_path_at_target = false;
     let clause_markers = OnceCell::new();
     let supports_query_origin = |predicate: &PredicateIdentity| {
         matched.origins.iter().any(|origin| {
@@ -563,7 +645,11 @@ fn collect_alternatives(
         })
     };
     for (index, path) in syntax.paths.iter().enumerate() {
-        if path.token.start > normalized.start || path.token.end < normalized.end {
+        if !covers_target(path) {
+            continue;
+        }
+        if !full_evidence && path.role != LocalSyntaxRole::Final {
+            nonfinal_path_at_target = true;
             continue;
         }
         let predicate = predicate_identity(path, window.normalized(), frames);
@@ -727,10 +813,10 @@ fn collect_alternatives(
             alternatives.insert(first, alternative);
         }
     }
-    let disposition = if sentence.partial {
+    let disposition = if let Some(disposition) = structural {
+        disposition
+    } else if sentence.partial {
         ContextualDisposition::Retain
-    } else if nominalizing_origin && selection::nominal_phrase_supports_rival(syntax, normalized) {
-        ContextualDisposition::CompetingNominalAttribution
     } else if selection::object_attribution_supports_rival(
         sentence,
         normalized,
@@ -739,6 +825,7 @@ fn collect_alternatives(
     ) {
         ContextualDisposition::CompetingArgumentAttribution
     } else if frames.is_some()
+        && !nonfinal_path_at_target
         && syntax.unresolved_tokens.is_empty()
         && !syntax.paths.iter().any(|path| {
             !path.token.contains(&normalized.start)

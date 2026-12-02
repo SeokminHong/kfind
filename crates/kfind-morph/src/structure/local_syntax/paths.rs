@@ -113,6 +113,30 @@ impl LocalSyntaxPath<'_> {
         }
     }
 
+    /// Whether ruling out an adnominal head would require resolving this path.
+    #[must_use]
+    pub fn may_supply_adnominal_head(&self) -> bool {
+        self.has_nominal_head()
+            || self.records.first().is_some_and(|(_, record)| {
+                record
+                    .positions()
+                    .first()
+                    .is_some_and(|pos| pos.is_nominal_tag())
+            }) && self.records.iter().any(|(_, record)| {
+                record
+                    .positions()
+                    .iter()
+                    .any(|&pos| matches!(pos, Pos::XSV | Pos::XSA))
+            })
+    }
+
+    /// A lexical adverb occupying the whole token.
+    #[must_use]
+    pub fn is_lexical_adverb(&self) -> bool {
+        matches!(self.records.as_slice(), [(span, record)]
+            if *span == self.token && matches!(record.positions(), [Pos::MAG | Pos::MAJ]))
+    }
+
     pub(super) fn has_marked_nominal_head(&self) -> bool {
         use LocalSyntaxRole as Role;
         match self.role {
