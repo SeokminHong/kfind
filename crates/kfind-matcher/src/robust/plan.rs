@@ -6,7 +6,7 @@ use kfind_morph::{CoarsePos, ContinuationState};
 use kfind_query::{BoundaryPolicy, CandidateConsumption, NormalizationMode, QueryPlan};
 use unicode_normalization::UnicodeNormalization;
 
-use super::surface::{SurfaceBranch, SurfaceEdit};
+use super::surface::{SurfaceBranch, SurfaceEdit, hangul_components};
 use super::{RecoveryRule, RobustnessPolicy};
 use crate::{AnchorBuildError, AnchorBuildLimits, AnchorEngine};
 
@@ -21,6 +21,7 @@ pub(super) struct ExactEdit {
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum RecoveryBranch {
     InsertSpace,
+    ParticleAllomorph,
     Edit(ExactEdit),
     Local(SurfaceBranch),
 }
@@ -36,6 +37,7 @@ struct BranchRegistry {
     entries: BTreeMap<Box<str>, BTreeSet<RecoveryBranch>>,
     branch_count: usize,
     limit: usize,
+    include_nfd: bool,
 }
 
 impl RobustPlan {
@@ -47,6 +49,7 @@ impl RobustPlan {
             entries: BTreeMap::new(),
             branch_count: 0,
             limit: plan.limits.max_programs,
+            include_nfd: plan.normalization == NormalizationMode::Canonical,
         };
         let mut limited = false;
         if policy == RobustnessPolicy::Exploratory
@@ -69,6 +72,14 @@ impl RobustPlan {
                 }
                 if matches!(
                     program.consumption,
+                    CandidateConsumption::NominalParticleChain { .. }
+                ) && !registry.add_surface(anchor, RecoveryBranch::ParticleAllomorph)
+                {
+                    limited = true;
+                    break;
+                }
+                if matches!(
+                    program.consumption,
                     CandidateConsumption::PredicateContinuation {
                         continuation: ContinuationState::CopulaRa,
                         ..
@@ -81,6 +92,25 @@ impl RobustPlan {
                         stem.len()..anchor.len(),
                         "다",
                         RecoveryRule::NegativeCopulaConditional,
+                    ) {
+                        limited = true;
+                        break;
+                    }
+                }
+                if program.origins.iter().any(|origin| {
+                    origin
+                        .rule_path
+                        .last()
+                        .is_some_and(|rule| rule.as_str() == "ending.future-adnominal")
+                }) && let Some((offset, ending)) = anchor.char_indices().next_back()
+                    && let [onset, 'ᅬ', 'ᆯ'] = hangul_components(ending)
+                {
+                    let observed = [onset, 'ᅫ', 'ᆯ'].into_iter().nfc().collect::<String>();
+                    if !registry.add_edit(
+                        anchor,
+                        offset..anchor.len(),
+                        &observed,
+                        RecoveryRule::OeAdnominalVowelConfusion,
                     ) {
                         limited = true;
                         break;
@@ -191,18 +221,19 @@ impl BranchRegistry {
     }
 
     fn add_surface(&mut self, nfc: &str, branch: RecoveryBranch) -> bool {
-        let nfd = nfc.nfd().collect::<String>();
+        let nfd = self.include_nfd.then(|| nfc.nfd().collect::<String>());
+        let nfd = nfd.filter(|key| key != nfc);
         let is_new = |key: &str| {
             self.entries
                 .get(key)
                 .is_none_or(|known| !known.contains(&branch))
         };
-        let added = usize::from(is_new(nfc)) + usize::from(nfd != nfc && is_new(&nfd));
+        let added = usize::from(is_new(nfc)) + usize::from(nfd.as_deref().is_some_and(is_new));
         if added > self.limit - self.branch_count {
             return false;
         }
         self.branch_count += added;
-        if nfc != nfd {
+        if let Some(nfd) = nfd {
             self.entries
                 .entry(nfd.into_boxed_str())
                 .or_default()

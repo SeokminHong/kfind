@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
 use kfind::expert::EngineExt as _;
-use kfind::{Engine, RobustnessPolicy};
+use kfind::{Engine, PredicateFrames, RobustnessPolicy};
 use kfind_data::{
     COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, DataErrorKind, decode_component_resource,
     decode_morphology_resource, parse_sha256,
@@ -149,6 +149,30 @@ enum KfindBoundary {
 enum KfindQueryMode {
     ExplicitPos,
     Untagged,
+}
+
+#[derive(Default)]
+enum RecoveryPrecision<'a> {
+    #[default]
+    Morphology,
+    Syntax,
+    Frame(&'a Path),
+}
+
+struct RecoveryRun<'a> {
+    policy: RobustnessPolicy,
+    precision: RecoveryPrecision<'a>,
+    shadow: bool,
+}
+
+impl From<RobustnessPolicy> for RecoveryRun<'_> {
+    fn from(policy: RobustnessPolicy) -> Self {
+        Self {
+            policy,
+            precision: RecoveryPrecision::default(),
+            shadow: false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -295,7 +319,7 @@ fn main() -> Result<()> {
             } else {
                 KfindQueryMode::ExplicitPos
             },
-            RobustnessPolicy::Off,
+            RobustnessPolicy::Off.into(),
         )?;
         serde_json::to_writer_pretty(
             BufWriter::new(File::create(&arguments[4])?),
@@ -310,9 +334,9 @@ fn main() -> Result<()> {
         .first()
         .is_some_and(|argument| argument == "robustness")
     {
-        if arguments.len() != 5 {
+        if !(5..=6).contains(&arguments.len()) {
             bail!(
-                "usage: morph-benchmark-runner robustness PROFILE POLICY CASES.jsonl OUTPUT.json"
+                "usage: morph-benchmark-runner robustness PROFILE POLICY CASES.jsonl OUTPUT.json [shadow|syntax|FRAME_RESOURCE]"
             );
         }
         let policy = match arguments[2].as_str() {
@@ -322,13 +346,22 @@ fn main() -> Result<()> {
             value => bail!("unknown robustness policy {value:?}"),
         };
         let (cases, fixture_sha256) = load_cases(Path::new(&arguments[3]))?;
+        let precision = match arguments.get(5).map(String::as_str) {
+            None | Some("shadow") => RecoveryPrecision::Morphology,
+            Some("syntax") => RecoveryPrecision::Syntax,
+            Some(path) => RecoveryPrecision::Frame(Path::new(path)),
+        };
         let summary = run_kfind(
             &cases,
             KfindProfile::parse(&arguments[1])?,
             KfindBoundary::Smart,
             false,
             KfindQueryMode::ExplicitPos,
-            policy,
+            RecoveryRun {
+                policy,
+                precision,
+                shadow: arguments.get(5).is_some_and(|mode| mode == "shadow"),
+            },
         )?;
         serde_json::to_writer_pretty(
             BufWriter::new(File::create(&arguments[4])?),
@@ -360,7 +393,7 @@ fn main() -> Result<()> {
             KfindBoundary::Smart,
             true,
             KfindQueryMode::ExplicitPos,
-            RobustnessPolicy::Off,
+            RobustnessPolicy::Off.into(),
         )?,
         "kfind-full-pos" => run_kfind(
             &cases,
@@ -368,7 +401,7 @@ fn main() -> Result<()> {
             KfindBoundary::Smart,
             true,
             KfindQueryMode::ExplicitPos,
-            RobustnessPolicy::Off,
+            RobustnessPolicy::Off.into(),
         )?,
         backend => bail!("unknown backend {backend:?}"),
     };
@@ -452,7 +485,7 @@ fn run_kfind(
     boundary: KfindBoundary,
     include_diagnostics: bool,
     query_mode: KfindQueryMode,
-    robustness: RobustnessPolicy,
+    recovery: RecoveryRun<'_>,
 ) -> Result<Summary> {
     let initialization_started = Instant::now();
     let compare_any_component = matches!(boundary, KfindBoundary::Any)
@@ -490,6 +523,10 @@ fn run_kfind(
         }
     };
     let analyzer = LexiconQueryAnalyzer::new(Arc::new(lexicons));
+    let frames = match recovery.precision {
+        RecoveryPrecision::Frame(path) => Some(PredicateFrames::decode(&fs::read(path)?)?),
+        _ => None,
+    };
     let initialization_seconds = initialization_started.elapsed().as_secs_f64();
     let evaluation_started = Instant::now();
     let mut results = Vec::with_capacity(cases.len());
@@ -511,10 +548,16 @@ fn run_kfind(
             }
             _ => MorphMatcher::new(Arc::new(plan))?,
         };
-        if robustness != RobustnessPolicy::Off {
+        if recovery.policy != RobustnessPolicy::Off
+            || !matches!(recovery.precision, RecoveryPrecision::Morphology)
+            || recovery.shadow
+        {
             let matcher =
-                kfind::RobustMatcher::new(matcher, robustness, component_resource.clone());
-            let (matches, diagnostics) = matcher.find_all(&case.text);
+                kfind::RobustMatcher::new(matcher, recovery.policy, component_resource.clone());
+            let (matches, diagnostics) = match recovery.precision {
+                RecoveryPrecision::Morphology => matcher.find_all(&case.text),
+                _ => matcher.find_all_precision(&case.text, frames.as_ref())?,
+            };
             let latency_ms = case_started.elapsed().as_secs_f64() * 1_000.0;
             let mut spans = Vec::with_capacity(matches.len());
             let mut recoveries = Vec::new();
@@ -533,10 +576,16 @@ fn run_kfind(
                         "raw_edit": evidence.raw_edit,
                         "analysis_edit": evidence.analysis_edit,
                         "analysis_input": evidence.analysis_input,
+                        "verification": format!("{:?}", evidence.verification),
+                        "contextual_incomplete": evidence.contextual_incomplete,
                     }));
+                    if recovery.shadow {
+                        continue;
+                    }
                 }
                 spans.push(span);
             }
+            let canonical_work = recovery.shadow.then(|| matcher.canonical_work(&case.text));
             results.push(json!({
                 "id": case.id,
                 "latency_ms": latency_ms,
@@ -549,7 +598,13 @@ fn run_kfind(
                     "competing_surface_windows": diagnostics.competing_surface_windows,
                     "plan_limit_reached": diagnostics.plan_limit_reached,
                     "spacing_context_unavailable": diagnostics.spacing_context_unavailable,
+                    "contextual_window_rejections": diagnostics.contextual_window_rejections,
                 },
+                "canonical_work": canonical_work.map(|counters| json!({
+                    "raw_anchor_hits": counters.raw_anchor_hits,
+                    "verified_program_hits": counters.verified_program_hits,
+                    "structural_candidate_hits": counters.structural_candidate_hits,
+                })),
             }));
             continue;
         }

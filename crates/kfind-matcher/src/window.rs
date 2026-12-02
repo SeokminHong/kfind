@@ -177,7 +177,7 @@ impl<'a> AnalysisWindowRef<'a> {
         )
     }
 
-    fn into_owned(self) -> AnalysisWindow {
+    pub(crate) fn into_owned(self) -> AnalysisWindow {
         AnalysisWindow {
             raw_span: self.raw_span,
             normalized: self.normalized.into_owned(),

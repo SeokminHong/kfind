@@ -1,0 +1,135 @@
+use kfind_data::PredicateFrames;
+use kfind_morph::ConstraintResolver;
+
+use super::{
+    RecoveredWindow, RecoveryDiagnostics, RecoveryEvidence, RecoveryVerification, RobustMatch,
+    RobustMatcher, project_match,
+};
+use crate::morph::{AdjacentTokenDirection, adjacent_token_span};
+use crate::window::AnalysisWindowRef;
+use crate::{
+    AnalysisWindow, ContextualConstructionEvidence, ContextualDisposition, ContextualQueryError,
+    DEFAULT_ANALYSIS_WINDOW_LIMITS,
+};
+
+impl RobustMatcher {
+    /// Applies syntax precision, adding frame checks when the caller supplies the resource.
+    pub fn find_all_precision(
+        &self,
+        input: &str,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<(Vec<RobustMatch>, RecoveryDiagnostics), ContextualQueryError> {
+        let resolver = self
+            .component
+            .as_ref()
+            .map(|resource| ConstraintResolver::new(resource.clone()));
+        let precision = |text: &str| match frames {
+            Some(frames) => {
+                self.matcher
+                    .find_all_with_contextual_precision(text, resolver.as_ref(), frames)
+            }
+            None => self
+                .matcher
+                .find_all_with_syntax_precision(text, resolver.as_ref()),
+        };
+        let canonical = precision(input)?;
+        let (candidates, mut diagnostics) = self.find_with_canonical(input, canonical);
+        let mut verified = Vec::with_capacity(candidates.len());
+        for mut candidate in candidates {
+            let Some(evidence) = candidate.recovery.as_mut() else {
+                verified.push(candidate);
+                continue;
+            };
+            let Some(window) = contextual_window(input, evidence) else {
+                diagnostics.contextual_window_rejections += 1;
+                continue;
+            };
+            let Some(edit) = window.normalized_span(evidence.raw_edit.clone()) else {
+                diagnostics.contextual_window_rejections += 1;
+                continue;
+            };
+            let replacement = &evidence.analysis_input[evidence.analysis_edit.clone()];
+            let Some(repair) = RecoveredWindow::new(&window, edit, replacement) else {
+                diagnostics.contextual_window_rejections += 1;
+                continue;
+            };
+            for contextual in self.matcher.find_all_with_contextual_construction(
+                repair.analysis(),
+                resolver.as_ref(),
+                frames,
+            )? {
+                let hit = contextual.hit;
+                if hit.disposition != ContextualDisposition::Retain {
+                    continue;
+                }
+                let Some(matched) = project_match(&repair, &hit.matched) else {
+                    continue;
+                };
+                if matched.span == candidate.matched.span {
+                    let partial = hit
+                        .partial_span
+                        .clone()
+                        .and_then(|span| repair.raw_span(span));
+                    let construction = contextual.construction.as_ref().and_then(|proof| {
+                        Some(ContextualConstructionEvidence {
+                            requirement: proof.requirement,
+                            support: proof.support,
+                            anchor: repair.raw_span(proof.anchor.clone())?,
+                            analyzed: repair.raw_span(proof.analyzed.clone())?,
+                        })
+                    });
+                    if (partial.is_none() && hit.partial_span.is_some())
+                        || (construction.is_none() && contextual.construction.is_some())
+                    {
+                        diagnostics.contextual_window_rejections += 1;
+                        break;
+                    }
+                    candidate.matched = matched;
+                    evidence.raw_window = repair.raw_window();
+                    evidence.analysis_edit = repair.analysis_edit();
+                    evidence.analysis_input = repair.analysis().to_owned();
+                    evidence.analysis_match = hit.matched;
+                    evidence.contextual_incomplete = hit.alternatives.is_err();
+                    evidence.raw_contextual_range = partial;
+                    evidence.raw_construction = construction;
+                    evidence.verification = if frames.is_some() {
+                        RecoveryVerification::FramePrecision
+                    } else {
+                        RecoveryVerification::SyntaxPrecision
+                    };
+                    verified.push(candidate);
+                    break;
+                }
+            }
+        }
+        Ok((verified, diagnostics))
+    }
+}
+
+fn contextual_window(input: &str, evidence: &RecoveryEvidence) -> Option<AnalysisWindow> {
+    let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
+    let raw = evidence.raw_window.clone();
+    let previous = adjacent_token_span(
+        input.as_bytes(),
+        raw.start,
+        AdjacentTokenDirection::Previous,
+        limits.max_raw_bytes,
+    )
+    .ok()?;
+    let next = adjacent_token_span(
+        input.as_bytes(),
+        raw.end,
+        AdjacentTokenDirection::Next,
+        limits.max_raw_bytes,
+    )
+    .ok()?;
+    let range =
+        previous.map_or(raw.start, |side| side.start)..next.map_or(raw.end, |side| side.end);
+    if range.len() > limits.max_raw_bytes {
+        return None;
+    }
+    let text = &input[range.clone()];
+    AnalysisWindowRef::from_raw(range, text, limits.max_normalized_scalars)
+        .ok()
+        .map(AnalysisWindowRef::into_owned)
+}
