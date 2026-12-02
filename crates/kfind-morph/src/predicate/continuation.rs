@@ -3611,6 +3611,9 @@ fn verify_simple_continuation(
             },
         )
         .filter(|suffix| {
+            let Some(tail) = following.strip_prefix(suffix.surface) else {
+                return false;
+            };
             let dapsigo = suffix.rules.last() == Some(&"ending.connective-dapsigo");
             let requires_token_end = matches!(
                 suffix.rules.last().copied(),
@@ -3707,14 +3710,13 @@ fn verify_simple_continuation(
                     && suffix.surface.ends_with('구'))
                 || (suffix.rules == ["ending.connective-ni"] && suffix.surface.starts_with('으'))
                 || matches!(suffix.surface, "으려나" | "시려나");
-            following.starts_with(suffix.surface)
-                && (suffix.rules.last() != Some(&"ending.copula-enumerative-yo")
-                    || following[suffix.surface.len()..]
-                        .strip_prefix(',')
-                        .unwrap_or(&following[suffix.surface.len()..])
-                        .starts_with(|ch: char| ch.is_whitespace() && ch != '\r' && ch != '\n'))
+            (suffix.rules.last() != Some(&"ending.copula-enumerative-yo")
+                || tail
+                    .strip_prefix(',')
+                    .unwrap_or(tail)
+                    .starts_with(|ch: char| ch.is_whitespace() && ch != '\r' && ch != '\n'))
                 && (suffix.rules.last() != Some(&"ending.near-rieulrak")
-                    || (pos.is_action() && has_separate_malrak(&following[suffix.surface.len()..])))
+                    || (pos.is_action() && has_separate_malrak(tail)))
                 && (suffix.rules.last() != Some(&"ending.coordinate-rieuljimyeo")
                     || suffix.surface.contains('을')
                     || pos.is_action()
@@ -3739,7 +3741,7 @@ fn verify_simple_continuation(
                     && pos.is_action()
                     && suffix.surface == "답시고")
                 && (!requires_token_end
-                    || !following[suffix.surface.len()..]
+                    || !tail
                         .chars()
                         .next()
                         .is_some_and(|next| next.is_alphanumeric() || next == '_'))
