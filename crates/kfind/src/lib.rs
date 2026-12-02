@@ -16,6 +16,11 @@ use kfind_query::{LexiconQueryAnalyzer, compile_query};
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_data::PredicateFrames;
 pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
+#[cfg(feature = "robust")]
+pub use kfind_matcher::robust::{
+    RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RobustMatch, RobustMatcher,
+    RobustnessPolicy,
+};
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
     SearchDiagnostics,
@@ -166,6 +171,27 @@ impl Engine {
             _ => MorphMatcher::new(plan),
         }?;
         Ok(Matcher::from(matcher))
+    }
+
+    /// Compiles a query with optional, experimental source recovery.
+    #[cfg(feature = "robust")]
+    pub fn compile_robust(
+        &self,
+        query: &str,
+        options: &CompileOptions,
+        policy: RobustnessPolicy,
+    ) -> Result<RobustMatcher, CompileMatcherError> {
+        let matcher = self.compile(query, options)?;
+        let policy = if options.expand == ExpandMode::Literal {
+            RobustnessPolicy::Off
+        } else {
+            policy
+        };
+        Ok(RobustMatcher::new(
+            matcher.inner,
+            policy,
+            self.component_resource.clone(),
+        ))
     }
 
     /// Compiles a Smart query for optional, source-derived contextual evidence.
@@ -417,6 +443,8 @@ fn decode_component(
 #[cfg(test)]
 mod tests {
     mod candidate_retrieval;
+    #[cfg(feature = "robust")]
+    mod robust_search;
     use kfind_data::{
         DataFinePos, LexiconData, MecabSourceMorphologyEntry, ModifierRecord, NominalRecord,
         collect_pos_entries, encode_component_resource, encode_pos_lexicon,

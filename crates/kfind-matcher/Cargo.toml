@@ -9,6 +9,7 @@ publish = false
 
 [features]
 contextual-evidence = ["kfind-morph/syntax-diagnostics"]
+robust = []
 
 [dependencies]
 aho-corasick.workspace = true

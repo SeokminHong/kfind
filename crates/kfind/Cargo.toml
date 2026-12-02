@@ -11,6 +11,7 @@ publish = false
 
 [features]
 contextual-evidence = ["kfind-matcher/contextual-evidence"]
+robust = ["kfind-matcher/robust"]
 
 [dependencies]
 kfind-data.workspace = true

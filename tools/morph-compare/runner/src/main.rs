@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use kfind::Engine;
 use kfind::expert::EngineExt as _;
+use kfind::{Engine, RobustnessPolicy};
 use kfind_data::{
     COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, DataErrorKind, decode_component_resource,
     decode_morphology_resource, parse_sha256,
@@ -295,6 +295,40 @@ fn main() -> Result<()> {
             } else {
                 KfindQueryMode::ExplicitPos
             },
+            RobustnessPolicy::Off,
+        )?;
+        serde_json::to_writer_pretty(
+            BufWriter::new(File::create(&arguments[4])?),
+            &FixtureRun {
+                fixture_sha256,
+                summary,
+            },
+        )?;
+        return Ok(());
+    }
+    if arguments
+        .first()
+        .is_some_and(|argument| argument == "robustness")
+    {
+        if arguments.len() != 5 {
+            bail!(
+                "usage: morph-benchmark-runner robustness PROFILE POLICY CASES.jsonl OUTPUT.json"
+            );
+        }
+        let policy = match arguments[2].as_str() {
+            "off" => RobustnessPolicy::Off,
+            "conservative" => RobustnessPolicy::Conservative,
+            "exploratory" => RobustnessPolicy::Exploratory,
+            value => bail!("unknown robustness policy {value:?}"),
+        };
+        let (cases, fixture_sha256) = load_cases(Path::new(&arguments[3]))?;
+        let summary = run_kfind(
+            &cases,
+            KfindProfile::parse(&arguments[1])?,
+            KfindBoundary::Smart,
+            false,
+            KfindQueryMode::ExplicitPos,
+            policy,
         )?;
         serde_json::to_writer_pretty(
             BufWriter::new(File::create(&arguments[4])?),
@@ -326,6 +360,7 @@ fn main() -> Result<()> {
             KfindBoundary::Smart,
             true,
             KfindQueryMode::ExplicitPos,
+            RobustnessPolicy::Off,
         )?,
         "kfind-full-pos" => run_kfind(
             &cases,
@@ -333,6 +368,7 @@ fn main() -> Result<()> {
             KfindBoundary::Smart,
             true,
             KfindQueryMode::ExplicitPos,
+            RobustnessPolicy::Off,
         )?,
         backend => bail!("unknown backend {backend:?}"),
     };
@@ -416,6 +452,7 @@ fn run_kfind(
     boundary: KfindBoundary,
     include_diagnostics: bool,
     query_mode: KfindQueryMode,
+    robustness: RobustnessPolicy,
 ) -> Result<Summary> {
     let initialization_started = Instant::now();
     let compare_any_component = matches!(boundary, KfindBoundary::Any)
@@ -474,6 +511,46 @@ fn run_kfind(
             }
             _ => MorphMatcher::new(Arc::new(plan))?,
         };
+        if robustness != RobustnessPolicy::Off {
+            let matcher =
+                kfind::RobustMatcher::new(matcher, robustness, component_resource.clone());
+            let (matches, diagnostics) = matcher.find_all(&case.text);
+            let latency_ms = case_started.elapsed().as_secs_f64() * 1_000.0;
+            let mut spans = Vec::with_capacity(matches.len());
+            let mut recoveries = Vec::new();
+            for result in matches {
+                let span = Span {
+                    byte_start: result.matched.span.start,
+                    byte_end: result.matched.span.end,
+                };
+                if let Some(evidence) = result.recovery {
+                    recoveries.push(json!({
+                        "span": span,
+                        "rule_id": evidence.rule.id(),
+                        "edit_cost": evidence.edit_cost,
+                        "raw_window": evidence.raw_window,
+                        "raw_edit": evidence.raw_edit,
+                        "analysis_edit": evidence.analysis_edit,
+                        "analysis_input": evidence.analysis_input,
+                    }));
+                }
+                spans.push(span);
+            }
+            results.push(json!({
+                "id": case.id,
+                "latency_ms": latency_ms,
+                "spans": spans,
+                "recoveries": recoveries,
+                "recovery_diagnostics": {
+                    "anchor_hits": diagnostics.anchor_hits,
+                    "verification_attempts": diagnostics.verification_attempts,
+                    "window_rejections": diagnostics.window_rejections,
+                    "plan_limit_reached": diagnostics.plan_limit_reached,
+                    "spacing_context_unavailable": diagnostics.spacing_context_unavailable,
+                },
+            }));
+            continue;
+        }
         let spans = find_all_spans(&matcher, &case.text);
         let latency_ms = case_started.elapsed().as_secs_f64() * 1_000.0;
         results.push(json!({

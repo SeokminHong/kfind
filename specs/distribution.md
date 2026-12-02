@@ -1,5 +1,9 @@
 # 웹과 패키지 배포
 
+Rust의 선택적 `robust` 기능은 실험용 검색 API를 빌드에 추가한다. 기본 Core와
+Contextual npm 프로필은 이 기능 없이 빌드한다. Rust에서는 `contextual-evidence`와
+독립적으로 활성화할 수 있다. 공백 경계의 확인에는 이미 초기화한 component 자원을 사용한다.
+
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 
 ## 0. 제품 계약
