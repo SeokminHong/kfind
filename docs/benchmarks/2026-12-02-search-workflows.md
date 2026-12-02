@@ -11,9 +11,12 @@
 ## 측정 환경과 계약
 
 - 공통 비교의 검색 기준은 `8421e161f961cfb32b3076ac1d466bdcb9352f73`입니다.
-  Recall-first가 통합된 `b43e637c7352f66ed687ddc55925c97aa197f780`에서
-  영향받는 Robust 실행과 빌드 프로필을 같은 조건으로 다시 실행했습니다.
-  재측정한 24개 설정·평가군에서 이전 실행과 모든 범위가 같았습니다.
+  Recall-first와 어절 끝 자모 복구가 통합된
+  `07034c50955aa7a89c04541df628f2f6fafd53f3`에서 영향받는 Robust 실행과
+  배포 프로필을 다시 측정했습니다. 24개 설정·평가군 중 자연 오류의
+  Exploratory에서만 반환 범위가 바뀌었습니다. 어절 끝 자모 복구의
+  별도 held-out 평가도 공개돼 있습니다.
+  [어절 끝 자모 오류의 재현율 평가](2026-12-02-trailing-jamo-recall.md)
   실행기 revision, 리소스와 실행 파일 SHA-256은 각 관측에 따로 기록했습니다.
 - Apple M1 Max arm64, 논리 코어 10개, RAM 32 GiB, macOS 26.6.2에서
   Release 빌드를 사용했습니다. 검색 질의는 직렬 실행했습니다. Kiwi는
@@ -68,22 +71,23 @@ Nori는 분석을 포함한 index insert 시간입니다. 별도의 bridge,
 원문 좌표 투영, index commit 및 process 전체 시간도 raw에 있습니다.
 
 자연 오류 500건에서 Smart 기준선은 양성 197/250, 음성 반환 0/250이었습니다.
-Exploratory는 209/250과 음성 반환 1/250으로 각각 12건, 1건 증가했습니다.
+Exploratory는 211/250과 음성 반환 1/250으로 각각 14건, 1건 증가했습니다.
+자모 복구 통합 직전의 Exploratory와 비교하면 양성 2건을 더 찾았습니다.
 Any는 233/250과 음성 반환 6/250을 기록했습니다. Conservative와
 Syntax·Frame Precision의 해당 집계는 Smart와 같았습니다.
 
 | 자연 오류 조건 | TP / FP / FN / TN | p50 / p95 (µs) | Peak RSS (MiB) |
 | --- | ---: | ---: | ---: |
 | Smart | 197 / 0 / 53 / 250 | 26.7 / 135.5 | 62.91 |
-| Robust Off | 197 / 0 / 53 / 250 | 27.9 / 138.5 | 62.92 |
-| Conservative | 197 / 0 / 53 / 250 | 28.1 / 138.3 | 62.89 |
-| Exploratory | 209 / 1 / 41 / 249 | 44.3 / 574.8 | 65.28 |
+| Robust Off | 197 / 0 / 53 / 250 | 31.0 / 146.4 | 63.00 |
+| Conservative | 197 / 0 / 53 / 250 | 33.0 / 153.9 | 63.02 |
+| Exploratory | 211 / 1 / 39 / 249 | 54.0 / 614.0 | 65.53 |
 | Any | 233 / 6 / 17 / 244 | 8.9 / 86.9 | 62.53 |
 | Syntax | 197 / 0 / 53 / 250 | 30.7 / 158.1 | 62.83 |
 | Frame | 197 / 0 / 53 / 250 | 28.8 / 159.3 | 84.73 |
 
-Exploratory의 Robust Off 대비 비용은 p50 +16.4 µs, p95 +436.3 µs,
-RSS +2.36 MiB였습니다. Frame은 Smart 대비 RSS +21.83 MiB였습니다.
+Exploratory의 Robust Off 대비 비용은 p50 +22.9 µs, p95 +467.6 µs,
+RSS +2.53 MiB였습니다. Frame은 Smart 대비 RSS +21.83 MiB였습니다.
 공통 지원 범위의 의도 fixture 31건에서 Smart·Syntax·Frame은
 정확 원문 범위 TP/FP/FN 44/21/2로 같았습니다. Any는 45/33/1이었습니다.
 이 fixture의 별도 계약 검토는 0건입니다.
@@ -218,16 +222,16 @@ HTTP 검색 엔진과의 동시성 비교에는 이 수치를 사용하지 않�
 네이티브 CLI와 Node WASM은 코어, Robust만, contextual-evidence만,
 전체 feature의 Release 빌드를 사용했습니다. 기본 네이티브 CLI
 `kfind`는 Core·Contextual에 8,698,992 bytes, Robust·All에
-8,700,880 bytes였습니다. 별도 출력되는
+8,702,352 bytes였습니다. 별도 출력되는
 `kfind-robust`와 `kfind-contextual-evidence`는 전체 빌드에서
-각각 5,647,504와 5,192,848 bytes였습니다.
+각각 5,652,352와 5,193,376 bytes였습니다.
 
 | WASM 프로필 | 원본 (bytes) | gzip 9 (bytes) | Brotli 5 (bytes) |
 | --- | ---: | ---: | ---: |
 | Core | 2,555,933 | 889,888 | 765,471 |
-| Robust | 2,632,001 | 924,444 | 793,732 |
+| Robust | 2,639,442 | 926,949 | 794,586 |
 | Contextual | 2,739,263 | 968,473 | 832,260 |
-| All | 2,776,155 | 999,512 | 862,043 |
+| All | 2,776,836 | 999,556 | 862,241 |
 
 전체 WASM은 Core보다 원본 8.6%, gzip 12.3%, Brotli 12.6% 큽니다.
 빌드 시간은 의존성 캐시를 공유한 실제 순차 실행 값이며 각 구성의 독립
@@ -235,8 +239,8 @@ cold build 성능으로 해석할 수 없습니다. 외부 사전은 아티팩�
 
 기능을 런타임에서 끈 Node WASM의 10,192-byte 혼합 질의 100회에서
 네 빌드 모두 같은 범위를 반환했습니다. WASM 로딩과 JS binding import의
-중앙값은 Core 3.91 ms, Robust 3.98 ms, Contextual 4.35 ms, All 4.50 ms였습니다.
-준비된 질의 중앙값은 순서대로 284, 293, 296, 290 µs였습니다.
+중앙값은 Core 3.94 ms, Robust 4.05 ms, Contextual 4.21 ms, All 4.40 ms였습니다.
+준비된 질의 중앙값은 순서대로 296, 290, 306, 287 µs였습니다.
 
 Chrome 158.0.8127.89의 격리 프로세스에서 14,213-byte README를 사용했습니다.
 main thread와 Worker 모두 `보다` 검색에서 같은 UTF-16 범위 5개를 반환했습니다.
@@ -264,11 +268,11 @@ WASM을 받는 조건이며 인터넷 다운로드 시간과 별도로 해석합
 
 100 KiB 연속 문서의 `하다` 200회 Exploratory 검색에서 macOS
 스택을 1ms 간격으로 2초 표집했습니다. 말단 프레임에는
-`CommonPathFacts::collect` 115회, `TokenEvidence::collect` 109회,
+`TokenEvidence::collect` 129회, `CommonPathFacts::collect` 108회,
 UTF-8 검증 71회, 형태 연속 검증과 메모리 할당·복사가 나타났습니다.
 이 표본에서 형태·구조 근거 반환과 원문 확인은 후속 최적화 검토
 대상입니다. 표집 전후 전체 결과 범위는 같았으며 wall time은
-6.83초와 7.00초였습니다. [원시 스택](assets/search-workflows-2026-12-02/native-stacks.txt.gz)
+각각 7.78초와 7.22초였습니다. [원시 스택](assets/search-workflows-2026-12-02/native-stacks.txt.gz)
 
 ## 해석 범위
 

@@ -343,7 +343,6 @@ def main():
         out,
         {**cohorts, "quality": published_quality},
         published_build,
-        published_quality["environment"],
     )
 
 

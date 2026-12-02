@@ -12,14 +12,14 @@ def median(row, field):
     return row.get(field, {}).get("median")
 
 
-def chart(out, name, title, env, draw):
+def chart(out, name, title, cpu, source, draw):
     plt.rcParams["svg.hashsalt"] = "kfind-benchmarks"
     fig, ax = plt.subplots(figsize=(11, 5.8), layout="constrained")
     ax.set_title(title, loc="left", size=14)
     fig.text(
         0.985,
         0.005,
-        f"{env['cpu']} · {env['revision'][:12]} · report.json",
+        f"{cpu} · report.json · {source}",
         ha="right",
         size=8,
     )
@@ -34,8 +34,11 @@ def chart(out, name, title, env, draw):
     plt.close(fig)
 
 
-def draw_charts(out, cohorts, build, env):
+def draw_charts(out, cohorts, build):
     rows = cohorts["quality"]["rows"]
+    quality_source = "quality"
+    if "upstream_quality" in cohorts:
+        quality_source = "quality + upstream_quality"
     canonical = [
         row
         for row in rows
@@ -369,58 +372,80 @@ def draw_charts(out, cohorts, build, env):
         out,
         "robust-latency-recall",
         "Robust fixture · 500 labelled searches",
-        env,
+        cohorts["quality"]["environment"]["cpu"],
+        quality_source,
         quality_latency,
     )
     chart(
         out,
         "canonical-precision-recall",
         "Canonical fixture · 1,000 labelled searches",
-        env,
+        cohorts["quality"]["environment"]["cpu"],
+        "quality",
         precision_recall,
     )
     chart(
         out,
         "repeated-query-cost",
         "UD Korean-Kaist · split documents · mixed queries",
-        env,
+        cohorts["repeat"]["environment"]["cpu"],
+        "repeat",
         cumulative,
     )
     chart(
         out,
         "setup-stages",
         "UD Korean-Kaist · 100 KiB budget · split documents",
-        env,
+        cohorts["corpus"]["environment"]["cpu"],
+        "corpus",
         stages,
     )
     chart(
         out,
         "document-size",
         "UD Korean-Kaist · split documents · mixed queries",
-        env,
+        cohorts["corpus"]["environment"]["cpu"],
+        "corpus",
         scaling,
     )
-    chart(out, "wasm-build-size", "Node.js WASM release profiles", env, sizes)
+    chart(
+        out,
+        "wasm-build-size",
+        "Node.js WASM release profiles",
+        build["environment"]["cpu"],
+        "build",
+        sizes,
+    )
     if "scale" in cohorts:
         chart(
             out,
             "wikipedia-scale",
             "Korean Wikipedia · first no-hit query",
-            env,
+            cohorts["scale"]["environment"]["cpu"],
+            "scale",
             wiki_scale,
         )
-    chart(out, "pareto-f2", "Native modes · Robust fixture", env, tradeoffs)
+    chart(
+        out,
+        "pareto-f2",
+        "Native modes · Robust fixture",
+        cohorts["quality"]["environment"]["cpu"],
+        quality_source,
+        tradeoffs,
+    )
     chart(
         out,
         "memory-and-index-size",
         "UD Korean-Kaist · 100 KiB budget · split documents",
-        env,
+        cohorts["corpus"]["environment"]["cpu"],
+        "corpus",
         memory,
     )
     chart(
         out,
         "feature-ablation",
         "Robust fixture · deltas against native Smart",
-        env,
+        cohorts["quality"]["environment"]["cpu"],
+        quality_source,
         ablation,
     )
