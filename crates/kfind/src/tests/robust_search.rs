@@ -109,6 +109,33 @@ fn recovers_missing_particle_coda_with_the_nominal_condition() {
 }
 
 #[test]
+fn repeated_repair_keeps_each_original_coordinate_map() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    let matcher = engine
+        .compile_robust("학교", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let tokens = ["학 교에서", "학 교에서", "학 교에서", "학 교에서"];
+    let text = tokens.join(" 🙂 ");
+    let (matches, _) = matcher.find_all(&text);
+    assert_eq!(matches.len(), tokens.len());
+    let mut offset = 0;
+    for (found, token) in matches.iter().zip(tokens) {
+        assert_eq!(found.matched.span, offset..offset + token.len());
+        let recovery = found.recovery.as_ref().unwrap();
+        let edit = offset + token.find(' ').unwrap();
+        assert_eq!(recovery.raw_edit, edit..edit + 1);
+        assert_eq!(recovery.analysis_input, "학교에서");
+        offset += token.len() + " 🙂 ".len();
+    }
+}
+
+#[test]
 fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
     let engine = Engine::with_component_resource(
         encode_component_resource(
