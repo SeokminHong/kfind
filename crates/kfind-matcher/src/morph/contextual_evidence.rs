@@ -1,4 +1,5 @@
 use std::cell::OnceCell;
+use std::collections::HashMap;
 use std::ops::Range;
 
 use kfind_data::{DataFinePos, FrameMarker, PredicateFrames};
@@ -294,6 +295,7 @@ impl MorphMatcher {
             return Err(ContextualQueryError);
         }
         let mut cached: Option<(Range<usize>, Result<ContextualSentence<'_, '_>, _>)> = None;
+        let mut structural_exclusions = HashMap::new();
         let query_analyses = &self.plan.atoms[0].analyses;
         let full_evidence = output == ContextualOutput::Evidence;
         let matches_only = output == ContextualOutput::Matches;
@@ -362,6 +364,20 @@ impl MorphMatcher {
                             cache => {
                                 let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
                                 let span = sentence_span(text, target.clone(), limits);
+                                // Only complete sentences with the same text and origins can reuse an exclusion.
+                                if matches_only
+                                    && (demand.nominalization || demand.adnominal_head.is_some())
+                                    && !structural_exclusions.is_empty()
+                                    && let Ok(span) = &span
+                                    && let Some((cached_origins, disposition)) =
+                                        structural_exclusions.get(&(
+                                            &text[span.clone()],
+                                            target.start - span.start..target.end - span.start,
+                                        ))
+                                    && cached_origins == origins
+                                {
+                                    return Ok((Vec::new(), *disposition, None, None));
+                                }
                                 let (span, observation) = match (&span, cache.take()) {
                                     (Ok(span), Some((previous, Ok(mut sentence))))
                                         if !sentence.partial
@@ -550,6 +566,23 @@ impl MorphMatcher {
                             } else {
                                 cache.push(decision);
                             }
+                        }
+                        if matches_only
+                            && !sentence.partial
+                            && matches!(
+                                disposition,
+                                ContextualDisposition::CompetingNominalAttribution
+                                    | ContextualDisposition::CompetingStructure
+                            )
+                        {
+                            let span = sentence.window.raw_span();
+                            let core = &matched.core;
+                            let key = (
+                                &text[span.clone()],
+                                core.start - span.start..core.end - span.start,
+                            );
+                            structural_exclusions
+                                .insert(key, (matched.origins.clone(), disposition));
                         }
                         let partial_span = sentence.partial.then(|| sentence.window.raw_span());
                         Ok((alternatives, disposition, partial_span, construction))

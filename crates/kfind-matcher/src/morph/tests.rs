@@ -254,6 +254,20 @@ fn syntax_precision_requires_a_closed_right_boundary_for_an_adnominal_rival() {
             );
         }
     }
+
+    let plan = Arc::new(compile_query("자다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    let nfc = "그렇다. 잘 먹었다. 잘 곳을 찾았다. 잘 먹었다. 잘 준비했다.";
+    for text in [nfc.to_owned(), nfc.nfd().collect()] {
+        let kept = matcher
+            .find_all_with_syntax_precision(&text, Some(&resolver))
+            .unwrap();
+        assert_eq!(kept.len(), 2);
+        for (hit, expected) in kept.iter().zip(["잘 곳을", "잘 준비했다"]) {
+            let suffix = text[hit.span.start..].nfc().collect::<String>();
+            assert!(suffix.starts_with(expected), "{suffix}");
+        }
+    }
 }
 
 #[cfg(feature = "contextual-evidence")]
