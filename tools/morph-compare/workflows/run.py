@@ -12,7 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from functools import cache
 from pathlib import Path
 from time import perf_counter_ns
@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 from python.adapters import PREDICATE_TAGS, coarse_pos
+from adapter_catalog import SEJONG_TAGS, Adapter, adapters
 from analysis import process_summary, run_metrics, score
 from datasets import CORPUS_QUERIES, corpus, digest, fixture, intent
 
@@ -44,188 +45,6 @@ SIZES = {
     ],
     "stress": [1024**2, 10 * 1024**2],
 }
-SEJONG_TAGS = """NNG NNP NNB NNBC NP NR SN VV VX VA VCP VCN MM MAG MAJ
-                 JKS JKC JKG JKO JKB JKV JKQ JX JC IC""".split()
-
-
-@dataclass(frozen=True)
-class Adapter:
-    name: str
-    semantics: str
-    command: tuple[str, ...]
-    language: str
-    artifacts: tuple[str, ...] = ()
-    resources: tuple[tuple[str, str], ...] = ()
-    compound: bool = False
-
-    def supports(self, query):
-        if query.get("kind") == "compound":
-            return self.compound
-        if self.semantics == "analyzed-lemma-pos":
-            return any(coarse_pos(tag) == query.get("pos") for tag in SEJONG_TAGS)
-        return True
-
-
-def adapters(args, resources):
-    for mode in ("scan", "regex", "trigram"):
-        yield Adapter(
-            f"literal-{mode}",
-            "raw-literal",
-            (args.python, str(HERE / "python_worker.py"), "literal", mode),
-            "python",
-        )
-    for backend, modes in [
-        ("kiwi", ("scan", "postings", "sqlite")),
-        ("mecab-ko", ("scan",)),
-    ]:
-        for mode in modes:
-            yield Adapter(
-                f"{backend}-{mode}",
-                "analyzed-lemma-pos",
-                (args.python, str(HERE / "python_worker.py"), backend, mode),
-                "python",
-            )
-    for backend, external in (("lindera", args.lindera), ("komoran", args.komoran)):
-        if external:
-            artifacts = (
-                (str(external),)
-                if backend == "lindera"
-                else tuple(
-                    str(external / name)
-                    for name in ("KomoranRunner.class", "komoran.jar")
-                )
-            )
-            yield Adapter(
-                f"{backend}-scan",
-                "analyzed-lemma-pos",
-                (
-                    args.python,
-                    str(HERE / "python_worker.py"),
-                    backend,
-                    "scan",
-                    "--external",
-                    str(external),
-                ),
-                "python",
-                artifacts,
-            )
-    if args.garu:
-        package = args.garu.parent.parent
-        yield Adapter(
-            "garu-scan",
-            "analyzed-lemma-pos",
-            ("node", str(HERE / "node_worker.mjs"), "garu", str(args.garu)),
-            "node",
-            tuple(
-                str(package / item)
-                for item in (
-                    "package.json",
-                    "pkg/garu_wasm_bg.wasm",
-                    "models/base.gmdl",
-                )
-            ),
-        )
-    common = {
-        key: value
-        for key, value in resources.items()
-        if key != "KFIND_PREDICATE_FRAMES"
-    }
-    if args.native and "KFIND_FULL_POS_LEXICON" in common:
-        yield Adapter(
-            "native-embedded-any",
-            "kfind-morphology",
-            (
-                str(args.native),
-                "inflection",
-                "any",
-                "explicit",
-                "off",
-                "off",
-            ),
-            "rust",
-            compound=True,
-        )
-    for label, expand, boundary, tagging, robust, precision in [
-        ("literal", "literal", "any", "untagged", "off", "off"),
-        ("inflection-any", "inflection", "any", "explicit", "off", "off"),
-        ("inflection-token", "inflection", "token", "explicit", "off", "off"),
-        ("inflection-smart", "inflection", "smart", "explicit", "off", "off"),
-        ("smart-untagged", "inflection", "smart", "untagged", "off", "off"),
-        ("derivation", "derivation", "smart", "explicit", "off", "off"),
-        ("robust-off", "inflection", "smart", "explicit", "compiled-off", "off"),
-        ("conservative", "inflection", "smart", "explicit", "conservative", "off"),
-        ("exploratory", "inflection", "smart", "explicit", "exploratory", "off"),
-        ("syntax", "inflection", "smart", "explicit", "off", "syntax"),
-        ("frame", "inflection", "smart", "explicit", "off", "frame"),
-        (
-            "conservative-syntax",
-            "inflection",
-            "smart",
-            "explicit",
-            "conservative",
-            "syntax",
-        ),
-        (
-            "conservative-frame",
-            "inflection",
-            "smart",
-            "explicit",
-            "conservative",
-            "frame",
-        ),
-    ]:
-        required = "KFIND_COMPONENT_RESOURCE" in resources or boundary != "smart"
-        if (
-            args.native
-            and required
-            and (precision != "frame" or "KFIND_PREDICATE_FRAMES" in resources)
-        ):
-            profile = resources if precision == "frame" else common
-            semantics = (
-                "canonical-literal" if expand == "literal" else "kfind-morphology"
-            )
-            yield Adapter(
-                f"native-{label}",
-                semantics,
-                (str(args.native), expand, boundary, tagging, robust, precision),
-                "rust",
-                resources=tuple(sorted(profile.items())),
-                compound=precision == "off" and expand != "literal",
-            )
-    for label, binding in args.wasm:
-        yield Adapter(
-            f"wasm-{label}",
-            "kfind-morphology",
-            (
-                "node",
-                str(HERE / "node_worker.mjs"),
-                "kfind",
-                str(binding),
-            ),
-            "node",
-            (
-                str(binding.with_name("kfind_bg.wasm")),
-                str(binding.parent / "package.json"),
-            ),
-            tuple(sorted(common.items())),
-            compound=True,
-        )
-    if args.nori:
-        jars = tuple(str(path) for path in sorted(args.nori.glob("*.jar")))
-        binary = str(args.nori / "NoriSearch.class")
-        yield Adapter(
-            "nori-lucene",
-            "nori-term-union",
-            (
-                "java",
-                "-XX:ActiveProcessorCount=1",
-                "-cp",
-                os.pathsep.join((str(args.nori), *jars)),
-                "NoriSearch",
-            ),
-            "jvm",
-            (binary, str(HERE / "NoriSearch.java"), *jars),
-        )
 
 
 def command_output(command):
@@ -247,6 +66,7 @@ def environment(python):
         "revision": command_output(["git", "rev-parse", "HEAD"]),
         "platform": platform.platform(),
         "machine": platform.machine(),
+        "kernel": platform.release(),
         "logical_cpu_count": os.cpu_count(),
         "filesystem_block_bytes": os.statvfs(ROOT).f_frsize,
         "cpu": (
@@ -283,12 +103,13 @@ def atomic_json(path, value):
 
 
 def identity(value):
-    return hashlib.sha256(
-        json.dumps(value, ensure_ascii=False, sort_keys=True).encode()
-    ).hexdigest()
+    fingerprint = hashlib.sha256()
+    for chunk in json.JSONEncoder(ensure_ascii=False, sort_keys=True).iterencode(value):
+        fingerprint.update(chunk.encode())
+    return fingerprint.hexdigest()
 
 
-def capture(adapter, payload):
+def capture(adapter: Adapter, payload):
     timing = ("-l",) if platform.system() == "Darwin" else ("-v",)
     command = adapter.command
     if platform.system() in ("Darwin", "Linux"):
@@ -394,7 +215,27 @@ def prepare_workload(adapter, documents, queries, repeat, pattern):
     }, supported
 
 
-def observation(adapter, env, workload, data_id, directory, iteration):
+def wire_payload(workload, jvm):
+    if not jvm:
+        return json.dumps(workload, ensure_ascii=False, separators=(",", ":")).encode()
+    documents, queries = workload["documents"], workload["queries"]
+
+    def encode(text):
+        return base64.b64encode(text.encode()).decode()
+
+    lines = [
+        str(len(documents)),
+        *(encode(doc["text"]) for doc in documents),
+        str(len(queries)),
+    ]
+    lines.extend(
+        f"{query.get('document', -1)}\t{encode(query['query'])}" for query in queries
+    )
+    lines.append(",".join(map(str, workload["schedule"])))
+    return ("\n".join(lines) + "\n").encode()
+
+
+def observation(adapter, env, workload, data_id, directory, iteration, payloads):
     artifact_names = [
         shutil.which(adapter.command[0]) or adapter.command[0],
         *adapter.artifacts,
@@ -418,25 +259,11 @@ def observation(adapter, env, workload, data_id, directory, iteration):
         if result["status"] == "ok":
             return result, path.name
     try:
-        if adapter.language == "jvm":
-            documents, queries = workload["documents"], workload["queries"]
-            encode = lambda text: base64.b64encode(text.encode()).decode()
-            lines = [
-                str(len(documents)),
-                *(encode(doc["text"]) for doc in documents),
-                str(len(queries)),
-            ]
-            lines.extend(
-                f"{query.get('document', -1)}\t{encode(query['query'])}"
-                for query in queries
-            )
-            lines.append(",".join(map(str, workload["schedule"])))
-            payload = ("\n".join(lines) + "\n").encode()
-        else:
-            payload = json.dumps(
-                workload, ensure_ascii=False, separators=(",", ":")
-            ).encode()
-        result = capture(adapter, payload)
+        jvm = adapter.language == "jvm"
+        payload_key = (tuple(workload["schedule"]), jvm)
+        if payload_key not in payloads:
+            payloads[payload_key] = wire_payload(workload, jvm)
+        result = capture(adapter, payloads[payload_key])
         if result["status"] == "ok":
             verify_run(
                 result, workload["documents"], workload["queries"], workload["schedule"]
@@ -562,13 +389,20 @@ def run_dataset(selected, env, dataset, documents, queries, args, raw_dir, patte
             for adapter in selected
         ]
         runs = {adapter.name: [] for adapter in selected}
+        payloads = {}
         outcome_dataset = {**dataset, "pattern": pattern}
         for iteration in range(args.runs + 1):
             rotated = iteration % len(plans)
             for adapter, workload, _ in plans[rotated:] + plans[:rotated]:
                 if workload is not None:
                     observed = observation(
-                        adapter, env, workload, outcome_dataset, raw_dir, iteration
+                        adapter,
+                        env,
+                        workload,
+                        outcome_dataset,
+                        raw_dir,
+                        iteration,
+                        payloads,
                     )
                     runs[adapter.name].append(observed)
         for adapter, _, supported in plans:
@@ -626,10 +460,10 @@ def main():
     parser.add_argument("--lindera", type=lambda path: Path(path).resolve())
     parser.add_argument("--komoran", type=lambda path: Path(path).resolve())
     args = parser.parse_args()
-    args.repeat = (
-        args.repeat
-        or {"quick": 12, "standard": 100, "full": 1000, "stress": 100}[args.level]
-    )
+    if args.repeat is None:
+        args.repeat = {"quick": 12, "standard": 100, "full": 1000, "stress": 100}[
+            args.level
+        ]
     if args.runs < 1 or args.repeat < 1 or any(size < 1 for size in args.size or []):
         parser.error("runs, repeat and size must be positive")
     resources = {}
@@ -655,6 +489,7 @@ def main():
     env = environment(args.python)
     harness = [
         Path(__file__),
+        HERE / "adapter_catalog.py",
         HERE / "datasets.py",
         HERE / "analysis.py",
         HERE / "external_workers.py",
