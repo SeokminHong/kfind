@@ -1065,6 +1065,7 @@ fn an_arguments_relative_and_main_clause_attachments_compete() {
         assert!(
             graph.relative_constituents().iter().any(|candidate| {
                 &text[graph.paths[candidate.clause.predicate].token.clone()] == internal
+                    && candidate.clause.span == (0..text.find(internal).unwrap() + internal.len())
                     && candidate.extent_uncertain
             }),
             "{text}"

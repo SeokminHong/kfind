@@ -41,6 +41,7 @@ impl LocalSyntax<'_> {
     pub fn relative_constituents(&self) -> Vec<LocalRelativeCandidate> {
         use SyntaxRelation as Relation;
         let mut incoming = vec![Vec::new(); self.paths.len()];
+        let mut outgoing = vec![Vec::new(); self.paths.len()];
         let mut destinations = vec![None; self.paths.len()];
         let mut competing = vec![false; self.paths.len()];
         for edge in self.relations.iter().filter(|edge| {
@@ -53,6 +54,7 @@ impl LocalSyntax<'_> {
             if edge.evidence == LocalSyntaxEvidence::MorphologySupported {
                 incoming[edge.right].push(edge);
             }
+            outgoing[edge.left].push(edge);
             let destination = self.paths[edge.right].token.start;
             competing[edge.left] |= destinations[edge.left]
                 .replace(destination)
@@ -74,6 +76,20 @@ impl LocalSyntax<'_> {
                 for &edge in &incoming[right] {
                     if competing[edge.left] {
                         extent_uncertain = true;
+                        if outgoing[edge.left]
+                            .iter()
+                            .filter(|other| {
+                                self.paths[other.right].token != self.paths[edge.right].token
+                            })
+                            .all(|other| {
+                                other.evidence == LocalSyntaxEvidence::UnresolvedRelativeArgument
+                            })
+                        {
+                            selected.push(edge);
+                            if !self.relations_compatible(&selected) {
+                                selected.pop();
+                            }
+                        }
                         continue;
                     }
                     selected.push(edge);
