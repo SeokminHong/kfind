@@ -18,6 +18,12 @@
 전체 반환의 체크섬을 보존한다. 실제 배포 구성과 공통 입력·자원 대조에는
 서로 다른 원시 관측을 사용한다.
 
+빠른 대조는 변경한 모드의 Canonical 또는 해당 반복·미적중 입력에서 실행한다.
+Core 경로의 주요 변경은 Embedded와 Full POS, 신규·준비된 질의 및 영향을 받는
+Native·WASM 경로를 포함한다. 릴리스 평가는 선택 기능, 100 MiB·1 GiB의 자연 원문,
+배포 초기화와 결과 반환까지 확인한다. 관측한 시간 차이는 같은 실행의 표본 변동과
+후보 수·할당·크기 및 전체 반환의 근거와 함께 판단한다.
+
 ## 전역 실행 lock
 
 공식 benchmark script는 build와 resource 준비 전에 Git common directory의 global lock을
