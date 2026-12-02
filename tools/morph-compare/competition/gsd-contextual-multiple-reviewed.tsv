@@ -1,0 +1,10 @@
+index	source	surface	label	reason
+0	train-s3708	안된다	negative	상대가 되지 않는다는 부정 구성이다. 안됐다는 뜻의 형용사가 아니다.
+0	train-s2887	안된다구	negative	일이나 시도가 가능하지 않다는 부정 구성이다.
+1	train-s3820	남은	relevant	조치가 남아 있다는 동사 남다의 관형형이다.
+2	train-s4251	내구	allowed	내고를 반영한 구어 표기이므로 표준 원문의 필수 반환으로 세지 않는다.
+3	train-s3896	드세요	relevant	점심을 먹으라는 들다의 높임 활용이다.
+4	train-s3822	딴	relevant	시험을 따낸 동사 따다의 관형형이다.
+5	train-s3103	설	negative	명절 설을 수식 관계에서 사용한 명사다.
+7	train-s2560	앞서	allowed	영국보다 앞서다는 동사와 먼저라는 부사 읽기가 모두 가능하다.
+11	train-s3948	타	negative	다른 업체를 뜻하는 관형사다.
