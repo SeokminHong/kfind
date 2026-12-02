@@ -49,6 +49,13 @@ impl MatcherExt for Matcher {
     }
 }
 
+#[cfg(feature = "contextual-evidence")]
+impl MatcherExt for crate::ContextualMatcher {
+    fn plan(&self) -> &QueryPlan {
+        self.matcher().plan()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

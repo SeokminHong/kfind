@@ -30,7 +30,13 @@ if (mode === 'smart') {
     resource = new PredicateFrameResource(readFileSync(frames));
     frameMs = performance.now() - frameStart;
     matcher = engine.compileContextual(query, options);
-    run = () => matcher.findAll(text, resource, mode === 'precision');
+    if (mode === 'match-only') {
+        run = () => matcher.findAllPrecision(text, resource);
+    } else if (mode === 'summary') {
+        run = () => matcher.findAllSummary(text, resource, true);
+    } else {
+        run = () => matcher.findAll(text, resource, mode === 'precision');
+    }
 }
 const counts = [];
 const delays = [];
