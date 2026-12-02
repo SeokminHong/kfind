@@ -62,7 +62,7 @@ Walk/hang 검사는 두 모드에서 기존 범위를 충족했다.
 #1238의 사례표에 이미 같은 원문과 반환이 기록되어 있다.
 [한국어기초사전 용례](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=72246) ·
 [국립국어원 제47항 해설](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=313140) ·
-[등록된 사례표](2026-12-01-competition-proof-residual.tsv)
+[당시 사례표](https://github.com/kfind-project/kfind/blob/cfd5e4dac3dd13b094f6fcf90718113474a4c7df/docs/benchmarks/2026-12-01-competition-proof-residual.tsv#L2)
 
 #1268에서 통과를 기록한 실행은 release의 `verify-gold`에 full POS
 사전, compact 성분 리소스와 `--reviewed-differences` 사례표를
@@ -81,6 +81,30 @@ target/release/verify-gold "$full_pos" "$component" \
 `83dbefd455b04d9e8a00e059f34711ec6e31cfb9dcf4f48a72f27c12654a94d0`,
 compact 성분
 `272834e6dde1719ead389f7d0e7fe606961b41cbbe8945120e9bd965dfe1af01`이다.
+
+### 2.0.0 준비의 기본 gold 정정
+
+`cfd5e4dac3dd13b094f6fcf90718113474a4c7df`에서 같은 리소스로 재현한
+`ha:하다:해가며`의 원래 기대는 `no-match`였다. 사전의 `-여 가다` 용례에서
+본용언 `하다`와 동시 진행을 나타내는 보조 용언의 결합을 확인했고, 한글
+맞춤법 제47항에 따라 단일 본용언 뒤에서 붙여 쓸 수 있다. Smart는 이
+결합을 지지하는 형태 경로의 전체 어절인 UTF-8 `7..16`을 반환한다.
+기본 gold에서 `match`로 고치고, 당시 음성 기대와 범위를 위에 보존했다.
+사례표는 현재 재현되는 차이만 검증하므로 그 행을 제거했다.
+[한국어기초사전 `-여 가다`](https://krdict.korean.go.kr/eng/dicSearch/SearchView?ParaWordNo=72246&nation=eng) ·
+[한글 맞춤법 제47항 해설](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=313140)
+
+기본 gold의 raw 차이는 12/927에서 11/927로 줄었고 기본 gold 그룹은
+두 모드에서 모두 통과했다. strict 실행은 나머지 범위 묶음의 기존 차이로
+종료 코드 1이었다. UD 5,822검사의 raw 차이 680건과 계약 차이 656건은
+같았으며, reviewed-differences 실행은 종료 코드 0이었다. 검색 구현은
+동일하므로 성능을 다시 측정할 조건은 없었다.
+
+원문과 띄어쓰기 대조의 전체 반환은 각각 `7..16`과 `7..10`이었다.
+`지난해와`와 결합이 성립하지 않는 `만들어가야고`는 반환하지 않았다.
+형태 gold와 UD의 `regression.attached-vowel-auxiliary.*`,
+`regression.attached-give.*` 24행을 포함해 기존 양성·음성 검사를
+실행했다. 합성 어휘와의 경합은 matcher의 모음 연결형 검사로 확인했다.
 
 ## 평가 규모와 독립성
 
