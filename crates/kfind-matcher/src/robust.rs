@@ -216,6 +216,11 @@ impl RobustMatcher {
                                 if let Some(word_break) =
                                     WordBreak::new(component, text, cut, cut == anchor.start)
                                 {
+                                    if *competing_surface.get_or_insert_with(|| {
+                                        matcher.has_attested_competing_surface(component, text)
+                                    }) {
+                                        break;
+                                    }
                                     verify(
                                         cut..cut,
                                         " ",

@@ -43,7 +43,7 @@ impl WordBreak {
         {
             return None;
         }
-        let candidate = if before_anchor {
+        Some(if before_anchor {
             let adnominal_left = has_whole_positions(resource, left, |positions| {
                 positions.last() == Some(&ComponentPos::ETM)
                     && positions.iter().any(|position| position.is_predicate())
@@ -78,12 +78,7 @@ impl WordBreak {
             } else {
                 return None;
             }
-        };
-        // A complete lexical noun is competing evidence against splitting a compound.
-        (!has_whole_positions(resource, text, |positions| {
-            matches!(positions, [ComponentPos::NNG | ComponentPos::NNP])
-        }))
-        .then_some(candidate)
+        })
     }
 
     pub(super) fn supports(

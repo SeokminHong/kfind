@@ -85,6 +85,49 @@ fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
 }
 
 #[test]
+fn spacing_recovery_preserves_attested_compounds_with_particles() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("날", "VV+ETM"),
+                component_entry("날씨", "NNG"),
+                component_entry("소", "MM"),
+                component_entry("소년", "NNG"),
+                component_entry("두", "MM"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, raw, separate) in [("씨", "날씨는", "날 씨는"), ("년", "소년은", "소 년은")]
+    {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (matches, diagnostics) = matcher.find_all(raw);
+        assert!(matches.is_empty(), "{query}: {matches:?}");
+        assert_eq!(diagnostics.competing_surface_windows, 1, "{query}");
+        let (matches, _) = matcher.find_all(separate);
+        assert_eq!(matches.len(), 1, "{query}: {matches:?}");
+        assert!(matches[0].recovery.is_none());
+    }
+    let (matches, _) = engine
+        .compile_robust("번", &options, RobustnessPolicy::Exploratory)
+        .unwrap()
+        .find_all("두번");
+    assert_eq!(
+        matches[0].recovery.as_ref().unwrap().rule,
+        RecoveryRule::InsertWordSpace
+    );
+}
+
+#[test]
 fn exact_variants_report_the_full_raw_edit() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     for (query, pos, raw, canonical, rule) in [
