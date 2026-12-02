@@ -1,0 +1,76 @@
+split	sent_id	observed	target	canonical	query	pos	fine_pos	expected	noise_class	alternative
+train	KH-B200115-36-2-12	몰어봐도	몰어봐도	물어봐도	물어보다	verb	VV	1	hangul-typo	선생님이나 친구에게 묻다
+train	ARG-CZH_40_3_03	필녀합니다	필녀합니다	필요합니다	필요하다	adjective	VA	1	hangul-typo	—
+train	KL-hb-15-2	않이라	않이라	아니라	아니다	adjective	VCN	1	orthographic-confusion	않다 활용은 계사 대조 구성에 맞지 않음
+train	ARG-CZH_11_3_08	잇기	잇기	있기	있다	adjective	VA	1	orthographic-confusion	잇다의 명사형과 경쟁
+train	ARG-CZH_33_2_05	바귈	바귈	바꿀	바꾸다	verb	VV	1	hangul-typo	바뀔은 목적격과 호응하지 않음
+train	KL-H_T_10_3_08	독같이	독같이	똑같이	똑같이	adverb	MAG	1	hangul-typo	—
+train	ARG-CZH_20_1_04	매우면서	매우면서	배우면서	배우다	verb	VV	1	hangul-typo	—
+train	KH-A100045-31-2-2	이야가를	이야가를	이야기를	이야기	noun	NNG	1	hangul-typo	—
+train	ARG-JPN_33_1_05	가능선이	가능선이	가능성이	가능성	noun	NNG	1	hangul-typo	—
+train	KL-H_P_12_1_11	나이떼	떼	나이 때	때	noun	NNG	1	multi-noise	—
+train	KL-H_P_07_1_05	핵갈릴	핵갈릴	헷갈릴	헷갈리다	verb	VV	1	hangul-typo	—
+train	ARG-CHN_9_1_02	단뎨로	단뎨로	단계로	단계	noun	NNG	1	hangul-typo	—
+train	KH-A100011-7-331	커프를	커프를	커피를	커피	noun	NNG	1	hangul-typo	—
+train	ARG-CZH_04_1_02	이이의	이이의	아이의	아이	noun	NNG	1	hangul-typo	이이 대명사는 담화에 선행 지시 대상이 없음
+train	KL-H_P_09_2_04	망므으로	망므으로	마음으로	마음	noun	NNG	1	hangul-typo	—
+train	ARG-CZH_21_2_03	과고를	과고를	과거를	과거	noun	NNG	1	hangul-typo	—
+train	KL-H_T_10_1_10	부단감과	부단감과	부담감과	부담감	noun	NNG	1	hangul-typo	—
+train	ARG-CZH_04_1_02	언어가	언어가	언어가	인어	noun	NNG	0	normal-competitor	언어
+train	KH-A100045-31-2-2	교회에서	교회에서	교회에서	교환	noun	NNG	0	normal-competitor	교회
+train	KH-A100011-7-331	커피숍	커피숍	커피숍	커피숲	noun	NNG	0	normal-competitor	커피숍
+train	KL-H_P_07_1_05	애가	애가	애가	아가	noun	NNG	0	normal-competitor	애
+train	KL-H_T_10_3_08	경쟁은	경쟁은	경쟁은	경정	noun	NNG	0	normal-competitor	경쟁
+dev	KH-B200083-16-1-24	거억이	거억이	기억이	기억	noun	NNG	1	hangul-typo	—
+dev	KL-fi-16-8	서울에 갈레면	갈레면	가려면	가다	verb	VV	1	nonstandard-morphology	가려고 하면
+dev	ARG-JPN_34_3_05	과전이	과전이	과정이	과정	noun	NNG	1	hangul-typo	—
+dev	ARG-JPN_15_2_02	왜나하면	왜나하면	왜냐하면	왜냐하면	adverb	MAJ	1	hangul-typo	—
+dev	ARG-ENG_02_1_03	어렸을대부터	어렸을	어렸을 때부터	어리다	adjective	VA	1	multi-noise	—
+dev	KH-B200138-37-2-15	환경ㅇ르	환경ㅇ르	환경을	환경	noun	NNG	1	hangul-typo	—
+dev	KH-A200052-31-2-3	태만	태만	대만	대만	noun	NNP	1	hangul-typo	태만도 명사이나 다른 국명과 병렬
+dev	ARG-JPN_23_3_04	하자만	하자만	하지만	하지만	adverb	MAJ	1	hangul-typo	—
+dev	KL-H_P_12_2_03	질길	질길	즐길	즐기다	verb	VV	1	hangul-typo	질기다의 활용도 성립하나 목적어와 경쟁
+dev	KL-H_T_12_3_08	근쳐에는	근쳐에는	근처에는	근처	noun	NNG	1	hangul-typo	—
+dev	KH-A200052-32-1-4	백화창에서	백화창에서	백화점에서	백화점	noun	NNG	1	hangul-typo	—
+dev	ARG-JPN_34_3_03	활통	활통	활동	활동	noun	NNG	1	hangul-typo	—
+dev	ARG-JPN_11_2_05	됄	됄	될	되다	verb	VV	1	orthographic-confusion	—
+dev	KL-fi-8-7	함녀서	함녀서	하면서	하다	verb	VV	1	hangul-typo	—
+dev	KH-B200105-19-2-10	두번	번	두 번	번	noun	NNB	1	spacing-merge	—
+dev	ARG-JPN_15_2_02	실수를	실수를	실수를	실수하다	verb	VV	0	normal-competitor	명사와 목적격
+dev	ARG-JPN_34_3_03	시험	시험	시험	실험	noun	NNG	0	normal-competitor	시험
+dev	KL-H_T_12_3_08	한식	한식	한식	간식	noun	NNG	0	normal-competitor	한식
+dev	KL-fi-16-8	지하철로	지하철로	지하철로	지하실	noun	NNG	0	normal-competitor	지하철
+dev	KH-A200052-32-1-4	구두를	구두를	구두를	구도	noun	NNG	0	normal-competitor	구두
+reserve	ARG-ENG_26_3_06	입술애	입술애	입술에	입술	noun	NNG	1	orthographic-confusion	—
+reserve	ARG-JPN_17_2_08	소게할	소게할	소개할	소개하다	verb	VV	1	hangul-typo	—
+reserve	KH-C200010-9-6836	애신에	애신에	대신에	대신	noun	NNG	1	hangul-typo	—
+reserve	KH-A100065-7-1-4	그레고	그레고	그리고	그리고	adverb	MAJ	1	hangul-typo	—
+reserve	KH-B200086-1-2-1-1	친구드르과	친구드르과	친구들과	친구	noun	NNG	1	multi-noise	—
+reserve	KH-A200051-31-2-8	노무	노무	너무	너무	adverb	MAG	1	hangul-typo	노무 명사는 부사 자리와 맞지 않음
+reserve	KH-A100055-32-2-8	파다를	파다를	파티를	파티	noun	NNG	1	hangul-typo	파다 용언은 생일 뒤 목적어와 경쟁
+reserve	KH-B200118-31-2-7	푹식	푹식	폭식	폭식	noun	NNG	1	hangul-typo	—
+reserve	KL-fb-19-3	왈요일에	왈요일에	월요일에	월요일	noun	NNG	1	hangul-typo	—
+reserve	KH-A100020-7-566	해선몰이	해선몰이	해산물이	해산물	noun	NNG	1	multi-noise	—
+reserve	KH-A100035-33-2-7	겅원에	겅원에	공원에	공원	noun	NNG	1	hangul-typo	—
+reserve	KH-B200087-9-1-3	아프로	아프로	앞으로	앞	noun	NNG	1	orthographic-confusion	앞과 방향 조사 결합
+reserve	KL-hb-5-9	켐파스	켐파스	캠퍼스	캠퍼스	noun	NNG	1	multi-noise	—
+reserve	ARG-ENG_28_3_04	아이디아를	아이디아를	아이디어를	아이디어	noun	NNG	1	orthographic-confusion	—
+reserve	KH-A200057-18-2-3	심굪살을	심굪살을	삼겹살을	삼겹살	noun	NNG	1	multi-noise	—
+reserve	KL-fb-10-4	귱부합니다	귱부합니다	공부합니다	공부하다	verb	VV	1	hangul-typo	—
+reserve	KH-A100046-32-2-10	피곰했습니다	피곰했습니다	피곤했습니다	피곤하다	adjective	VA	1	hangul-typo	—
+reserve	KH-B200066-32-2-14	생격다	생격다	생겼다	생기다	verb	VV	1	hangul-typo	—
+reserve	KH-B200103-8-2-9	서스	서스	소스	소스	noun	NNG	1	hangul-typo	—
+reserve	ARG-JPN_42_1_02	연향이	연향이	영향이	영향	noun	NNG	1	hangul-typo	연향 명사는 교육 결과의 명사구와 맞지 않음
+reserve	ARG-CHN_17_1_10	절처히	절처히	철저히	철저히	adverb	MAG	1	jamo-transposition	—
+reserve	ARG-CHN_31_2_04	인제가	인제가	인재가	인재	noun	NNG	1	hangul-typo	—
+reserve	KH-B200051-32-2-6-1	주인동과	주인동과	주인공과	주인공	noun	NNG	1	hangul-typo	—
+reserve	KH-B200091-32-1-14	채광하고통품이	통품이	채광하고 통풍이	통풍	noun	NNG	1	multi-noise	—
+reserve	KL-H_T_01_1_02	핫한주제입니다	주제입니다	핫한 주제입니다	주제	noun	NNG	1	spacing-merge	—
+reserve	KH-A200054-32-1-10	한식이	한식이	한식이	한복	noun	NNG	0	normal-competitor	한식
+reserve	KH-B200118-31-2-7	친구와	친구와	친구와	침구	noun	NNG	0	normal-competitor	친구
+reserve	ARG-JPN_17_2_08	역사가	역사가	역사가	약사	noun	NNG	0	normal-competitor	역사
+reserve	ARG-CHN_17_1_10	자원을	자원을	자원을	지원	noun	NNG	0	normal-competitor	자원
+reserve	ARG-JPN_42_1_02	언어 세계를	언어	언어 세계를	단어	noun	NNG	0	normal-competitor	언어
+reserve	KH-B200086-1-2-1-1	영화를	영화를	영화를	영양	noun	NNG	0	normal-competitor	영화
+reserve	KH-B200089-9-2-13	마당이	마당이	마당이	마담	noun	NNG	0	normal-competitor	마당
+reserve	KL-fb-19-3	한국어	한국어	한국어	한국인	noun	NNG	0	normal-competitor	한국어
