@@ -215,6 +215,8 @@ def frontiers(rows):
 
 def write_csv(rows, output):
     columns = [
+        "cohort",
+        "revision",
         "dataset",
         "pattern",
         "bytes",
@@ -231,11 +233,14 @@ def write_csv(rows, output):
             for field in FIELDS
         ],
     ]
-    writer = csv.DictWriter(output, columns)
+    writer = csv.DictWriter(output, columns, lineterminator="\n")
     writer.writeheader()
     for row in rows:
         quality = row.get("quality")
+        version = row.get("version")
         result = {
+            "cohort": row.get("cohort"),
+            "revision": row.get("revision"),
             "dataset": row["dataset"]["name"],
             "pattern": row["dataset"]["pattern"],
             "bytes": row["dataset"]["bytes"],
@@ -244,7 +249,7 @@ def write_csv(rows, output):
             "language": row["language"],
             "semantics": row["semantics"],
             "unsupported": len(row["unsupported_query_ids"]),
-            "version": json.dumps(row.get("version")),
+            "version": json.dumps(version) if isinstance(version, dict) else version,
             **{field: row.get(field, {}).get("median") for field in TIMINGS},
         }
         if quality:
@@ -279,7 +284,13 @@ def main():
         result["comparison"] = compare(baseline, report)
     if args.csv:
         with args.csv.open("w", encoding="utf-8", newline="") as output:
-            write_csv(report["rows"], output)
+            write_csv(
+                (
+                    {**row, "revision": report["environment"]["revision"]}
+                    for row in report["rows"]
+                ),
+                output,
+            )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return int(any(not row["same_hits"] for row in result["index_parity"]))
 

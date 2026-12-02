@@ -245,7 +245,11 @@ def main():
                 for row in published_quality["rows"]
             ],
         }
-    rows = [row for cohort in cohorts.values() for row in cohort["rows"]]
+    rows = [
+        {**row, "cohort": label, "revision": cohort["environment"]["revision"]}
+        for label, cohort in cohorts.items()
+        for row in cohort["rows"]
+    ]
     parity = [
         {"cohort": label, **pair}
         for label, cohort in cohorts.items()
@@ -260,7 +264,7 @@ def main():
         "browser": browser,
         "ripgrep": ripgrep,
         "index_parity": parity,
-        "frontiers": list(frontiers(rows)),
+        "frontiers": list(frontiers(published_quality["rows"])),
     }
     if args.upstream_build:
         report["build_baseline"] = build

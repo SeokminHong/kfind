@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import io
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -23,7 +25,12 @@ def chart(out, name, title, env, draw):
     )
     draw(ax)
     ax.grid(axis="y", alpha=0.2)
-    fig.savefig(out / f"{name}.svg", metadata={"Date": None})
+    svg = io.StringIO()
+    fig.savefig(svg, format="svg", metadata={"Date": None})
+    (out / f"{name}.svg").write_text(
+        "\n".join(line.rstrip() for line in svg.getvalue().splitlines()) + "\n",
+        encoding="utf-8",
+    )
     plt.close(fig)
 
 
@@ -347,7 +354,10 @@ def draw_charts(out, cohorts, build, env):
         ax.imshow(array / scale, vmin=-1, vmax=1, cmap="coolwarm", aspect="auto")
         for row, values in enumerate(data):
             for col, value in enumerate(values):
-                ax.text(col, row, f"{value:+.1f}", ha="center", va="center")
+                color = "white" if abs(value / scale[col]) > 0.75 else "black"
+                ax.text(
+                    col, row, f"{value:+.1f}", ha="center", va="center", color=color
+                )
         ax.set(
             yticks=range(len(labels)),
             yticklabels=labels,
