@@ -198,6 +198,7 @@ impl RobustMatcher {
             ..RecoveryDiagnostics::default()
         };
         let mut recovered = BTreeMap::new();
+        let mut trailing_jamo_window_start = None;
         if let Some(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors
         {
@@ -268,7 +269,15 @@ impl RobustMatcher {
                         continue;
                     }
                     match branch {
-                        RecoveryBranch::InsertSpace => {
+                        RecoveryBranch::BoundaryEdit => {
+                            let text = window.normalized();
+                            if anchor.start == 0
+                                && trailing_jamo_window_start != Some(hit.span.start)
+                                && let Some(edit) = surface::trailing_compatibility_jamo(text)
+                            {
+                                trailing_jamo_window_start = Some(hit.span.start);
+                                verify(edit, "", RecoveryRule::RemoveJamo, None);
+                            }
                             if overlaps_standard(&canonical, &hit.span) {
                                 site.record_anchor(RecoveryTraceStage::StandardOverlap);
                                 continue;
@@ -278,7 +287,6 @@ impl RobustMatcher {
                                 site.record_anchor(RecoveryTraceStage::MissingComponent);
                                 continue;
                             };
-                            let text = window.normalized();
                             let cuts_after = text[anchor.end..]
                                 .char_indices()
                                 .map(|(offset, _)| anchor.end + offset);
@@ -336,25 +344,20 @@ impl RobustMatcher {
                             if has_same_standard_span(&canonical, &window.raw_span()) {
                                 continue;
                             }
-                            particles::repair_initial_particle(
+                            particles::repair_particle(
                                 matcher,
                                 window.normalized(),
                                 &anchor,
-                                |edit, replacement| {
+                                |edit, replacement, rule| {
                                     if has_source_competitor() {
                                         site.record_window(
                                             RecoveryTraceStage::AttestedSourceCompetition,
-                                            RecoveryRule::RepairParticleAllomorph,
+                                            rule,
                                             &window,
                                             edit,
                                         );
                                     } else {
-                                        verify(
-                                            edit,
-                                            replacement,
-                                            RecoveryRule::RepairParticleAllomorph,
-                                            None,
-                                        );
+                                        verify(edit, replacement, rule, None);
                                     }
                                 },
                             );
@@ -480,7 +483,7 @@ fn verify_repair(
             record(RecoveryTraceStage::EditSupport, None);
             continue;
         }
-        let Some(matched) = project_match(repair, &analysis_match) else {
+        let Some(matched) = project_match(repair, &analysis_match, rule) else {
             record(RecoveryTraceStage::SourceProjection, None);
             continue;
         };
@@ -574,8 +577,24 @@ fn standard_token_contains(canonical: &[PhraseMatch], input: &str, anchor: &Rang
     })
 }
 
-fn project_match(repair: &RecoveredWindow<'_>, matched: &PhraseMatch) -> Option<PhraseMatch> {
-    let span = repair.raw_span(matched.span.clone())?;
+fn project_match(
+    repair: &RecoveredWindow<'_>,
+    matched: &PhraseMatch,
+    rule: RecoveryRule,
+) -> Option<PhraseMatch> {
+    let attach_trailing_jamo =
+        rule == RecoveryRule::RemoveJamo && repair.removes_compatibility_consonant();
+    if attach_trailing_jamo && matched.span.end != repair.analysis_edit().start {
+        return None;
+    }
+    let project_token = |range: Range<usize>| {
+        let mut raw = repair.raw_span(range.clone())?;
+        if attach_trailing_jamo && range.end == matched.span.end {
+            raw.end = repair.raw_edit().end;
+        }
+        Some(raw)
+    };
+    let span = project_token(matched.span.clone())?;
     if span.is_empty() {
         return None;
     }
@@ -585,7 +604,7 @@ fn project_match(repair: &RecoveredWindow<'_>, matched: &PhraseMatch) -> Option<
         .map(|atom| {
             Some(VerifiedSpan {
                 core: repair.raw_span(atom.core.clone())?,
-                token: repair.raw_span(atom.token.clone())?,
+                token: project_token(atom.token.clone())?,
                 origins: atom.origins.clone(),
             })
         })

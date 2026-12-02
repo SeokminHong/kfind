@@ -63,7 +63,7 @@ impl RobustMatcher {
                 if hit.disposition != ContextualDisposition::Retain {
                     continue;
                 }
-                let Some(matched) = project_match(&repair, &hit.matched) else {
+                let Some(matched) = project_match(&repair, &hit.matched, evidence.rule) else {
                     continue;
                 };
                 if matched.span == candidate.matched.span {

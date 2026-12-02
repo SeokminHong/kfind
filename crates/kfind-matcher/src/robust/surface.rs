@@ -8,6 +8,13 @@ use super::plan::is_hangul_syllable;
 
 const NFC_HANGUL_SYLLABLE_BYTES: usize = '가'.len_utf8();
 
+pub(super) fn trailing_compatibility_jamo(text: &str) -> Option<Range<usize>> {
+    let mut tail = text.char_indices().rev();
+    let (start, last) = tail.next()?;
+    (matches!(last, 'ㄱ'..='ㅎ') && tail.next().is_some_and(|(_, c)| is_hangul_syllable(c)))
+        .then_some(start..text.len())
+}
+
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum SurfaceEdit {
     Syllable,
