@@ -3,7 +3,7 @@ use std::ops::Range;
 use kfind_data::ComponentPos;
 use kfind_morph::{LocalSyntaxEvidence, SyntaxRelation};
 
-use super::{ContextualSentence, FrameSupport};
+use super::ContextualSentence;
 
 /// The role supported by the selected auxiliary's ending.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -14,7 +14,8 @@ pub enum ContextualPredicateEnding {
     Unresolved,
 }
 
-/// A compatible lexical predicate and auxiliary path in the original source.
+/// A lexical predicate and auxiliary path in the original source.
+/// Arguments and frame support belong to the enclosing lexical alternative.
 #[derive(Debug, Eq, PartialEq)]
 pub struct ContextualCompoundPredicate {
     pub relation: SyntaxRelation,
@@ -22,16 +23,11 @@ pub struct ContextualCompoundPredicate {
     pub host: Range<usize>,
     pub auxiliary: Range<usize>,
     pub ending: ContextualPredicateEnding,
-    pub subjects: Vec<Range<usize>>,
-    pub objects: Vec<Range<usize>>,
-    pub frame_support: FrameSupport,
 }
 
 pub(super) fn observations(
     sentence: &ContextualSentence<'_, '_>,
     host: usize,
-    [subjects, objects]: [&[Range<usize>]; 2],
-    frame_support: FrameSupport,
 ) -> Vec<ContextualCompoundPredicate> {
     let syntax = &sentence.syntax;
     let original = |index: usize| {
@@ -78,17 +74,12 @@ pub(super) fn observations(
             }
             _ => ContextualPredicateEnding::Unresolved,
         };
-        // Incoming arguments end at the host path. The forward auxiliary
-        // relation shares that path and extends only to later tokens.
         let compound = ContextualCompoundPredicate {
             relation: link.relation,
             evidence: link.evidence,
             host,
             auxiliary,
             ending,
-            subjects: subjects.to_vec(),
-            objects: objects.to_vec(),
-            frame_support,
         };
         if !compounds.contains(&compound) {
             compounds.push(compound);

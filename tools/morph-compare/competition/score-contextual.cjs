@@ -33,7 +33,6 @@ for (const [index, job] of jobs.entries()) {
                     compoundPredicates: alt.compoundPredicates.map(compound => ({
                         ...compound,
                         host: pair(compound.host), auxiliary: pair(compound.auxiliary),
-                        subjects: compound.subjects.map(pair), objects: compound.objects.map(pair),
                     })),
                 }),
             })),

@@ -65,15 +65,17 @@ fn contextual_compound_keeps_the_object_and_requires_a_relative_head() {
             .flat_map(|candidate| &candidate.compound_predicates)
             .collect::<Vec<_>>()
     };
-    let relative = compounds(0);
+    let relative = hits[0].alternatives.as_ref().unwrap();
     assert!(
-        relative.iter().any(|compound| {
-            &text[compound.host.clone()] == "먹지"
-                && &text[compound.auxiliary.clone()] == "않은"
-                && compound.ending == ContextualPredicateEnding::Adnominal
-                && compound.evidence == LocalSyntaxEvidence::MorphologySupported
-                && compound.objects.len() == 1
-                && compound.objects[0] == (0.."사과를".len())
+        relative.iter().any(|alternative| {
+            alternative.observed_objects.len() == 1
+                && alternative.observed_objects[0] == (0.."사과를".len())
+                && alternative.compound_predicates.iter().any(|compound| {
+                    &text[compound.host.clone()] == "먹지"
+                        && &text[compound.auxiliary.clone()] == "않은"
+                        && compound.ending == ContextualPredicateEnding::Adnominal
+                        && compound.evidence == LocalSyntaxEvidence::MorphologySupported
+                })
         }),
         "{relative:?}"
     );

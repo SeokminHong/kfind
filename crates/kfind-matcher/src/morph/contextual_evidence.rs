@@ -330,12 +330,7 @@ fn collect_alternatives(
             FrameSupport::Partial
         };
         let compound_predicates = if path.role == LocalSyntaxRole::Connective {
-            compound::observations(
-                sentence,
-                index,
-                [&observed_subjects, &observed_objects],
-                frame_support,
-            )
+            compound::observations(sentence, index)
         } else {
             Vec::new()
         };

@@ -100,9 +100,6 @@ struct CompoundPredicate {
     host: [usize; 2],
     auxiliary: [usize; 2],
     ending: String,
-    subjects: Vec<[usize; 2]>,
-    objects: Vec<[usize; 2]>,
-    frame_support: String,
 }
 
 fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String> {
@@ -119,12 +116,11 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                             .iter()
                             .flat_map(|clause| [&clause.span, &clause.head]),
                     )
-                    .chain(alt.compound_predicates.iter().flat_map(|compound| {
-                        [&compound.host, &compound.auxiliary]
-                            .into_iter()
-                            .chain(&compound.subjects)
-                            .chain(&compound.objects)
-                    }))
+                    .chain(
+                        alt.compound_predicates
+                            .iter()
+                            .flat_map(|compound| [&compound.host, &compound.auxiliary]),
+                    )
             }) {
                 offsets.extend([span.start, span.end]);
             }
@@ -184,20 +180,6 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                                                 host: unit(compound.host)?,
                                                 auxiliary: unit(compound.auxiliary)?,
                                                 ending: format!("{:?}", compound.ending),
-                                                subjects: compound
-                                                    .subjects
-                                                    .into_iter()
-                                                    .map(unit)
-                                                    .collect::<Result<_, _>>()?,
-                                                objects: compound
-                                                    .objects
-                                                    .into_iter()
-                                                    .map(unit)
-                                                    .collect::<Result<_, _>>()?,
-                                                frame_support: format!(
-                                                    "{:?}",
-                                                    compound.frame_support
-                                                ),
                                             })
                                         })
                                         .collect::<Result<_, _>>()?,
