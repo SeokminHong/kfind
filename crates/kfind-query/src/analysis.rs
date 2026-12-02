@@ -12,6 +12,7 @@ use kfind_morph::{
     ParticleTransition, PredicateEntry, PredicatePos, QueryMorphPattern, RuleId,
 };
 
+use crate::compile::ContinuationRuleGaps;
 use crate::lexicons::predicate_shape_alternation;
 use crate::{BoundaryPolicy, CompileOptions, ExpandMode, Lexicons, QueryAtom};
 
@@ -124,6 +125,7 @@ impl LexiconQueryAnalyzer {
 #[derive(Debug, Clone)]
 pub(crate) struct ParticleCompileRules {
     pub known: Arc<HashSet<Box<str>>>,
+    pub continuation_gaps: ContinuationRuleGaps,
     pub predicate: Arc<[RuleId]>,
     pub particle: Arc<[RuleId]>,
     pub allomorphs: Arc<[ParticleAllomorph]>,
@@ -183,6 +185,7 @@ impl ParticleCompileRules {
         Self {
             predicate: collect_allowed_rules(&known, |_| true),
             particle: collect_allowed_rules(&known, |id| id.starts_with("particle.")),
+            continuation_gaps: ContinuationRuleGaps::from_known(&known),
             known: Arc::new(known),
             allomorphs: allomorphs.into(),
             transitions: transitions.into(),

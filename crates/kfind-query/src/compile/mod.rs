@@ -335,13 +335,10 @@ pub fn compile_query(
     }
 
     if uses_predicate_consumption {
-        excluded_rules.extend(missing_rules(
-            PREDICATE_CONSUMPTION_RULE_IDS,
-            known_rule_ids,
-        ));
+        excluded_rules.extend(particle_rules.continuation_gaps.predicate.iter().cloned());
     }
     if uses_nominal_consumption {
-        excluded_rules.extend(missing_rules(NOMINAL_CONSUMPTION_RULE_IDS, known_rule_ids));
+        excluded_rules.extend(particle_rules.continuation_gaps.nominal.iter().cloned());
     }
     excluded_rules.sort();
     excluded_rules.dedup();
@@ -1316,11 +1313,26 @@ pub fn is_coda_initial_ending(coda: char, suffix: &str) -> bool {
         .is_ok()
 }
 
-fn missing_rules(ids: &[&str], known: &HashSet<Box<str>>) -> impl Iterator<Item = RuleId> {
-    ids.iter()
-        .copied()
-        .filter(|id| !known.contains(*id))
-        .map(RuleId::from)
+#[derive(Debug, Clone)]
+pub(crate) struct ContinuationRuleGaps {
+    predicate: Arc<[RuleId]>,
+    nominal: Arc<[RuleId]>,
+}
+
+impl ContinuationRuleGaps {
+    pub(crate) fn from_known(known: &HashSet<Box<str>>) -> Self {
+        let missing = |ids: &[&'static str]| {
+            ids.iter()
+                .copied()
+                .filter(|id| !known.contains(*id))
+                .map(RuleId::from)
+                .collect()
+        };
+        Self {
+            predicate: missing(PREDICATE_CONSUMPTION_RULE_IDS),
+            nominal: missing(NOMINAL_CONSUMPTION_RULE_IDS),
+        }
+    }
 }
 
 fn is_known_or_internal(rule: &RuleId, known: &HashSet<Box<str>>) -> bool {
