@@ -70,6 +70,58 @@ fn contextual_clause_argument_crosses_a_pure_adverb_and_stops_at_other_roles() {
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn contextual_direct_quote_uses_a_paired_marker_and_an_original_predicate_span() {
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let entries = [
+        component_entry("도착했다", "VV+EP+EF", 0),
+        component_entry("출발했다", "VV+EP+EF", 0),
+        component_entry("말했다", "VV+EP+EF", 0),
+        component_entry("천천히", "MAG", 0),
+        component_entry("역사", "NNG", 0),
+    ];
+    let bytes = encode_component_resource(source, &entries).unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let plan = Arc::new(compile_query("말하다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    for (source, expected) in [
+        ("“도착했다.”라고 천천히 말했다.", Some("도착했다")),
+        ("\"출발했다!\"라고 말했다.", Some("출발했다")),
+        ("도착했다.”라고 말했다.", None),
+        ("“역사”라고 말했다.", None),
+        ("“출발했다.”고 말했다.", None),
+    ] {
+        for text in [source.to_owned(), source.nfd().collect()] {
+            let hits = matcher
+                .find_all_with_contextual_evidence(&text, Some(&resolver), None)
+                .unwrap();
+            assert_eq!(hits.len(), 1, "{text}");
+            let arguments: std::collections::BTreeSet<_> = hits[0]
+                .alternatives
+                .as_ref()
+                .unwrap()
+                .iter()
+                .flat_map(|alternative| &alternative.clause_arguments)
+                .map(|argument| {
+                    assert_eq!(argument.marker.as_ref(), "라고");
+                    text[argument.predicate.clone()].nfc().collect::<String>()
+                })
+                .collect();
+            assert_eq!(arguments, expected.map(str::to_owned).into_iter().collect());
+        }
+    }
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_compound_keeps_the_object_and_requires_a_relative_head() {
     use kfind_morph::LocalSyntaxEvidence;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
