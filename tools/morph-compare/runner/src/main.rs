@@ -16,6 +16,7 @@ use kfind_data::{
     decode_morphology_resource, parse_sha256,
 };
 use kfind_matcher::MorphMatcher;
+use kfind_matcher::robust::RecoveryAblation;
 use kfind_morph::CoarsePos;
 use kfind_query::{
     BoundaryPolicy, CandidateDecision, CompileOptionOverrides, CompileOptions,
@@ -163,6 +164,8 @@ struct RecoveryRun<'a> {
     policy: RobustnessPolicy,
     precision: RecoveryPrecision<'a>,
     shadow: bool,
+    ablation: RecoveryAblation,
+    trace: bool,
 }
 
 impl From<RobustnessPolicy> for RecoveryRun<'_> {
@@ -171,6 +174,8 @@ impl From<RobustnessPolicy> for RecoveryRun<'_> {
             policy,
             precision: RecoveryPrecision::default(),
             shadow: false,
+            ablation: RecoveryAblation::default(),
+            trace: false,
         }
     }
 }
@@ -336,7 +341,7 @@ fn main() -> Result<()> {
     {
         if !(5..=6).contains(&arguments.len()) {
             bail!(
-                "usage: morph-benchmark-runner robustness PROFILE POLICY CASES.jsonl OUTPUT.json [shadow|syntax|FRAME_RESOURCE]"
+                "usage: morph-benchmark-runner robustness PROFILE POLICY CASES.jsonl OUTPUT.json [shadow|trace|syntax|ablate-source|ablate-local|ablate-both|FRAME_RESOURCE]"
             );
         }
         let policy = match arguments[2].as_str() {
@@ -346,22 +351,35 @@ fn main() -> Result<()> {
             value => bail!("unknown robustness policy {value:?}"),
         };
         let (cases, fixture_sha256) = load_cases(Path::new(&arguments[3]))?;
-        let precision = match arguments.get(5).map(String::as_str) {
-            None | Some("shadow") => RecoveryPrecision::Morphology,
-            Some("syntax") => RecoveryPrecision::Syntax,
-            Some(path) => RecoveryPrecision::Frame(Path::new(path)),
-        };
+        let mut recovery = RecoveryRun::from(policy);
+        match arguments.get(5).map(String::as_str) {
+            None => {}
+            Some("shadow") => recovery.shadow = true,
+            Some("trace") => {
+                if policy != RobustnessPolicy::Exploratory {
+                    bail!("the recovery trace requires exploratory recovery");
+                }
+                recovery.trace = true;
+            }
+            Some("syntax") => recovery.precision = RecoveryPrecision::Syntax,
+            Some("ablate-source" | "ablate-local" | "ablate-both") => {
+                if policy != RobustnessPolicy::Exploratory {
+                    bail!("competition ablation requires exploratory recovery");
+                }
+                recovery.ablation = RecoveryAblation {
+                    attested_source: arguments[5] != "ablate-local",
+                    local_standard: arguments[5] != "ablate-source",
+                };
+            }
+            Some(path) => recovery.precision = RecoveryPrecision::Frame(Path::new(path)),
+        }
         let summary = run_kfind(
             &cases,
             KfindProfile::parse(&arguments[1])?,
             KfindBoundary::Smart,
             false,
             KfindQueryMode::ExplicitPos,
-            RecoveryRun {
-                policy,
-                precision,
-                shadow: arguments.get(5).is_some_and(|mode| mode == "shadow"),
-            },
+            recovery,
         )?;
         serde_json::to_writer_pretty(
             BufWriter::new(File::create(&arguments[4])?),
@@ -554,9 +572,17 @@ fn run_kfind(
         {
             let matcher =
                 kfind::RobustMatcher::new(matcher, recovery.policy, component_resource.clone());
-            let (matches, diagnostics) = match recovery.precision {
-                RecoveryPrecision::Morphology => matcher.find_all(&case.text),
-                _ => matcher.find_all_precision(&case.text, frames.as_ref())?,
+            let (matches, diagnostics, trace) = if recovery.trace {
+                let (matches, diagnostics, trace) = matcher.find_all_traced(&case.text);
+                (matches, diagnostics, Some(trace))
+            } else {
+                let (matches, diagnostics) = match recovery.precision {
+                    RecoveryPrecision::Morphology => {
+                        matcher.find_all_ablation(&case.text, recovery.ablation)
+                    }
+                    _ => matcher.find_all_precision(&case.text, frames.as_ref())?,
+                };
+                (matches, diagnostics, None)
             };
             let latency_ms = case_started.elapsed().as_secs_f64() * 1_000.0;
             let mut spans = Vec::with_capacity(matches.len());
@@ -586,7 +612,7 @@ fn run_kfind(
                 spans.push(span);
             }
             let canonical_work = recovery.shadow.then(|| matcher.canonical_work(&case.text));
-            results.push(json!({
+            let mut row = json!({
                 "id": case.id,
                 "latency_ms": latency_ms,
                 "spans": spans,
@@ -605,7 +631,24 @@ fn run_kfind(
                     "verified_program_hits": counters.verified_program_hits,
                     "structural_candidate_hits": counters.structural_candidate_hits,
                 })),
-            }));
+            });
+            if let Some(trace) = trace {
+                row["recovery_trace"] = json!(
+                    trace
+                        .into_iter()
+                        .map(|event| json!({
+                            "anchor": event.anchor,
+                            "stage": format!("{:?}", event.stage),
+                            "rule_id": event.rule.map(|rule| rule.id()),
+                            "raw_window": event.raw_window,
+                            "raw_edit": event.raw_edit,
+                            "raw_candidate": event.raw_candidate,
+                            "analysis_input": event.analysis_input,
+                        }))
+                        .collect::<Vec<_>>()
+                );
+            }
+            results.push(row);
             continue;
         }
         let spans = find_all_spans(&matcher, &case.text);
