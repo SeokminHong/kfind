@@ -12,12 +12,65 @@ use crate::{
 };
 
 #[wasm_bindgen(typescript_custom_section)]
-const SUMMARY_TYPES: &str = r#"
-export interface ContextualSummary {
-    readonly start: number;
-    readonly end: number;
-    readonly disposition: "Retain" | "CompetingFrameBetterSupported" | "CompetingArgumentAttribution";
+const CONTEXTUAL_TYPES: &str = r#"
+type ContextualRange = readonly [number, number];
+
+export type ContextualDisposition = "Retain" | "CompetingFrameBetterSupported" | "CompetingArgumentAttribution";
+
+export type FrameSupport =
+    | "ResourceUnavailable"
+    | "IdentityUnresolved"
+    | "NoRecordedPattern"
+    | "NoObservedCase"
+    | "Partial"
+    | "ObservedCasesSupported"
+    | "ObservedCasesUnrecorded";
+
+export interface ContextualSummary extends Span {
+    readonly disposition: ContextualDisposition;
     readonly unavailable?: string;
+}
+
+export interface ContextualHit extends ContextualSummary {
+    readonly alternatives?: readonly ContextualAlternative[];
+}
+
+export interface ContextualAlternative {
+    readonly role: string;
+    readonly predicate: readonly [pos: string, lemma: string] | null;
+    readonly supportsQueryOrigin: boolean | null;
+    readonly subjects: readonly ContextualRange[];
+    readonly objects: readonly ContextualRange[];
+    readonly relativeClauses: readonly {
+        readonly span: ContextualRange;
+        readonly head: ContextualRange;
+        readonly extentUncertain: boolean;
+    }[];
+    readonly compoundPredicates: readonly {
+        readonly relation: string;
+        readonly evidence: string;
+        readonly host: ContextualRange;
+        readonly auxiliary: ContextualRange;
+        readonly ending: "Final" | "Connective" | "Adnominal" | "Unresolved";
+    }[];
+    readonly clauseArguments: readonly {
+        readonly predicate: ContextualRange;
+        readonly marker: string;
+        readonly frameSupport: FrameSupport;
+    }[];
+    readonly frameSupport: FrameSupport;
+}
+
+export interface Kfind {
+    compileContextual(query: string, options?: CompileOptions): ContextualMatcher;
+}
+
+export interface ContextualMatcher {
+    readonly [kfindWasmInstance]: void;
+}
+
+export interface PredicateFrameResource {
+    readonly [kfindWasmInstance]: void;
 }
 "#;
 
@@ -39,7 +92,7 @@ pub struct ContextualMatcher(kfind::ContextualMatcher);
 
 #[wasm_bindgen]
 impl Kfind {
-    #[wasm_bindgen(js_name = compileContextual)]
+    #[wasm_bindgen(js_name = compileContextual, skip_typescript)]
     pub fn compile_contextual(
         &self,
         query: &str,
@@ -54,7 +107,7 @@ impl Kfind {
 
 #[wasm_bindgen]
 impl ContextualMatcher {
-    #[wasm_bindgen(js_name = findAll)]
+    #[wasm_bindgen(js_name = findAll, unchecked_return_type = "readonly ContextualHit[]")]
     pub fn find_all(
         &self,
         text: &str,
@@ -64,7 +117,7 @@ impl ContextualMatcher {
         self.find_all_with_resource(text, Some(&frames.0), precision == Some(true))
     }
 
-    #[wasm_bindgen(js_name = findAllWithSyntax)]
+    #[wasm_bindgen(js_name = findAllWithSyntax, unchecked_return_type = "readonly ContextualHit[]")]
     pub fn find_all_with_syntax(&self, text: &str) -> Result<JsValue, JsError> {
         self.find_all_with_resource(text, None, false)
     }

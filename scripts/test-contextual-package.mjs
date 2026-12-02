@@ -24,6 +24,8 @@ if (mode !== "core") {
   }
 
   const frameBytes = readFileSync(framesPath);
+  // A frame-mode call without a resource must report that missing input.
+  assert.throws(() => matcher.findAll(text), /PredicateFrameResource is required/);
   const resource = new PredicateFrameResource(frameBytes);
   assert.deepEqual(spans(matcher.findAll(text, resource)), spans(baseline[0]));
   assert.deepEqual(spans(matcher.findAll(text, resource, true)), spans(baseline[0]));

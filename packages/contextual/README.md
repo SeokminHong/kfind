@@ -29,6 +29,8 @@ try {
 용언 문형을 사용하려면 별도 `krdict.kfpf`의 bytes로 이 패키지의
 `PredicateFrameResource`를 생성하고 `findAll(text, frames)`에 전달합니다.
 세 번째 인자를 `true`로 전달하면 선택적 정밀 판정을 적용합니다.
+정밀 검색에 기본 결과와 출처만 필요하면 `findAllPrecision(text, frames)`을,
+범위와 판정 상태가 필요하면 `findAllSummary(text, frames, true)`를 사용합니다.
 파일의 `MANIFEST.json`과 `NOTICE.md`는 원천, 호환 형식과 라이선스를 설명합니다.
 
 리소스 원본 bytes는 여러 엔진의 초기화에 사용할 수 있습니다. 생성된
