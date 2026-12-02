@@ -16,12 +16,14 @@ COPY --from=lindera-runner-builder \
     /src/lindera-runner/target/release/lindera-benchmark-runner \
     /usr/local/bin/lindera-benchmark-runner
 
-ARG KIWIPIEPY_VERSION=0.23.2
-ARG KIWIPIEPY_MODEL_VERSION=0.23.0
-ARG MECAB_KO_VERSION=1.0.2
-ARG NUMPY_VERSION=2.5.1
+ARG KIWIPIEPY_VERSION=0.25.1
+ARG KIWIPIEPY_MODEL_VERSION=0.25.0
+ARG MECAB_KO_VERSION=1.0.3
+ARG MECAB_KO_DIC_VERSION=1.0.0
+ARG NUMPY_VERSION=2.5.5
 ARG PYKOMORAN_VERSION=0.1.6
-ARG TQDM_VERSION=4.68.4
+ARG PY4J_VERSION=0.10.9.2
+ARG TQDM_VERSION=4.70.1
 ARG KOMORAN_SHA256=ae7301005652ea50126ad1b35ee1b0e1d820b315a469b59fa7603911c3f02a41
 
 USER root
@@ -35,7 +37,9 @@ RUN apt-get update \
         --no-cache-dir \
         "kiwipiepy_model==${KIWIPIEPY_MODEL_VERSION}" \
         "mecab-ko==${MECAB_KO_VERSION}" \
+        "mecab-ko-dic==${MECAB_KO_DIC_VERSION}" \
         "PyKomoran==${PYKOMORAN_VERSION}" \
+        "py4j==${PY4J_VERSION}" \
     && python -m pip install \
         --disable-pip-version-check \
         --no-cache-dir \

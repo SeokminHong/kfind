@@ -37,3 +37,13 @@ docker run \
     --metadata /opt/morph-benchmark/data/query-matrix-metadata.json \
     --backends "$BACKENDS" \
     --output /snapshot/query-matrix-baselines.json
+docker run \
+    --rm \
+    --network none \
+    --user "$(id -u):$(id -g)" \
+    --volume "$ROOT/tools/morph-compare/external:/snapshot" \
+    "$REFRESH_IMAGE" \
+    --cases /opt/morph-benchmark/data/robustness-cases.jsonl \
+    --metadata /opt/morph-benchmark/data/robustness-metadata.json \
+    --backends "$BACKENDS" \
+    --output /snapshot/robustness-baselines.json

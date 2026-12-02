@@ -29,7 +29,7 @@ from benchmark import (
 )
 from python.adapters import (
     CandidateSpan,
-    komoran_candidates,
+    komoran_utf16_candidates,
     kiwi_candidates,
     lindera_candidates,
     mecab_candidates,
@@ -117,7 +117,7 @@ def capture_kiwi(cases: list[dict[str, object]]) -> dict[str, object]:
     from kiwipiepy import Kiwi
 
     def initialize() -> Any:
-        kiwi = Kiwi()
+        kiwi = Kiwi(num_workers=1)
         kiwi.tokenize("")
         return kiwi
 
@@ -183,14 +183,12 @@ def capture_komoran(cases: list[dict[str, object]]) -> dict[str, object]:
     encoded = "\n".join(
         base64.b64encode(str(case["text"]).encode()).decode() for case in cases
     )
-    process_started = time.perf_counter()
     process = subprocess.run(
-        ["java", "-cp", KOMORAN_CLASSPATH, "KomoranRunner"],
+            ["java", "-XX:ActiveProcessorCount=1", "-cp", KOMORAN_CLASSPATH, "KomoranRunner"],
         input=encoded + "\n",
         text=True,
         capture_output=True,
     )
-    process_seconds = time.perf_counter() - process_started
     if process.returncode != 0:
         raise RuntimeError(f"KOMORAN failed: {process.stderr.strip()}")
     performance_lines = [
@@ -210,7 +208,10 @@ def capture_komoran(cases: list[dict[str, object]]) -> dict[str, object]:
         raise ValueError("KOMORAN result count differs from fixture")
     parsing_started = time.perf_counter()
     results = []
-    for case, line in zip(cases, output_lines):
+    if len(latencies_ms) != len(cases):
+        raise ValueError("KOMORAN latency count differs from fixture")
+    for index, (case, line) in enumerate(zip(cases, output_lines, strict=True)):
+        case_started = time.perf_counter()
         tokens = []
         for encoded_token in filter(None, line.split(";")):
             morph, pos, begin, end = encoded_token.split(",")
@@ -222,23 +223,17 @@ def capture_komoran(cases: list[dict[str, object]]) -> dict[str, object]:
                     "end": int(end),
                 }
             )
-        candidates = komoran_candidates(str(case["text"]), tokens)
+        candidates, _ = komoran_utf16_candidates(str(case["text"]), tokens)
         results.append(
             {
                 "id": case["id"],
                 "matching_spans": matching_candidate_spans(case, candidates),
             }
         )
+        latencies_ms[index] += (time.perf_counter() - case_started) * 1_000
     parsing_seconds = time.perf_counter() - parsing_started
-    if len(latencies_ms) != len(cases):
-        raise ValueError("KOMORAN latency count differs from fixture")
-    per_case_parsing_ms = parsing_seconds * 1_000 / len(cases)
-    latencies_ms = [value + per_case_parsing_ms for value in latencies_ms]
     evaluation_seconds = java_evaluation_seconds + parsing_seconds
-    initialization_seconds = max(
-        int(initialization_ns) / 1_000_000_000,
-        process_seconds - java_evaluation_seconds,
-    )
+    initialization_seconds = int(initialization_ns) / 1_000_000_000
     peak_rss_kib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     return available(
         "3.3.9",

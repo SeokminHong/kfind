@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 anyhow = "1.0.102"
-lindera = { version = "=4.0.0", default-features = false, features = ["embed-ko-dic"] }
+lindera = { version = "=7.3.0", default-features = false, features = ["embed-ko-dic"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
 

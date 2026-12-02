@@ -163,6 +163,25 @@ def komoran_candidates(
     return candidates
 
 
+def komoran_utf16_candidates(
+    text: str, tokens: Iterable[dict[str, object]]
+) -> tuple[set[CandidateSpan], int]:
+    boundaries = {0: 0}
+    offset = 0
+    for index, character in enumerate(text, 1):
+        offset += 2 if ord(character) > 0xFFFF else 1
+        boundaries[offset] = index
+    mapped = []
+    zero_width = 0
+    for token in tokens:
+        begin, end = int(token["begin"]), int(token["end"])
+        if begin == end:
+            zero_width += 1
+            continue
+        mapped.append({**token, "begin": boundaries[begin], "end": boundaries[end]})
+    return komoran_candidates(text, mapped), zero_width
+
+
 def spans_overlap(start: int, end: int, gold_start: int, gold_end: int) -> bool:
     return start < gold_end and gold_start < end
 
