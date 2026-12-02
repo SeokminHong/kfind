@@ -89,13 +89,15 @@ compact 성분
 본용언 `하다`와 동시 진행을 나타내는 보조 용언의 결합을 확인했고, 한글
 맞춤법 제47항에 따라 단일 본용언 뒤에서 붙여 쓸 수 있다. Smart는 이
 결합을 지지하는 형태 경로의 전체 어절인 UTF-8 `7..16`을 반환한다.
-기본 gold에서 `match`로 고치고, 당시 음성 기대와 범위를 위에 보존했다.
+공유 gold의 단위 테스트는 해당 경로가 없는 소형 성분 자원을 사용한다.
+새 양성 기대는 배포 자원을 쓰는 [붙임 보조 용언 범위 fixture](../../data/fixtures/attached_auxiliary_span_cases.tsv)에서
+전체 반환 범위로 검증한다. 당시 음성 기대와 범위는 위에 보존했다.
 사례표는 현재 재현되는 차이만 검증하므로 그 행을 제거했다.
 [한국어기초사전 `-여 가다`](https://krdict.korean.go.kr/eng/dicSearch/SearchView?ParaWordNo=72246&nation=eng) ·
 [한글 맞춤법 제47항 해설](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&pageIndex=1&qna_seq=313140)
 
-기본 gold의 raw 차이는 12/927에서 11/927로 줄었고 기본 gold 그룹은
-두 모드에서 모두 통과했다. strict 실행은 나머지 범위 묶음의 기존 차이로
+기본 gold의 raw 차이는 12/927에서 11/926으로 줄었고 붙임 보조 용언
+범위 검사는 4건 모두 통과했다. strict 실행은 나머지 범위 묶음의 기존 차이로
 종료 코드 1이었다. UD 5,822검사의 raw 차이 680건과 계약 차이 656건은
 같았으며, reviewed-differences 실행은 종료 코드 0이었다. 검색 구현은
 동일하므로 성능을 다시 측정할 조건은 없었다.

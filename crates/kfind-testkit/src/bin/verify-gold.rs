@@ -15,6 +15,8 @@ use verify_gold_review::{BASE_GOLD, Check, ReviewedDifferences};
 
 const WALK_HANG_STRESS: &str = include_str!("../../../../data/fixtures/walk_hang_stress.txt");
 const UD_MORPHOLOGY_CASES: &str = include_str!("../../../../data/fixtures/ud_morphology_cases.tsv");
+const ATTACHED_AUXILIARY_CASES: &str =
+    include_str!("../../../../data/fixtures/attached_auxiliary_span_cases.tsv");
 const BOUND_SI_CASES: &str = include_str!("../../../../data/fixtures/bound_si_span_cases.tsv");
 const INTERROGATIVE_CASES: &str =
     include_str!("../../../../data/fixtures/interrogative_span_cases.tsv");
@@ -166,6 +168,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     if let Err(error) = verify_walk_hang_stress(&harness) {
+        suite_errors.push(error.to_string());
+    }
+    if let Err(error) = verify_span_cases(
+        &harness,
+        "attached auxiliary",
+        ATTACHED_AUXILIARY_CASES,
+        &mut reviewed,
+    ) {
         suite_errors.push(error.to_string());
     }
     let enriched_harness =
