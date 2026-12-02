@@ -1,6 +1,7 @@
 use super::{
-    ContextualAlternative, ContextualDisposition, ContextualSentence, FrameSupport, adnominal,
-    frame_support, predicate_identity,
+    ContextualAlternative, ContextualConstructionRequirement as Requirement,
+    ContextualConstructionSupport as Support, ContextualDisposition, ContextualSentence,
+    FrameSupport, adnominal, frame_support, predicate_identity,
 };
 use kfind_data::{DataFinePos, PredicateFrames};
 use kfind_morph::{
@@ -9,29 +10,46 @@ use kfind_morph::{
 use kfind_query::VerifiedSpan;
 use std::ops::Range;
 
+pub(super) struct StructuralPreference {
+    pub disposition: ContextualDisposition,
+    pub requirement: Requirement,
+    pub support: Support,
+    pub anchor: usize,
+}
+
 pub(super) fn structural_preference(
     sentence: &ContextualSentence<'_, '_>,
     matched: &VerifiedSpan,
     normalized: &Range<usize>,
     demand: LocalPrecisionDemand,
-) -> Option<ContextualDisposition> {
+) -> Option<StructuralPreference> {
     if !sentence.partial
         && demand.nominalization
-        && nominal_phrase_supports_rival(&sentence.syntax, normalized)
+        && let Some((support, anchor)) = nominal_phrase_supports_rival(&sentence.syntax, normalized)
     {
-        return Some(ContextualDisposition::CompetingNominalAttribution);
+        return Some(StructuralPreference {
+            disposition: ContextualDisposition::CompetingNominalAttribution,
+            requirement: Requirement::NominalizedClause,
+            support,
+            anchor,
+        });
     }
     if sentence.right_boundary_observed
         && let Some(rival) = demand.adnominal_head
         && let Some(token) = sentence.window.normalized_span(matched.token.clone())
-        && adnominal::lacks_required_head(
+        && let Some((support, anchor)) = adnominal::lacks_required_head(
             &sentence.syntax,
             sentence.window.normalized(),
             &token,
             rival,
         )
     {
-        return Some(ContextualDisposition::CompetingStructure);
+        return Some(StructuralPreference {
+            disposition: ContextualDisposition::CompetingStructure,
+            requirement: Requirement::AdnominalHead,
+            support,
+            anchor,
+        });
     }
     None
 }
@@ -39,13 +57,13 @@ pub(super) fn structural_preference(
 pub(super) fn nominal_phrase_supports_rival(
     syntax: &LocalSyntax<'_>,
     target: &Range<usize>,
-) -> bool {
+) -> Option<(Support, usize)> {
     if syntax
         .paths
         .iter()
         .any(|path| path.predicate_nominalization_at(target))
     {
-        return false;
+        return None;
     }
     let modifies_nominal = |relation| {
         matches!(
@@ -53,7 +71,7 @@ pub(super) fn nominal_phrase_supports_rival(
             SyntaxRelation::AdnominalHead | SyntaxRelation::DeterminerHead
         )
     };
-    syntax.relations.iter().any(|edge| {
+    let edge = syntax.relations.iter().find(|edge| {
         modifies_nominal(edge.relation)
             && edge.evidence == LocalSyntaxEvidence::MorphologySupported
             && edge.through.is_empty()
@@ -70,7 +88,13 @@ pub(super) fn nominal_phrase_supports_rival(
                     && modifies_nominal(other.relation)
                     && syntax.paths[other.right].token != syntax.paths[edge.right].token
             })
-    })
+    })?;
+    let support = if edge.relation == SyntaxRelation::DeterminerHead {
+        Support::DeterminerHead
+    } else {
+        Support::AdnominalHead
+    };
+    Some((support, edge.left))
 }
 
 pub(super) fn object_attribution_supports_rival(

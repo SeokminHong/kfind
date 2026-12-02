@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use kfind::expert::MatcherExt;
-use kfind::{ContextualDisposition, ContextualMatch, PredicateFrames};
+use kfind::{ContextualConstructionMatch, ContextualDisposition, PredicateFrames};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -34,6 +34,14 @@ export interface ContextualSummary extends Span {
 
 export interface ContextualHit extends ContextualSummary {
     readonly alternatives?: readonly ContextualAlternative[];
+    readonly construction?: ContextualConstructionEvidence;
+}
+
+export interface ContextualConstructionEvidence {
+    readonly requirement: "AdnominalHead" | "NominalizedClause";
+    readonly support: "AdnominalHead" | "DeterminerHead" | "LexicalAdverb" | "NominativePredicate" | "AccusativePredicate";
+    readonly anchor: ContextualRange;
+    readonly analyzed: ContextualRange;
 }
 
 export interface ContextualAlternative {
@@ -245,10 +253,10 @@ impl ContextualMatcher {
     ) -> Result<JsValue, JsError> {
         let mut results = self
             .0
-            .find_all(text, frames)
+            .find_all_with_construction(text, frames)
             .map_err(|error| JsError::new(&error.to_string()))?;
         if precision {
-            results.retain(|hit| hit.disposition == ContextualDisposition::Retain);
+            results.retain(|result| result.hit.disposition == ContextualDisposition::Retain);
         }
         let output = convert(text, results).map_err(|error| JsError::new(&error))?;
         output
@@ -269,6 +277,16 @@ struct Hit {
     unavailable: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     partial_span: Option<[usize; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    construction: Option<Construction>,
+}
+
+#[derive(Serialize)]
+struct Construction {
+    requirement: String,
+    support: String,
+    anchor: [usize; 2],
+    analyzed: [usize; 2],
 }
 
 #[derive(Serialize)]
@@ -311,12 +329,20 @@ struct ClauseArgument {
     frame_support: String,
 }
 
-fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String> {
+fn convert(text: &str, results: Vec<ContextualConstructionMatch>) -> Result<Vec<Hit>, String> {
     let mut offsets = Vec::new();
-    for hit in &results {
+    for ContextualConstructionMatch { hit, construction } in &results {
         offsets.extend([hit.matched.span.start, hit.matched.span.end]);
         if let Some(span) = &hit.partial_span {
             offsets.extend([span.start, span.end]);
+        }
+        if let Some(proof) = construction {
+            offsets.extend([
+                proof.anchor.start,
+                proof.anchor.end,
+                proof.analyzed.start,
+                proof.analyzed.end,
+            ]);
         }
         if let Ok(alternatives) = &hit.alternatives {
             for span in alternatives.iter().flat_map(|alt| {
@@ -348,7 +374,7 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
         |span: Range<usize>| Ok::<_, String>([offsets.get(span.start)?, offsets.get(span.end)?]);
     results
         .into_iter()
-        .map(|hit| {
+        .map(|ContextualConstructionMatch { hit, construction }| {
             let [start, end] = unit(hit.matched.span)?;
             let disposition = format!("{:?}", hit.disposition);
             match hit.alternatives {
@@ -421,6 +447,16 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                     ),
                     unavailable: None,
                     partial_span: hit.partial_span.map(unit).transpose()?,
+                    construction: construction
+                        .map(|proof| {
+                            Ok::<_, String>(Construction {
+                                requirement: format!("{:?}", proof.requirement),
+                                support: format!("{:?}", proof.support),
+                                anchor: unit(proof.anchor)?,
+                                analyzed: unit(proof.analyzed)?,
+                            })
+                        })
+                        .transpose()?,
                 }),
                 Err(reason) => Ok(Hit {
                     start,
@@ -429,6 +465,7 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                     alternatives: None,
                     unavailable: Some(format!("{reason:?}")),
                     partial_span: None,
+                    construction: None,
                 }),
             }
         })

@@ -16,9 +16,10 @@ pub use morph::{
 #[cfg(feature = "contextual-evidence")]
 pub use morph::{
     ContextualAlternative, ContextualClauseArgument, ContextualCompoundPredicate,
-    ContextualDisposition, ContextualMatch, ContextualPredicateEnding, ContextualQueryError,
-    ContextualRelativeClause, ContextualSummary, ContextualUnavailable, FrameSupport,
-    PredicateIdentity,
+    ContextualConstructionEvidence, ContextualConstructionMatch, ContextualConstructionRequirement,
+    ContextualConstructionSupport, ContextualDisposition, ContextualMatch,
+    ContextualPredicateEnding, ContextualQueryError, ContextualRelativeClause, ContextualSummary,
+    ContextualUnavailable, FrameSupport, PredicateIdentity,
 };
 pub use window::{
     AnalysisWindow, AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS,

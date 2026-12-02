@@ -99,6 +99,11 @@
   보존한다. 왼쪽이 잘린 분석에서도 표적부터 문장 끝까지 관측한 경우에는 이 판정을
   적용할 수 있다. Smart 범위에 판정 정보를 붙여 조회하면 이 판정은
   `CompetingStructure`로 표시된다.
+- 관형형이나 명사화 경쟁의 상세 증거에는 판단에 사용한 구성 조건, 경쟁 근거,
+  근거를 제공한 어절 범위 및 확인한 원문 범위가 `construction`으로 나타난다.
+  Rust는 `ContextualMatcher::find_all_with_construction`에서 이 근거를
+  UTF-8 바이트 범위로 조회한다. JavaScript 상세 조회는 같은 범위를 UTF-16으로
+  제공한다.
 - Contextual의 TypeScript 선언은 통사 증거와 판정 요약의 좌표, 표제어·품사,
   논항과 문형 지지 상태를 제공한다. npm 프로필별 엔진과 매처 타입은
   해당 프로필에서 생성한 객체에 대응한다. 리소스 bytes는 각 엔진이

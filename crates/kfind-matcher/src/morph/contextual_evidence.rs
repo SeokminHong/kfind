@@ -77,6 +77,36 @@ pub struct ContextualMatch {
     pub partial_span: Option<Range<usize>>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ContextualConstructionRequirement {
+    AdnominalHead,
+    NominalizedClause,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ContextualConstructionSupport {
+    AdnominalHead,
+    DeterminerHead,
+    LexicalAdverb,
+    NominativePredicate,
+    AccusativePredicate,
+}
+
+/// Source coordinates and the local structure used by a syntax decision.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ContextualConstructionEvidence {
+    pub requirement: ContextualConstructionRequirement,
+    pub support: ContextualConstructionSupport,
+    pub anchor: Range<usize>,
+    pub analyzed: Range<usize>,
+}
+
+#[derive(Debug)]
+pub struct ContextualConstructionMatch {
+    pub hit: ContextualMatch,
+    pub construction: Option<ContextualConstructionEvidence>,
+}
+
 #[derive(Debug)]
 pub struct ContextualSummary {
     pub matched: PhraseMatch,
@@ -136,19 +166,49 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualMatch>, ContextualQueryError> {
+        self.contextual_details(text, resolver, frames, |hit, _| hit)
+    }
+
+    /// Returns detailed evidence together with the witness of a structural decision.
+    pub fn find_all_with_contextual_construction(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<ContextualConstructionMatch>, ContextualQueryError> {
+        self.contextual_details(text, resolver, frames, |hit, construction| {
+            ContextualConstructionMatch { hit, construction }
+        })
+    }
+
+    fn contextual_details<T>(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+        mut project: impl FnMut(ContextualMatch, Option<ContextualConstructionEvidence>) -> T,
+    ) -> Result<Vec<T>, ContextualQueryError> {
         self.contextual_search(
             text,
             resolver,
             frames,
             ContextualOutput::Evidence,
             |matched, observation| {
-                let (alternatives, disposition, partial_span) = unpack_observation(observation);
-                Some(ContextualMatch {
-                    matched,
+                let DetailedObservation {
                     alternatives,
                     disposition,
                     partial_span,
-                })
+                    construction,
+                } = unpack_observation(observation);
+                Some(project(
+                    ContextualMatch {
+                        matched,
+                        alternatives,
+                        disposition,
+                        partial_span,
+                    },
+                    construction,
+                ))
             },
         )
     }
@@ -165,7 +225,12 @@ impl MorphMatcher {
             frames,
             ContextualOutput::Summary,
             |matched, observation| {
-                let (alternatives, disposition, partial_span) = unpack_observation(observation);
+                let DetailedObservation {
+                    alternatives,
+                    disposition,
+                    partial_span,
+                    ..
+                } = unpack_observation(observation);
                 Some(ContextualSummary {
                     matched,
                     disposition,
@@ -205,7 +270,8 @@ impl MorphMatcher {
             frames,
             ContextualOutput::Matches,
             |matched, observation| {
-                let (_, disposition, _) = unpack_observation(observation);
+                let disposition =
+                    observation.map_or(ContextualDisposition::Retain, |value| value.1);
                 (disposition == ContextualDisposition::Retain).then_some(matched)
             },
         )
@@ -274,7 +340,7 @@ impl MorphMatcher {
                 {
                     return project(
                         matched,
-                        Ok((Vec::new(), ContextualDisposition::Retain, None)),
+                        Ok((Vec::new(), ContextualDisposition::Retain, None, None)),
                     );
                 }
                 let alternatives = resolver
@@ -342,6 +408,7 @@ impl MorphMatcher {
                                                 Vec::new(),
                                                 ContextualDisposition::Retain,
                                                 None,
+                                                None,
                                             ));
                                         }
                                         let syntax = if matches_only {
@@ -370,6 +437,7 @@ impl MorphMatcher {
                                                 return Ok((
                                                     Vec::new(),
                                                     ContextualDisposition::Retain,
+                                                    None,
                                                     None,
                                                 ));
                                             };
@@ -436,17 +504,18 @@ impl MorphMatcher {
                             .and_then(|index| sentence.repeated_decisions.as_ref()?.get(index))
                             .filter(|decision| decision.origins == matched.origins)
                         {
-                            return Ok((Vec::new(), decision.disposition, None));
+                            return Ok((Vec::new(), decision.disposition, None, None));
                         }
-                        let (mut alternatives, mut disposition) = collect_alternatives(
-                            sentence,
-                            matched,
-                            &normalized,
-                            query_analyses,
-                            frames,
-                            full_evidence,
-                            demand,
-                        );
+                        let (mut alternatives, mut disposition, mut construction) =
+                            collect_alternatives(
+                                sentence,
+                                matched,
+                                &normalized,
+                                query_analyses,
+                                frames,
+                                full_evidence,
+                                demand,
+                            );
                         if matches_only
                             && disposition != ContextualDisposition::Retain
                             && let Some(syntax) = resolver
@@ -458,7 +527,7 @@ impl MorphMatcher {
                                 .map_err(ContextualUnavailable::LocalStructure)?
                         {
                             sentence.syntax = syntax;
-                            (alternatives, disposition) = collect_alternatives(
+                            (alternatives, disposition, construction) = collect_alternatives(
                                 sentence,
                                 matched,
                                 &normalized,
@@ -481,7 +550,7 @@ impl MorphMatcher {
                             }
                         }
                         let partial_span = sentence.partial.then(|| sentence.window.raw_span());
-                        Ok((alternatives, disposition, partial_span))
+                        Ok((alternatives, disposition, partial_span, construction))
                     });
                 project(matched, alternatives)
             })
@@ -494,22 +563,32 @@ type Observation = Result<
         Vec<ContextualAlternative>,
         ContextualDisposition,
         Option<Range<usize>>,
+        Option<ContextualConstructionEvidence>,
     ),
     ContextualUnavailable,
 >;
 
-fn unpack_observation(
-    observation: Observation,
-) -> (
-    Result<Vec<ContextualAlternative>, ContextualUnavailable>,
-    ContextualDisposition,
-    Option<Range<usize>>,
-) {
+struct DetailedObservation {
+    alternatives: Result<Vec<ContextualAlternative>, ContextualUnavailable>,
+    disposition: ContextualDisposition,
+    partial_span: Option<Range<usize>>,
+    construction: Option<ContextualConstructionEvidence>,
+}
+
+fn unpack_observation(observation: Observation) -> DetailedObservation {
     match observation {
-        Ok((alternatives, disposition, partial_span)) => {
-            (Ok(alternatives), disposition, partial_span)
-        }
-        Err(error) => (Err(error), ContextualDisposition::Retain, None),
+        Ok((alternatives, disposition, partial_span, construction)) => DetailedObservation {
+            alternatives: Ok(alternatives),
+            disposition,
+            partial_span,
+            construction,
+        },
+        Err(error) => DetailedObservation {
+            alternatives: Err(error),
+            disposition: ContextualDisposition::Retain,
+            partial_span: None,
+            construction: None,
+        },
     }
 }
 
@@ -600,7 +679,11 @@ fn collect_alternatives(
     frames: Option<&PredicateFrames>,
     full_evidence: bool,
     demand: LocalPrecisionDemand,
-) -> (Vec<ContextualAlternative>, ContextualDisposition) {
+) -> (
+    Vec<ContextualAlternative>,
+    ContextualDisposition,
+    Option<ContextualConstructionEvidence>,
+) {
     let ContextualSentence {
         window,
         syntax,
@@ -608,6 +691,19 @@ fn collect_alternatives(
         ..
     } = sentence;
     let structural = selection::structural_preference(sentence, matched, normalized, demand);
+    let construction = if full_evidence {
+        structural.as_ref().and_then(|proof| {
+            Some(ContextualConstructionEvidence {
+                requirement: proof.requirement,
+                support: proof.support,
+                anchor: window.original_span(syntax.paths[proof.anchor].token.clone())?,
+                analyzed: window.raw_span(),
+            })
+        })
+    } else {
+        None
+    };
+    let structural = structural.map(|proof| proof.disposition);
     let covers_target = |path: &LocalSyntaxPath<'_>| {
         path.token.start <= normalized.start && normalized.end <= path.token.end
     };
@@ -625,6 +721,7 @@ fn collect_alternatives(
         return (
             Vec::new(),
             structural.unwrap_or(ContextualDisposition::Retain),
+            None,
         );
     }
     let mut alternatives = Vec::new();
@@ -864,7 +961,7 @@ fn collect_alternatives(
     } else {
         ContextualDisposition::Retain
     };
-    (alternatives, disposition)
+    (alternatives, disposition, construction)
 }
 
 fn frame_preference(alternatives: &[ContextualAlternative]) -> ContextualDisposition {

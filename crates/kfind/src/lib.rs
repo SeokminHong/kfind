@@ -23,8 +23,9 @@ pub use kfind_matcher::{
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_matcher::{
     ContextualAlternative, ContextualClauseArgument, ContextualCompoundPredicate,
-    ContextualDisposition, ContextualMatch, ContextualPredicateEnding, ContextualQueryError,
-    ContextualSummary,
+    ContextualConstructionEvidence, ContextualConstructionMatch, ContextualConstructionRequirement,
+    ContextualConstructionSupport, ContextualDisposition, ContextualMatch,
+    ContextualPredicateEnding, ContextualQueryError, ContextualSummary,
 };
 pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, RuleId};
 use kfind_query::Lexicons;
@@ -200,6 +201,19 @@ impl ContextualMatcher {
         self.matcher
             .inner
             .find_all_with_contextual_evidence(text, self.resolver.as_ref(), frames)
+    }
+
+    /// Returns detailed evidence together with the witness of a structural decision.
+    pub fn find_all_with_construction(
+        &self,
+        text: &str,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<ContextualConstructionMatch>, ContextualQueryError> {
+        self.matcher.inner.find_all_with_contextual_construction(
+            text,
+            self.resolver.as_ref(),
+            frames,
+        )
     }
 
     /// Returns match ranges and contextual decisions without detailed evidence.

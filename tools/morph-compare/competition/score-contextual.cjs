@@ -17,11 +17,16 @@ for (const [index, job] of jobs.entries()) {
     const pair = span => span.map(unit);
     assert.equal(native[index].id, job.id);
     assert.equal(wasm[index].id, job.id);
-    const hits = native[index].results.map(({ start, end, alternatives, partialSpan, ...rest }) => ({
+    const hits = native[index].results.map(({ start, end, alternatives, partialSpan, construction, ...rest }) => ({
         start: unit(start),
         end: unit(end),
         ...rest,
         ...(partialSpan && { partialSpan: pair(partialSpan) }),
+        ...(construction && { construction: {
+            ...construction,
+            anchor: pair(construction.anchor),
+            analyzed: pair(construction.analyzed),
+        } }),
         ...(alternatives && {
             alternatives: alternatives.map(alt => ({
                 ...alt,
