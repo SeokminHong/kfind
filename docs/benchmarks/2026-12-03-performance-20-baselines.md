@@ -99,6 +99,8 @@ Smart의 `되다`는 36,864줄에서 32,768줄로 줄었다. RC Any의 1,348.1 m
 두 제어 실행의 매칭 줄 수는 같으며, 성분 자원을 제외한 실행은 비용 분리에 사용했다.
 큰 입력에서 자원을 빼도 7월의 491.6 ms보다 229.7 ms가 더 들었다.
 
+[공통 Full POS를 적용한 중간 revision과 100 MiB·1 GiB 자연 원문 비교](2026-12-03-performance-20-cli-documents.md)
+
 ## 원시 관측과 재현
 
 - 7월 Canonical SHA-256 `59c4d84de5cbafd3b134bc132c2fcdfaac75c945323b6f2880ad7ffa6aae7cec`
