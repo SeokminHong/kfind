@@ -208,6 +208,23 @@ kfind 'v:걷다 | n:사용자 | n:검증' src
 의미 모호성은 유지합니다. 문법 구조로 구분 가능한 후보는 `smart`의 component
 판정으로 제한하지만, 구조도 모호하면 지원 가능한 분석을 함께 반환합니다.
 
+## 실험용 비표준 입력 복구
+
+Smart 단일 질의는 선택적 `robust` 빌드에서 국소 띄어쓰기, 일부 활용과 한글 오타를
+복구할 수 있습니다. `exploratory`는 복구 위치의 원문 범위와 적용 규칙을 반환합니다.
+`off`와 현재 `conservative`는 기존 검색을 실행합니다.
+
+```sh
+cargo build --release -p kfind-cli --features robust --bin kfind-robust
+printf '%s\n' '답이 아니다면 고칩니다.' |
+  target/release/kfind-robust 아니다 --pos adjective --policy exploratory
+```
+
+Rust와 WASM에서 정책을 따로 선택할 수 있으며, Contextual을 함께 빌드하면 복구
+입력에 선택적으로 Syntax·Frame Precision을 적용할 수 있습니다.
+[복구 검색 사양](specs/matching.md#실험용-비표준-입력-복구) ·
+[빌드 프로필](specs/distribution.md)
+
 ## 에이전트 자동화
 
 자동화에서는 각 형태 atom의 품사를 지정하고 `any` 경계와 JSON Lines를 사용합니다.
