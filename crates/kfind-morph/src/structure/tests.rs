@@ -1014,6 +1014,66 @@ fn overt_argument_can_cross_an_adnominal_marked_adverbial_phrase() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn an_arguments_relative_and_main_clause_attachments_compete() {
+    use crate::LocalSyntaxEvidence;
+
+    let resolver = resolver_from_entries([
+        atomic("상자", "NNG"),
+        atomic("를", "JKO"),
+        atomic("연구원", "NNG"),
+        atomic("이", "JKS"),
+        expression("포장한", "VV+ETM", "포장하/VV/*+ᆫ/ETM/*"),
+        expression("고른", "VV+ETM", "고르/VV/*+ᆫ/ETM/*"),
+        atomic("창고", "NNG"),
+        atomic("재료", "NNG"),
+        atomic("에", "JKB"),
+        atomic("로", "JKB"),
+        expression("맡겼다", "VV+EF", "맡기/VV/*+었다/EF/*"),
+        expression("만들었다", "VV+EF", "만들/VV/*+었다/EF/*"),
+    ]);
+    for (text, internal, external, relation) in [
+        (
+            "상자를 포장한 창고에 맡겼다",
+            "포장한",
+            "맡겼다",
+            SyntaxRelation::AccusativePredicate,
+        ),
+        (
+            "연구원이 고른 재료로 만들었다",
+            "고른",
+            "만들었다",
+            SyntaxRelation::NominativePredicate,
+        ),
+    ] {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 128, char::is_alphanumeric)
+            .unwrap();
+        for (predicate, expected) in [
+            (internal, LocalSyntaxEvidence::MorphologySupported),
+            (external, LocalSyntaxEvidence::UnresolvedRelativeArgument),
+        ] {
+            assert!(
+                graph.relations.iter().any(|edge| {
+                    edge.relation == relation
+                        && edge.evidence == expected
+                        && graph.paths[edge.left].token.start == 0
+                        && &text[graph.paths[edge.right].token.clone()] == predicate
+                }),
+                "{text}: {predicate}"
+            );
+        }
+        assert!(
+            graph.relative_constituents().iter().any(|candidate| {
+                &text[graph.paths[candidate.clause.predicate].token.clone()] == internal
+                    && candidate.extent_uncertain
+            }),
+            "{text}"
+        );
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_predicate_paths_preserve_the_derived_stem_records() {
     use crate::LocalSyntaxRole;
 
