@@ -3,7 +3,9 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use kfind_morph::{CoarsePos, ContinuationState};
-use kfind_query::{BoundaryPolicy, CandidateConsumption, NormalizationMode, QueryPlan};
+use kfind_query::{
+    BoundaryPolicy, CandidateConsumption, CoreMapping, NormalizationMode, QueryPlan,
+};
 use unicode_normalization::UnicodeNormalization;
 
 use super::surface::{SurfaceBranch, SurfaceEdit, hangul_components};
@@ -121,6 +123,30 @@ impl RobustPlan {
                         limited = true;
                         break;
                     }
+                }
+                if matches!(
+                    program.consumption,
+                    CandidateConsumption::PredicateContinuation {
+                        continuation: ContinuationState::AOrEo | ContinuationState::Past,
+                        ..
+                    }
+                ) && let CoreMapping::PrefixBytes(core_end) = program.core_mapping
+                    && let Some(observed) = match anchor.get(core_end..) {
+                        Some("아") => Some("어"),
+                        Some("어") => Some("아"),
+                        Some("았") => Some("었"),
+                        Some("었") => Some("았"),
+                        _ => None,
+                    }
+                    && !registry.add_edit(
+                        anchor,
+                        core_end..anchor.len(),
+                        observed,
+                        RecoveryRule::PredicateEndingHarmony,
+                    )
+                {
+                    limited = true;
+                    break;
                 }
                 surfaces.insert(anchor);
             }

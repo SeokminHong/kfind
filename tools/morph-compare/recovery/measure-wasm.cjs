@@ -5,9 +5,27 @@ const crypto = require("node:crypto");
 const [modulePath, inputPath, query, pos, policy, normalization = "nfc"] = process.argv.slice(2);
 const input = fs.readFileSync(inputPath);
 const text = input.toString("utf8");
+const component = process.env.KFIND_COMPONENT_RESOURCE
+  ? fs.readFileSync(process.env.KFIND_COMPONENT_RESOURCE)
+  : undefined;
 const started = performance.now();
-const pkg = require(path.resolve(modulePath));
-const engine = new pkg.Kfind();
+// Capture the memory of the same wasm-bindgen Node instance used for search.
+const NativeInstance = WebAssembly.Instance;
+let memory;
+let pkg;
+try {
+  WebAssembly.Instance = class extends NativeInstance {
+    constructor(module, imports) {
+      super(module, imports);
+      memory = this.exports.memory;
+    }
+  };
+  pkg = require(path.resolve(modulePath));
+} finally {
+  WebAssembly.Instance = NativeInstance;
+}
+if (!(memory instanceof WebAssembly.Memory)) throw new Error("WASM memory export unavailable");
+const engine = component ? pkg.Kfind.withResources({ component }) : new pkg.Kfind();
 const initialized = performance.now();
 const options = { pos, normalization };
 const matcher = policy === "standard"
@@ -41,7 +59,7 @@ console.log(JSON.stringify({
   p50Ms: latencies[10],
   p95Ms: latencies[19],
   maxRssKiB: process.resourceUsage().maxRSS,
-  wasmMemoryBytes: pkg.__wasm?.memory?.buffer.byteLength ?? null,
+  wasmMemoryBytes: memory.buffer.byteLength,
 }));
 matcher.free();
 engine.free();

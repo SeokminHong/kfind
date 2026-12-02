@@ -128,6 +128,51 @@ fn spacing_recovery_preserves_attested_compounds_with_particles() {
 }
 
 #[test]
+fn generic_recovery_keeps_the_observed_ending_and_lexical_competitor() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("수", "NNB"),
+                component_entry("갈", "VV+ETM"),
+                component_entry("구이", "NNG"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    for (query, pos, text) in [
+        ("있다", CoarsePos::Verb, "갈 수 있는 길이다."),
+        ("구", CoarsePos::Noun, "구이를 차려 놓았다."),
+    ] {
+        let options = CompileOptions::resolve(CompileOptionOverrides {
+            pos: Some(pos),
+            ..CompileOptionOverrides::default()
+        })
+        .unwrap();
+        let off = engine
+            .compile(query, &options)
+            .unwrap()
+            .find_all(text.as_bytes());
+        let (matches, _) = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap()
+            .find_all(text);
+        assert!(
+            matches.iter().all(|found| found.recovery.is_none()),
+            "{query}: {matches:?}"
+        );
+        assert_eq!(
+            matches
+                .into_iter()
+                .map(|found| found.matched)
+                .collect::<Vec<_>>(),
+            off
+        );
+    }
+}
+
+#[test]
 fn exact_variants_report_the_full_raw_edit() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     for (query, pos, raw, canonical, rule) in [
@@ -137,6 +182,27 @@ fn exact_variants_report_the_full_raw_edit() {
             "아니다면",
             "아니라면",
             RecoveryRule::NegativeCopulaConditional,
+        ),
+        (
+            "막다",
+            CoarsePos::Verb,
+            "막어",
+            "막아",
+            RecoveryRule::PredicateEndingHarmony,
+        ),
+        (
+            "먹다",
+            CoarsePos::Verb,
+            "먹아서",
+            "먹어서",
+            RecoveryRule::PredicateEndingHarmony,
+        ),
+        (
+            "놓다",
+            CoarsePos::Verb,
+            "놓었어",
+            "놓았어",
+            RecoveryRule::PredicateEndingHarmony,
         ),
         (
             "학교",
