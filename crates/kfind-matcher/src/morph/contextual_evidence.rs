@@ -467,6 +467,7 @@ fn collect_alternatives(
     }
     let has_other_predicate = syntax.paths.iter().any(|path| {
         !path.token.contains(&normalized.start)
+            && !path.is_nominal_modifier()
             && matches!(
                 path.role,
                 LocalSyntaxRole::Final

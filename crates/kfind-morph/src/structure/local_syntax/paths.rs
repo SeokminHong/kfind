@@ -18,6 +18,15 @@ const VARIANT_ENDINGS: &[(&str, &str, &str)] =
     &include!("../../../../../data/rules/syntax-variant-endings.rs");
 
 impl LocalSyntaxPath<'_> {
+    #[must_use]
+    pub fn is_nominal_modifier(&self) -> bool {
+        self.role == LocalSyntaxRole::Adnominal
+            && self
+                .records
+                .last()
+                .is_some_and(|(_, record)| record.positions() == [Pos::XSN])
+    }
+
     pub(super) fn modifier_role(&self, word: &str) -> LocalSyntaxRole {
         if self.role == LocalSyntaxRole::Auxiliary
             && self
@@ -370,6 +379,17 @@ impl ConstraintResolver {
                     let [last] = suffix.positions else {
                         continue;
                     };
+                    if matches!(first, Pos::NNG | Pos::NNP)
+                        && *last == Pos::XSN
+                        && &word[end..] == "적"
+                    {
+                        add(
+                            Role::Adnominal,
+                            vec![original_record(head), original_record(suffix)],
+                            false,
+                            false,
+                        );
+                    }
                     if !last.is_particle() {
                         continue;
                     }
@@ -600,7 +620,9 @@ impl ConstraintResolver {
                 });
             }
         }
-        if paths.len() == initial
+        if paths[initial..]
+            .iter()
+            .all(LocalSyntaxPath::is_nominal_modifier)
             && graph.edges().iter().any(|edge| {
                 edge.span.start > 0
                     && edge.span.end == word.len()
