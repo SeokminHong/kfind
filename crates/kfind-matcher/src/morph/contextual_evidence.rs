@@ -630,18 +630,24 @@ fn collect_alternatives(
     let mut alternatives = Vec::new();
     let mut nonfinal_path_at_target = false;
     let clause_markers = OnceCell::new();
+    let origin_analyses = || {
+        matched
+            .origins
+            .iter()
+            .filter_map(|origin| query_analyses.get(usize::from(origin.analysis_index)))
+    };
     let supports_query_origin = |predicate: &PredicateIdentity| {
-        matched.origins.iter().any(|origin| {
-            query_analyses
-                .get(usize::from(origin.analysis_index))
-                .is_some_and(|analysis| {
-                    analysis.lemma == predicate.lemma
-                        && matches!(
-                            (analysis.fine_pos, predicate.pos),
-                            (FinePos::Verb, DataFinePos::Vv)
-                                | (FinePos::Adjective, DataFinePos::Va)
+        origin_analyses().any(|analysis| {
+            analysis.lemma == predicate.lemma
+                && matches!(
+                    (analysis.fine_pos, predicate.pos),
+                    (FinePos::Verb, DataFinePos::Vv)
+                        | (FinePos::Adjective, DataFinePos::Va)
+                        | (
+                            FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective,
+                            DataFinePos::Vx
                         )
-                })
+                )
         })
     };
     for (index, path) in syntax.paths.iter().enumerate() {
@@ -652,7 +658,21 @@ fn collect_alternatives(
             nonfinal_path_at_target = true;
             continue;
         }
-        let predicate = predicate_identity(path, window.normalized(), frames);
+        let predicate = path
+            .aligned_auxiliary_stem(window.normalized())
+            .and_then(|stem| {
+                origin_analyses().find(|analysis| {
+                    matches!(
+                        analysis.fine_pos,
+                        FinePos::AuxiliaryVerb | FinePos::AuxiliaryAdjective
+                    ) && analysis.lemma.strip_suffix('다') == Some(stem)
+                })
+            })
+            .map(|analysis| PredicateIdentity {
+                lemma: analysis.lemma.clone(),
+                pos: DataFinePos::Vx,
+            })
+            .or_else(|| predicate_identity(path, window.normalized(), frames));
         let mut observed_subjects = Vec::new();
         let mut observed_objects = Vec::new();
         let mut subject_edges = Vec::new();

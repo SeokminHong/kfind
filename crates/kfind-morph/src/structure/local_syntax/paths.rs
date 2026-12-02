@@ -192,17 +192,39 @@ impl LocalSyntaxPath<'_> {
         if !matches!(self.role, Role::Final | Role::Adnominal | Role::Connective) {
             return None;
         }
-        let (span, record) = self.records.first()?;
+        let (_, record) = self.records.first()?;
         let pos = match *record.positions().first()? {
             Pos::VV => PredicatePos::Verb,
             Pos::VA => PredicatePos::Adjective,
             _ => return None,
         };
+        Some((
+            self.aligned_initial_stem(text, |tag| matches!(tag, "VV" | "VA"))?,
+            pos,
+        ))
+    }
+
+    /// An auxiliary stem with its own source boundary on a VX path.
+    pub fn aligned_auxiliary_stem<'t>(&self, text: &'t str) -> Option<&'t str> {
+        if self.role != LocalSyntaxRole::Auxiliary
+            || self.records.first()?.1.positions().first() != Some(&Pos::VX)
+        {
+            return None;
+        }
+        self.aligned_initial_stem(text, |tag| tag == "VX")
+    }
+
+    fn aligned_initial_stem<'t>(
+        &self,
+        text: &'t str,
+        accepts: impl Fn(&str) -> bool,
+    ) -> Option<&'t str> {
+        let (span, record) = self.records.first()?;
         let stem = if record.positions().len() == 1 {
             span.clone()
         } else {
             let component = record.components().next()?;
-            if component.span.start != 0 || !matches!(component.pos, "VV" | "VA") {
+            if component.span.start != 0 || !accepts(component.pos) {
                 return None;
             }
             span.start..span.start + component.span.end
@@ -210,7 +232,7 @@ impl LocalSyntaxPath<'_> {
         if stem.start != self.token.start || stem.end >= self.token.end {
             return None;
         }
-        Some((text.get(stem)?, pos))
+        text.get(stem)
     }
 
     /// Lexical vowel forms that generate this path's overt past realization.
