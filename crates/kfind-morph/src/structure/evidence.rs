@@ -7,7 +7,7 @@ use crate::structure::paths::nominal::{
 use crate::structure::paths::numeral::{hangul_numeral_spans, numeral_sequence_spans};
 use crate::structure::paths::predicate::{
     PredicateComponent, attached_auxiliary_head_end, attached_auxiliary_spans,
-    compound_predicate_components, leading_predicate_spans,
+    compound_predicate_components, leading_predicate_spans, supports_compound_predicate_component,
 };
 use crate::structure::paths::{
     CommonPathFacts, complete_edges, forward_positions, forward_positions_with_prefix,
@@ -535,15 +535,12 @@ impl TokenEvidence {
         span: &Range<usize>,
         accepts_pos: impl Fn(DataFinePos) -> bool,
     ) -> bool {
-        let start = self
-            .compound_predicate_components
-            .partition_point(|component| (component.start, component.end) < (span.start, span.end));
-        self.compound_predicate_components[start..]
-            .iter()
-            .take_while(|component| component.start == span.start && component.end == span.end)
-            .any(|component| {
-                accepts_pos(component.pos) && (component.declared || !self.has_whole_modifier())
-            })
+        supports_compound_predicate_component(
+            &self.compound_predicate_components,
+            span,
+            accepts_pos,
+            || self.has_whole_modifier(),
+        )
     }
 
     pub(super) fn has_whole_predicate(&self) -> bool {

@@ -1,5 +1,4 @@
 use crate::hangul::{JUNG_I, JUNG_YEO, decompose_syllable, replace_last_vowel};
-use crate::structure::evidence::TokenEvidence;
 use crate::structure::graph::EdgeGraph;
 use crate::structure::lexical::{
     complete_connective_path, complete_dependent_noun_particle_suffix, complete_ha_predicate_path,
@@ -10,10 +9,11 @@ use crate::structure::lexical::{
     is_unfusible_connective_syllable, numeric_unit_path, numeric_unit_path_at,
     predicate_inflected_path, predicate_pos_matches, structural_predicate_pos_matches,
 };
-use crate::structure::paths::forward_positions;
 use crate::structure::paths::predicate::{
-    compound_predicate_pos, has_complete_attached_auxiliary_path, is_attached_auxiliary_whole_path,
+    compound_predicate_components, compound_predicate_pos, has_complete_attached_auxiliary_path,
+    is_attached_auxiliary_whole_path, supports_compound_predicate_component,
 };
+use crate::structure::paths::{CommonPathFacts, forward_positions};
 use crate::structure::roman_numeral::{is_roman_digit, is_roman_numeral};
 use crate::structure::{ConstraintResolver, ConstraintUnavailable};
 use crate::{
@@ -2050,15 +2050,39 @@ impl ConstraintResolver {
         {
             return Err(ConstraintUnavailable::InvalidSpans);
         }
-        TokenEvidence::collect(&self.resource, text, node_limit, false, false, false).map(
-            |evidence| {
-                evidence.supports_compound_predicate_component(&anchor, |component_pos| {
-                    source_positions
+        let graph = EdgeGraph::collect(&self.resource, text, node_limit)?;
+        let facts = CommonPathFacts::collect(text, &graph);
+        let components = compound_predicate_components(
+            text.len(),
+            &graph,
+            &facts.predicate_boundaries,
+            &facts.terminal_ending_positions,
+        );
+        Ok(supports_compound_predicate_component(
+            &components,
+            &anchor,
+            |component_pos| {
+                source_positions
+                    .iter()
+                    .any(|pos| predicate_pos_matches(component_pos.as_str(), pos))
+            },
+            || {
+                // A whole edge itself completes the path from the first byte to the last.
+                graph.starting_at(0).iter().any(|edge| {
+                    if edge.span.end != text.len() {
+                        return false;
+                    }
+                    let mut positions = graph
+                        .positions(edge)
                         .iter()
-                        .any(|pos| predicate_pos_matches(component_pos.as_str(), pos))
+                        .filter_map(|pos| pos.fine_pos());
+                    matches!(
+                        positions.next(),
+                        Some(DataFinePos::Mm | DataFinePos::Mag | DataFinePos::Maj)
+                    ) && positions.next().is_none()
                 })
             },
-        )
+        ))
     }
 
     /// Checks a predicate start strictly inside the first verified case particle.
