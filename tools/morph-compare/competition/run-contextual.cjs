@@ -2,7 +2,9 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 
-const [wasm, fullPos, component, predicates, frames, checkOutput] = process.argv.slice(2);
+const [wasm, fullPos, component, predicates, frames, ...options] = process.argv.slice(2);
+const checkOutput = options.includes('--verify-output-levels');
+const measure = options.includes('--measure-search');
 const { Kfind, PredicateFrameResource } = require(resolve(wasm, 'kfind.js'));
 const engine = Kfind.withResources({
     fullPos: readFileSync(fullPos),
@@ -17,9 +19,14 @@ try {
         const matcher = engine.compileContextual(query, options);
         const smart = engine.compile(query, options);
         try {
+            const start = measure ? process.hrtime.bigint() : 0n;
             const results = frameResource
                 ? matcher.findAll(text, frameResource, precision)
                 : matcher.findAllWithSyntax(text);
+            if (measure) {
+                const searchNs = Number(process.hrtime.bigint() - start);
+                process.stderr.write(JSON.stringify({ id, searchNs }) + '\n');
+            }
             const actual = results.map(hit => [hit.start, hit.end]);
             const smartMatches = smart.findAll(text);
             const expected = smartMatches.map(hit => [hit.start, hit.end]);
@@ -28,7 +35,7 @@ try {
             } else {
                 assert(actual.every(span => expected.some(([from, to]) => from === span[0] && to === span[1])), id);
             }
-            if (checkOutput === '--verify-output-levels' && frameResource) {
+            if (checkOutput && frameResource) {
                 const summarize = ({ start, end, disposition, unavailable, partialSpan }) => ({
                     start, end, disposition, ...(unavailable === undefined ? {} : { unavailable }),
                     ...(partialSpan === undefined ? {} : { partialSpan }),
