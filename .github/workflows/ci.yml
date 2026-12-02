@@ -209,6 +209,8 @@ jobs:
           node-version: 24
       - name: Build and validate the package
         run: pnpm --dir packages/kfind run pack:check
+      - name: Build and validate the Contextual WASM profile
+        run: scripts/build-wasm-profiles.sh contextual
 
   chocolatey-package:
     name: Chocolatey package
