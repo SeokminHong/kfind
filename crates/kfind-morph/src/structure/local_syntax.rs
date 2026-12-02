@@ -231,7 +231,13 @@ impl ConstraintResolver {
                     }
                     let mut auxiliary = None;
                     for right in destination_paths.clone() {
-                        let mut edge_evidence = evidence;
+                        let mut edge_evidence = if crossed_marked_head
+                            && evidence == LocalSyntaxEvidence::MorphologySupported
+                        {
+                            LocalSyntaxEvidence::UnresolvedCloserNominalHead
+                        } else {
+                            evidence
+                        };
                         let relation = match (role, paths[right].role) {
                             (Role::Subject, Role::Adnominal | Role::Connective | Role::Final) => {
                                 SyntaxRelation::NominativePredicate
@@ -247,12 +253,6 @@ impl ConstraintResolver {
                                 SyntaxRelation::AccusativePredicate
                             }
                             (Role::Adnominal, _) if paths[right].has_nominal_head() => {
-                                if crossed_marked_head
-                                    && edge_evidence == LocalSyntaxEvidence::MorphologySupported
-                                {
-                                    edge_evidence =
-                                        LocalSyntaxEvidence::UnresolvedCloserNominalHead;
-                                }
                                 SyntaxRelation::AdnominalHead
                             }
                             (Role::Genitive, _) if paths[right].has_nominal_head() => {
@@ -514,10 +514,19 @@ impl ConstraintResolver {
                         }
                         evidence = LocalSyntaxEvidence::UnresolvedInterveningToken;
                     }
-                    if role == Role::Adnominal && !crossed_marked_head {
-                        crossed_marked_head = destination_paths
-                            .clone()
-                            .any(|path| paths[path].has_marked_nominal_head());
+                    if !crossed_marked_head {
+                        crossed_marked_head = match role {
+                            Role::Adnominal => destination_paths
+                                .clone()
+                                .any(|path| paths[path].has_marked_nominal_head()),
+                            Role::Determiner | Role::Genitive => {
+                                evidence == LocalSyntaxEvidence::MorphologySupported
+                                    && transparent
+                                        .iter()
+                                        .all(|&path| paths[path].has_marked_nominal_head())
+                            }
+                            _ => false,
+                        };
                     }
                     through.push(Arc::from(transparent));
                 }
