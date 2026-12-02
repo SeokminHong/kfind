@@ -189,6 +189,7 @@ impl ConstraintResolver {
         text: &str,
         target: Range<usize>,
         nominalizing_origin: bool,
+        frame_selection: bool,
         limit: usize,
         is_token_character: impl Fn(char) -> bool,
     ) -> Result<Option<LocalSyntax<'a>>, ConstraintUnavailable> {
@@ -217,7 +218,8 @@ impl ConstraintResolver {
             && !paths
                 .iter()
                 .any(|path| path.predicate_nominalization_at(&target));
-        let final_predicate = paths.iter().any(|path| path.role == LocalSyntaxRole::Final);
+        let final_predicate =
+            frame_selection && paths.iter().any(|path| path.role == LocalSyntaxRole::Final);
         if !nominal_rival && !final_predicate {
             return Ok(None);
         }

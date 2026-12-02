@@ -26,6 +26,9 @@ try {
 통사 증거가 필요하면 같은 버전의 Compact Component 파일을 읽어
 `Kfind.withResources({ component })`로 초기화한 후
 `compileContextual(query).findAllWithSyntax(text)`를 호출합니다.
+상세 통사 증거에 정밀 판정을 적용하려면 `findAllWithSyntax(text, true)`를
+사용합니다. 기본 결과와 출처는 `findAllSyntaxPrecision(text)`으로,
+범위와 판정 상태는 `findAllSyntaxSummary(text, true)`로 조회합니다.
 용언 문형을 사용하려면 별도 `krdict.kfpf`의 bytes로 이 패키지의
 `PredicateFrameResource`를 생성하고 `findAll(text, frames)`에 전달합니다.
 세 번째 인자를 `true`로 전달하면 선택적 정밀 판정을 적용합니다.

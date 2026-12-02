@@ -21,7 +21,8 @@ node "$suite/score-contextual.cjs" "$out/jobs.jsonl" "$out/native.jsonl" "$out/w
 ```
 
 두 실행에서 문형 파일 인자에 `-`를 주면 문형 자원을 열지 않고
-통사 증거만 조회한다. WASM에서는 `findAllWithSyntax(text)`를 사용한다.
+통사 증거와 통사 정밀 판정을 사용한다. WASM에서는
+`findAllWithSyntax(text, precision)`을 호출한다.
 
 기존 207작업을 재실행할 때는 `contextual-replay.cjs`에 모드
 `jobs` 또는 `gold`, 첫 문형 실험의 `automatic.jsonl`과

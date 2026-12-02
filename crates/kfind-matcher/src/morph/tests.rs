@@ -69,6 +69,21 @@ fn contextual_nominal_attribution_preserves_a_competing_overt_object() {
             .unwrap();
         assert!(!kept.contains(&first.matched));
         assert!(kept.contains(&last.matched));
+        let syntax = matcher
+            .find_all_with_contextual_evidence(&text, Some(&resolver), None)
+            .unwrap();
+        let syntax_kept = matcher
+            .find_all_with_syntax_precision(&text, Some(&resolver))
+            .unwrap();
+        assert_eq!(
+            syntax
+                .into_iter()
+                .filter(|hit| hit.disposition == ContextualDisposition::Retain)
+                .map(|hit| hit.matched)
+                .collect::<Vec<_>>(),
+            kept,
+        );
+        assert_eq!(syntax_kept, kept);
     }
 }
 

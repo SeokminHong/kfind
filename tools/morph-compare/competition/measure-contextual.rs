@@ -50,7 +50,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (0, counts, delays)
     } else {
         let frame_start = Instant::now();
-        let frames = if mode == "syntax" {
+        let frames = if matches!(mode.as_str(), "syntax" | "syntax-precision") {
             None
         } else {
             Some(PredicateFrames::decode(&fs::read(frames)?)?)
@@ -60,6 +60,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map_or(0, |_| frame_start.elapsed().as_nanos());
         let matcher = engine.compile_contextual(query, &options)?;
         let (counts, delays) = observations(|| {
+            if mode == "syntax-precision" {
+                return black_box(matcher.find_all_syntax_precision(&text).unwrap()).len();
+            }
             if mode == "match-only" {
                 return black_box(
                     matcher

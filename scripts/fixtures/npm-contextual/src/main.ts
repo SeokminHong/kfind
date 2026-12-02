@@ -21,10 +21,13 @@ async function search(mode: string) {
     return matcher.findAll(text).map(({ start, end }) => text.slice(start, end));
   }
   if (!engine.componentResourceLoaded) engine.loadComponentResource(await bytes("component.kfc"));
-  using matcher = engine.compileContextual("먹다");
   if (mode === "syntax") {
-    return matcher.findAllWithSyntax(text).map(({ start, end }) => text.slice(start, end));
+    const competition = "🧪 고단한 삶을 살았다.";
+    using matcher = engine.compileContextual("살다", { pos: "verb" });
+    return matcher.findAllSyntaxPrecision(competition)
+      .map(({ start, end }) => competition.slice(start, end));
   }
+  using matcher = engine.compileContextual("먹다");
   frames ??= new bindings.PredicateFrameResource(await bytes("krdict.kfpf"));
   return matcher.findAllPrecision(text, frames).map(({ start, end }) => text.slice(start, end));
 }

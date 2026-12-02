@@ -179,10 +179,27 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: &PredicateFrames,
     ) -> Result<Vec<PhraseMatch>, ContextualQueryError> {
+        self.contextual_precision(text, resolver, Some(frames))
+    }
+
+    pub fn find_all_with_syntax_precision(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+    ) -> Result<Vec<PhraseMatch>, ContextualQueryError> {
+        self.contextual_precision(text, resolver, None)
+    }
+
+    fn contextual_precision(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<PhraseMatch>, ContextualQueryError> {
         self.contextual_search(
             text,
             resolver,
-            Some(frames),
+            frames,
             ContextualOutput::Matches,
             |matched, observation| {
                 let (_, disposition, _) = unpack_observation(observation);
@@ -216,13 +233,18 @@ impl MorphMatcher {
             .find_all_with_meta(text.as_bytes())
             .into_iter()
             .filter_map(|matched| {
-                // Frame decisions require a verb or adjective origin recorded for this match.
-                if check_predicate_origin
-                    && !matched.atoms[0].origins.iter().any(|origin| {
-                        query_analyses
-                            .get(usize::from(origin.analysis_index))
-                            .is_some_and(is_predicate)
-                    })
+                let origins = &matched.atoms[0].origins;
+                let nominalizing_origin =
+                    !origins.is_empty() && origins.iter().all(Origin::ends_with_nominalizer);
+                if matches_only
+                    && !nominalizing_origin
+                    && (frames.is_none()
+                        || check_predicate_origin
+                            && !origins.iter().any(|origin| {
+                                query_analyses
+                                    .get(usize::from(origin.analysis_index))
+                                    .is_some_and(is_predicate)
+                            }))
                 {
                     return project(
                         matched,
@@ -233,10 +255,6 @@ impl MorphMatcher {
                     .ok_or(ContextualUnavailable::ComponentResource)
                     .and_then(|resolver| {
                         let target = matched.atoms[0].core.clone();
-                        let origins = &matched.atoms[0].origins;
-                        let nominalizing_origin = frames.is_some()
-                            && !origins.is_empty()
-                            && origins.iter().all(Origin::ends_with_nominalizer);
                         let sentence = match &mut cached {
                             Some((span, observation))
                                 if span.start <= target.start
@@ -292,6 +310,7 @@ impl MorphMatcher {
                                                     window.normalized(),
                                                     core,
                                                     nominalizing_origin,
+                                                    frames.is_some(),
                                                     DEFAULT_LATTICE_NODE_LIMIT,
                                                     is_token_character,
                                                 )
@@ -708,18 +727,6 @@ fn collect_alternatives(
             alternatives.insert(first, alternative);
         }
     }
-    let has_other_predicate = syntax.paths.iter().any(|path| {
-        !path.token.contains(&normalized.start)
-            && !path.is_nominal_modifier()
-            && matches!(
-                path.role,
-                LocalSyntaxRole::Final
-                    | LocalSyntaxRole::Connective
-                    | LocalSyntaxRole::Adnominal
-                    | LocalSyntaxRole::Auxiliary
-                    | LocalSyntaxRole::UnresolvedPredicate
-            )
-    });
     let disposition = if sentence.partial {
         ContextualDisposition::Retain
     } else if nominalizing_origin && selection::nominal_phrase_supports_rival(syntax, normalized) {
@@ -731,7 +738,21 @@ fn collect_alternatives(
         frames,
     ) {
         ContextualDisposition::CompetingArgumentAttribution
-    } else if !has_other_predicate && syntax.unresolved_tokens.is_empty() {
+    } else if frames.is_some()
+        && syntax.unresolved_tokens.is_empty()
+        && !syntax.paths.iter().any(|path| {
+            !path.token.contains(&normalized.start)
+                && !path.is_nominal_modifier()
+                && matches!(
+                    path.role,
+                    LocalSyntaxRole::Final
+                        | LocalSyntaxRole::Connective
+                        | LocalSyntaxRole::Adnominal
+                        | LocalSyntaxRole::Auxiliary
+                        | LocalSyntaxRole::UnresolvedPredicate
+                )
+        })
+    {
         frame_preference(&alternatives)
     } else {
         ContextualDisposition::Retain

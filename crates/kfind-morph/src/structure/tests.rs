@@ -797,7 +797,7 @@ fn final_predicate_selection_opens_relations_only_with_a_preceding_object() {
     ] {
         let target = start..start + "먹".len();
         let syntax = resolver
-            .local_syntax_for_precision(text, target, false, 64, char::is_alphanumeric)
+            .local_syntax_for_precision(text, target, false, true, 64, char::is_alphanumeric)
             .unwrap();
         if required {
             let syntax = syntax.unwrap();
