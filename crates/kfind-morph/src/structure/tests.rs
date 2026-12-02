@@ -784,6 +784,7 @@ fn an_aligned_regular_stem_coexists_with_an_irregular_identity() {
 #[test]
 fn final_predicate_selection_opens_relations_only_with_a_preceding_object() {
     let resolver = resolver_from_entries([
+        atomic("그", "MM"),
         atomic("약", "NNG"),
         atomic("을", "JKO"),
         expression("먹고", "VV+EC", "먹/VV/*+고/EC/*"),
@@ -792,7 +793,7 @@ fn final_predicate_selection_opens_relations_only_with_a_preceding_object() {
     for (text, start, required) in [
         ("약을 먹고", "약을 ".len(), false),
         ("먹었다 약을", 0, false),
-        ("약을 먹었다", "약을 ".len(), true),
+        ("그 약을 먹었다", "그 약을 ".len(), true),
     ] {
         let target = start..start + "먹".len();
         let syntax = resolver
@@ -805,6 +806,21 @@ fn final_predicate_selection_opens_relations_only_with_a_preceding_object() {
                     && &text[syntax.paths[edge.left].token.clone()] == "약을"
                     && &text[syntax.paths[edge.right].token.clone()] == "먹었다"
             }));
+            assert!(syntax.relations.iter().all(|edge| {
+                matches!(
+                    edge.relation,
+                    SyntaxRelation::NominativePredicate | SyntaxRelation::AccusativePredicate
+                )
+            }));
+            let full = resolver
+                .complete_case_projection(text, 64, &syntax)
+                .unwrap()
+                .unwrap();
+            assert!(
+                full.relations
+                    .iter()
+                    .any(|edge| edge.relation == SyntaxRelation::DeterminerHead)
+            );
         } else {
             assert!(syntax.is_none(), "{text}");
         }

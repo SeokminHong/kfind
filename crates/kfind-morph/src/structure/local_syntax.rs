@@ -95,11 +95,14 @@ pub struct LocalSyntax<'a> {
     pub argument_sharing_complete: bool,
     /// Whether possible attachments across a marked nominal phrase fit in the budget.
     pub nominal_boundary_complete: bool,
+    case_projection: Option<Vec<TokenPaths>>,
 }
+
+type TokenPaths = (Range<usize>, Range<usize>, bool);
 
 struct LocalSyntaxTokens<'a> {
     paths: Vec<LocalSyntaxPath<'a>>,
-    tokens: Vec<(Range<usize>, Range<usize>, bool)>,
+    tokens: Vec<TokenPaths>,
 }
 
 impl LocalSyntax<'_> {
@@ -176,7 +179,7 @@ impl ConstraintResolver {
             return Err(ConstraintUnavailable::InvalidSpans);
         }
         let source = self.local_syntax_tokens(text, limit, &is_token_character, None)?;
-        self.local_syntax_relations(text, target, limit, source)
+        self.local_syntax_relations(text, target, limit, source, false)
     }
 
     /// Builds sentence relations only when the source token supports a final predicate.
@@ -218,7 +221,25 @@ impl ConstraintResolver {
         {
             return Ok(None);
         }
-        self.local_syntax_relations(text, 0..text.len(), limit, source)
+        self.local_syntax_relations(text, 0..text.len(), limit, source, true)
+            .map(Some)
+    }
+
+    /// Completes the relations of a case projection from the same NFC text and morphology paths.
+    pub fn complete_case_projection<'a>(
+        &self,
+        text: &str,
+        limit: usize,
+        projection: &LocalSyntax<'a>,
+    ) -> Result<Option<LocalSyntax<'a>>, ConstraintUnavailable> {
+        let Some(tokens) = &projection.case_projection else {
+            return Ok(None);
+        };
+        let source = LocalSyntaxTokens {
+            paths: projection.paths.clone(),
+            tokens: tokens.clone(),
+        };
+        self.local_syntax_relations(text, 0..text.len(), limit, source, false)
             .map(Some)
     }
 
@@ -267,6 +288,7 @@ impl ConstraintResolver {
         target: Range<usize>,
         limit: usize,
         source: LocalSyntaxTokens<'a>,
+        case_only: bool,
     ) -> Result<LocalSyntax<'a>, ConstraintUnavailable> {
         let LocalSyntaxTokens { paths, tokens } = source;
         let adjacent = |left: &Range<usize>, right: &Range<usize>| {
@@ -286,6 +308,9 @@ impl ConstraintResolver {
         for (index, (span, source_paths, _)) in tokens.iter().enumerate() {
             for left in source_paths.clone() {
                 let role = paths[left].modifier_role(&text[span.clone()]);
+                if case_only && !matches!(role, Role::Subject | Role::Object) {
+                    continue;
+                }
                 if matches!(
                     role,
                     Role::Nominal
@@ -452,6 +477,9 @@ impl ConstraintResolver {
                             )
                             && paths[right].role == Role::Adnominal;
                         if touches_target(span) || touches_target(next) {
+                            if case_only && crossed_nominal_phrase {
+                                continue;
+                            }
                             let output = if crossed_nominal_phrase {
                                 &mut across_nominal_phrases
                             } else {
@@ -475,11 +503,13 @@ impl ConstraintResolver {
                                 evidence: edge_evidence,
                             });
                         }
-                        if matches!(
-                            relation,
-                            SyntaxRelation::NominativePredicate
-                                | SyntaxRelation::AccusativePredicate
-                        ) && edge_evidence == LocalSyntaxEvidence::MorphologySupported
+                        if !case_only
+                            && matches!(
+                                relation,
+                                SyntaxRelation::NominativePredicate
+                                    | SyntaxRelation::AccusativePredicate
+                            )
+                            && edge_evidence == LocalSyntaxEvidence::MorphologySupported
                             && paths[right].role == Role::Connective
                             && matches!(
                                 paths[right].connective_ending(text),
@@ -646,10 +676,9 @@ impl ConstraintResolver {
         nominal_boundary_complete &= across_nominal_phrases.len() <= available;
         relations.extend(across_nominal_phrases.into_iter().take(available));
         let unresolved_tokens = tokens
-            .into_iter()
-            .filter_map(|(token, indices, _)| {
-                (indices.is_empty() || paths[indices.start].nominal_hypothesis).then_some(token)
-            })
+            .iter()
+            .filter(|(_, indices, _)| indices.is_empty() || paths[indices.start].nominal_hypothesis)
+            .map(|(token, _, _)| token.clone())
             .collect();
         Ok(LocalSyntax {
             paths,
@@ -658,6 +687,7 @@ impl ConstraintResolver {
             possible_shared_arguments: sharing,
             argument_sharing_complete,
             nominal_boundary_complete,
+            case_projection: case_only.then_some(tokens),
         })
     }
 }

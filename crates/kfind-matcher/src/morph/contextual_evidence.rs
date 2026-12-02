@@ -341,7 +341,7 @@ impl MorphMatcher {
                         {
                             return Ok((Vec::new(), decision.disposition, None));
                         }
-                        let (alternatives, disposition) = collect_alternatives(
+                        let (mut alternatives, mut disposition) = collect_alternatives(
                             sentence,
                             matched,
                             &normalized,
@@ -349,6 +349,26 @@ impl MorphMatcher {
                             frames,
                             full_evidence,
                         );
+                        if matches_only
+                            && disposition != ContextualDisposition::Retain
+                            && let Some(syntax) = resolver
+                                .complete_case_projection(
+                                    sentence.window.normalized(),
+                                    DEFAULT_LATTICE_NODE_LIMIT,
+                                    &sentence.syntax,
+                                )
+                                .map_err(ContextualUnavailable::LocalStructure)?
+                        {
+                            sentence.syntax = syntax;
+                            (alternatives, disposition) = collect_alternatives(
+                                sentence,
+                                matched,
+                                &normalized,
+                                query_analyses,
+                                frames,
+                                false,
+                            );
+                        }
                         if let Some(cache) = &mut sentence.repeated_decisions {
                             let decision = CachedDecision {
                                 target: normalized,
