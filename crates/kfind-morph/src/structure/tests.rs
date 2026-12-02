@@ -24,6 +24,41 @@ use std::sync::Arc;
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn local_syntax_keeps_nominalized_predicates_and_copula_competition() {
+    use crate::LocalSyntaxRole;
+
+    let resolver = resolver_from_entries([
+        atomic("학생", "NNG"),
+        atomic("친구", "NNG"),
+        atomic("란", "NNG"),
+        expression("란", "VCP+ETM", "이/VCP/*+라는/ETM/*"),
+        atomic("떠나", "VV"),
+        atomic("앉", "VV"),
+        atomic("기", "ETN"),
+        atomic("이", "ETN"),
+        atomic("음", "ETN"),
+    ]);
+    for (word, role, expected) in [
+        ("친구란", LocalSyntaxRole::Adnominal, true),
+        ("친구란", LocalSyntaxRole::Nominal, true),
+        ("학생란", LocalSyntaxRole::Adnominal, false),
+        ("떠나기", LocalSyntaxRole::Nominal, true),
+        ("앉음", LocalSyntaxRole::Nominal, true),
+        ("떠나이", LocalSyntaxRole::Nominal, false),
+    ] {
+        let syntax = resolver
+            .local_syntax(word, 0..word.len(), 48, char::is_alphanumeric)
+            .unwrap();
+        assert_eq!(
+            syntax.paths.iter().any(|path| path.role == role),
+            expected,
+            "{word}: {role:?}"
+        );
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_case_chains_preserve_the_verified_case_through_auxiliary_particles() {
     use crate::LocalSyntaxRole;
 
