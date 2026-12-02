@@ -40,6 +40,12 @@ pub(super) fn find(matcher: &MorphMatcher, haystack: &[u8]) -> Option<LineMatchK
 }
 
 fn first_anchor(matcher: &MorphMatcher, haystack: &[u8]) -> Option<LineMatchKind> {
+    if matcher.is_line_local && matcher.fused_copula_anchor.is_none() {
+        return matcher
+            .anchor_engine
+            .first_line_local_start(haystack)
+            .map(LineMatchKind::Candidate);
+    }
     matcher
         .anchor_hits(haystack, 0)
         .next()

@@ -118,17 +118,13 @@ impl AnchorEngine {
                 searched_work_bytes,
                 max_memory_bytes,
             } => {
-                let searched_bytes = haystack.len().saturating_sub(at);
-                let work_bytes = searched_bytes.saturating_mul(finders.len());
-                let previous_work = searched_work_bytes
-                    .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                        Some(current.saturating_add(work_bytes))
-                    })
-                    .unwrap_or_else(|current| current);
-                let total_work = previous_work.saturating_add(work_bytes);
-                let matcher = (total_work >= LAZY_AUTOMATON_WORK_BYTES)
-                    .then(|| automaton.get_or_init(|| build_automaton(finders, *max_memory_bytes)))
-                    .and_then(Option::as_ref);
+                let matcher = automaton_for_search(
+                    finders,
+                    automaton,
+                    searched_work_bytes,
+                    *max_memory_bytes,
+                    haystack.len() - at,
+                );
                 match matcher {
                     Some(matcher) => AnchorHits::Many {
                         offset: at,
@@ -136,6 +132,38 @@ impl AnchorEngine {
                     },
                     None => AnchorHits::Direct(DirectAnchorHits::new(finders, haystack, at)),
                 }
+            }
+        }
+    }
+
+    pub(crate) fn first_line_local_start(&self, haystack: &[u8]) -> Option<usize> {
+        match self {
+            Self::One { finder, .. } => finder.find(haystack),
+            Self::Many {
+                finders,
+                automaton,
+                searched_work_bytes,
+                max_memory_bytes,
+            } => {
+                if let Some(matcher) = automaton_for_search(
+                    finders,
+                    automaton,
+                    searched_work_bytes,
+                    *max_memory_bytes,
+                    haystack.len(),
+                ) {
+                    // Ties may choose another anchor ending at the same byte.
+                    // A line-local anchor cannot move the result to another line.
+                    return matcher.find(haystack).map(|hit| hit.start());
+                }
+                finders
+                    .iter()
+                    .filter_map(|finder| {
+                        let start = finder.find(haystack)?;
+                        Some((start + finder.needle().len(), start))
+                    })
+                    .min()
+                    .map(|(_, start)| start)
             }
         }
     }
@@ -160,6 +188,25 @@ impl AnchorEngine {
     fn find_overlapping(&self, haystack: &[u8], at: usize) -> Vec<AnchorHit> {
         self.hits(haystack, at).collect()
     }
+}
+
+fn automaton_for_search<'a>(
+    finders: &[Finder<'static>],
+    automaton: &'a OnceLock<Option<AhoCorasick>>,
+    searched_work_bytes: &AtomicUsize,
+    max_memory_bytes: usize,
+    searched_bytes: usize,
+) -> Option<&'a AhoCorasick> {
+    let work_bytes = searched_bytes.saturating_mul(finders.len());
+    let previous_work = searched_work_bytes
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+            Some(current.saturating_add(work_bytes))
+        })
+        .unwrap_or_else(|current| current);
+    let total_work = previous_work.saturating_add(work_bytes);
+    (total_work >= LAZY_AUTOMATON_WORK_BYTES)
+        .then(|| automaton.get_or_init(|| build_automaton(finders, max_memory_bytes)))
+        .and_then(Option::as_ref)
 }
 
 pub enum AnchorHits<'engine, 'haystack> {
@@ -345,6 +392,19 @@ mod tests {
 
     fn anchors(values: &[&str]) -> Vec<Box<[u8]>> {
         values.iter().map(|value| value.as_bytes().into()).collect()
+    }
+
+    #[test]
+    fn first_line_local_anchor_preserves_the_first_candidate_line() {
+        let matcher = AnchorEngine::new(&anchors(&["권한", "접근권한", "행정"])).unwrap();
+        let head = b"first line\n";
+        let body = "사용자 접근권한\n행정".as_bytes();
+        let mut text = [head, body].concat();
+        for minimum_bytes in [0, LAZY_AUTOMATON_WORK_BYTES] {
+            text.resize(text.len().max(minimum_bytes), b' ');
+            let start = matcher.first_line_local_start(&text).unwrap();
+            assert!((head.len()..head.len() + "사용자 접근권한".len()).contains(&start));
+        }
     }
 
     #[test]
