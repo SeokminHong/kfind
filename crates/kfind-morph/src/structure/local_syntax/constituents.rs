@@ -43,12 +43,16 @@ impl LocalSyntax<'_> {
         let mut incoming = vec![Vec::new(); self.paths.len()];
         let mut destinations = vec![None; self.paths.len()];
         let mut competing = vec![false; self.paths.len()];
-        for edge in self
-            .relations
-            .iter()
-            .filter(|edge| edge.evidence == LocalSyntaxEvidence::MorphologySupported)
-        {
-            incoming[edge.right].push(edge);
+        for edge in self.relations.iter().filter(|edge| {
+            matches!(
+                edge.evidence,
+                LocalSyntaxEvidence::MorphologySupported
+                    | LocalSyntaxEvidence::UnresolvedRelativeArgument
+            )
+        }) {
+            if edge.evidence == LocalSyntaxEvidence::MorphologySupported {
+                incoming[edge.right].push(edge);
+            }
             let destination = self.paths[edge.right].token.start;
             competing[edge.left] |= destinations[edge.left]
                 .replace(destination)
