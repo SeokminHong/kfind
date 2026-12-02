@@ -527,6 +527,7 @@ fn run_kfind(
                     recoveries.push(json!({
                         "span": span,
                         "rule_id": evidence.rule.id(),
+                        "supporting_rule_ids": evidence.supporting_rules.into_iter().map(|rule| rule.id()).collect::<Vec<_>>(),
                         "edit_cost": evidence.edit_cost,
                         "raw_window": evidence.raw_window,
                         "raw_edit": evidence.raw_edit,
@@ -545,6 +546,7 @@ fn run_kfind(
                     "anchor_hits": diagnostics.anchor_hits,
                     "verification_attempts": diagnostics.verification_attempts,
                     "window_rejections": diagnostics.window_rejections,
+                    "competing_surface_windows": diagnostics.competing_surface_windows,
                     "plan_limit_reached": diagnostics.plan_limit_reached,
                     "spacing_context_unavailable": diagnostics.spacing_context_unavailable,
                 },

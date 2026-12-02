@@ -122,7 +122,7 @@ fn is_modifier(resource: &ComponentResource, text: &str) -> bool {
     })
 }
 
-fn has_whole_positions(
+pub(super) fn has_whole_positions(
     resource: &ComponentResource,
     text: &str,
     accepts: impl Fn(&[ComponentPos]) -> bool,

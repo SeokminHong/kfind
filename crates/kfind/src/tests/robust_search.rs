@@ -82,3 +82,79 @@ fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
             .all(|item| item.recovery.is_none())
     );
 }
+
+#[test]
+fn exact_variants_report_the_full_raw_edit() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    for (query, pos, raw, canonical, rule) in [
+        (
+            "아니다",
+            CoarsePos::Adjective,
+            "아니다면",
+            "아니라면",
+            RecoveryRule::NegativeCopulaConditional,
+        ),
+        (
+            "학교",
+            CoarsePos::Noun,
+            "학학교",
+            "학교",
+            RecoveryRule::CollapseRepeatedSyllable,
+        ),
+        (
+            "학교",
+            CoarsePos::Noun,
+            "학~교",
+            "학교",
+            RecoveryRule::RemoveIntrusivePunctuation,
+        ),
+        (
+            "두루미",
+            CoarsePos::Noun,
+            "두미루",
+            "두루미",
+            RecoveryRule::TransposeAdjacentSyllables,
+        ),
+        (
+            "경험",
+            CoarsePos::Noun,
+            "경혐이",
+            "경험이",
+            RecoveryRule::ReplaceJamo,
+        ),
+        (
+            "눈송이",
+            CoarsePos::Noun,
+            "눈소이에",
+            "눈송이에",
+            RecoveryRule::InsertJamo,
+        ),
+    ] {
+        let options = CompileOptions::resolve(CompileOptionOverrides {
+            pos: Some(pos),
+            ..CompileOptionOverrides::default()
+        })
+        .unwrap();
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (raw_matches, _) = matcher.find_all(raw);
+        let recovered = raw_matches
+            .iter()
+            .find(|item| item.matched.span == (0..raw.len()))
+            .unwrap_or_else(|| panic!("{raw}: {raw_matches:?}"));
+        let evidence = recovered.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, rule);
+        assert_eq!(evidence.analysis_input, canonical);
+        if rule == RecoveryRule::NegativeCopulaConditional {
+            assert!(
+                evidence
+                    .supporting_rules
+                    .contains(&RecoveryRule::ReplaceJamo)
+            );
+        }
+        let (canon_matches, _) = matcher.find_all(canonical);
+        assert_eq!(canon_matches[0].matched.span, 0..canonical.len());
+        assert!(canon_matches[0].recovery.is_none());
+    }
+}
