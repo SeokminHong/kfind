@@ -153,6 +153,14 @@ jobs:
           python3 -m unittest discover
           --start-directory tools/morph-compare/real_corpus
           --pattern 'test_*.py'
+      - name: Verify the Quick search benchmark
+        run: |
+          python3 -m unittest discover \
+            --start-directory tools/morph-compare/workflows --pattern 'test_*.py'
+          python3 tools/morph-compare/workflows/run.py \
+            --backend literal-scan --backend literal-trigram --runs 1 \
+            --output "$RUNNER_TEMP/search-benchmark"
+          python3 tools/morph-compare/workflows/compare.py "$RUNNER_TEMP/search-benchmark/report.json"
       - name: Check contract review contrast examples
         if: env.FULL_CI == 'true'
         working-directory: tools/morph-compare

@@ -1,0 +1,74 @@
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from analysis import describe, span_counts
+from run import Adapter, prepare_workload, verify_run
+from python_worker import index_delete, index_insert, sqlite_setup, trigram_ids
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_overlapping_predictions_are_matched_once_with_reassignment(self):
+        expected = [(0, 8), (8, 12)]
+        predictions = [(0, 3), (6, 10)]
+        self.assertEqual(
+            span_counts(expected, predictions, True), {"tp": 2, "fp": 0, "fn": 0}
+        )
+        self.assertEqual(
+            span_counts(expected, [(0, 12)], True), {"tp": 1, "fp": 0, "fn": 1}
+        )
+        self.assertEqual(
+            span_counts(expected, predictions, False), {"tp": 0, "fp": 2, "fn": 2}
+        )
+
+    def test_span_validation_rejects_a_split_utf8_scalar(self):
+        docs = [{"text": "😀 한글"}, {"text": "다른 문서"}]
+        queries = [{"document": 0}]
+        run = {"samples": [{"query": 0, "hits": [[0, 1, 4]]}]}
+        with self.assertRaises(UnicodeDecodeError):
+            verify_run(run, docs, queries, [0])
+        run["samples"][0]["hits"] = [[1, 0, 3]]
+        with self.assertRaisesRegex(ValueError, "unexpected document"):
+            verify_run(run, docs, queries, [0])
+
+    def test_unsupported_compound_stays_out_of_schedule(self):
+        analyzer = Adapter("test", "analyzed-lemma-pos", (), "python")
+        queries = [
+            {"query": "n:집 v:가다", "kind": "compound"},
+            {"query": "집", "pos": "noun"},
+        ]
+        request, supported = prepare_workload(
+            analyzer, [{"text": "집에 갔다"}], queries, 5, "mixed"
+        )
+        self.assertEqual(supported, [1])
+        self.assertEqual(request["schedule"], [1] * 5)
+
+    def test_trigram_update_deletes_old_candidate_and_short_queries_fall_back(self):
+        with tempfile.TemporaryDirectory() as directory:
+            connection = sqlite3.connect(Path(directory) / "test.db")
+            try:
+                sqlite_setup(connection, "trigram")
+                with connection:
+                    index_insert(connection, "trigram", 0, "도서관", ())
+                    index_insert(connection, "trigram", 1, "도서", ())
+                self.assertEqual(trigram_ids(connection, "도서관"), [0])
+                self.assertEqual(trigram_ids(connection, "도서"), [0, 1])
+                with connection:
+                    index_delete(connection, "trigram", 0, "도서관")
+                    index_insert(connection, "trigram", 0, "새 도서", ())
+                self.assertEqual(trigram_ids(connection, "도서관"), [])
+            finally:
+                connection.close()
+
+    def test_tail_percentiles_observe_sample_threshold(self):
+        self.assertNotIn("p95", describe(list(range(99))))
+        self.assertEqual(describe(list(range(100)))["p95"], 94)
+        self.assertNotIn("p99", describe(list(range(999))))
+        self.assertEqual(describe(list(range(1000)))["p99"], 989)
+
+
+if __name__ == "__main__":
+    unittest.main()

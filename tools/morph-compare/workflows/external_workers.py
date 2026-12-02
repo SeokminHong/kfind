@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import base64
+import json
+import os
+import platform
+import resource
+import subprocess
+import tempfile
+from pathlib import Path
+from time import perf_counter_ns as now
+
+from python.adapters import komoran_utf16_candidates, lindera_candidates
+
+
+def lindera_batch(documents, runner, stages):
+    with tempfile.TemporaryDirectory(prefix="kfind-lindera-") as directory:
+        source = Path(directory) / "cases.jsonl"
+        output = Path(directory) / "tokens.json"
+        started = now()
+        with source.open("w", encoding="utf-8") as file:
+            for index, text in enumerate(documents):
+                file.write(
+                    json.dumps({"id": str(index), "text": text}, ensure_ascii=False)
+                    + "\n"
+                )
+        stages["document_bridge_input"] = now() - started
+        started = now()
+        subprocess.run([runner, source, output], check=True)
+        stages["analyzer_process_inclusive"] = now() - started
+        started = now()
+        result = json.loads(output.read_text(encoding="utf-8"))
+        if [row["id"] for row in result["results"]] != list(
+            map(str, range(len(documents)))
+        ):
+            raise ValueError("Lindera response has different document IDs")
+        by_doc = [lindera_candidates(row["tokens"]) for row in result["results"]]
+        stages["document_bridge_output"] = now() - started
+    return by_doc, {
+        "version": {
+            "package": result["version"],
+            "dictionary": result.get("dictionary", "embedded-ko-dic"),
+        },
+        "analyzer_stages_ns": {
+            "initialization": round(result["initialization_seconds"] * 1e9),
+            "document_analysis_inclusive": round(result["evaluation_seconds"] * 1e9),
+        },
+    }
+
+
+def komoran_batch(documents, class_directory, stages):
+    started = now()
+    payload = b"\n".join(base64.b64encode(text.encode()) for text in documents) + b"\n"
+    stages["document_bridge_input"] = now() - started
+    started = now()
+    process = subprocess.run(
+        [
+            "java",
+            "-XX:ActiveProcessorCount=1",
+            "-cp",
+            os.pathsep.join(
+                (class_directory, str(Path(class_directory) / "komoran.jar"))
+            ),
+            "KomoranRunner",
+        ],
+        input=payload,
+        check=True,
+        capture_output=True,
+    )
+    stages["analyzer_process_inclusive"] = now() - started
+    started = now()
+    lines = process.stdout.decode().splitlines()
+    if len(lines) != len(documents):
+        raise ValueError("KOMORAN response has a different document count")
+    by_doc = []
+    unmappable = 0
+    for text, output in zip(documents, lines, strict=True):
+        tokens = []
+        for fields in filter(None, output.split(";")):
+            morph, tag, begin, end = fields.split(",")
+            tokens.append(
+                {
+                    "morph": base64.b64decode(morph).decode(),
+                    "pos": tag,
+                    "begin": int(begin),
+                    "end": int(end),
+                }
+            )
+        candidates, zero_width = komoran_utf16_candidates(text, tokens)
+        by_doc.append(candidates)
+        unmappable += zero_width
+    (performance,) = [
+        line
+        for line in process.stderr.decode().splitlines()
+        if line.startswith("KFIND_PERF\t")
+    ]
+    _, initialization, analysis, _ = performance.split("\t")
+    stages["document_bridge_output"] = now() - started
+    return by_doc, {
+        "version": {"package": "3.3.9", "model": "FULL"},
+        "zero_width_tokens": unmappable,
+        "analyzer_stages_ns": {
+            "initialization": int(initialization),
+            "document_analysis_inclusive": int(analysis),
+        },
+    }
+
+
+def external_batch(backend, documents, executable, stages):
+    run = lindera_batch if backend == "lindera" else komoran_batch
+    by_doc, metadata = run(documents, executable, stages)
+    peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    metadata["analyzer_peak_rss_bytes"] = peak * (
+        1024 if platform.system() == "Linux" else 1
+    )
+    return by_doc, metadata
