@@ -7,7 +7,7 @@
   "sideEffects": ["./generated/kfind.js"],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SeokminHong/kfind.git",
+    "url": "git+https://github.com/kfind-project/kfind.git",
     "directory": "packages/kfind"
   },
   "homepage": "https://kfind.pages.dev/",
