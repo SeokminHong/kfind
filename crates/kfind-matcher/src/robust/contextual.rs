@@ -8,7 +8,7 @@ use super::{
 use crate::morph::{AdjacentTokenDirection, adjacent_token_span};
 use crate::window::AnalysisWindowRef;
 use crate::{
-    AnalysisWindow, ContextualConstructionEvidence, ContextualDisposition, ContextualQueryError,
+    ContextualConstructionEvidence, ContextualDisposition, ContextualQueryError,
     DEFAULT_ANALYSIS_WINDOW_LIMITS,
 };
 
@@ -107,7 +107,10 @@ impl RobustMatcher {
     }
 }
 
-fn contextual_window(input: &str, evidence: &RecoveryEvidence) -> Option<AnalysisWindow> {
+fn contextual_window<'a>(
+    input: &'a str,
+    evidence: &RecoveryEvidence,
+) -> Option<AnalysisWindowRef<'a>> {
     let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
     let raw = evidence.raw_window.clone();
     let previous = adjacent_token_span(
@@ -130,7 +133,5 @@ fn contextual_window(input: &str, evidence: &RecoveryEvidence) -> Option<Analysi
         return None;
     }
     let text = &input[range.clone()];
-    AnalysisWindowRef::from_raw(range, text, limits.max_normalized_scalars)
-        .ok()
-        .map(AnalysisWindowRef::into_owned)
+    AnalysisWindowRef::from_raw(range, text, limits.max_normalized_scalars).ok()
 }

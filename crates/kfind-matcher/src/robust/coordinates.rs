@@ -1,9 +1,10 @@
 use std::ops::Range;
 
-use crate::{AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS};
+use crate::DEFAULT_ANALYSIS_WINDOW_LIMITS;
+use crate::window::AnalysisWindowRef;
 
 pub(super) struct RecoveredWindow<'a> {
-    original: &'a AnalysisWindow,
+    original: &'a AnalysisWindowRef<'a>,
     normalized_edit: Range<usize>,
     analysis_edit: Range<usize>,
     analysis: String,
@@ -11,7 +12,7 @@ pub(super) struct RecoveredWindow<'a> {
 
 impl<'a> RecoveredWindow<'a> {
     pub(super) fn new(
-        original: &'a AnalysisWindow,
+        original: &'a AnalysisWindowRef<'a>,
         normalized_edit: Range<usize>,
         replacement: &str,
     ) -> Option<Self> {
@@ -40,6 +41,10 @@ impl<'a> RecoveredWindow<'a> {
 
     pub(super) fn analysis(&self) -> &str {
         &self.analysis
+    }
+
+    pub(super) fn source(&self) -> &str {
+        self.original.normalized()
     }
 
     pub(super) fn analysis_edit(&self) -> Range<usize> {
@@ -124,7 +129,7 @@ mod tests {
             };
             let raw_text = format!("🙂 {}", encode(&raw));
             let base = "🙂 ".len();
-            let window = AnalysisWindow::extract(
+            let window = AnalysisWindowRef::extract(
                 raw_text.as_bytes(),
                 base..raw_text.len(),
                 DEFAULT_ANALYSIS_WINDOW_LIMITS,
