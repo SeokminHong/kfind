@@ -15,6 +15,10 @@ use crate::{
     AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character,
 };
 
+mod compound;
+
+pub use compound::{ContextualCompoundPredicate, ContextualPredicateEnding};
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PredicateIdentity {
     pub lemma: Box<str>,
@@ -40,6 +44,7 @@ pub struct ContextualAlternative {
     pub observed_subjects: Vec<Range<usize>>,
     pub observed_objects: Vec<Range<usize>>,
     pub relative_clauses: Vec<ContextualRelativeClause>,
+    pub compound_predicates: Vec<ContextualCompoundPredicate>,
     pub frame_support: FrameSupport,
 }
 
@@ -322,10 +327,21 @@ fn collect_alternatives(
         } else {
             FrameSupport::Partial
         };
+        let compound_predicates = if path.role == LocalSyntaxRole::Connective {
+            compound::observations(
+                sentence,
+                index,
+                [&observed_subjects, &observed_objects],
+                frame_support,
+            )
+        } else {
+            Vec::new()
+        };
         let alternative = ContextualAlternative {
             role: path.role,
             predicate,
             supports_query_origin,
+            compound_predicates,
             observed_subjects,
             observed_objects,
             relative_clauses: if matches!(
