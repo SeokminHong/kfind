@@ -178,6 +178,7 @@ mod tests {
             related_adverbs: BTreeSet::new(),
             related_voice_derivations: BTreeMap::new(),
             attested_adverbials: BTreeMap::new(),
+            related_nominals: BTreeMap::new(),
         }
     }
 

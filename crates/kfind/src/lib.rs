@@ -597,6 +597,69 @@ mod tests {
     }
 
     #[test]
+    fn lexical_nominal_derivation_uses_noun_boundaries_and_preserves_inflection() {
+        let enriched = concat!(
+            "lemma\tpos\talternation\tflags\toverrides\n",
+            "울다\tVV\tSurfaceOnly\t\tlexical.dictionary-related-nominal=울음\n",
+            "얼다\tVV\tSurfaceOnly\t\tlexical.dictionary-related-nominal=얼음\n",
+        );
+        let component = encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("울음", "NNG"),
+                component_entry("얼음", "NNG"),
+                component_entry("을", "JKO"),
+            ],
+        )
+        .unwrap();
+        let engine = Engine::with_resources(ResourceBundle {
+            enriched_predicates: Some(enriched),
+            component: Some(component),
+            ..ResourceBundle::default()
+        })
+        .unwrap();
+
+        for (query, text, productive, derived) in [
+            (
+                "울다",
+                "밤새 욺을 적었다. 아이의 울음을 들었다. 보름을 기다렸다.",
+                "욺을",
+                "울음을",
+            ),
+            (
+                "얼다",
+                "물이 얾을 확인했다. 투명한 얼음을 깨뜨렸다. 얼룩을 닦았다.",
+                "얾을",
+                "얼음을",
+            ),
+        ] {
+            for pos in [None, Some(CoarsePos::Verb)] {
+                for expand in [ExpandMode::Inflection, ExpandMode::Derivation] {
+                    let matcher = engine
+                        .compile(
+                            query,
+                            &CompileOptions {
+                                expand,
+                                global_pos: pos,
+                                normalization: NormalizationMode::Canonical,
+                                ..CompileOptions::default()
+                            },
+                        )
+                        .unwrap();
+                    let expected = [productive]
+                        .into_iter()
+                        .chain((expand == ExpandMode::Derivation).then_some(derived));
+                    let actual = matcher
+                        .find_all(text.as_bytes())
+                        .into_iter()
+                        .map(|matched| &text[matched.span]);
+                    assert!(actual.eq(expected), "{query}, {pos:?}, {expand:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn invalid_query_preserves_the_compile_error() {
         let engine = test_engine();
         let error = engine.compile("", &CompileOptions::default()).unwrap_err();

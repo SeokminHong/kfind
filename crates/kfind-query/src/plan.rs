@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 pub(crate) const ATTESTED_SAISIOT_COMPONENT_RULE: &str = "structural.attested-saisiot-component";
 
-use kfind_data::{DICTIONARY_ADVERBIAL_I_RULE_ID, DataFinePos};
+use kfind_data::{DICTIONARY_ADVERBIAL_I_RULE_ID, DICTIONARY_RELATED_NOMINAL_RULE_ID, DataFinePos};
 use kfind_morph::{
     CandidateTokenRelation, ComponentCapability, ContinuationState, MorphContinuation,
     ParticleAllomorph, ParticleTransition, PredicateFlags, PredicatePos, PredicatePosSet,
@@ -416,18 +416,27 @@ impl CandidateProgram {
         };
         let mut patterns = Vec::new();
         for origin in &self.origins {
-            if origin
+            let derived_contract = origin
                 .rule_path
                 .iter()
-                .any(|rule| rule.as_str() == DICTIONARY_ADVERBIAL_I_RULE_ID)
-            {
+                .find_map(|rule| match rule.as_str() {
+                    DICTIONARY_ADVERBIAL_I_RULE_ID => Some((
+                        DataFinePos::Mag,
+                        CandidateTokenRelation::Whole,
+                        MorphContinuation::Exact,
+                    )),
+                    DICTIONARY_RELATED_NOMINAL_RULE_ID => {
+                        Some((DataFinePos::Nng, token_relation, continuation))
+                    }
+                    _ => None,
+                });
+            if let Some((pos, relation, continuation)) = derived_contract {
                 if let Ok(surface) = std::str::from_utf8(&self.anchor) {
-                    let pattern = QueryMorphPattern::new(DataFinePos::Mag, surface)
-                        .with_candidate_contract(
-                            CandidateTokenRelation::Whole,
-                            MorphContinuation::Exact,
-                            component_capability,
-                        );
+                    let pattern = QueryMorphPattern::new(pos, surface).with_candidate_contract(
+                        relation,
+                        continuation,
+                        component_capability,
+                    );
                     if !patterns.contains(&pattern) {
                         patterns.push(pattern);
                     }

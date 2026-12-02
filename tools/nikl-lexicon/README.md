@@ -18,6 +18,9 @@ Python adapter는 세 ZIP snapshot을 읽고 source record와 동형이의 ident
 artifact에서는 제외합니다.
 두 사전이 확인한 형용사의 현재 관형형 `-는`은 표제어와 어미 결합을
 뒷받침하므로 배포 사전에 보존합니다.
+표준국어대사전에서 일반 명사 표제어의 분절과 단일 어간의 어원이 함께
+명사 파생을 명시하면 같은 사전의 일반어 용언 표제어와 연결합니다.
+분류 보고서에 용언과 명사의 원천 ID를 함께 기록합니다.
 
 ```sh
 scripts/build-enriched-predicates.sh

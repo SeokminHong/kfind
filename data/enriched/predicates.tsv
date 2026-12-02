@@ -494,6 +494,7 @@ lemma	pos	alternation	flags	overrides	derivations
 어쩌다	VV	SurfaceOnly		lexical.dictionary-conjugation=어째	
 어처구니없다	VA	SurfaceOnly		lexical.dictionary-conjugation=어처구니없는	
 어처구니없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=어처구니없이	
+얼다	VV	SurfaceOnly		lexical.dictionary-related-nominal=얼음	
 없다	VA	SurfaceOnly		lexical.dictionary-conjugation=없는	
 없다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=없이	
 여지없다	VA	SurfaceOnly		lexical.dictionary-conjugation=여지없는	
@@ -506,6 +507,7 @@ lemma	pos	alternation	flags	overrides	derivations
 외롭다	VA	SurfaceOnly		lexical.dictionary-adverbial-i=외로이	
 요란스럽다	VA	SurfaceOnly		lexical.dictionary-related-adverb=요란스레	
 요러다	VV	SurfaceOnly		lexical.dictionary-conjugation=요래	
+울다	VV	SurfaceOnly		lexical.dictionary-related-nominal=울음	
 원만하다	VA	SurfaceOnly		lexical.dictionary-related-adverb=원만히	
 원망스럽다	VA	SurfaceOnly		lexical.dictionary-related-adverb=원망스레	
 유난스럽다	VA	SurfaceOnly		lexical.dictionary-related-adverb=유난스레	

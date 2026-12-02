@@ -179,6 +179,7 @@ pub enum DataAlternation {
 pub const DICTIONARY_CONJUGATION_RULE_ID: &str = "lexical.dictionary-conjugation";
 pub const DICTIONARY_ADVERBIAL_I_RULE_ID: &str = "lexical.dictionary-adverbial-i";
 pub const DICTIONARY_RELATED_ADVERB_RULE_ID: &str = "lexical.dictionary-related-adverb";
+pub const DICTIONARY_RELATED_NOMINAL_RULE_ID: &str = "lexical.dictionary-related-nominal";
 pub const DICTIONARY_VOICE_DERIVATION_RULE_ID: &str = "lexical.dictionary-voice";
 
 pub fn is_dictionary_surface_rule(id: &str) -> bool {
@@ -187,6 +188,7 @@ pub fn is_dictionary_surface_rule(id: &str) -> bool {
         DICTIONARY_CONJUGATION_RULE_ID
             | DICTIONARY_ADVERBIAL_I_RULE_ID
             | DICTIONARY_RELATED_ADVERB_RULE_ID
+            | DICTIONARY_RELATED_NOMINAL_RULE_ID
     )
 }
 

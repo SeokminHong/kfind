@@ -18,6 +18,7 @@ from nikl_import import (  # noqa: E402
     STDICT_SHA256,
     attach_attested_adverbials,
     attach_krdict_relations,
+    attach_stdict_related_nominals,
     import_snapshot,
     krdict_record,
     opendict_record,
@@ -91,6 +92,12 @@ def main() -> int:
                 source_stats,
                 related_adverb_count=related_adverb_count,
                 related_voice_derivation_count=related_voice_derivation_count,
+            )
+        if source == "stdict":
+            imported = attach_stdict_related_nominals(imported, path, args.cache_dir)
+            source_stats = replace(
+                source_stats,
+                related_nominal_count=sum(len(record.related_nominals) for record in imported),
             )
         if source in {"krdict", "stdict"}:
             for record in imported:

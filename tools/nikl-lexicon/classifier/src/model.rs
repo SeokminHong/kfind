@@ -181,6 +181,7 @@ pub struct SourceRecord {
     pub related_adverbs: BTreeSet<String>,
     pub related_voice_derivations: BTreeMap<String, BTreeSet<String>>,
     pub attested_adverbials: BTreeMap<String, BTreeSet<String>>,
+    pub related_nominals: BTreeMap<String, BTreeSet<String>>,
 }
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -263,7 +264,7 @@ pub fn parse_source_records(input: &str) -> Result<Vec<SourceRecord>, UsageError
     let mut lines = input.lines();
     let header = lines.next().unwrap_or_default();
     if header
-        != "source\tsource_id\traw_homonym\tlemma\tpos\tlexical_status\tconjugations\trelated_adverbs\trelated_voice_derivations\tattested_adverbials"
+        != "source\tsource_id\traw_homonym\tlemma\tpos\tlexical_status\tconjugations\trelated_adverbs\trelated_voice_derivations\tattested_adverbials\trelated_nominals"
     {
         return Err(UsageError::new("unexpected normalized records header"));
     }
@@ -271,7 +272,7 @@ pub fn parse_source_records(input: &str) -> Result<Vec<SourceRecord>, UsageError
         .enumerate()
         .map(|(index, line)| {
             let fields = line.split('\t').collect::<Vec<_>>();
-            if fields.len() != 10 {
+            if fields.len() != 11 {
                 return Err(UsageError::new(format!(
                     "normalized records line {} has {} fields",
                     index + 2,
@@ -300,6 +301,7 @@ pub fn parse_source_records(input: &str) -> Result<Vec<SourceRecord>, UsageError
                     "voice derivation",
                 )?,
                 attested_adverbials: parse_related_targets(fields[9], index + 2, "adverbial")?,
+                related_nominals: parse_related_targets(fields[10], index + 2, "nominal relation")?,
             })
         })
         .collect()
