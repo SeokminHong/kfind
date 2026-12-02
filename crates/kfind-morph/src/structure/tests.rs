@@ -782,22 +782,34 @@ fn an_aligned_regular_stem_coexists_with_an_irregular_identity() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
-fn final_predicate_selection_opens_relations_only_with_a_preceding_object() {
+fn frame_projection_requires_a_preceding_object_and_competing_finals() {
     let resolver = resolver_from_entries([
         atomic("그", "MM"),
         atomic("약", "NNG"),
         atomic("을", "JKO"),
         expression("먹고", "VV+EC", "먹/VV/*+고/EC/*"),
+        expression("먹습니다", "VV+EF", "먹/VV/*+습니다/EF/*"),
         expression("먹었다", "VV+EP+EF", "먹/VV/*+었/EP/*+다/EF/*"),
+        expression("먹었다", "VV+EF", "먹/VV/*+었다/EF/*"),
     ]);
     for (text, start, required) in [
         ("약을 먹고", "약을 ".len(), false),
         ("먹었다 약을", 0, false),
+        ("약을 먹습니다", "약을 ".len(), false),
         ("그 약을 먹었다", "그 약을 ".len(), true),
     ] {
         let target = start..start + "먹".len();
         let syntax = resolver
-            .local_syntax_for_precision(text, target, false, true, 64, char::is_alphanumeric)
+            .local_syntax_for_precision(
+                text,
+                target,
+                super::LocalPrecisionDemand {
+                    object_frame: true,
+                    ..Default::default()
+                },
+                64,
+                char::is_alphanumeric,
+            )
             .unwrap();
         if required {
             let syntax = syntax.unwrap();

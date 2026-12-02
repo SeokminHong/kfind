@@ -98,6 +98,20 @@ pub struct LocalSyntax<'a> {
     case_projection: Option<Vec<TokenPaths>>,
 }
 
+/// The structures that can change the current precision decision.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LocalPrecisionDemand {
+    pub nominalization: bool,
+    pub adnominal_head: Option<AdnominalRival>,
+    pub object_frame: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AdnominalRival {
+    Nominal,
+    NominalOrAdverb,
+}
+
 type TokenPaths = (Range<usize>, Range<usize>, bool);
 
 struct LocalSyntaxTokens<'a> {
@@ -106,6 +120,24 @@ struct LocalSyntaxTokens<'a> {
 }
 
 impl LocalSyntax<'_> {
+    #[must_use]
+    pub fn is_case_projection(&self) -> bool {
+        self.case_projection.is_some()
+    }
+
+    /// Whether the analyzed suffix still allows testing an adnominal head requirement.
+    #[must_use]
+    pub fn can_test_adnominal_head(&self, target_end: usize) -> bool {
+        !self
+            .unresolved_tokens
+            .iter()
+            .any(|span| span.start >= target_end)
+            && !self
+                .paths
+                .iter()
+                .any(|path| path.token.start >= target_end && path.may_supply_adnominal_head())
+    }
+
     /// A structure assigns a single morphology path to each token.
     #[must_use]
     pub fn relations_compatible(&self, relations: &[&LocalSyntaxRelation]) -> bool {
@@ -178,18 +210,17 @@ impl ConstraintResolver {
         if target.is_empty() || text.get(target.clone()).is_none() {
             return Err(ConstraintUnavailable::InvalidSpans);
         }
-        let source = self.local_syntax_tokens(text, limit, &is_token_character, None)?;
+        let source = self.local_syntax_tokens(text, limit, &is_token_character, None, None)?;
         self.local_syntax_relations(text, target, limit, source, false)
     }
 
-    /// Builds the relations requested by final-predicate or predicate-nominalization selection.
+    /// Builds only the relations requested by precision selection.
     /// Returns no graph when the requested evidence cannot affect selection.
     pub fn local_syntax_for_precision<'a>(
         &'a self,
         text: &str,
         target: Range<usize>,
-        nominalizing_origin: bool,
-        frame_selection: bool,
+        demand: LocalPrecisionDemand,
         limit: usize,
         is_token_character: impl Fn(char) -> bool,
     ) -> Result<Option<LocalSyntax<'a>>, ConstraintUnavailable> {
@@ -211,29 +242,64 @@ impl ConstraintResolver {
         let token = start..end;
         let mut paths = Vec::new();
         self.syntax_paths(text, token.clone(), &mut paths, limit)?;
-        let nominal_rival = nominalizing_origin
+        let nominal_rival = demand.nominalization
             && paths
                 .iter()
                 .any(|path| path.lexical_nominal_head_at(&target))
             && !paths
                 .iter()
                 .any(|path| path.predicate_nominalization_at(&target));
-        let final_predicate =
-            frame_selection && paths.iter().any(|path| path.role == LocalSyntaxRole::Final);
-        if !nominal_rival && !final_predicate {
+        let adnominal_rival = demand.adnominal_head.is_some_and(|rival| {
+            paths.iter().any(|path| {
+                matches!(
+                    path.role,
+                    LocalSyntaxRole::Subject | LocalSyntaxRole::Object
+                ) || rival == AdnominalRival::NominalOrAdverb && path.is_lexical_adverb()
+            }) || paths.iter().any(LocalSyntaxPath::has_nominal_head) && {
+                let before = text[..start].trim_end();
+                let previous = before.rsplit(|ch| !is_token_character(ch)).next();
+                previous.is_some_and(|word| self.has_whole_determiner(word))
+            }
+        });
+        let competing_final = demand.object_frame && {
+            let mut finals = paths
+                .iter()
+                .filter(|path| path.role == LocalSyntaxRole::Final);
+            finals.next().is_some_and(|first| {
+                finals.next().is_some() || first.past_vowel_analysis(text).is_some()
+            })
+        };
+        if !nominal_rival && !adnominal_rival && !competing_final {
             return Ok(None);
         }
-        let source =
-            self.local_syntax_tokens(text, limit, &is_token_character, Some((token, paths)))?;
-        if !nominal_rival
-            && !source
-                .paths
-                .iter()
-                .any(|path| path.token.end <= target.start && path.role == LocalSyntaxRole::Object)
+        let target_end = token.end;
+        let require_object_before = (!nominal_rival && !adnominal_rival).then_some(token.start);
+        let source = self.local_syntax_tokens(
+            text,
+            limit,
+            &is_token_character,
+            Some((token, paths)),
+            require_object_before,
+        )?;
+        let all_relations = nominal_rival
+            || adnominal_rival
+                && !source
+                    .paths
+                    .iter()
+                    .any(|path| path.token.start >= target_end && path.may_supply_adnominal_head())
+                && !source
+                    .tokens
+                    .iter()
+                    .any(|(span, paths, _)| span.start >= target_end && paths.is_empty());
+        if !all_relations
+            && (!competing_final
+                || !source.paths.iter().any(|path| {
+                    path.token.end <= target.start && path.role == LocalSyntaxRole::Object
+                }))
         {
             return Ok(None);
         }
-        self.local_syntax_relations(text, 0..text.len(), limit, source, !nominal_rival)
+        self.local_syntax_relations(text, 0..text.len(), limit, source, !all_relations)
             .map(Some)
     }
 
@@ -261,6 +327,7 @@ impl ConstraintResolver {
         limit: usize,
         is_token_character: &impl Fn(char) -> bool,
         mut prepared: Option<(Range<usize>, Vec<LocalSyntaxPath<'a>>)>,
+        require_object_before: Option<usize>,
     ) -> Result<LocalSyntaxTokens<'a>, ConstraintUnavailable> {
         let mut paths = Vec::new();
         let mut start = None;
@@ -269,6 +336,14 @@ impl ConstraintResolver {
             if is_token_character(ch) {
                 start.get_or_insert(at);
             } else if let Some(from) = start.take() {
+                if require_object_before == Some(from)
+                    && !paths
+                        .iter()
+                        .any(|path: &LocalSyntaxPath<'_>| path.role == LocalSyntaxRole::Object)
+                {
+                    // A frame-only decision needs a preceding object. Skip the suffix.
+                    break;
+                }
                 let first = paths.len();
                 if let Some((_, mut token_paths)) =
                     prepared.take_if(|(span, _)| *span == (from..at))

@@ -10,10 +10,7 @@ pub(super) fn window(
     target: Range<usize>,
     limits: AnalysisWindowLimits,
 ) -> Result<AnalysisWindowRef<'_>, AnalysisWindowError> {
-    let jamo_bytes = '\u{1100}'.len_utf8() * 3;
-    let raw_limit = limits
-        .max_raw_bytes
-        .max(limits.max_normalized_scalars.saturating_mul(jamo_bytes));
+    let raw_limit = raw_search_limit(limits);
     let mut span = AnalysisWindowRef::extract_raw_span(text.as_bytes(), target, raw_limit)?;
     let mut size = normalized_size(&text[span.clone()]);
     let mut extend_left = true;
@@ -54,6 +51,34 @@ pub(super) fn window(
         }
     }
     super::normalize_window(text, span, limits)
+}
+
+pub(super) fn can_reach_right_boundary(
+    text: &str,
+    target: &Range<usize>,
+    limits: AnalysisWindowLimits,
+) -> bool {
+    let raw_limit = raw_search_limit(limits);
+    let right = &text[target.end..];
+    let mut extent = target.end;
+    for ch in right
+        .chars()
+        .take_while(|&ch| !super::hard_sentence_break(ch))
+    {
+        extent += ch.len_utf8();
+        if extent - target.start > raw_limit {
+            return false;
+        }
+    }
+    let (bytes, scalars) = normalized_size(&text[target.start..extent]);
+    bytes <= limits.max_raw_bytes && scalars <= limits.max_normalized_scalars
+}
+
+fn raw_search_limit(limits: AnalysisWindowLimits) -> usize {
+    let jamo_bytes = '\u{1100}'.len_utf8() * 3;
+    limits
+        .max_raw_bytes
+        .max(limits.max_normalized_scalars.saturating_mul(jamo_bytes))
 }
 
 fn normalized_size(text: &str) -> (usize, usize) {
