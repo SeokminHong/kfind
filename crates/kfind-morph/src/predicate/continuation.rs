@@ -1888,6 +1888,13 @@ fn verify_simple_continuation(
         }
         ContinuationState::ReportEnding => return None,
     };
+    // The suffix tables describe endings attached to the anchor. CopulaRa
+    // also has an empty surface carrying a rule, so use its usual selection.
+    if state != ContinuationState::CopulaRa
+        && following.chars().next().is_none_or(char::is_whitespace)
+    {
+        return finish_simple_continuation(state, anchor.len(), None);
+    }
     if let Some(continuation) = humble::verify(state, pos, anchor, following) {
         return Some(continuation);
     }
@@ -3784,6 +3791,14 @@ fn verify_simple_continuation(
     {
         return None;
     }
+    finish_simple_continuation(state, anchor.len(), suffix)
+}
+
+fn finish_simple_continuation(
+    state: ContinuationState,
+    anchor_len: usize,
+    suffix: Option<&Suffix>,
+) -> Option<PredicateContinuationMatch> {
     if suffix.is_none()
         && matches!(
             state,
@@ -3799,7 +3814,7 @@ fn verify_simple_continuation(
     {
         return None;
     }
-    Some(matched(anchor.len(), suffix))
+    Some(matched(anchor_len, suffix))
 }
 
 macro_rules! go_extensions {
@@ -3924,6 +3939,42 @@ const fn suffix(surface: &'static str, rules: &'static [&'static str]) -> Suffix
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whitespace_ends_attached_suffix_search_without_changing_bare_rules() {
+        for following in ["", " 다", "\t겠", "\n고", "\u{3000}요"] {
+            let bare = verify_simple_continuation(
+                ContinuationState::AOrEo,
+                PredicatePos::Verb,
+                "가",
+                following,
+            )
+            .unwrap();
+            assert_eq!(bare.consumed_bytes, 0);
+            assert!(bare.rule_path.is_empty());
+            assert!(
+                verify_simple_continuation(
+                    ContinuationState::StemEnding,
+                    PredicatePos::Verb,
+                    "가",
+                    following,
+                )
+                .is_none()
+            );
+            let copula = verify_simple_continuation(
+                ContinuationState::CopulaRa,
+                PredicatePos::Copula,
+                "이라",
+                following,
+            )
+            .unwrap();
+            assert_eq!(copula.consumed_bytes, 0);
+            assert_eq!(
+                copula.rule_path,
+                [RuleId::from("ending.copula-ra-connective")]
+            );
+        }
+    }
 
     #[test]
     fn bare_interrogative_na_requires_a_question_boundary_or_auxiliary() {
