@@ -1,6 +1,6 @@
 import type { DecorationSet } from '@codemirror/view';
 
-import type { Match } from '../../kfind-wasm';
+import type { PlaygroundMatch } from '../../playground-advanced-search';
 
 import { Field } from '@base-ui/react/field';
 import { history, historyKeymap, insertNewline } from '@codemirror/commands';
@@ -29,14 +29,14 @@ import * as styles from './search-editor.css';
 
 interface SearchEditorProps {
   readonly locale: DocumentLocale;
-  readonly matches: readonly Match[];
-  readonly onMatchActivate: (match: Match, index: number) => void;
+  readonly matches: readonly PlaygroundMatch[];
+  readonly onMatchActivate: (match: PlaygroundMatch, index: number) => void;
   readonly onValueChange: (value: string) => void;
   readonly value: string;
 }
 
 export interface SearchEditorHandle {
-  readonly revealMatch: (match: Match) => void;
+  readonly revealMatch: (match: PlaygroundMatch) => void;
 }
 
 interface SearchHighlight {

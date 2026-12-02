@@ -1,10 +1,10 @@
-import type { Match } from '../../kfind-wasm';
 import type { PlaygroundInput, PlaygroundResult } from '../../playground';
+import type { PlaygroundMatch } from '../../playground-advanced-search';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import { DocumentLocale } from '../../app/i18n';
+import { DocumentLocale, useDocumentTranslation } from '../../app/i18n';
 import {
   formatMorphologyAnalysis,
   formatProvenance,
@@ -26,7 +26,7 @@ interface MatchListProps {
   readonly loadingLabel: string;
   readonly locale: DocumentLocale;
   readonly matchLabel: (surface: string) => string;
-  readonly onMatchActivate: (match: Match) => void;
+  readonly onMatchActivate: (match: PlaygroundMatch) => void;
   readonly revealRequest: MatchRevealRequest | undefined;
   readonly result: PlaygroundResult | undefined;
 }
@@ -91,7 +91,10 @@ export function MatchList({
     return (
       <ol className="match-list match-list-static">
         <li className="match-empty">
-          {result === undefined ? loadingLabel : emptyLabel}
+          {result === undefined ||
+          result.state === PlaygroundResultState.Loading
+            ? loadingLabel
+            : emptyLabel}
         </li>
       </ol>
     );
@@ -149,7 +152,7 @@ function MatchItem({
 }: {
   readonly index: number;
   readonly locale: DocumentLocale;
-  readonly match: Match;
+  readonly match: PlaygroundMatch;
   readonly matchLabel: (surface: string) => string;
   readonly onActivate: () => void;
   readonly rowRef: (element: Element | null) => void;
@@ -158,6 +161,9 @@ function MatchItem({
   readonly total: number;
 }): React.JSX.Element {
   const surface = text.slice(match.start, match.end);
+  const { t } = useDocumentTranslation();
+  const recovery = 'recovery' in match ? match.recovery : undefined;
+  const alternatives = 'alternatives' in match ? match.alternatives : undefined;
 
   return (
     <li
@@ -181,19 +187,53 @@ function MatchItem({
         <code>
           [{match.start}, {match.end})
         </code>
-        <span className="match-description">
-          <span className="match-analysis">
-            {formatMorphologyAnalysis(match, locale)}
+        {'atoms' in match ? (
+          <span className="match-description">
+            <span className="match-analysis">
+              {formatMorphologyAnalysis(match, locale)}
+            </span>
+            <span className="match-provenance">
+              {formatProvenance(match, locale)}
+            </span>
           </span>
-          <span className="match-provenance">
-            {formatProvenance(match, locale)}
+        ) : null}
+        {recovery === undefined ? null : (
+          <span className="match-description">
+            <span className="match-analysis">
+              {t('playground.result.repair')}{' '}
+              <code>
+                {recovery.analysisInput.slice(
+                  recovery.analysisMatch.start,
+                  recovery.analysisMatch.end,
+                )}
+              </code>
+            </span>
+            <span className="match-provenance">
+              [{recovery.rawEdit.start}, {recovery.rawEdit.end}) ·{' '}
+              {recovery.ruleId}
+            </span>
           </span>
-        </span>
+        )}
+        {alternatives !== undefined && alternatives.length > 0 ? (
+          <span className="match-description">
+            {alternatives.map((alternative, alternativeIndex) => (
+              <span className="match-provenance" key={alternativeIndex}>
+                {alternative.predicate?.join(' · ')} · {alternative.role} ·{' '}
+                {alternative.frameSupport}
+              </span>
+            ))}
+          </span>
+        ) : null}
+        {'unavailable' in match && match.unavailable !== undefined ? (
+          <span className="match-description">
+            {t('playground.result.partial')}
+          </span>
+        ) : null}
       </button>
     </li>
   );
 }
 
-function matchKey(match: Match, index: number): string {
+function matchKey(match: PlaygroundMatch, index: number): string {
   return `${match.start}-${match.end}-${index}`;
 }

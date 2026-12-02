@@ -61,6 +61,10 @@ export interface Match {
 
 interface KfindMatcher {
   findAll: (text: string) => readonly Match[];
+  findAllWithDiagnostics: (text: string) => {
+    readonly matches: readonly Match[];
+    readonly structuralVerificationIncomplete: boolean;
+  };
   free: () => void;
 }
 

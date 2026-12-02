@@ -1,7 +1,10 @@
+import type { SearchPolicies } from './playground-search-options';
+
 import walkHangStressText from '../../data/fixtures/walk_hang_stress.txt?raw';
 
 import { siteAssetHref } from './app/site-build';
 import { BoundaryPolicy, ExpandMode } from './kfind-wasm';
+import { defaultSearchPolicies } from './playground-search-options';
 
 export enum PlaygroundPresetName {
   Predicate = 'predicate',
@@ -11,7 +14,7 @@ export enum PlaygroundPresetName {
   LargeInput = 'large-input',
 }
 
-export interface PlaygroundInput {
+export interface PlaygroundInput extends SearchPolicies {
   readonly boundary: BoundaryPolicy;
   readonly expand: ExpandMode;
   readonly maxGap: string;
@@ -114,6 +117,7 @@ function createPresetInput(
   text: string,
 ): PlaygroundInput {
   return {
+    ...defaultSearchPolicies,
     boundary: preset.boundary,
     expand: preset.expand,
     maxGap: preset.maxGap,

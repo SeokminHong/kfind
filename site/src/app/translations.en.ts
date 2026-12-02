@@ -142,4 +142,40 @@ export const englishTranslation: Readonly<
   'navigation.section.overview.product_purpose': 'Product purpose',
   'navigation.section.overview.search_model': 'Search-directed morphology',
   'navigation.section.overview.usage_profiles': 'Usage profiles',
+  'playground.precision.label': 'Contextual precision',
+  'playground.precision.morphology': 'Morphology',
+  'playground.precision.syntax': 'Syntax Precision',
+  'playground.precision.syntaxDescription':
+    'Check the syntax of a single Smart atom.',
+  'playground.precision.frame': 'Frame Precision',
+  'playground.precision.frameDescription':
+    'Check syntax together with Korean Basic Dictionary frames.',
+  'playground.recovery.label': 'Input recovery',
+  'playground.recovery.off': 'Off',
+  'playground.recovery.conservative': 'Conservative',
+  'playground.recovery.conservativeDescription':
+    'Returns the same spans as Off while no recovery rule meets the acceptance criteria.',
+  'playground.recovery.exploratory': 'Exploratory · experimental',
+  'playground.recovery.exploratoryDescription':
+    'Try repairs for typos, spacing, and inflection variants.',
+  'playground.detail.label': 'Result detail',
+  'playground.detail.basic': 'Basic results',
+  'playground.detail.summary': 'Summary evidence',
+  'playground.detail.evidence': 'Detailed evidence',
+  'playground.detail.summaryDescription':
+    'See decisions and reasons for incomplete analysis.',
+  'playground.detail.evidenceDescription':
+    'See available morphology, syntax, frames, and recovery evidence in the results and Raw JSON.',
+  'playground.error.literal':
+    'Literal cannot be combined with contextual precision or input recovery.',
+  'playground.error.boundary':
+    'Select the Smart boundary to use contextual precision.',
+  'playground.loading.engine': 'Loading the extended search engine…',
+  'playground.loading.component':
+    'Checking the component resource for syntax or recovery…',
+  'playground.loading.frame':
+    'Downloading and verifying Korean Basic Dictionary frames…',
+  'playground.result.repair': 'Repaired analysis',
+  'playground.result.partial': 'Contextual analysis incomplete',
+  'playground.result.evidence': 'See decisions and evidence in Raw JSON.',
 };

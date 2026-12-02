@@ -361,6 +361,13 @@ jobs:
         run: pnpm --dir site install --frozen-lockfile
       - name: Check formatting
         run: pnpm --dir site run format:check
+      - name: Install the WASM build tools
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown --toolchain stable
+          cargo install wasm-pack --version 0.15.0 --locked
+      - name: Generate the WASM declarations used by site lint
+        run: pnpm --dir site run prepare:assets
       - name: Run lint
         run: pnpm --dir site run lint
 

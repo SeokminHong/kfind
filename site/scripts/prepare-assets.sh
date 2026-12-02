@@ -5,6 +5,7 @@ set -euo pipefail
 site_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo_root="$(cd "$site_dir/.." && pwd)"
 wasm_dir="$site_dir/src/generated-wasm"
+advanced_wasm_dir="$wasm_dir/advanced"
 benchmark_dir="$site_dir/src/generated-benchmark"
 benchmark_snapshot="$repo_root/docs/benchmarks/site-morphology.json"
 search_baseline_snapshot="$repo_root/docs/benchmarks/site-search-baseline.json"
@@ -18,10 +19,28 @@ wasm-pack build "$repo_root/crates/kfind-wasm" \
   --out-name kfind \
   --release
 
+wasm-pack build "$repo_root/crates/kfind-wasm" \
+  --target web \
+  --out-dir "$advanced_wasm_dir" \
+  --out-name kfind \
+  --release -- --locked --no-default-features --features contextual-evidence,robust
+
 rm -f \
   "$wasm_dir/.gitignore" \
   "$wasm_dir/package.json" \
-  "$wasm_dir/README.md"
+  "$wasm_dir/README.md" \
+  "$advanced_wasm_dir/.gitignore" \
+  "$advanced_wasm_dir/package.json" \
+  "$advanced_wasm_dir/README.md"
+
+frame="$repo_root/data/frames/krdict.kfpf"
+expected="$(<"$repo_root/data/generated/predicate-frames.sha256")"
+source "$repo_root/scripts/lib/full-pos-source.sh"
+if [[ "$(sha256_file "$frame")" != "$expected" ]]; then
+  echo "site Predicate Frames checksum mismatch" >&2
+  exit 1
+fi
+install -m 0644 "$frame" "$advanced_wasm_dir/krdict.kfpf"
 
 install -m 0644 \
   "$benchmark_snapshot" \
@@ -30,9 +49,10 @@ install -m 0644 \
   "$search_baseline_snapshot" \
   "$benchmark_dir/site-search-baseline.json"
 
-wasm_bytes="$(wc -c < "$wasm_dir/kfind_bg.wasm")"
 pages_file_limit=$((25 * 1024 * 1024))
-if ((wasm_bytes >= pages_file_limit)); then
-  echo "site WASM exceeds the Cloudflare Pages 25 MiB file limit" >&2
-  exit 1
-fi
+for asset in "$wasm_dir/kfind_bg.wasm" "$advanced_wasm_dir/kfind_bg.wasm" "$advanced_wasm_dir/krdict.kfpf"; do
+  if (( $(wc -c < "$asset") >= pages_file_limit )); then
+    echo "site artifact $asset exceeds the Cloudflare Pages 25 MiB file limit" >&2
+    exit 1
+  fi
+done
