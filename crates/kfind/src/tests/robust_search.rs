@@ -265,6 +265,75 @@ fn generic_recovery_keeps_the_observed_ending_and_lexical_competitor() {
 }
 
 #[test]
+fn robust_recovery_preserves_attested_nominals_with_a_copula() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("라인", "NNG"),
+                component_entry("외국인", "NNG"),
+                component_entry("직원", "NNG"),
+                component_entry("등산", "NNG"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, nominal, suffix, recovery_rule) in [
+        ("라인", "라인", "인", None),
+        (
+            "라인",
+            "\u{1105}\u{1161}\u{110b}\u{1175}\u{11ab}",
+            "\u{110b}\u{1175}\u{11ab}",
+            None,
+        ),
+        ("외국인", "외국인", "인", None),
+        ("직원", "직원", "인", None),
+        (
+            "등산",
+            "등산",
+            "산",
+            Some(RecoveryRule::CollapseRepeatedSyllable),
+        ),
+        (
+            "등산",
+            "\u{1103}\u{1173}\u{11bc}\u{1109}\u{1161}\u{11ab}",
+            "\u{1109}\u{1161}\u{11ab}",
+            Some(RecoveryRule::CollapseRepeatedSyllable),
+        ),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let input = format!("기본 {nominal}{suffix} 자료다.");
+        let offset = "기본 ".len();
+        let nominal_end = offset + nominal.len();
+        let (matches, _) = matcher.find_all(&input);
+        let mut expected = vec![(offset..nominal_end, None)];
+        if let Some(rule) = recovery_rule {
+            expected.push((offset..nominal_end + suffix.len(), Some(rule)));
+        }
+        assert_eq!(
+            matches
+                .iter()
+                .map(|entry| (
+                    entry.matched.span.clone(),
+                    entry.recovery.as_ref().map(|evidence| evidence.rule)
+                ))
+                .collect::<Vec<_>>(),
+            expected,
+            "{input}"
+        );
+    }
+}
+
+#[test]
 fn exact_variants_report_the_full_raw_edit() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     for (query, pos, raw, canonical, rule) in [
