@@ -82,6 +82,12 @@
 - match와 atom의 `start`, `end` offset은 JavaScript `String.prototype.slice`에 바로
   사용할 수 있는 UTF-16 code unit 기준이다. 각 atom은 core·token span과 모든
   `analysisIndex`, `rulePath` provenance를 보존한다.
+- Contextual matcher의 `findAllPrecision(text, frames)`은 정밀 정책을 적용한
+  뒤 기본 `Match[]` 형태로 반환한다. `findAllSummary(text, frames, precision?)`은
+  범위, 판정 상태와 분석 불가 사유를 반환한다. `findAll`은 상세 문맥 증거를 제공하고
+  `findAllWithSyntax`는 문형 자료 없이 상세 통사 증거를 제공한다.
+  같은 정책을 쓰는 호출은 상세 수준과 관계없이 같은 범위를 반환하며 분석을 유보한
+  경우 기본 Smart 범위를 보존한다.
 - 기본 CI는 Linux, Apple Silicon macOS와 x64 Windows에서 네이티브 Rust 테스트를 실행한다.
   POSIX process·file-lock 계약을 사용하는 benchmark guard와 `getrusage` 기반 morph index
   benchmark test는 Linux와 macOS에서 실행하고, Linux에서 MSRV의 `kfind-wasm` build를 검사한다.

@@ -1,10 +1,25 @@
 use std::ops::Range;
 
+use kfind::expert::MatcherExt;
 use kfind::{ContextualDisposition, ContextualMatch, PredicateFrames};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
-use crate::{Kfind, options::parse_compile_options, output::Utf16Offsets};
+use crate::{
+    Kfind,
+    options::parse_compile_options,
+    output::{Utf16Offsets, serialize_matches},
+};
+
+#[wasm_bindgen(typescript_custom_section)]
+const SUMMARY_TYPES: &str = r#"
+export interface ContextualSummary {
+    readonly start: number;
+    readonly end: number;
+    readonly disposition: "Retain" | "CompetingFrameBetterSupported" | "CompetingArgumentAttribution";
+    readonly unavailable?: string;
+}
+"#;
 
 #[wasm_bindgen]
 pub struct PredicateFrameResource(PredicateFrames);
@@ -53,6 +68,70 @@ impl ContextualMatcher {
     pub fn find_all_with_syntax(&self, text: &str) -> Result<JsValue, JsError> {
         self.find_all_with_resource(text, None, false)
     }
+
+    #[wasm_bindgen(js_name = findAllPrecision, unchecked_return_type = "readonly Match[]")]
+    pub fn find_all_precision(
+        &self,
+        text: &str,
+        frames: &PredicateFrameResource,
+    ) -> Result<JsValue, JsError> {
+        let matches = self
+            .0
+            .find_all_precision(text, &frames.0)
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        serialize_matches(text, &matches, self.0.plan())
+    }
+
+    #[wasm_bindgen(js_name = findAllSummary, unchecked_return_type = "readonly ContextualSummary[]")]
+    pub fn find_all_summary(
+        &self,
+        text: &str,
+        frames: &PredicateFrameResource,
+        precision: Option<bool>,
+    ) -> Result<JsValue, JsError> {
+        let summaries = self
+            .0
+            .find_all_summary(text, Some(&frames.0))
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        let summaries: Vec<_> = summaries
+            .into_iter()
+            .filter(|hit| {
+                precision != Some(true) || hit.disposition == ContextualDisposition::Retain
+            })
+            .collect();
+        let offsets = Utf16Offsets::from_byte_offsets(
+            text,
+            summaries
+                .iter()
+                .flat_map(|hit| [hit.matched.span.start, hit.matched.span.end])
+                .collect(),
+        )
+        .map_err(|error| JsError::new(&error))?;
+        let output = summaries
+            .into_iter()
+            .map(|hit| {
+                Ok::<_, String>(Summary {
+                    start: offsets.get(hit.matched.span.start)?,
+                    end: offsets.get(hit.matched.span.end)?,
+                    disposition: format!("{:?}", hit.disposition),
+                    unavailable: hit.unavailable.map(|reason| format!("{reason:?}")),
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| JsError::new(&error))?;
+        output
+            .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+            .map_err(|error| JsError::new(&error.to_string()))
+    }
+}
+
+#[derive(Serialize)]
+struct Summary {
+    start: usize,
+    end: usize,
+    disposition: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unavailable: Option<String>,
 }
 
 impl ContextualMatcher {
