@@ -36,8 +36,8 @@ pub struct LocalConstituents {
 }
 
 impl LocalSyntax<'_> {
-    /// Projects each supported relative head with any uniquely attached
-    /// incoming dependencies. Competing attachments remain in the graph.
+    /// Projects each supported relative head with compatible incoming dependencies.
+    /// Competing attachments remain in the graph and mark the extent uncertain.
     pub fn relative_constituents(&self) -> Vec<LocalRelativeCandidate> {
         use SyntaxRelation as Relation;
         let mut incoming = vec![Vec::new(); self.paths.len()];
@@ -70,9 +70,15 @@ impl LocalSyntax<'_> {
                 for &edge in &incoming[right] {
                     if competing[edge.left] {
                         extent_uncertain = true;
-                    } else {
-                        selected.push(edge);
+                        continue;
+                    }
+                    selected.push(edge);
+                    // The destination precheck already excludes competing heads.
+                    if self.relations_compatible(&selected) {
                         pending.push(edge.left);
+                    } else {
+                        selected.pop();
+                        extent_uncertain = true;
                     }
                 }
             }

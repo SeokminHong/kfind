@@ -253,6 +253,34 @@ fn relative_clause_extent_includes_nested_arguments_of_its_predicate_chain() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn relative_scope_includes_an_argument_with_competing_morphology_paths() {
+    let resolver = resolver_from_entries([
+        atomic("가람", "NNG"),
+        atomic("가람", "NNP"),
+        atomic("이", "JKS"),
+        atomic("읽은", "VV+ETM"),
+        atomic("책", "NNG"),
+    ]);
+    let text = "가람이 읽은 책";
+    let syntax = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    assert_eq!(
+        syntax
+            .relations
+            .iter()
+            .filter(|edge| edge.relation == SyntaxRelation::NominativePredicate)
+            .count(),
+        2
+    );
+    let relative = syntax.relative_constituents();
+    assert_eq!(relative.len(), 1);
+    assert_eq!(&text[relative[0].clause.span.clone()], "가람이 읽은");
+    assert!(relative[0].extent_uncertain);
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn nominal_modifier_checks_the_head_paths_it_passes() {
     use crate::LocalSyntaxEvidence;
 
