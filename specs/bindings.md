@@ -106,6 +106,8 @@
 - 상세 증거에서 보조 용언의 어간이 원문 범위와 맞고 같은 표제어와 품사의 질의
   출처가 확인되면 표제어와 `VX`를 제공한다. 복합 서술어의 논항과 문형 근거는
   본용언 대안에서 확인할 수 있다.
+- 문형에 있는 `-기로`와 표면이 같고 관형 수식을 받는 명사구의
+  직접 근거도 있는 경우, 절 표지의 문형 지지는 `Partial`로 표시한다.
 - 기본 CI는 Linux, Apple Silicon macOS와 x64 Windows에서 네이티브 Rust 테스트를 실행한다.
   POSIX process·file-lock 계약을 사용하는 benchmark guard와 `getrusage` 기반 morph index
   benchmark test는 Linux와 macOS에서 실행하고, Linux에서 MSRV의 `kfind-wasm` build를 검사한다.
