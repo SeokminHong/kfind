@@ -120,6 +120,28 @@ fn full_pos_analyzer() -> LexiconQueryAnalyzer {
 }
 
 #[test]
+fn explicit_literal_preserves_forced_analysis_for_dictionary_entries() {
+    let analyzer = full_pos_analyzer();
+    let plan = compile_query(
+        "lit:전체사전표식 lit:걷다",
+        &CompileOptions::default(),
+        &analyzer,
+    )
+    .unwrap();
+
+    for (atom, lemma) in plan.atoms.iter().zip(["전체사전표식", "걷다"]) {
+        let [analysis] = atom.analyses.as_slice() else {
+            panic!("an explicit literal has one analysis");
+        };
+        assert_eq!(&*analysis.lemma, lemma);
+        assert_eq!(analysis.coarse_pos, CoarsePos::Literal);
+        assert_eq!(analysis.source, AnalysisSource::Forced);
+        assert!(matches!(analysis.morphology, Morphology::Exact));
+    }
+    assert_eq!(plan.atoms.len(), 2);
+}
+
+#[test]
 fn nikl_ending_catalog_is_sorted_unique_and_pinned() {
     let surfaces = modern_ending_surfaces();
 
