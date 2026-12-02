@@ -34,6 +34,7 @@ pub enum RecoveryRule {
     InsertWordSpace,
     RemoveInternalSpace,
     NegativeCopulaConditional,
+    PredicateEndingHarmony,
     RepairParticleAllomorph,
     OeAdnominalVowelConfusion,
     CollapseRepeatedSyllable,
@@ -52,6 +53,7 @@ impl RecoveryRule {
             Self::InsertWordSpace => "spacing-merge.insert-word-space",
             Self::RemoveInternalSpace => "spacing-split.remove-internal-space",
             Self::NegativeCopulaConditional => "nonstandard-morphology.negative-copula-conditional",
+            Self::PredicateEndingHarmony => "nonstandard-morphology.predicate-ending-harmony",
             Self::RepairParticleAllomorph => "nonstandard-morphology.particle-allomorph",
             Self::OeAdnominalVowelConfusion => "orthographic-confusion.oe-adnominal-vowel",
             Self::CollapseRepeatedSyllable => "repetition.collapse-repeated-syllable",
@@ -179,6 +181,14 @@ impl RobustMatcher {
                     continue;
                 };
                 let mut competing_surface = None;
+                let mut standard_local_surface = None;
+                let mut has_source_competitor = || {
+                    *competing_surface.get_or_insert_with(|| {
+                        self.component.as_deref().is_some_and(|resource| {
+                            matcher.has_attested_competing_surface(resource, window.normalized())
+                        })
+                    })
+                };
                 let mut verify = |edit, replacement, rule, word_break: Option<WordBreak>| {
                     let Some(repair) = RecoveredWindow::new(&window, edit, replacement) else {
                         diagnostics.window_rejections += 1;
@@ -216,9 +226,7 @@ impl RobustMatcher {
                                 if let Some(word_break) =
                                     WordBreak::new(component, text, cut, cut == anchor.start)
                                 {
-                                    if *competing_surface.get_or_insert_with(|| {
-                                        matcher.has_attested_competing_surface(component, text)
-                                    }) {
+                                    if has_source_competitor() {
                                         break;
                                     }
                                     verify(
@@ -261,12 +269,14 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement| {
-                                    verify(
-                                        edit,
-                                        replacement,
-                                        RecoveryRule::RepairParticleAllomorph,
-                                        None,
-                                    )
+                                    if !has_source_competitor() {
+                                        verify(
+                                            edit,
+                                            replacement,
+                                            RecoveryRule::RepairParticleAllomorph,
+                                            None,
+                                        );
+                                    }
                                 },
                             );
                         }
@@ -275,15 +285,13 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 |edit, replacement, rule| {
-                                    let competing = competing_surface.get_or_insert_with(|| {
-                                        self.component.as_deref().is_some_and(|resource| {
-                                            matcher.has_attested_competing_surface(
-                                                resource,
-                                                window.normalized(),
-                                            )
+                                    if !has_source_competitor()
+                                        && !*standard_local_surface.get_or_insert_with(|| {
+                                            let raw = window.normalized();
+                                            matcher.find_span_at(raw.as_bytes(), 0)
+                                                == Some(0..raw.len())
                                         })
-                                    });
-                                    if !*competing {
+                                    {
                                         verify(edit, replacement, rule, None);
                                     }
                                 },
@@ -291,8 +299,9 @@ impl RobustMatcher {
                         }
                     }
                 }
-                diagnostics.competing_surface_windows +=
-                    usize::from(competing_surface == Some(true));
+                diagnostics.competing_surface_windows += usize::from(
+                    competing_surface == Some(true) || standard_local_surface == Some(true),
+                );
             }
         }
 
@@ -327,7 +336,9 @@ fn verify_repair(
             RecoveryRule::RemoveInternalSpace | RecoveryRule::RemoveIntrusivePunctuation => {
                 span.start < edit.start && edit.end < span.end
             }
-            RecoveryRule::NegativeCopulaConditional | RecoveryRule::OeAdnominalVowelConfusion => {
+            RecoveryRule::NegativeCopulaConditional
+            | RecoveryRule::PredicateEndingHarmony
+            | RecoveryRule::OeAdnominalVowelConfusion => {
                 span.start <= edit.start && edit.end <= span.end
             }
             _ => span.start == 0 && span.end == repair.analysis().len(),
