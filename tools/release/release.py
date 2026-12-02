@@ -26,6 +26,8 @@ CURRENT_VERSION_FILES = (
     Path("README.md"),
     Path("packages/kfind/README.md"),
     Path("packages/kfind/package.json"),
+    Path("packages/contextual/package.json"),
+    Path("packages/contextual/README.md"),
     Path("site/package.json"),
     Path("site/src/documents/en/guide/getting-started.mdx"),
     Path("site/src/documents/en/guide/installation.mdx"),

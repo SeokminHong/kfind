@@ -435,6 +435,14 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   공개 export, 산출물 크기와 SHA-256, 외부 리소스의 호환 형식을 기록한다. 프로필
   검사는 실제 release WASM 및 binding의 공개 export와 외부 리소스 내장 여부를
   확인한다. 기존 npm 빌드는 Core만 생성한다.
+- Contextual 엔진은 `@kfind/contextual`의 독립 npm 산출물로 구성한다.
+  기본 검색과 문맥 검색은 이 패키지의 한 WASM 인스턴스에서 실행할 수 있다.
+  공통 사전과 문형 파일은 호출자가 필요에 따라 같은 엔진 버전에서 사용할
+  수 있는 bytes로 공급한다. 문형 파일은 독립 자원으로 배포한다.
+  기존 `@kfind/kfind`의 release 설정과 게시 workflow는 그대로 적용한다.
+  Contextual 검증은 설치용 tarball과 자원을 CI artifact로 제공한다.
+  npm registry 게시에는 `@kfind/contextual` 이름의 등록 권한과
+  해당 package에 연결된 별도 Trusted Publisher 설정이 필요하다.
 
 - npm package 이름은 public organization-scoped `@kfind/kfind`다. prerelease는
   `npm install @kfind/kfind@next`, 고정 버전은 `npm install @kfind/kfind@1.1.0`로
@@ -455,24 +463,24 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   예시를 제공한다.
 - npm CLI는 package의 enriched predicate를 초기화하고, compiled query가 component 구조를
   요구할 때 package의 compact component asset을 읽어 같은 query를 다시 compile한다. full POS는
-  package에 포함하지 않으므로 native CLI의 full 사전 profile이 필요한 검색은 Homebrew 또는
-  source build로 설치한 native CLI를 사용한다. npm binding API 자체는 resource 위치를 추정하지
-  않는 계약을 유지한다.
+  npm CLI에서 자동으로 로딩하지 않는다. full 사전 profile을 설정하는 CLI는 Homebrew 또는
+  source build로 설치한 native CLI를 사용한다. npm binding API는 호출자가 지정한
+  리소스를 로딩한다.
 - 기본 text 출력은 `path:line:column:surface`이며 line과 column은 1부터 시작하는 UTF-16 좌표다.
   `--json`은 match마다 path, line, column, start, end, surface와 provenance를 담은 JSON object 한
   줄을 출력한다. match가 있으면 0, 없으면 1, 사용법·초기화·I/O 오류면 2로 종료한다.
 - compact component artifact는 `assets/morphology-component-compact.kfc`, enriched predicate TSV는
-  `assets/predicates.enriched.tsv` 정적 파일로 WASM 산출물과 분리해 게시한다. 각 외부 데이터의
+  `assets/predicates.enriched.tsv`, full POS는 `assets/full-pos.bin`으로 WASM 산출물과
+  분리해 게시한다. 각 외부 데이터의
   license notice도 package에 포함한다. 사용자는 필요한 파일을 배포물에 복사하거나 별도 호스트에
   올릴 수 있으며 npm binding은 특정 호스팅 URL을 고정하지 않는다. `@kfind/kfind/assets` export는
-  설치된 package와 정확히 같은 버전의 두 asset을 `new URL(relative, import.meta.url)`로 가리킨다.
+  설치된 package와 정확히 같은 버전의 asset을 `new URL(relative, import.meta.url)`로 가리킨다.
   Node.js에서는 설치 package의 `file:` URL을 제공하고, 이 구문을 지원하는 browser bundler에서는
   content hash가 붙은 same-origin 정적 asset URL로 변환된다. 이 resolver module은 browser에서
   자동 fetch하거나 서버 route를 정하지 않으며, browser binding에는 caller가 해당 URL에서 읽은
   bytes를 명시적으로 전달한다. 실제로 pack한 tarball을 임시 소비자 project에 설치하고 Node.js
-  서버에서 component asset 전체를 HTTP streaming하며, Vite SPA에서 두 asset을 정적 파일로
-  bundling한 뒤 HTTP streaming하는 검증을 `pack:check`에 포함한다. full POS binary는 크기와 배포
-  profile이 다르므로 npm package에 포함하지 않지만 같은 `withResources` 입력으로 전달할 수 있다.
+  서버에서 component asset 전체를 HTTP streaming하며, Vite SPA에서 asset을 정적 파일로
+  bundling한 뒤 HTTP streaming하는 검증을 `pack:check`에 포함한다.
 - 자체 서빙 문서는 compact KFC와 enriched predicate TSV의 서로 다른 역할, resolver export와 raw
   asset subpath, SPA·Node.js 예제, HTTP header와 cache 정책, exact package version 호환성 실패를
   설명한다. Content hash 또는 package version이 URL에 포함된 asset만 장기 `immutable`로 캐시하고,
@@ -500,6 +508,10 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   활성화 여부, resource 없는 non-component compile, resource 없는 component smart 오류,
   JavaScript 초기화 오류, component positive/crossing negative와 UTF-16 offset 계약을 확인한다.
 - 기본 CI는 npm package build, Node smoke test와 pack 검사를 실행한다.
+  Contextual은 독립 tarball을 Core 전용, Contextual 전용 및 두 인스턴스를 함께
+  쓰는 소비자에서 검사한다. 기존 Core 검사를 통과한 뒤
+  `scripts/check-contextual-package.sh`로 Node ESM·CommonJS, strict TypeScript,
+  Vite browser·SSR와 리소스 검증을 재현할 수 있다.
 
 ## 17. Rust 기술 스택
 
