@@ -70,18 +70,17 @@ JavaScript와 TypeScript에서는 WebAssembly 패키지를 설치합니다.
 npm install @kfind/kfind@1.1.0
 ```
 
-검색창의 입력은 품사 옵션 없이 컴파일합니다. 아래 Node.js 예제는
-`fullPosFileUrl`을 지원하는 npm 빌드에서 패키지의 Smart 리소스를 시작할 때 읽습니다.
-이 export가 없는 설치에서는 [DB 통합 가이드](tools/retrieval-prototype/README.md)의
-tarball 설치 경로를 사용합니다.
+검색창의 입력은 품사 옵션 없이 컴파일합니다. Node.js는 패키지에 포함된 보강
+용언과 구성 요소를 시작할 때 읽어 엔진을 재사용할 수 있습니다. 전체 품사
+사전을 제공하는 배포에서는 `fullPosFileUrl`의 bytes도 `fullPos`에 전달할 수
+있습니다. [리소스 로딩](https://kfind.pages.dev/reference/resources#npm-assets)
 
 ```js
 import { readFile } from "node:fs/promises";
 import { Kfind } from "@kfind/kfind";
-import { componentResourceFileUrl, enrichedPredicatesFileUrl, fullPosFileUrl } from "@kfind/kfind/assets";
+import { componentResourceFileUrl, enrichedPredicatesFileUrl } from "@kfind/kfind/assets";
 
 const engine = Kfind.withResources({
-  fullPos: await readFile(fullPosFileUrl),
   enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
   component: await readFile(componentResourceFileUrl),
 });
@@ -207,6 +206,13 @@ kfind 'v:걷다 | n:사용자 | n:검증' src
 
 의미 모호성은 유지합니다. 문법 구조로 구분 가능한 후보는 `smart`의 component
 판정으로 제한하지만, 구조도 모호하면 지원 가능한 분석을 함께 반환합니다.
+
+## 문맥 정밀 검색
+
+Syntax Precision은 단일 Smart atom의 주변 통사 구조를 확인합니다. Frame
+Precision은 한국어기초사전의 용언 문형을 함께 사용합니다. 이 검색은 Rust의
+`contextual-evidence`, `@kfind/contextual`과 [Playground](https://kfind.pages.dev/playground)에서
+선택할 수 있습니다. [패키지와 실행 예제](https://kfind.pages.dev/guide/migration-2#contextual)
 
 ## 실험용 비표준 입력 복구
 

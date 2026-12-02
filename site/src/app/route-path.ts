@@ -2,6 +2,7 @@ export const RoutePath = {
   Overview: '/',
   GettingStarted: '/guide/getting-started',
   Installation: '/guide/installation',
+  Migration2: '/guide/migration-2',
   Workflows: '/guide/workflows',
   Goals: '/guide/goals',
   Options: '/cli',

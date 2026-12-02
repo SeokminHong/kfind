@@ -51,6 +51,31 @@ export const guideGroup: DocumentGroupIndex = {
           ],
         ),
         page(
+          RoutePath.Migration2,
+          '2.0 마이그레이션',
+          'Migration to 2.0',
+          '1.1.0의 검색 호출, 배포 리소스와 2.0의 선택 기능을 비교합니다.',
+          'Compare 1.1.0 search calls and distribution resources with the optional features in 2.0.',
+          [
+            [
+              'compatibility',
+              '기본 검색과 호환성',
+              'Defaults and compatibility',
+            ],
+            [
+              'resources',
+              '패키지와 자원 교체',
+              'Package and resource upgrades',
+            ],
+            [
+              'contextual',
+              '정밀 검색과 실험 복구',
+              'Precision search and experimental recovery',
+            ],
+            ['cost', '실행 비용', 'Runtime costs'],
+          ],
+        ),
+        page(
           RoutePath.Goals,
           '목표와 비목표',
           'Goals and non-goals',
