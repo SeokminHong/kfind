@@ -73,6 +73,13 @@ pub struct ContextualMatch {
     pub disposition: ContextualDisposition,
 }
 
+#[derive(Debug)]
+pub struct ContextualSummary {
+    pub matched: PhraseMatch,
+    pub disposition: ContextualDisposition,
+    pub unavailable: Option<ContextualUnavailable>,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ContextualDisposition {
     Retain,
@@ -105,6 +112,58 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualMatch>, ContextualQueryError> {
+        self.contextual_search(text, resolver, frames, true, |matched, observation| {
+            let (alternatives, disposition) = unpack_observation(observation);
+            Some(ContextualMatch {
+                matched,
+                alternatives,
+                disposition,
+            })
+        })
+    }
+
+    pub fn find_all_with_contextual_summary(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<ContextualSummary>, ContextualQueryError> {
+        self.contextual_search(text, resolver, frames, false, |matched, observation| {
+            let (alternatives, disposition) = unpack_observation(observation);
+            Some(ContextualSummary {
+                matched,
+                disposition,
+                unavailable: alternatives.err(),
+            })
+        })
+    }
+
+    pub fn find_all_with_contextual_precision(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: &PredicateFrames,
+    ) -> Result<Vec<PhraseMatch>, ContextualQueryError> {
+        self.contextual_search(
+            text,
+            resolver,
+            Some(frames),
+            false,
+            |matched, observation| {
+                let (_, disposition) = unpack_observation(observation);
+                (disposition == ContextualDisposition::Retain).then_some(matched)
+            },
+        )
+    }
+
+    fn contextual_search<T>(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+        full_evidence: bool,
+        mut project: impl FnMut(PhraseMatch, Observation) -> Option<T>,
+    ) -> Result<Vec<T>, ContextualQueryError> {
         if self.plan.atoms.len() != 1
             || self.plan.graph.is_some()
             || self.plan.atoms[0].boundary != BoundaryPolicy::Smart
@@ -116,7 +175,7 @@ impl MorphMatcher {
         Ok(self
             .find_all_with_meta(text.as_bytes())
             .into_iter()
-            .map(|matched| {
+            .filter_map(|matched| {
                 let alternatives = resolver
                     .ok_or(ContextualUnavailable::ComponentResource)
                     .and_then(|resolver| {
@@ -180,22 +239,32 @@ impl MorphMatcher {
                         }
                         .as_ref()
                         .map_err(|error| *error)?;
-                        collect_alternatives(sentence, &matched.atoms[0], query_analyses, frames)
+                        collect_alternatives(
+                            sentence,
+                            &matched.atoms[0],
+                            query_analyses,
+                            frames,
+                            full_evidence,
+                        )
                     });
-                match alternatives {
-                    Ok((alternatives, disposition)) => ContextualMatch {
-                        matched,
-                        alternatives: Ok(alternatives),
-                        disposition,
-                    },
-                    Err(error) => ContextualMatch {
-                        matched,
-                        alternatives: Err(error),
-                        disposition: ContextualDisposition::Retain,
-                    },
-                }
+                project(matched, alternatives)
             })
             .collect())
+    }
+}
+
+type Observation =
+    Result<(Vec<ContextualAlternative>, ContextualDisposition), ContextualUnavailable>;
+
+fn unpack_observation(
+    observation: Observation,
+) -> (
+    Result<Vec<ContextualAlternative>, ContextualUnavailable>,
+    ContextualDisposition,
+) {
+    match observation {
+        Ok((alternatives, disposition)) => (Ok(alternatives), disposition),
+        Err(error) => (Err(error), ContextualDisposition::Retain),
     }
 }
 
@@ -259,7 +328,8 @@ fn collect_alternatives(
     matched: &VerifiedSpan,
     query_analyses: &[Analysis],
     frames: Option<&PredicateFrames>,
-) -> Result<(Vec<ContextualAlternative>, ContextualDisposition), ContextualUnavailable> {
+    full_evidence: bool,
+) -> Observation {
     let ContextualSentence {
         window,
         syntax,
@@ -333,15 +403,16 @@ fn collect_alternatives(
         } else {
             FrameSupport::Partial
         };
-        let compound_predicates = if path.role == LocalSyntaxRole::Connective {
+        let compound_predicates = if full_evidence && path.role == LocalSyntaxRole::Connective {
             compound::observations(sentence, index)
         } else {
             Vec::new()
         };
-        let clause_arguments = if matches!(
-            path.role,
-            LocalSyntaxRole::Final | LocalSyntaxRole::Connective | LocalSyntaxRole::Adnominal
-        ) {
+        let clause_arguments = if full_evidence
+            && matches!(
+                path.role,
+                LocalSyntaxRole::Final | LocalSyntaxRole::Connective | LocalSyntaxRole::Adnominal
+            ) {
             let markers = clause_markers
                 .get_or_init(|| clause::preceding_markers(sentence, path.token.start));
             clause::arguments(markers, predicate.as_ref(), frames)
@@ -356,10 +427,11 @@ fn collect_alternatives(
             clause_arguments,
             observed_subjects,
             observed_objects,
-            relative_clauses: if matches!(
-                path.role,
-                LocalSyntaxRole::Adnominal | LocalSyntaxRole::Auxiliary
-            ) {
+            relative_clauses: if full_evidence
+                && matches!(
+                    path.role,
+                    LocalSyntaxRole::Adnominal | LocalSyntaxRole::Auxiliary
+                ) {
                 let mut clauses = relative
                     .get_or_init(|| syntax.relative_constituents())
                     .iter()

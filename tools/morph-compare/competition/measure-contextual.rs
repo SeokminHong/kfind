@@ -55,9 +55,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             Some(PredicateFrames::decode(&fs::read(frames)?)?)
         };
-        let frame_ns = frames.as_ref().map_or(0, |_| frame_start.elapsed().as_nanos());
+        let frame_ns = frames
+            .as_ref()
+            .map_or(0, |_| frame_start.elapsed().as_nanos());
         let matcher = engine.compile_contextual(query, &options)?;
         let (counts, delays) = observations(|| {
+            if mode == "match-only" {
+                return black_box(
+                    matcher
+                        .find_all_precision(&text, frames.as_ref().unwrap())
+                        .unwrap(),
+                )
+                .len();
+            }
+            if mode == "summary" {
+                return black_box(matcher.find_all_summary(&text, frames.as_ref()).unwrap())
+                    .iter()
+                    .filter(|hit| hit.disposition == ContextualDisposition::Retain)
+                    .count();
+            }
             let matches = matcher.find_all(&text, frames.as_ref()).unwrap();
             let matches = black_box(matches);
             if mode == "precision" {

@@ -48,7 +48,8 @@ use context::{
 pub use contextual_evidence::{
     ContextualAlternative, ContextualClauseArgument, ContextualCompoundPredicate,
     ContextualDisposition, ContextualMatch, ContextualPredicateEnding, ContextualQueryError,
-    ContextualRelativeClause, ContextualUnavailable, FrameSupport, PredicateIdentity,
+    ContextualRelativeClause, ContextualSummary, ContextualUnavailable, FrameSupport,
+    PredicateIdentity,
 };
 use exact_token_graphs::PreparedExactTokenGraphs;
 use phrase::{PhraseMatchLimit, PhraseSelection};

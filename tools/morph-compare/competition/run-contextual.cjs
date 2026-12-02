@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 
-const [wasm, fullPos, component, predicates, frames] = process.argv.slice(2);
+const [wasm, fullPos, component, predicates, frames, checkOutput] = process.argv.slice(2);
 const { Kfind, PredicateFrameResource } = require(resolve(wasm, 'kfind.js'));
 const engine = Kfind.withResources({
     fullPos: readFileSync(fullPos),
@@ -21,11 +21,30 @@ try {
                 ? matcher.findAll(text, frameResource, precision)
                 : matcher.findAllWithSyntax(text);
             const actual = results.map(hit => [hit.start, hit.end]);
-            const expected = smart.findAll(text).map(hit => [hit.start, hit.end]);
+            const smartMatches = smart.findAll(text);
+            const expected = smartMatches.map(hit => [hit.start, hit.end]);
             if (!precision) {
                 assert.deepEqual(actual, expected, id);
             } else {
                 assert(actual.every(span => expected.some(([from, to]) => from === span[0] && to === span[1])), id);
+            }
+            if (checkOutput === '--verify-output-levels' && frameResource) {
+                const summarize = ({ start, end, disposition, unavailable }) => ({
+                    start, end, disposition, ...(unavailable === undefined ? {} : { unavailable }),
+                });
+                assert.deepEqual(
+                    matcher.findAllSummary(text, frameResource, precision),
+                    results.map(summarize),
+                    id,
+                );
+                if (precision) {
+                    const kept = new Set(results.map(hit => `${hit.start}:${hit.end}`));
+                    assert.deepEqual(
+                        matcher.findAllPrecision(text, frameResource),
+                        smartMatches.filter(hit => kept.has(`${hit.start}:${hit.end}`)),
+                        id,
+                    );
+                }
             }
             console.log(JSON.stringify({ id, results }));
         } finally {

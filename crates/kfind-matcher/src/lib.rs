@@ -17,7 +17,8 @@ pub use morph::{
 pub use morph::{
     ContextualAlternative, ContextualClauseArgument, ContextualCompoundPredicate,
     ContextualDisposition, ContextualMatch, ContextualPredicateEnding, ContextualQueryError,
-    ContextualRelativeClause, ContextualUnavailable, FrameSupport, PredicateIdentity,
+    ContextualRelativeClause, ContextualSummary, ContextualUnavailable, FrameSupport,
+    PredicateIdentity,
 };
 pub use window::{
     AnalysisWindow, AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS,
