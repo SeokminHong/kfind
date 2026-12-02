@@ -80,6 +80,7 @@ struct Alternative {
     subjects: Vec<[usize; 2]>,
     objects: Vec<[usize; 2]>,
     relative_clauses: Vec<RelativeClause>,
+    compound_predicates: Vec<CompoundPredicate>,
     clause_arguments: Vec<ClauseArgument>,
     frame_support: String,
 }
@@ -90,6 +91,16 @@ struct RelativeClause {
     span: [usize; 2],
     head: [usize; 2],
     extent_uncertain: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CompoundPredicate {
+    relation: String,
+    evidence: String,
+    host: [usize; 2],
+    auxiliary: [usize; 2],
+    ending: String,
 }
 
 #[derive(Serialize)]
@@ -118,6 +129,11 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                         alt.relative_clauses
                             .iter()
                             .flat_map(|clause| [&clause.span, &clause.head]),
+                    )
+                    .chain(
+                        alt.compound_predicates
+                            .iter()
+                            .flat_map(|compound| [&compound.host, &compound.auxiliary]),
                     )
             }) {
                 offsets.extend([span.start, span.end]);
@@ -165,6 +181,19 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                                                 span: unit(clause.span)?,
                                                 head: unit(clause.head)?,
                                                 extent_uncertain: clause.extent_uncertain,
+                                            })
+                                        })
+                                        .collect::<Result<_, _>>()?,
+                                    compound_predicates: alternative
+                                        .compound_predicates
+                                        .into_iter()
+                                        .map(|compound| {
+                                            Ok::<_, String>(CompoundPredicate {
+                                                relation: format!("{:?}", compound.relation),
+                                                evidence: format!("{:?}", compound.evidence),
+                                                host: unit(compound.host)?,
+                                                auxiliary: unit(compound.auxiliary)?,
+                                                ending: format!("{:?}", compound.ending),
                                             })
                                         })
                                         .collect::<Result<_, _>>()?,

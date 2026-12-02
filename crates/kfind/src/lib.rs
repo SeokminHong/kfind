@@ -22,8 +22,8 @@ pub use kfind_matcher::{
 };
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_matcher::{
-    ContextualAlternative, ContextualClauseArgument, ContextualDisposition, ContextualMatch,
-    ContextualQueryError,
+    ContextualAlternative, ContextualClauseArgument, ContextualCompoundPredicate,
+    ContextualDisposition, ContextualMatch, ContextualPredicateEnding, ContextualQueryError,
 };
 pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, RuleId};
 use kfind_query::Lexicons;

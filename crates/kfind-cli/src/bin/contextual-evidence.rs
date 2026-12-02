@@ -96,6 +96,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 "head": [clause.head.start, clause.head.end],
                                 "extentUncertain": clause.extent_uncertain,
                             })).collect::<Vec<_>>(),
+                            "compoundPredicates": alt.compound_predicates.into_iter().map(|compound| json!({
+                                "relation": format!("{:?}", compound.relation),
+                                "evidence": format!("{:?}", compound.evidence),
+                                "host": [compound.host.start, compound.host.end],
+                                "auxiliary": [compound.auxiliary.start, compound.auxiliary.end],
+                                "ending": format!("{:?}", compound.ending),
+                            })).collect::<Vec<_>>(),
                             "frameSupport": format!("{:?}", alt.frame_support),
                             "clauseArguments": alt.clause_arguments.into_iter().map(|argument| json!({
                                 "predicate": [argument.predicate.start, argument.predicate.end],

@@ -70,6 +70,80 @@ fn contextual_clause_argument_crosses_a_pure_adverb_and_stops_at_other_roles() {
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn contextual_compound_keeps_the_object_and_requires_a_relative_head() {
+    use kfind_morph::LocalSyntaxEvidence;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let bytes = encode_component_resource(
+        source,
+        &[
+            component_entry("사과", "NNG", 0),
+            component_entry("를", "JKO", 0),
+            component_entry("을", "JKO", 0),
+            component_entry("먹", "VV", 0),
+            component_entry("지", "EC", 0),
+            component_expression_entry("먹지", "VV+EC", "먹/VV/*+지/EC/*", 0),
+            component_expression_entry("먹고", "VV+EC", "먹/VV/*+고/EC/*", 0),
+            component_entry("않은", "VX+ETM", 0),
+            component_entry("사람", "NNG", 0),
+            component_entry("만났다", "VV+EF", 0),
+            component_entry("나갔다", "VV+EF", 0),
+        ],
+    )
+    .unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        ..CompileOptions::default()
+    };
+    let plan = Arc::new(compile_query("먹다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    let text = "사과를 먹지 않은 사람을 만났다. 사과를 먹고 나갔다. 사과를 먹지 않은.";
+    let hits = matcher
+        .find_all_with_contextual_evidence(text, Some(&resolver), None)
+        .unwrap();
+    assert_eq!(hits.len(), 3);
+    let compounds = |index: usize| {
+        hits[index]
+            .alternatives
+            .as_ref()
+            .unwrap()
+            .iter()
+            .flat_map(|candidate| &candidate.compound_predicates)
+            .collect::<Vec<_>>()
+    };
+    let relative = hits[0].alternatives.as_ref().unwrap();
+    assert!(
+        relative.iter().any(|alternative| {
+            alternative.observed_objects.len() == 1
+                && alternative.observed_objects[0] == (0.."사과를".len())
+                && alternative.compound_predicates.iter().any(|compound| {
+                    &text[compound.host.clone()] == "먹지"
+                        && &text[compound.auxiliary.clone()] == "않은"
+                        && compound.ending == ContextualPredicateEnding::Adnominal
+                        && compound.evidence == LocalSyntaxEvidence::MorphologySupported
+                })
+        }),
+        "{relative:?}"
+    );
+    assert!(compounds(1).is_empty());
+    assert!(
+        compounds(2)
+            .iter()
+            .any(|compound| compound.ending == ContextualPredicateEnding::Unresolved)
+    );
+    assert!(
+        compounds(2)
+            .iter()
+            .all(|compound| compound.ending != ContextualPredicateEnding::Adnominal)
+    );
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_search_preserves_each_smart_return_and_reads_its_own_context() {
     use kfind_data::DataFinePos;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};

@@ -16,9 +16,11 @@ use crate::{
 };
 
 mod clause;
+mod compound;
 mod selection;
 
 pub use clause::ContextualClauseArgument;
+pub use compound::{ContextualCompoundPredicate, ContextualPredicateEnding};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PredicateIdentity {
@@ -45,6 +47,7 @@ pub struct ContextualAlternative {
     pub observed_subjects: Vec<Range<usize>>,
     pub observed_objects: Vec<Range<usize>>,
     pub relative_clauses: Vec<ContextualRelativeClause>,
+    pub compound_predicates: Vec<ContextualCompoundPredicate>,
     pub clause_arguments: Vec<ContextualClauseArgument>,
     pub frame_support: FrameSupport,
 }
@@ -330,6 +333,11 @@ fn collect_alternatives(
         } else {
             FrameSupport::Partial
         };
+        let compound_predicates = if path.role == LocalSyntaxRole::Connective {
+            compound::observations(sentence, index)
+        } else {
+            Vec::new()
+        };
         let clause_arguments = if matches!(
             path.role,
             LocalSyntaxRole::Final | LocalSyntaxRole::Connective | LocalSyntaxRole::Adnominal
@@ -344,6 +352,7 @@ fn collect_alternatives(
             role: path.role,
             predicate,
             supports_query_origin,
+            compound_predicates,
             clause_arguments,
             observed_subjects,
             observed_objects,
