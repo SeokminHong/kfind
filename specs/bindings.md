@@ -84,8 +84,11 @@
   `analysisIndex`, `rulePath` provenance를 보존한다.
 - Contextual matcher의 `findAllPrecision(text, frames)`은 정밀 정책을 적용한
   뒤 기본 `Match[]` 형태로 반환한다. `findAllSummary(text, frames, precision?)`은
-  범위, 판정 상태와 분석 불가 사유를 반환한다. `findAll`은 상세 문맥 증거를 제공하고
-  `findAllWithSyntax`는 문형 자료 없이 상세 통사 증거를 제공한다.
+  범위, 판정 상태와 분석 불가 사유를 반환한다. `findAll`은 상세 문맥 증거를 제공한다.
+  문형 파일 없이 통사 정밀 판정을 적용하려면 `findAllSyntaxPrecision(text)`,
+  `findAllSyntaxSummary(text, true)` 또는 `findAllWithSyntax(text, true)`를 사용한다.
+  마지막 두 메서드에서 정밀 옵션을 생략하면 Smart의 반환에 통사 판정 정보를 붙인다.
+  문형을 받는 메서드에는 `PredicateFrameResource`가 필요하며 통사 판정에 문형 근거를 더한다.
   같은 정책을 쓰는 호출은 상세 수준과 관계없이 같은 범위를 반환하며 분석을 유보한
   경우 기본 Smart 범위를 보존한다.
 - Contextual의 TypeScript 선언은 통사 증거와 판정 요약의 좌표, 표제어·품사,

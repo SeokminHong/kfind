@@ -22,7 +22,7 @@ try {
             const start = measure ? process.hrtime.bigint() : 0n;
             const results = frameResource
                 ? matcher.findAll(text, frameResource, precision)
-                : matcher.findAllWithSyntax(text);
+                : matcher.findAllWithSyntax(text, precision);
             if (measure) {
                 const searchNs = Number(process.hrtime.bigint() - start);
                 process.stderr.write(JSON.stringify({ id, searchNs }) + '\n');
@@ -35,20 +35,24 @@ try {
             } else {
                 assert(actual.every(span => expected.some(([from, to]) => from === span[0] && to === span[1])), id);
             }
-            if (checkOutput && frameResource) {
+            if (checkOutput) {
                 const summarize = ({ start, end, disposition, unavailable, partialSpan }) => ({
                     start, end, disposition, ...(unavailable === undefined ? {} : { unavailable }),
                     ...(partialSpan === undefined ? {} : { partialSpan }),
                 });
                 assert.deepEqual(
-                    matcher.findAllSummary(text, frameResource, precision),
+                    frameResource
+                        ? matcher.findAllSummary(text, frameResource, precision)
+                        : matcher.findAllSyntaxSummary(text, precision),
                     results.map(summarize),
                     id,
                 );
                 if (precision) {
                     const kept = new Set(results.map(hit => `${hit.start}:${hit.end}`));
                     assert.deepEqual(
-                        matcher.findAllPrecision(text, frameResource),
+                        frameResource
+                            ? matcher.findAllPrecision(text, frameResource)
+                            : matcher.findAllSyntaxPrecision(text),
                         smartMatches.filter(hit => kept.has(`${hit.start}:${hit.end}`)),
                         id,
                     );

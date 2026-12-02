@@ -23,6 +23,24 @@ if (mode !== "core") {
     assert.deepEqual(spans(matcher.findAllWithSyntax(original[index])), spans(baseline[index]));
   }
 
+  const nominal = engine.compileContextual("살다", { pos: "verb", normalization: "canonical" });
+  const competition = "🧪 고단한 삶을 살았다.";
+  for (const source of [competition, competition.normalize("NFD")]) {
+    const detail = nominal.findAllWithSyntax(source);
+    assert.deepEqual(detail.map(({ disposition }) => disposition), [
+      "CompetingNominalAttribution",
+      "Retain",
+    ]);
+    const kept = nominal.findAllSyntaxPrecision(source);
+    assert.deepEqual(
+      kept.map(({ start, end }) => source.slice(start, end).normalize("NFC")),
+      ["살았다"],
+    );
+    assert.deepEqual(spans(nominal.findAllWithSyntax(source, true)), spans(kept));
+    assert.deepEqual(spans(nominal.findAllSyntaxSummary(source, true)), spans(kept));
+  }
+  nominal.free();
+
   const frameBytes = readFileSync(framesPath);
   // A frame-mode call without a resource must report that missing input.
   assert.throws(() => matcher.findAll(text), /PredicateFrameResource is required/);

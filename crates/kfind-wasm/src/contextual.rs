@@ -119,8 +119,12 @@ impl ContextualMatcher {
     }
 
     #[wasm_bindgen(js_name = findAllWithSyntax, unchecked_return_type = "readonly ContextualHit[]")]
-    pub fn find_all_with_syntax(&self, text: &str) -> Result<JsValue, JsError> {
-        self.find_all_with_resource(text, None, false)
+    pub fn find_all_with_syntax(
+        &self,
+        text: &str,
+        precision: Option<bool>,
+    ) -> Result<JsValue, JsError> {
+        self.find_all_with_resource(text, None, precision == Some(true))
     }
 
     #[wasm_bindgen(js_name = findAllPrecision, unchecked_return_type = "readonly Match[]")]
@@ -136,6 +140,15 @@ impl ContextualMatcher {
         serialize_matches(text, &matches, self.0.plan())
     }
 
+    #[wasm_bindgen(js_name = findAllSyntaxPrecision, unchecked_return_type = "readonly Match[]")]
+    pub fn find_all_syntax_precision(&self, text: &str) -> Result<JsValue, JsError> {
+        let matches = self
+            .0
+            .find_all_syntax_precision(text)
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        serialize_matches(text, &matches, self.0.plan())
+    }
+
     #[wasm_bindgen(js_name = findAllSummary, unchecked_return_type = "readonly ContextualSummary[]")]
     pub fn find_all_summary(
         &self,
@@ -143,15 +156,33 @@ impl ContextualMatcher {
         frames: &PredicateFrameResource,
         precision: Option<bool>,
     ) -> Result<JsValue, JsError> {
+        self.find_all_summary_with_resource(text, Some(&frames.0), precision == Some(true))
+    }
+
+    #[wasm_bindgen(js_name = findAllSyntaxSummary, unchecked_return_type = "readonly ContextualSummary[]")]
+    pub fn find_all_syntax_summary(
+        &self,
+        text: &str,
+        precision: Option<bool>,
+    ) -> Result<JsValue, JsError> {
+        self.find_all_summary_with_resource(text, None, precision == Some(true))
+    }
+}
+
+impl ContextualMatcher {
+    fn find_all_summary_with_resource(
+        &self,
+        text: &str,
+        frames: Option<&PredicateFrames>,
+        precision: bool,
+    ) -> Result<JsValue, JsError> {
         let summaries = self
             .0
-            .find_all_summary(text, Some(&frames.0))
+            .find_all_summary(text, frames)
             .map_err(|error| JsError::new(&error.to_string()))?;
         let summaries: Vec<_> = summaries
             .into_iter()
-            .filter(|hit| {
-                precision != Some(true) || hit.disposition == ContextualDisposition::Retain
-            })
+            .filter(|hit| !precision || hit.disposition == ContextualDisposition::Retain)
             .collect();
         let offsets = Utf16Offsets::from_byte_offsets(
             text,

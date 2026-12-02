@@ -25,6 +25,9 @@ if (mode === 'smart') {
 } else if (mode === 'syntax') {
     matcher = engine.compileContextual(query, options);
     run = () => matcher.findAllWithSyntax(text);
+} else if (mode === 'syntax-precision') {
+    matcher = engine.compileContextual(query, options);
+    run = () => matcher.findAllSyntaxPrecision(text);
 } else {
     const frameStart = performance.now();
     resource = new PredicateFrameResource(readFileSync(frames));

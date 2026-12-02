@@ -224,6 +224,16 @@ impl ContextualMatcher {
             .find_all_with_contextual_precision(text, self.resolver.as_ref(), frames)
     }
 
+    /// Returns matches retained by syntax precision without predicate frames.
+    pub fn find_all_syntax_precision(
+        &self,
+        text: &str,
+    ) -> Result<Vec<PhraseMatch>, ContextualQueryError> {
+        self.matcher
+            .inner
+            .find_all_with_syntax_precision(text, self.resolver.as_ref())
+    }
+
     pub(crate) fn matcher(&self) -> &Matcher {
         &self.matcher
     }
