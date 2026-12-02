@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+
+const [mode, componentPath, framesPath, foreignPath] = process.argv.slice(2);
+const moduleName = mode === "core" ? "@kfind/kfind" : "@kfind/contextual";
+const { Kfind, PredicateFrameResource } = await import(moduleName);
+const require = createRequire(import.meta.url);
+assert.equal(require(moduleName).Kfind, Kfind);
+
+const bytes = readFileSync(componentPath);
+const text = "🧪 아이가 귤을 먹고 사과를 먹었다.";
+const engine = Kfind.withResources({ component: bytes });
+const smart = engine.compile("먹다", { normalization: "canonical" });
+const original = [text, text.normalize("NFD")];
+const baseline = original.map((source) => smart.findAll(source));
+assert.deepEqual(baseline[0].map(({ start, end }) => text.slice(start, end)), ["먹고", "먹었다"]);
+if (mode !== "core") {
+  const matcher = engine.compileContextual("먹다", { normalization: "canonical" });
+  const spans = (hits) => hits.map(({ start, end }) => [start, end]);
+  for (let index = 0; index < original.length; index++) {
+    assert.deepEqual(spans(matcher.findAllWithSyntax(original[index])), spans(baseline[index]));
+  }
+
+  const frameBytes = readFileSync(framesPath);
+  const resource = new PredicateFrameResource(frameBytes);
+  assert.deepEqual(spans(matcher.findAll(text, resource)), spans(baseline[0]));
+  assert.deepEqual(spans(matcher.findAll(text, resource, true)), spans(baseline[0]));
+  // Change the format and then the source signature to exercise distinct decoder errors.
+  const invalidFormat = Buffer.from(frameBytes);
+  invalidFormat[4] ^= 1;
+  assert.throws(() => new PredicateFrameResource(invalidFormat), /형식 버전/);
+  const invalidSource = Buffer.from(frameBytes);
+  invalidSource[6] ^= 1;
+  assert.throws(() => new PredicateFrameResource(invalidSource), /한국어기초사전 SHA-256/);
+  if (mode === "both") {
+    const core = await import("@kfind/kfind");
+    const coreEngine = core.Kfind.withResources({ component: bytes });
+    const coreMatcher = coreEngine.compile("먹다", { normalization: "canonical" });
+    assert.deepEqual(original.map((source) => coreMatcher.findAll(source)), baseline);
+    assert.throws(
+      () => Kfind.prototype.compileContextual.call(coreEngine, "먹다", {}),
+      /must belong to this kfind WASM instance/,
+    );
+    const foreign = await import(pathToFileURL(foreignPath));
+    const foreignFrames = new foreign.PredicateFrameResource(frameBytes);
+    assert.throws(() => matcher.findAll(text, foreignFrames), /must belong to this kfind WASM instance/);
+    foreignFrames.free();
+    coreMatcher.free();
+    coreEngine.free();
+  }
+  resource.free();
+  assert.throws(() => matcher.findAll(text, resource), /has been freed/);
+  matcher.free();
+  assert.throws(() => matcher.findAllWithSyntax(text), /has been freed/);
+}
+smart.free();
+engine.free();

@@ -9,6 +9,10 @@
 /packages/kfind/assets/
 /packages/kfind/LICENSE
 /packages/kfind/*.tgz
+/packages/contextual/generated/
+/packages/contextual/node/
+/packages/contextual/LICENSE
+/packages/contextual/*.tgz
 /site/node_modules/
 /site/build/
 /site/.react-router/
