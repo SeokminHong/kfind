@@ -33,6 +33,36 @@ for (const normalization of ["NFC", "NFD"]) {
   if (normalization === "NFD") {
     assert.deepEqual(nfc.findAll(text).matches, []);
   }
+
+  const noun = "학교에서".normalize(normalization);
+  const withJamo = noun + "ㄱ";
+  const jamoText = `🙂 ${withJamo} 다음`;
+  const recovered = canonical.findAll(jamoText, true).matches.find(({ recovery }) =>
+    recovery?.ruleId === "hangul-typo.remove-jamo");
+  assert.ok(recovered);
+  assert.equal(jamoText.slice(recovered.start, recovered.end), withJamo);
+  assert.equal(jamoText.slice(recovered.recovery.rawEdit.start, recovered.recovery.rawEdit.end), "ㄱ");
+  assert.equal(
+    jamoText.slice(recovered.recovery.atoms[0].rawCore.start, recovered.recovery.atoms[0].rawCore.end),
+    clean,
+  );
+  assert.equal(recovered.recovery.analysisInput, "학교에서");
+
+  const lostCoda = "학교르".normalize(normalization);
+  const codaText = `🙂 ${lostCoda} 찾았다`;
+  const coda = canonical.findAll(codaText, true).matches.find(
+    ({ recovery }) => recovery?.ruleId === "hangul-typo.insert-jamo");
+  assert.ok(coda);
+  assert.equal(codaText.slice(coda.start, coda.end), lostCoda);
+  assert.equal(codaText.slice(coda.recovery.rawEdit.start, coda.recovery.rawEdit.end), "르".normalize(normalization));
+  assert.equal(coda.recovery.analysisInput, "학교를");
+
+  if (PredicateFrameResource) {
+    const recoveredSyntax = canonical.findAllSyntaxPrecision(jamoText, true).matches
+      .find(({ recovery }) => recovery?.ruleId === "hangul-typo.remove-jamo");
+    assert.ok(recoveredSyntax);
+    assert.equal(jamoText.slice(recoveredSyntax.start, recoveredSyntax.end), withJamo);
+  }
 }
 
 if (PredicateFrameResource) {

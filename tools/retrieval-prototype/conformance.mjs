@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-function accepts(plan, text) {
+export function accepts(plan, text) {
   assert.equal(plan.version, 1);
   const values = [];
   for (const node of plan.nodes) {

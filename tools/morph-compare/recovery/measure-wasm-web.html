@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>kfind 브라우저 WASM 측정</title>
+<pre id="result">측정 중</pre>
+<script type="module">
+  const result = document.getElementById("result");
+
+  async function read(name) {
+    const response = await fetch(name);
+    if (!response.ok) throw new Error(`${name}: ${response.status}`);
+    return response.arrayBuffer();
+  }
+
+  async function measure(build, iteration, component, wasm, inputs) {
+    const started = performance.now();
+    const { default: init, Kfind } = await import(`./browser-${build}/kfind.js?run=${iteration}`);
+    const { memory } = await init({ module_or_path: wasm });
+    const engine = Kfind.withResources({ component });
+    const initialized = performance.now();
+    const matcher = engine.compileRobust("아니다", "exploratory", {
+      pos: "adjective",
+      normalization: "canonical",
+    });
+    const compiled = performance.now();
+    const workloads = {};
+    for (const [name, input] of Object.entries(inputs)) {
+      const durations = [];
+      let count;
+      for (let i = 0; i <= 21; i += 1) {
+        const start = performance.now();
+        const matches = matcher.findAll(input).matches.length;
+        durations.push(performance.now() - start);
+        count ??= matches;
+        if (matches !== count) throw new Error(`${name} match count changed`);
+      }
+      const [first, ...steady] = durations;
+      steady.sort((a, b) => a - b);
+      workloads[name] = { count, first, p95: steady[19], wasmBytes: memory.buffer.byteLength };
+    }
+    matcher.free();
+    engine.free();
+    return { build, initialization: initialized - started, compile: compiled - initialized, workloads };
+  }
+
+  try {
+    const options = new URLSearchParams(location.search);
+    const baseline = options.get("baseline") ?? "audit";
+    const candidate = options.get("candidate") ?? "jamo";
+    if (![baseline, candidate].every((build) => /^[a-z-]+$/.test(build))) {
+      throw new Error("invalid build directory name");
+    }
+    const component = new Uint8Array(await read("./browser-component.kfc"));
+    const decoder = new TextDecoder();
+    const inputs = {};
+    for (const id of ["clean", "noisy"]) {
+      inputs[id] = decoder.decode(await read(`./browser-${id}-131072.txt`));
+    }
+    const wasm = {};
+    for (const build of [baseline, candidate]) {
+      wasm[build] = await read(`./browser-${build}/kfind_bg.wasm`);
+    }
+    const runs = [];
+    for (let iteration = 0; iteration <= 5; iteration += 1) {
+      const order = iteration % 2 === 0 ? [baseline, candidate] : [candidate, baseline];
+      for (const build of order) {
+        const run = await measure(build, iteration, component, wasm[build], inputs);
+        if (iteration > 0) runs.push(run);
+      }
+    }
+    result.textContent = JSON.stringify({
+      browser: navigator.userAgent,
+      viewport: [innerWidth, innerHeight, devicePixelRatio],
+      runs,
+    }, null, 2);
+  } catch (error) {
+    result.textContent = String(error);
+  }
+</script>
