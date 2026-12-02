@@ -24,6 +24,7 @@ pub use kfind_matcher::{
 pub use kfind_matcher::{
     ContextualAlternative, ContextualClauseArgument, ContextualCompoundPredicate,
     ContextualDisposition, ContextualMatch, ContextualPredicateEnding, ContextualQueryError,
+    ContextualSummary,
 };
 pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, RuleId};
 use kfind_query::Lexicons;
@@ -199,6 +200,32 @@ impl ContextualMatcher {
         self.matcher
             .inner
             .find_all_with_contextual_evidence(text, self.resolver.as_ref(), frames)
+    }
+
+    /// Returns match ranges and contextual decisions without detailed evidence.
+    pub fn find_all_summary(
+        &self,
+        text: &str,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<ContextualSummary>, ContextualQueryError> {
+        self.matcher
+            .inner
+            .find_all_with_contextual_summary(text, self.resolver.as_ref(), frames)
+    }
+
+    /// Returns Smart matches retained by contextual precision.
+    pub fn find_all_precision(
+        &self,
+        text: &str,
+        frames: &PredicateFrames,
+    ) -> Result<Vec<PhraseMatch>, ContextualQueryError> {
+        self.matcher
+            .inner
+            .find_all_with_contextual_precision(text, self.resolver.as_ref(), frames)
+    }
+
+    pub(crate) fn matcher(&self) -> &Matcher {
+        &self.matcher
     }
 }
 
