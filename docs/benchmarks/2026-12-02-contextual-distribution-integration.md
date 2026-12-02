@@ -45,6 +45,12 @@ Chrome에서 Contextual 소비자 페이지는 진입 시 앱 JS를 요청했다
 1,681,104 B를 모두 `200`과 `Transfer-Encoding: chunked`로
 받았고 같은 두 범위를 반환했다.
 
+```sh
+scripts/build-npm-package.sh
+scripts/check-contextual-package.sh "$out"
+node tools/morph-compare/competition/serve-contextual-transfer.cjs "$out/contextual/dist"
+```
+
 같은 대조의 빌드 manifest에서 원본 WASM과 공개 바인딩을
 검사했다. gzip은 zlib 1.2.12, Brotli는 1.2.0의 품질 6이다.
 
