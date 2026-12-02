@@ -19,6 +19,43 @@ const VARIANT_ENDINGS: &[(&str, &str, &str)] =
     &include!("../../../../../data/rules/syntax-variant-endings.rs");
 
 impl LocalSyntaxPath<'_> {
+    /// Regular stems whose fused adnominal ending can generate this source path.
+    pub fn fused_adnominal_stems(
+        &self,
+        text: &str,
+    ) -> impl Iterator<Item = (String, PredicatePos)> {
+        use crate::hangul::{JONG_NIEUN, JONG_NONE, JONG_RIEUL, replace_last_final};
+
+        let source = (|| {
+            let [(span, record)] = self.records.as_slice() else {
+                return None;
+            };
+            if self.role != LocalSyntaxRole::Adnominal
+                || *span != self.token
+                || record.components().len() != 0
+            {
+                return None;
+            }
+            let pos = match record.positions() {
+                [Pos::VV, Pos::ETM] => PredicatePos::Verb,
+                [Pos::VA, Pos::ETM] => PredicatePos::Adjective,
+                _ => return None,
+            };
+            let surface = text.get(span.clone())?;
+            let last = surface.chars().next_back().and_then(decompose_syllable)?;
+            matches!(last.jongseong, JONG_NIEUN | JONG_RIEUL).then_some((surface, pos))
+        })();
+        source.into_iter().flat_map(|(surface, pos)| {
+            [JONG_NONE, JONG_RIEUL]
+                .into_iter()
+                .filter_map(move |final_consonant| {
+                    let stem = replace_last_final(surface, final_consonant)?;
+                    crate::predicate::regular_adnominal_matches(&stem, pos, surface)
+                        .then_some((stem, pos))
+                })
+        })
+    }
+
     #[must_use]
     pub fn is_nominal_modifier(&self) -> bool {
         self.role == LocalSyntaxRole::Adnominal
