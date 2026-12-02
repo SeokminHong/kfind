@@ -120,27 +120,42 @@ impl MorphMatcher {
                                 let span =
                                     sentence_span(text, target.clone(), limits.max_raw_bytes)
                                         .map_err(ContextualUnavailable::Window)?;
-                                let observation = AnalysisWindowRef::from_raw(
-                                    span.clone(),
-                                    &text[span.clone()],
-                                    limits.max_normalized_scalars,
-                                )
-                                .map_err(ContextualUnavailable::Window)
-                                .and_then(|window| {
-                                    let syntax = resolver
-                                        .local_syntax(
-                                            window.normalized(),
-                                            0..window.normalized().len(),
-                                            DEFAULT_LATTICE_NODE_LIMIT,
-                                            is_token_character,
+                                let raw = &text[span.clone()];
+                                let observation = match cache.take() {
+                                    Some((previous, observation))
+                                        if &text[previous.clone()] == raw =>
+                                    {
+                                        observation.map(
+                                            |mut sentence: ContextualSentence<'_, '_>| {
+                                                sentence
+                                                    .window
+                                                    .relocate_identical_span(span.clone());
+                                                sentence
+                                            },
                                         )
-                                        .map_err(ContextualUnavailable::LocalStructure)?;
-                                    Ok(ContextualSentence {
-                                        window,
-                                        syntax,
-                                        relative: OnceCell::new(),
-                                    })
-                                });
+                                    }
+                                    _ => AnalysisWindowRef::from_raw(
+                                        span.clone(),
+                                        raw,
+                                        limits.max_normalized_scalars,
+                                    )
+                                    .map_err(ContextualUnavailable::Window)
+                                    .and_then(|window| {
+                                        let syntax = resolver
+                                            .local_syntax(
+                                                window.normalized(),
+                                                0..window.normalized().len(),
+                                                DEFAULT_LATTICE_NODE_LIMIT,
+                                                is_token_character,
+                                            )
+                                            .map_err(ContextualUnavailable::LocalStructure)?;
+                                        Ok(ContextualSentence {
+                                            window,
+                                            syntax,
+                                            relative: OnceCell::new(),
+                                        })
+                                    }),
+                                };
                                 &mut cache.insert((span, observation)).1
                             }
                         }
