@@ -11,6 +11,22 @@ pub(in crate::structure) struct PredicateComponent {
     pub(in crate::structure) declared: bool,
 }
 
+pub(in crate::structure) fn supports_compound_predicate_component(
+    components: &[PredicateComponent],
+    span: &Range<usize>,
+    accepts_pos: impl Fn(DataFinePos) -> bool,
+    has_whole_modifier: impl Fn() -> bool,
+) -> bool {
+    let start = components
+        .partition_point(|component| (component.start, component.end) < (span.start, span.end));
+    components[start..]
+        .iter()
+        .take_while(|component| component.start == span.start && component.end == span.end)
+        .any(|component| {
+            accepts_pos(component.pos) && (component.declared || !has_whole_modifier())
+        })
+}
+
 #[derive(Clone, Copy)]
 #[repr(usize)]
 enum CompoundTailState {

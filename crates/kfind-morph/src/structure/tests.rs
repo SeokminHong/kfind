@@ -3350,7 +3350,7 @@ fn split_ending_does_not_license_an_internal_predicate() {
         atomic("어나", "EC"),
         atomic("묻어나", "VV"),
     ];
-    let resolver = resolver_from_entries(entries);
+    let resolver = resolver_from_entries(entries.clone());
     let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
     let core = "묻거".len().."묻거나".len();
     for (text, supports_join) in [("묻거나", false), ("묻어나", true)] {
@@ -3365,6 +3365,31 @@ fn split_ending_does_not_license_an_internal_predicate() {
             "{text}"
         );
     }
+    // A whole analysis with a single modifier fine POS blocks a runtime-only split.
+    let with_whole_modifier = resolver_from_entries(
+        entries
+            .clone()
+            .into_iter()
+            .chain([atomic("묻어나", "MAG+EC")]),
+    );
+    assert!(
+        !with_whole_modifier.has_source_aligned_compound_predicate_component(
+            "묻어나",
+            core.clone(),
+            verbs,
+            128,
+        )
+    );
+    let with_nonatomic_modifier =
+        resolver_from_entries(entries.into_iter().chain([atomic("묻어나", "MAG+JX")]));
+    assert!(
+        with_nonatomic_modifier.has_source_aligned_compound_predicate_component(
+            "묻어나",
+            core.clone(),
+            verbs,
+            128,
+        )
+    );
     let decision = resolver.resolve_candidate(
         BoundedTokenContext::current("묻거나"),
         CandidateSpans {
