@@ -4,6 +4,8 @@ mod anchor;
 mod boundary;
 mod diagnostics;
 mod morph;
+#[cfg(feature = "robust")]
+pub mod robust;
 mod window;
 
 pub use anchor::{AnchorBuildError, AnchorBuildLimits, AnchorEngine, AnchorHit, AnchorHits};
