@@ -1,0 +1,21 @@
+{"id":"progress-negative","query":"쓰다","pos":"verb","text":"학생이 글을 쓰고 있지 않았다."}
+{"id":"try-negative","query":"연주하다","pos":"verb","text":"연주자가 그 곡을 연주해 보지 않았다."}
+{"id":"benefactive-progress","query":"돕다","pos":"verb","text":"그가 이웃을 도와 주고 있다."}
+{"id":"benefactive","query":"읽다","pos":"verb","text":"삼촌이 아이에게 책을 읽어 주었다."}
+{"id":"result","query":"열다","pos":"verb","text":"택배 기사가 상자를 열어 놓았다."}
+{"id":"independent-after-result","query":"닫다","pos":"verb","text":"관리인이 창문을 닫아 두고 갔다."}
+{"id":"possibility","query":"열다","pos":"verb","text":"학생이 창문을 열 수 있었다."}
+{"id":"aux-adnominal","query":"풀다","pos":"verb","text":"학생이 친구에게 문제를 풀어 주고 있는 모습을 봤다."}
+{"id":"intermediate-adverb","query":"연주하다","pos":"verb","text":"연주자가 곡을 연주해 다시 보았다."}
+{"id":"independent","query":"그리다","pos":"verb","text":"화가는 그림을 그리고 관람객이 모였다."}
+{"id":"direct-quote","query":"제안하다","pos":"verb","text":"회장은 “같이 가자”라고 제안했다."}
+{"id":"copular-quote","query":"주장하다","pos":"verb","text":"목격자는 그가 범인이라고 주장했다."}
+{"id":"nominalized-object","query":"확인하다","pos":"verb","text":"담당자가 신청이 없음을 확인했다."}
+{"id":"decision-clause","query":"결정하다","pos":"verb","text":"위원회가 새 자료를 공개하기로 결정했다."}
+{"id":"location-adjunct","query":"울다","pos":"verb","text":"새들이 숲에서 울었다."}
+{"id":"source-and-goal","query":"걷다","pos":"verb","text":"학생이 학교에서 도서관으로 걸었다."}
+{"id":"recipient","query":"보내다","pos":"verb","text":"동생이 친구에게 선물을 보냈다."}
+{"id":"instrument","query":"자르다","pos":"verb","text":"정원사가 가위로 가지를 잘랐다."}
+{"id":"comparison","query":"크다","pos":"adjective","text":"우리 모임이 옆 모임보다 컸다."}
+{"id":"complement","query":"되다","pos":"verb","text":"동생은 정식 회원이 되었다."}
+{"id":"relative-dative","query":"읽다","pos":"verb","text":"아이에게 책을 읽어 준 이모가 먼저 떠났다."}
