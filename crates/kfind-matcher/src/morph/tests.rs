@@ -275,21 +275,33 @@ fn contextual_search_preserves_each_smart_return_and_reads_its_own_context() {
     } else {
         MorphMatcher::new(plan).unwrap()
     };
-    let nfc = "아이가 사과를 먹었다. 손님이 사과를 먹었다. 손님이 사과를 먹었다.";
-    for text in [nfc.to_owned(), nfc.nfd().collect()] {
+    let nfc = format!(
+        "아이가 사과를 먹었다. 손님이 사과를 먹었다. 손님이 사과를 먹었다. {} 손님이 사과를 먹었다.",
+        "가".repeat(200)
+    );
+    for text in [nfc.clone(), nfc.nfd().collect()] {
         let smart = matcher.find_all_with_meta(text.as_bytes());
         let contextual = matcher
             .find_all_with_contextual_evidence(&text, Some(&resolver), None)
             .unwrap();
-        assert_eq!(contextual.len(), 3, "{text}");
+        assert_eq!(contextual.len(), 4, "{text}");
         let mut previous_end = None;
-        for ((hit, expected), subject) in
-            contextual
-                .into_iter()
-                .zip(smart)
-                .zip(["아이가", "손님이", "손님이"])
+        for (index, ((hit, expected), subject)) in contextual
+            .into_iter()
+            .zip(smart)
+            .zip(["아이가", "손님이", "손님이", "손님이"])
+            .enumerate()
         {
             assert_eq!(hit.matched, expected);
+            if index == 3 {
+                assert_eq!(
+                    text[hit.partial_span.unwrap()].nfc().collect::<String>(),
+                    "손님이 사과를 먹었다",
+                );
+                assert_eq!(hit.disposition, super::ContextualDisposition::Retain);
+            } else {
+                assert!(hit.partial_span.is_none());
+            }
             let alternative = hit
                 .alternatives
                 .unwrap()

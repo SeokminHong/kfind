@@ -83,7 +83,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let span = hit.matched.span;
                 let disposition = format!("{:?}", hit.disposition);
                 match hit.alternatives {
-                    Ok(alternatives) => json!({
+                    Ok(alternatives) => {
+                        let mut result = json!({
                         "start": span.start, "end": span.end, "disposition": disposition,
                         "alternatives": alternatives.into_iter().map(|alt| json!({
                             "role": format!("{:?}", alt.role),
@@ -110,7 +111,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 "frameSupport": format!("{:?}", argument.frame_support),
                             })).collect::<Vec<_>>(),
                         })).collect::<Vec<_>>(),
-                    }),
+                        });
+                        if let Some(scope) = hit.partial_span {
+                            result["partialSpan"] = json!([scope.start, scope.end]);
+                        }
+                        result
+                    }
                     Err(reason) => json!({
                         "start": span.start, "end": span.end, "disposition": disposition,
                         "unavailable": format!("{reason:?}"),
