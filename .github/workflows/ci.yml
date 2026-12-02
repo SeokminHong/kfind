@@ -23,8 +23,12 @@ jobs:
   changes:
     name: Classify changes
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
+      queue-checks: ${{ steps.queue.outputs.checks }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -60,6 +64,28 @@ jobs:
           done < "$paths"
           echo 'docs-only=true' >> "$GITHUB_OUTPUT"
 
+      - name: Find checks passed in the main merge queue
+        id: queue
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCS_ONLY: ${{ steps.scope.outputs.docs-only }}
+        run: |
+          run_id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f event=merge_group -f status=success -f head_sha="$GITHUB_SHA" \
+            --jq '[.workflow_runs[] | select(.head_branch | startswith("gh-readonly-queue/main/"))][0].id // empty') || exit 0
+          [[ -n "$run_id" ]] || exit 0
+
+          # The documentation path runs only part of the Format and lint job.
+          checks=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" | jq -c --arg docs_only "$DOCS_ONLY" '
+            [.jobs[] | select(.conclusion == "success")
+              | select(.name != "Format and lint" or $docs_only == "true" or
+                any(.steps[]; .name == "Run Clippy" and .conclusion == "success"))
+              | .name]') || exit 0
+          echo "checks=$checks" >> "$GITHUB_OUTPUT"
+          echo "Checks from successful merge queue run $run_id for $GITHUB_SHA: $checks"
+
   semver:
     name: Rust public API compatibility
     needs: changes
@@ -85,7 +111,7 @@ jobs:
   quality:
     name: Format and lint
     needs: changes
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !contains(fromJSON(needs.changes.outputs.queue-checks || '[]'), 'Format and lint') }}
     runs-on: ubuntu-24.04
     env:
       FULL_CI: ${{ needs.changes.outputs.docs-only != 'true' }}
@@ -159,7 +185,7 @@ jobs:
   test-linux:
     name: Test (ubuntu-24.04)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' && !contains(fromJSON(needs.changes.outputs.queue-checks || '[]'), 'Test (ubuntu-24.04)') }}
     runs-on: ubuntu-24.04
     steps: &rust-tests
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -199,7 +225,7 @@ jobs:
   test-macos:
     name: Test (macos-15)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' && !contains(fromJSON(needs.changes.outputs.queue-checks || '[]'), 'Test (macos-15)') }}
     runs-on: macos-15
     steps: *rust-tests
 
@@ -241,7 +267,7 @@ jobs:
   msrv:
     name: Rust 1.97
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' && !contains(fromJSON(needs.changes.outputs.queue-checks || '[]'), 'Rust 1.97') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -311,7 +337,7 @@ jobs:
   site-lint:
     name: Site lint
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' && !contains(fromJSON(needs.changes.outputs.queue-checks || '[]'), 'Site lint') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
