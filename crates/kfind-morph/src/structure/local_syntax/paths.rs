@@ -5,6 +5,7 @@ use std::sync::{LazyLock, OnceLock};
 
 use kfind_data::ComponentPos as Pos;
 
+use crate::hangul::{JONG_MIEUM, decompose_syllable};
 use crate::structure::graph::{Edge, EdgeGraph};
 use crate::structure::lexical::{
     PARTICLE_VERIFIER, separate_terminal_ending_allowed, terminal_ending_position,
@@ -316,6 +317,16 @@ impl ConstraintResolver {
         let adnominal = crate::structure::relations::has_adnominal_final(word);
         let predicate_role = |first: Pos, last: Pos| match (first, last) {
             (Pos::VX, Pos::EF | Pos::EC | Pos::ETM) => Some(Role::Auxiliary),
+            (_, Pos::ETN)
+                if word.ends_with('기')
+                    || word
+                        .chars()
+                        .next_back()
+                        .and_then(decompose_syllable)
+                        .is_some_and(|syllable| syllable.jongseong == JONG_MIEUM) =>
+            {
+                Some(Role::Nominal)
+            }
             (_, Pos::ETM) if adnominal => Some(Role::Adnominal),
             (_, Pos::EC) => Some(Role::Connective),
             (_, Pos::EF) => Some(Role::Final),
@@ -553,7 +564,6 @@ impl ConstraintResolver {
                         suffixes
                             .iter()
                             .any(|stem| stem.positions.first() == Some(&Pos::VCP))
-                            && !crate::is_omitted_copula_ending(copula_surface)
                             && crate::verify_copula_surface_after_nominal(last, copula_surface),
                     );
                 }
@@ -676,18 +686,20 @@ impl ConstraintResolver {
                 });
             }
         }
-        if paths[initial..]
-            .iter()
-            .all(LocalSyntaxPath::is_nominal_modifier)
-            && graph.edges().iter().any(|edge| {
-                edge.span.start > 0
-                    && edge.span.end == word.len()
-                    && edge
-                        .positions
-                        .iter()
-                        .all(|tag| matches!(*tag, Pos::NNG | Pos::NNP))
-            })
-        {
+        if paths[initial..].iter().all(|path| {
+            path.is_nominal_modifier()
+                || (path.nominal_predicate
+                    && path.records.get(1).is_some_and(|(suffix, _)| {
+                        crate::is_omitted_copula_ending(&text[suffix.start..path.token.end])
+                    }))
+        }) && graph.edges().iter().any(|edge| {
+            edge.span.start > 0
+                && edge.span.end == word.len()
+                && edge
+                    .positions
+                    .iter()
+                    .all(|tag| matches!(*tag, Pos::NNG | Pos::NNP))
+        }) {
             let prefixes =
                 nominal_prefixes.get_or_insert_with(|| nominal_prefix_edges(word, &graph));
             if prefixes[word.len()].is_some_and(|last| last.span.start > 0) {

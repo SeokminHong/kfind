@@ -1034,8 +1034,9 @@ NFC 표제어와 세부 품사로 조회하면 가능한 뜻풀이를 모두 반
   NFC이면 normalized byte offset과 원문 상대 offset의 identity mapping을 사용하고,
   제품 matcher는 현재 token의 원문 slice를 직접 빌려 구조를 준비한다. Public 진단 API가
   독립 수명을 요구할 때만 소유 `AnalysisWindow`로 변환한다. NFC가 아닌 window만 bounded
-  normalized 문자열과 prefix 안정 경계를 소유한다. 인접 token도 같은 borrowed-or-owned
-  정규화 view를 사용한다.
+  normalized 문자열과 prefix 안정 경계를 소유한다. 동일 스칼라와 현대 한글 음절의 정준
+  분해로 원문 전체가 정렬되면 경계를 한 번 순회해 계산한다. 다른 정규화는 원문 접두
+  범위를 확인한다. 인접 token도 같은 borrowed-or-owned 정규화 view를 사용한다.
 - compact morphology resource는 schema 6 container다. NFC surface index, source node의
   POS, NFC 안정 경계에 정렬된 component span과 source identity를 보존한다. 한국어기초사전에서
   얻은 명사의 문형 근거는 정렬된 표면과 역할 비트로 별도 섹션에 저장한다. 이 섹션은
