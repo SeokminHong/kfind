@@ -309,7 +309,7 @@ function SiteHeader({
             >
               {t('common.header.playground')}
             </Link>
-            <a href="https://github.com/SeokminHong/kfind">GitHub</a>
+            <a href="https://github.com/kfind-project/kfind">GitHub</a>
           </nav>
         </div>
       </div>
@@ -347,7 +347,7 @@ function DocumentMobileNavigation({
           <Link to={localizedDocumentHref(RoutePath.Playground, locale)}>
             {t('common.header.playground')}
           </Link>
-          <a href="https://github.com/SeokminHong/kfind">GitHub</a>
+          <a href="https://github.com/kfind-project/kfind">GitHub</a>
         </nav>
       </Collapsible.Panel>
     </Collapsible.Root>
@@ -382,7 +382,7 @@ function PlaygroundMobileNavigation(): React.JSX.Element {
           >
             {t('common.header.playground')}
           </Link>
-          <a href="https://github.com/SeokminHong/kfind">GitHub</a>
+          <a href="https://github.com/kfind-project/kfind">GitHub</a>
         </nav>
       </Collapsible.Panel>
     </Collapsible.Root>
@@ -396,7 +396,7 @@ function SiteFooter(): React.JSX.Element {
   return (
     <footer className="docs-footer">
       <span>kfind {currentDocumentVersion}</span>
-      <a href="https://github.com/SeokminHong/kfind/blob/main/README.md">
+      <a href="https://github.com/kfind-project/kfind/blob/main/README.md">
         README
       </a>
       <Link to={localizedDocumentHref(RoutePath.Licenses, locale)}>

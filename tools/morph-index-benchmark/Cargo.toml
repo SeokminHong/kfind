@@ -3,7 +3,7 @@ name = "morph-index-benchmark"
 version = "0.1.1"
 edition = "2024"
 rust-version = "1.97"
-repository = "https://github.com/SeokminHong/kfind"
+repository = "https://github.com/kfind-project/kfind"
 license = "MIT"
 publish = false
 

@@ -391,7 +391,7 @@ export function SearchBaselineEvidence(): React.JSX.Element {
         </table>
       </div>
       <SourceIdentifier
-        report="https://github.com/SeokminHong/kfind/blob/main/docs/benchmarks/2026-07-24-search-strategy-baseline.md"
+        report="https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-07-24-search-strategy-baseline.md"
         revision={searchBaselineSnapshot.source_report.revision}
         sha256={searchBaselineSnapshot.source_report.sha256}
       />
@@ -402,7 +402,7 @@ export function SearchBaselineEvidence(): React.JSX.Element {
 export function BenchmarkSourceEvidence(): React.JSX.Element {
   return (
     <SourceIdentifier
-      report="https://github.com/SeokminHong/kfind/tree/main/docs/benchmarks"
+      report="https://github.com/kfind-project/kfind/tree/main/docs/benchmarks"
       revision={benchmarkSnapshot.source_report.revision}
       sha256={benchmarkSnapshot.source_report.sha256}
     />

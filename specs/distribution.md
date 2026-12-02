@@ -495,7 +495,7 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   Prerelease version은 `next`, stable version은 `latest` dist-tag를 사용하며 prerelease를
   `latest`에 연결하지 않는다.
 - Publish workflow는 npm package의 GitHub Actions trusted publisher에 등록된 `publish.yml`과
-  GitHub OIDC로 게시한다. `@kfind/kfind` package 설정에는 owner `SeokminHong`, repository
+  GitHub OIDC로 게시한다. `@kfind/kfind` package 설정에는 owner `kfind-project`, repository
   `kfind`, workflow `publish.yml`, `npm publish` 허용을 등록한다. Workflow는 장기 npm publish
   token을 사용하지 않는다. 새 version의 `npm publish --tag`로 dist-tag를 설정하고, 이미 게시된
   version의 재실행에서는 package checksum과 기대 dist-tag를 읽기 전용으로 검증한다.

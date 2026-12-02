@@ -1,24 +1,24 @@
 class Kfind < Formula
   desc "Fast Korean lemma and inflection search for code and documents"
-  homepage "https://github.com/SeokminHong/kfind"
-  url "https://github.com/SeokminHong/kfind/releases/download/v@VERSION@/kfind-@VERSION@.tar.gz"
+  homepage "https://github.com/kfind-project/kfind"
+  url "https://github.com/kfind-project/kfind/releases/download/v@VERSION@/kfind-@VERSION@.tar.gz"
   sha256 "@SOURCE_SHA256@"
   @FORMULA_LICENSE@
 
   depends_on "rustup" => :build
 
   resource "full-pos-lexicon" do
-    url "https://github.com/SeokminHong/kfind/releases/download/v@VERSION@/kfind-full-pos-@VERSION@.tar.gz"
+    url "https://github.com/kfind-project/kfind/releases/download/v@VERSION@/kfind-full-pos-@VERSION@.tar.gz"
     sha256 "@FULL_POS_SHA256@"
   end
 
   resource "component-resource" do
-    url "https://github.com/SeokminHong/kfind/releases/download/v@VERSION@/kfind-component-@VERSION@.tar.gz"
+    url "https://github.com/kfind-project/kfind/releases/download/v@VERSION@/kfind-component-@VERSION@.tar.gz"
     sha256 "@COMPONENT_SHA256@"
   end
 
   resource "distribution-assets" do
-    url "https://github.com/SeokminHong/kfind/releases/download/v@VERSION@/kfind-assets-@VERSION@.tar.gz"
+    url "https://github.com/kfind-project/kfind/releases/download/v@VERSION@/kfind-assets-@VERSION@.tar.gz"
     sha256 "@ASSETS_SHA256@"
   end
 

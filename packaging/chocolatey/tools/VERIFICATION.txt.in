@@ -2,7 +2,7 @@ VERIFICATION
 
 The kfind Windows archive is downloaded from the official GitHub Release:
 
-https://github.com/SeokminHong/kfind/releases/download/v@VERSION@/kfind-windows-x86_64-@VERSION@.zip
+https://github.com/kfind-project/kfind/releases/download/v@VERSION@/kfind-windows-x86_64-@VERSION@.zip
 
 The archive is verified by Chocolatey with SHA-256:
 
