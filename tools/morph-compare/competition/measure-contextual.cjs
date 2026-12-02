@@ -1,6 +1,6 @@
 const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
-const [input, wasm, fullPos, component, predicates, frames, mode] = process.argv.slice(2);
+const [input, wasm, fullPos, component, predicates, frames, mode, query = '먹다'] = process.argv.slice(2);
 const text = readFileSync(input, 'utf8');
 const start = performance.now();
 const { Kfind, PredicateFrameResource } = require(resolve(wasm, 'kfind.js'));
@@ -17,7 +17,7 @@ let resource;
 let run;
 let matcher;
 if (mode === 'smart') {
-    matcher = engine.compile('먹다', options);
+    matcher = engine.compile(query, options);
     const first = performance.now();
     matcher.findAt(text, 0);
     firstHitMs = performance.now() - first;
@@ -26,7 +26,7 @@ if (mode === 'smart') {
     const frameStart = performance.now();
     resource = new PredicateFrameResource(readFileSync(frames));
     frameMs = performance.now() - frameStart;
-    matcher = engine.compileContextual('먹다', options);
+    matcher = engine.compileContextual(query, options);
     run = () => matcher.findAll(text, resource, mode === 'precision');
 }
 const counts = [];
