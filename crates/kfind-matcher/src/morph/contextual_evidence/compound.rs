@@ -16,7 +16,7 @@ pub enum ContextualPredicateEnding {
 
 /// A lexical predicate and auxiliary path in the original source.
 /// Arguments and frame support belong to the enclosing lexical alternative.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContextualCompoundPredicate {
     pub relation: SyntaxRelation,
     pub evidence: LocalSyntaxEvidence,
