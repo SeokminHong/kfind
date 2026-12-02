@@ -34,7 +34,7 @@ from python.adapters import (
     lindera_candidates,
     mecab_candidates,
 )
-from python.external_baselines import EXTERNAL_BACKENDS, SCHEMA_VERSION
+from python.external_baselines import EXTERNAL_BACKENDS, SCHEMA_VERSION, fixture_digest
 from python.validation import (
     load_cases,
     validate_dataset,
@@ -388,11 +388,12 @@ def main() -> int:
         backend: {"status": "unavailable", "reason": "snapshot not captured"}
         for backend in EXTERNAL_BACKENDS
     }
+    fixture_sha256 = fixture_digest(metadata)
     if args.output.exists():
         current = json.loads(args.output.read_text(encoding="utf-8"))
         if (
             current.get("schema_version") == SCHEMA_VERSION
-            and current.get("fixture_sha256") == metadata["fixture_sha256"]
+            and current.get("fixture_sha256") == fixture_sha256
         ):
             backends.update(current.get("backends", {}))
     for backend in selected:
@@ -405,7 +406,7 @@ def main() -> int:
         )
     snapshot = {
         "schema_version": SCHEMA_VERSION,
-        "fixture_sha256": metadata["fixture_sha256"],
+        "fixture_sha256": fixture_sha256,
         "case_count": len(cases),
         "environment": snapshot_environment(),
         "backends": backends,
