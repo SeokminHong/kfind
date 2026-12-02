@@ -503,16 +503,21 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 - package build는 고정 source와 checksum으로 정적 asset을 생성한다. `npm pack --dry-run`은
   asset 포함과 SHA-256을 검증하고 WASM binary에 compact container magic 또는 artifact bytes가
   포함되지 않았음을 확인한다.
-- npm `prepack`은 같은 checkout의 Cargo/package version을 확인하고 component를 다시 생성한 뒤
-  Node smoke·TypeScript·asset 검증을 통과해야만 pack/publish를 허용한다. Publish workflow는 선택한
-  GitHub Release tag를 checkout하고 이 검증이 끝난 동일 산출물을 npm registry에 게시한다.
-  Prerelease version은 `next`, stable version은 `latest` dist-tag를 사용하며 prerelease를
-  `latest`에 연결하지 않는다.
-- Publish workflow는 npm package의 GitHub Actions trusted publisher에 등록된 `publish.yml`과
-  GitHub OIDC로 게시한다. `@kfind/kfind` package 설정에는 owner `kfind-project`, repository
-  `kfind`, workflow `publish.yml`, `npm publish` 허용을 등록한다. Workflow는 장기 npm publish
-  token을 사용하지 않는다. 새 version의 `npm publish --tag`로 dist-tag를 설정하고, 이미 게시된
-  version의 재실행에서는 package checksum과 기대 dist-tag를 읽기 전용으로 검증한다.
+- Publish workflow는 선택한 GitHub Release tag에서 Core와 그 revision에 포함된 Contextual을
+  빌드한다. Cargo와 npm 버전이 tag와 일치해야 한다. 로컬 소비자 검증에 사용한 tarball을
+  그대로 게시하며 레지스트리에서 두 패키지의 정확한 버전을 설치해 소비자 진입점을 확인한다.
+  Core tarball은 공통 데이터를 제공하고 Contextual tarball은 독립 WASM과 binding을 제공한다.
+  Frame 자원은 별도로 로딩한다. Prerelease는 `next`, stable은 `latest` dist-tag로 게시한다.
+  Prerelease 게시 전후 `latest` 값을 대조한다.
+- 두 npm 패키지의 GitHub Actions trusted publisher는 owner `kfind-project`, repository `kfind`,
+  workflow `publish.yml`과 `npm publish` 권한으로 설정한다. GitHub OIDC와 provenance를 사용하며
+  장기 npm publish token은 사용하지 않는다. 최초 등록에서 레지스트리에 이름이 없으면 scope의
+  게시 권한자가 승인된 `npm stage publish`로 별도 초기 등록 산출물을 스테이징해 이름을 만든 다음
+  Trusted Publisher를 설정한다. 릴리스 revision의 tarball은 workflow에서 게시한다.
+  [npm 스테이징](https://docs.npmjs.com/staged-publishing/) · [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+- 일부 패키지만 게시됐다면 실패 원인을 해소한 뒤 같은 Git tag로 Publish workflow를 다시 실행한다.
+  이미 등록된 버전의 SHA-1, SHA-512 무결성 및 dist-tag를 확인하고 미게시 패키지만 게시한다.
+  같은 버전에서 다른 tarball이 확인되거나 dist-tag가 다르면 실행을 실패로 기록한다.
 - npm 산출물은 browser bundler와 Node.js용 release package로 생성한다. Node target은 같은 공개
   API와 실제 `bin` 실행을 smoke test하고 `npm pack --dry-run`으로 게시 파일, executable mode와
   metadata를 검증한다.

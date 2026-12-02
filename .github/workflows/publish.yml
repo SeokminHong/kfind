@@ -96,69 +96,104 @@ jobs:
           package-manager-cache: false
       - name: Install the pinned npm release tool
         run: npm install --global npm@11.5.1
-      - name: Build and publish the npm package
+      - name: Build and verify the npm tarballs
         env:
           KFIND_COMPONENT_RESOURCE_DIR: ${{ github.workspace }}/dist/component
           KFIND_FULL_POS_RESOURCE_DIR: ${{ github.workspace }}/dist/full-pos
-          PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
           VERSION: ${{ needs.metadata.outputs.version }}
         run: |
           scripts/build-component-resource.sh dist/component
           scripts/build-full-pos.sh dist/full-pos
           pnpm --dir packages/kfind run pack:check
-          package_file=$(npm pack ./packages/kfind --json | jq -r '.[0].filename')
-          local_shasum=$(sha1sum "$package_file" | awk '{print $1}')
-          wait_for_registry_package() {
-            for attempt in $(seq 1 18); do
-              if registry_version=$(npm view "@kfind/kfind@${VERSION}" version 2>/dev/null) &&
-                registry_shasum=$(npm view "@kfind/kfind@${VERSION}" dist.shasum 2>/dev/null); then
-                test "$registry_version" = "$VERSION"
-                test "$registry_shasum" = "$local_shasum"
-                return 0
-              fi
-              if [[ "$attempt" -lt 18 ]]; then
-                echo "Waiting for @kfind/kfind@${VERSION} to become visible (${attempt}/18)"
-                sleep 10
-              fi
-            done
-            echo "@kfind/kfind@${VERSION} did not become visible in the npm registry" >&2
-            return 1
-          }
-          wait_for_dist_tag() {
-            local tag=$1
-            for attempt in $(seq 1 18); do
-              if tagged_version=$(npm view @kfind/kfind "dist-tags.${tag}" 2>/dev/null) &&
-                [[ "$tagged_version" == "$VERSION" ]]; then
-                return 0
-              fi
-              if [[ "$attempt" -lt 18 ]]; then
-                echo "Waiting for @kfind/kfind ${tag} dist-tag (${attempt}/18)"
-                sleep 10
-              fi
-            done
-            echo "@kfind/kfind ${tag} dist-tag does not point to ${VERSION}" >&2
-            return 1
-          }
-          if remote_shasum=$(npm view "@kfind/kfind@${VERSION}" dist.shasum); then
-            test "$local_shasum" = "$remote_shasum"
+          mkdir -p dist/npm
+          if [[ -f packages/contextual/package.json ]]; then
+            scripts/check-contextual-package.sh dist/npm
           else
-            npm_tag=latest
-            if [[ "$PRERELEASE" == true ]]; then
-              npm_tag=next
-            fi
-            npm publish "$package_file" \
-              --access public \
-              --provenance \
-              --tag "$npm_tag"
+            npm pack ./packages/kfind --ignore-scripts --pack-destination dist/npm
           fi
-          wait_for_registry_package
+      - name: Publish the verified npm tarballs
+        shell: bash
+        env:
+          PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
+          VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          packages=(@kfind/kfind)
+          if [[ -f packages/contextual/package.json ]]; then
+            packages+=(@kfind/contextual)
+          fi
+          tag=latest
           if [[ "$PRERELEASE" == true ]]; then
-            wait_for_dist_tag next
-            latest=$(npm view @kfind/kfind dist-tags.latest || true)
-            [[ "$latest" != "$VERSION" ]]
-          else
-            wait_for_dist_tag latest
+            tag=next
           fi
+
+          initial_latest=()
+          for package in "${packages[@]}"; do
+            file="dist/npm/kfind-${package#*/}-${VERSION}.tgz"
+            tar -xOf "$file" package/package.json |
+              jq -e --arg package "$package" --arg version "$VERSION" \
+                '.name == $package and .version == $version' >/dev/null
+            registry_package=$(npm view --json "$package" name dist-tags)
+            latest=$(jq -er --arg package "$package" \
+              'if .name == $package then .["dist-tags"].latest // "" else error("unexpected package name") end' \
+              <<<"$registry_package")
+            if [[ "$PRERELEASE" == true && "$latest" == "$VERSION" ]]; then
+              echo "$package@$VERSION is already linked to latest" >&2
+              exit 1
+            fi
+            initial_latest+=("$latest")
+          done
+
+          registry_fields=(version dist.shasum dist.integrity)
+          verify_tarball() {
+            jq -e --arg version "$VERSION" --arg sha "$1" --arg integrity "$2" \
+              '.version == $version and .["dist.shasum"] == $sha and .["dist.integrity"] == $integrity' \
+              >/dev/null
+          }
+
+          publish_package() {
+            local package=$1 file=$2 before_latest=$3 spec="${1}@${VERSION}"
+            local shasum integrity version_info tags attempt
+            shasum=$(sha1sum "$file" | awk '{print $1}')
+            integrity="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+
+            if version_info=$(npm view --json "$spec" "${registry_fields[@]}"); then
+              if ! verify_tarball "$shasum" "$integrity" <<<"$version_info"; then
+                echo "$spec is published with different tarball bytes" >&2
+                return 1
+              fi
+            elif jq -e '.error.code == "E404"' <<<"$version_info" >/dev/null; then
+              npm publish "$file" --access public --provenance --tag "$tag"
+            else
+              echo "Could not look up $spec" >&2
+              return 1
+            fi
+
+            for attempt in $(seq 1 18); do
+              if version_info=$(npm view --json "$spec" "${registry_fields[@]}" 2>/dev/null) &&
+                tags=$(npm view --json "$package" dist-tags 2>/dev/null); then
+                if ! verify_tarball "$shasum" "$integrity" <<<"$version_info"; then
+                  echo "$spec is published with different tarball bytes" >&2
+                  return 1
+                fi
+                if jq -e --arg tag "$tag" --arg version "$VERSION" --arg latest "$before_latest" \
+                  '.[$tag] == $version and ($tag != "next" or (.latest // "") == $latest)' \
+                  <<<"$tags" >/dev/null; then
+                  return 0
+                fi
+              fi
+              if [[ "$attempt" -lt 18 ]]; then
+                echo "Waiting for $spec and its ${tag} tag (${attempt}/18)"
+                sleep 10
+              fi
+            done
+            echo "Could not verify $spec and its ${tag} tag" >&2
+            return 1
+          }
+
+          for index in "${!packages[@]}"; do
+            package=${packages[index]}
+            publish_package "$package" "dist/npm/kfind-${package#*/}-${VERSION}.tgz" "${initial_latest[index]}"
+          done
       - name: Verify npm registry consumers
         env:
           VERSION: ${{ needs.metadata.outputs.version }}
@@ -173,6 +208,15 @@ jobs:
           verify_consumer npx --yes "@kfind/kfind@${VERSION}" --version
           verify_consumer pnpm dlx "@kfind/kfind@${VERSION}" --version
           verify_consumer corepack yarn@4.9.2 dlx "@kfind/kfind@${VERSION}" --version
+          if [[ -f "$GITHUB_WORKSPACE/packages/contextual/package.json" ]]; then
+            npm install --ignore-scripts --package-lock=false --no-audit --no-fund \
+              "@kfind/kfind@${VERSION}" "@kfind/contextual@${VERSION}"
+            install -m 0644 "$GITHUB_WORKSPACE/scripts/test-contextual-package.mjs" ./test-contextual.mjs
+            component=node_modules/@kfind/kfind/assets/morphology-component-compact.kfc
+            frames="$GITHUB_WORKSPACE/data/frames/krdict.kfpf"
+            node ./test-contextual.mjs core "$component" "$frames"
+            node ./test-contextual.mjs contextual "$component" "$frames"
+          fi
 
   documentation:
     name: Versioned documentation
