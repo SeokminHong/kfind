@@ -29,6 +29,7 @@ pub enum RecoveryTraceStage {
     MissingComponent,
     StandardOverlap,
     EditedWindow,
+    ReusedVerification,
     QueryMatch,
     EditSupport,
     SourceProjection,

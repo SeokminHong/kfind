@@ -5,6 +5,7 @@ mod contextual;
 mod coordinates;
 mod particles;
 mod plan;
+mod reuse;
 mod spacing;
 mod surface;
 mod trace;
@@ -18,11 +19,13 @@ use kfind_query::{PhraseMatch, VerifiedSpan};
 
 use self::coordinates::RecoveredWindow;
 use self::plan::{RecoveryBranch, RobustPlan};
+use self::reuse::VerificationReuse;
 use self::spacing::WordBreak;
 use self::trace::RecoveryTrace;
 pub use self::trace::{RecoveryTraceEvent, RecoveryTraceStage};
 use crate::boundary::{is_boundary_after, is_boundary_before};
-use crate::{AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
+use crate::window::AnalysisWindowRef;
+use crate::{DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum RobustnessPolicy {
@@ -199,6 +202,7 @@ impl RobustMatcher {
         };
         let mut recovered = BTreeMap::new();
         let mut trailing_jamo_window_start = None;
+        let mut verification_reuse = VerificationReuse::default();
         if let Some(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors
         {
@@ -219,7 +223,7 @@ impl RobustMatcher {
                     site.record_anchor(RecoveryTraceStage::StandardCoverage);
                     continue;
                 }
-                let Ok(window) = AnalysisWindow::extract(
+                let Ok(window) = AnalysisWindowRef::extract(
                     input.as_bytes(),
                     hit.span.clone(),
                     DEFAULT_ANALYSIS_WINDOW_LIMITS,
@@ -254,11 +258,20 @@ impl RobustMatcher {
                         return;
                     };
                     diagnostics.verification_attempts += 1;
+                    let (matches, reused) = verification_reuse.matches(matcher, &repair);
+                    if reused {
+                        site.record_window(
+                            RecoveryTraceStage::ReusedVerification,
+                            rule,
+                            &window,
+                            edit,
+                        );
+                    }
                     verify_repair(
                         matcher,
                         &canonical,
                         &site,
-                        &repair,
+                        (&repair, matches),
                         rule,
                         word_break,
                         &mut recovered,
@@ -428,7 +441,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
         &self,
         stage: RecoveryTraceStage,
         rule: RecoveryRule,
-        window: &AnalysisWindow,
+        window: &AnalysisWindowRef<'_>,
         edit: Range<usize>,
     ) {
         self.trace.record(|| RecoveryTraceEvent {
@@ -444,13 +457,13 @@ fn verify_repair(
     matcher: &MorphMatcher,
     canonical: &[PhraseMatch],
     site: &RecoverySite<'_, impl RecoveryTrace>,
-    repair: &RecoveredWindow<'_>,
+    verification: (&RecoveredWindow<'_>, &[PhraseMatch]),
     rule: RecoveryRule,
     word_break: Option<WordBreak>,
     recovered: &mut BTreeMap<(usize, usize), RobustMatch>,
 ) {
+    let (repair, analysis_matches) = verification;
     let edit = repair.analysis_edit();
-    let analysis_matches = matcher.find_all_with_meta(repair.analysis().as_bytes());
     let record = |stage, candidate: Option<&Range<usize>>| {
         site.trace.record(|| RecoveryTraceEvent {
             rule: Some(rule),
@@ -468,7 +481,7 @@ fn verify_repair(
         let span = &analysis_match.span;
         let uses_edit = match rule {
             RecoveryRule::InsertWordSpace => word_break
-                .is_some_and(|boundary| boundary.supports(matcher.plan(), &analysis_match, &edit)),
+                .is_some_and(|boundary| boundary.supports(matcher.plan(), analysis_match, &edit)),
             RecoveryRule::RemoveInternalSpace | RecoveryRule::RemoveIntrusivePunctuation => {
                 span.start < edit.start && edit.end < span.end
             }
@@ -483,7 +496,7 @@ fn verify_repair(
             record(RecoveryTraceStage::EditSupport, None);
             continue;
         }
-        let Some(matched) = project_match(repair, &analysis_match, rule) else {
+        let Some(matched) = project_match(repair, analysis_match, rule) else {
             record(RecoveryTraceStage::SourceProjection, None);
             continue;
         };
@@ -530,7 +543,7 @@ fn verify_repair(
                     && current.raw_edit == repair.raw_edit()
                     && current.analysis_edit == edit
                     && current.analysis_input == repair.analysis()
-                    && current.analysis_match == analysis_match
+                    && current.analysis_match == *analysis_match
                 {
                     if let Err(index) = current.supporting_rules.binary_search(&rule) {
                         current.supporting_rules.insert(index, rule);
