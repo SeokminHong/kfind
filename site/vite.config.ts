@@ -45,12 +45,21 @@ export default defineConfig({
     __KFIND_PLAYGROUND_CORPUS_METADATA__: JSON.stringify(
       readPlaygroundCorpusMetadata(),
     ),
+    __KFIND_PREDICATE_FRAMES_SHA256__: JSON.stringify(
+      readFileSync(
+        new URL('../data/generated/predicate-frames.sha256', import.meta.url),
+        'utf8',
+      ).trim(),
+    ),
     __KFIND_PRERENDER_LOCALE__: JSON.stringify(prerenderLocale),
     __KFIND_SITE_BASE_PATH__: JSON.stringify(siteBasePath),
     __KFIND_SITE_VERSION__: JSON.stringify(sitePackage.version),
   },
   build: {
     target: 'es2022',
+  },
+  worker: {
+    format: 'es',
   },
 });
 

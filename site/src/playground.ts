@@ -1,13 +1,16 @@
 import type { CompileOptions, KfindEngine, Match } from './kfind-wasm';
+import type { PlaygroundMatch } from './playground-advanced-search';
 import type {
   ComponentResourceMessages,
   ComponentResourceStatus,
 } from './playground-component-resource';
 import type { PlaygroundInput } from './playground-presets';
 
-import { DocumentLocale } from './app/i18n';
+import { DocumentLocale, getDocumentTranslation } from './app/i18n';
 import {
+  BoundaryPolicy,
   createKfindEngine,
+  ExpandMode,
   findMatches,
   loadComponentResource,
   loadKfind,
@@ -15,11 +18,18 @@ import {
   PartOfSpeech,
   restoreComponentResource,
 } from './kfind-wasm';
+import { SearchLoadingStep } from './playground-advanced-search';
 import {
   componentResourceMessages,
   ComponentResourceState,
   createInitialComponentResourceStatus,
 } from './playground-component-resource';
+import {
+  PrecisionPolicy,
+  ResultDetail,
+  usesAdvancedSearch,
+} from './playground-search-options';
+import { createSearchWorker } from './playground-search-worker';
 
 export {
   applyPlaygroundPreset,
@@ -41,6 +51,7 @@ export enum PlaygroundState {
 }
 
 export enum PlaygroundResultState {
+  Loading = 'loading',
   Success = 'success',
   EmptyQuery = 'empty-query',
   Error = 'error',
@@ -54,7 +65,8 @@ export interface PlaygroundStatus {
 export interface PlaygroundResult {
   readonly elapsedMilliseconds: number | null;
   readonly input: PlaygroundInput;
-  readonly matches: readonly Match[];
+  readonly matches: readonly PlaygroundMatch[];
+  readonly evidence?: unknown;
   readonly message: string;
   readonly state: PlaygroundResultState;
 }
@@ -126,6 +138,14 @@ export function initializePlayground(
   let pendingRun: ReturnType<typeof globalThis.setTimeout> | undefined;
   let resourceStatus = initialResourceStatus;
   let resourceCheckComplete = false;
+  let execution = 0;
+  const advancedSearch = createSearchWorker();
+  const translate = getDocumentTranslation(locale);
+  const loadingMessages = {
+    [SearchLoadingStep.Engine]: translate('playground.loading.engine'),
+    [SearchLoadingStep.Component]: translate('playground.loading.component'),
+    [SearchLoadingStep.Frame]: translate('playground.loading.frame'),
+  };
 
   const replaceEngine = (replacement: KfindEngine): void => {
     engine = replacement;
@@ -156,7 +176,72 @@ export function initializePlayground(
       return;
     }
 
-    const result = executeSearch(engine, latestInput, messages);
+    const input = latestInput;
+    execution += 1;
+    const run = execution;
+    const query = input.query.trim();
+    if (query !== '' && usesAdvancedSearch(input)) {
+      if (input.expand === ExpandMode.Literal) {
+        callbacks.onResult(
+          createErrorResult(input, translate('playground.error.literal')),
+        );
+        return;
+      }
+      if (
+        input.precision !== PrecisionPolicy.Morphology &&
+        input.boundary !== BoundaryPolicy.Smart
+      ) {
+        callbacks.onResult(
+          createErrorResult(input, translate('playground.error.boundary')),
+        );
+        return;
+      }
+      const componentEnabled = engine.componentResourceLoaded;
+      try {
+        advancedSearch.search(
+          {
+            query,
+            text: input.text,
+            precision: input.precision,
+            recovery: input.recovery,
+            detail: input.detail,
+            options: readOptions(input),
+            componentEnabled,
+          },
+          (response) => {
+            if (signal.aborted || latestInput !== input || run !== execution) {
+              return;
+            }
+            if ('error' in response) {
+              callbacks.onResult(createErrorResult(input, response.error));
+            } else if ('loading' in response) {
+              callbacks.onResult({
+                state: PlaygroundResultState.Loading,
+                matches: [],
+                elapsedMilliseconds: null,
+                input,
+                message: loadingMessages[response.loading],
+              });
+            } else {
+              callbacks.onResult(
+                searchResult(
+                  input,
+                  response.matches,
+                  response.evidence,
+                  response.elapsedMilliseconds,
+                  messages,
+                ),
+              );
+            }
+          },
+        );
+      } catch (error) {
+        callbacks.onResult(createErrorResult(input, readableError(error)));
+      }
+      return;
+    }
+
+    const result = executeSearch(engine, input, messages);
 
     if (
       result.state === PlaygroundResultState.Error &&
@@ -179,6 +264,7 @@ export function initializePlayground(
 
   const scheduleRun = (input: PlaygroundInput): void => {
     latestInput = input;
+    advancedSearch.discardPending();
     globalThis.clearTimeout(pendingRun);
 
     if (engine === undefined) {
@@ -373,6 +459,7 @@ export function initializePlayground(
   return {
     dispose() {
       abortController.abort();
+      advancedSearch.dispose();
       globalThis.clearTimeout(pendingRun);
       engine?.free();
     },
@@ -392,7 +479,7 @@ export function initializePlayground(
 }
 
 export function mergeMatchSpans(
-  matches: readonly Match[],
+  matches: readonly PlaygroundMatch[],
   textLength: number,
 ): ReadonlyArray<{ readonly start: number; readonly end: number }> {
   const sorted = matches
@@ -557,24 +644,56 @@ function executeSearch(
   try {
     const options = readOptions(input);
     const startedAt = performance.now();
+    if (input.detail !== ResultDetail.Basic) {
+      const matcher = engine.compile(query, options);
+      try {
+        const evidence = matcher.findAllWithDiagnostics(input.text);
+        return searchResult(
+          input,
+          evidence.matches,
+          evidence,
+          performance.now() - startedAt,
+          messages,
+        );
+      } finally {
+        matcher.free();
+      }
+    }
     const matches = findMatches(engine, query, input.text, options);
     const elapsedMilliseconds = performance.now() - startedAt;
 
-    return {
-      state: PlaygroundResultState.Success,
+    return searchResult(
       input,
       matches,
+      undefined,
       elapsedMilliseconds,
-      message:
-        matches.length === 0
-          ? messages.noMatches
-          : messages.matchCount(matches.length),
-    };
+      messages,
+    );
   } catch (error) {
     const message = readableError(error);
 
     return createErrorResult(input, message);
   }
+}
+
+function searchResult(
+  input: PlaygroundInput,
+  matches: readonly PlaygroundMatch[],
+  evidence: unknown,
+  elapsedMilliseconds: number,
+  messages: PlaygroundMessages,
+): PlaygroundResult {
+  return {
+    state: PlaygroundResultState.Success,
+    input,
+    matches,
+    evidence,
+    elapsedMilliseconds,
+    message:
+      matches.length === 0
+        ? messages.noMatches
+        : messages.matchCount(matches.length),
+  };
 }
 
 function createErrorResult(

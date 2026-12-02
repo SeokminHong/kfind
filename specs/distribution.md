@@ -295,12 +295,23 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   분석·아키텍처·최적화 문서는 query compile부터 anchor scan, 국소 구조 판정, span·provenance
   반환까지의 흐름과 corpus 전체를 분석하지 않는 이유를 텍스트와 접근 가능한 도해로 설명한다.
 - playground는 현재 source의 `kfind-wasm`을 browser용 WebAssembly로 빌드해 embedded lexicon으로
-  실행한다. Query, 입력 text, expand·boundary·max gap을 바꿀 수 있고, UTF-16 span에 맞춰
+  실행한다. Query, 입력 text, expand·boundary·max gap과 문맥 정밀도·입력 복구·결과 상세
+  수준을 바꿀 수 있고, UTF-16 span에 맞춰
   match를 강조하며 surface와 provenance를 표시한다. 명시적 품사는 별도 전역 control이 아니라
   query atom의 `n:`·`v:`·`adj:`·`lit:` 태그로만 입력하며 태그가 없는 atom은 자동 판정한다.
   Browser 사용자가 Unicode normalization을 선택하지 않도록 canonical NFC+NFD 검색을 고정
   적용한다. 문서 제목은 현재 locale의
   `플레이그라운드` 또는 `Playground`이며, 같은 이름의 하위 heading을 반복하지 않는다.
+- 기본 형태 검색은 Core로 실행한다. Syntax·Frame Precision이나 실험 복구를 요청할 때
+  확장 WASM을 Worker에서 처음 연다. 문맥 정밀도는 단일 Smart atom에 적용하며, 복합 질의
+  또는 다른 경계에서는 적용 조건을 표시한다. 문맥 정밀도와 Exploratory는 검증된 구성 요소 자원을 기존
+  Cache Storage에서 가져오거나 내려받는다. Frame을 요청할 때만 고정된 SHA-256의 KFPF
+  파일을 내려받아 검증한다. 구성 요소 switch는 기본 형태 검색과 Conservative 단독 검색에
+  적용한다. 문맥 정밀도는 통사 판정에, Exploratory는 띄어쓰기와 복구 전 표준 형태 확인에
+  구성 요소를 사용한다.
+  결과에는 적용한 정책의 원문 범위를 표시하고, 요약·상세에서는 판정 유보와 제외 근거,
+  통사·문형 증거 또는 복구 분석 문자열과 편집 위치를 해당 API가 제공하는 범위에서 표시한다.
+  자원 요청 실패와 지원하지 않는 조합은 검색 결과에서 오류로 표시한다.
 - Query와 입력 text는 검색 작업의 주 입력으로서 playground 상단의 한 input stack에 이 순서로
   인접 배치한다. 넓은 화면은 짧은 Query와 장문 text editor를 왼쪽 main pane에 두고 예시 action,
   compile option을 오른쪽 보조 panel에 둔다. 형태 구성 요소 판정 resource는 주 입력 아래, 검색

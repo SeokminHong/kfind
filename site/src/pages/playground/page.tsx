@@ -1,9 +1,9 @@
-import type { Match } from '../../kfind-wasm';
 import type {
   PlaygroundController,
   PlaygroundInput,
   PlaygroundResult,
 } from '../../playground';
+import type { PlaygroundMatch } from '../../playground-advanced-search';
 
 import type { MatchRevealRequest } from './match-list';
 import type { SearchEditorHandle } from './search-editor';
@@ -14,7 +14,11 @@ import { Input } from '@base-ui/react/input';
 import { Tabs } from '@base-ui/react/tabs';
 import { useEffect, useRef, useState } from 'react';
 
-import { DocumentLocale, useDocumentLocale } from '../../app/i18n';
+import {
+  DocumentLocale,
+  useDocumentLocale,
+  useDocumentTranslation,
+} from '../../app/i18n';
 import { createDocumentMeta } from '../../app/metadata';
 import { RoutePath } from '../../app/navigation';
 import { siteAssetHref } from '../../app/site-build';
@@ -32,6 +36,11 @@ import {
   PlaygroundResultState,
   PlaygroundState,
 } from '../../playground';
+import {
+  PrecisionPolicy,
+  RecoveryPolicy,
+  ResultDetail,
+} from '../../playground-search-options';
 
 import { ComponentResourceCard } from './component-resource-card';
 import { MatchList } from './match-list';
@@ -65,7 +74,7 @@ const playgroundCopy = {
     presetSource: '대용량 본문',
     presetSourceName: '한국어 위키백과 2023-11-01',
     sectionDescription:
-      '검색 질의, 원문이나 옵션을 바꾸면 embedded lexicon으로 검색 계획을 다시 컴파일합니다. 일치한 span과 각 branch의 provenance를 함께 확인할 수 있습니다.',
+      '검색 질의, 원문이나 옵션을 바꾸면 일치하는 범위를 다시 찾습니다. 검색 설정에서 문맥 정밀도, 입력 복구와 결과 상세 수준을 선택할 수 있습니다.',
     settingsDescription: '변경 후 250ms 뒤 자동 적용',
     settingsHeading: '검색 설정',
     title: '플레이그라운드',
@@ -95,7 +104,7 @@ const playgroundCopy = {
     presetSource: 'Large input source',
     presetSourceName: 'Korean Wikipedia · 2023-11-01',
     sectionDescription:
-      'Changing the query, source text, or options recompiles the query plan with the embedded lexicon. Matching spans and branch provenance are shown together.',
+      'Changing the query, source text, or options runs a fresh search. Search settings control contextual precision, input recovery, and result detail.',
     settingsDescription: 'Applies automatically after 250 ms',
     settingsHeading: 'Search settings',
     title: 'Playground',
@@ -430,8 +439,51 @@ function PlaygroundSettings({
   presetError,
 }: PlaygroundSettingsProps): React.JSX.Element {
   const copy = playgroundCopy[locale];
+  const { t } = useDocumentTranslation();
   const localizedBoundaryOptions = boundaryOptions(locale);
   const localizedExpandOptions = expandOptions(locale);
+  const precisionOptions = [
+    {
+      value: PrecisionPolicy.Morphology,
+      label: t('playground.precision.morphology'),
+    },
+    {
+      value: PrecisionPolicy.Syntax,
+      label: t('playground.precision.syntax'),
+      description: t('playground.precision.syntaxDescription'),
+    },
+    {
+      value: PrecisionPolicy.Frame,
+      label: t('playground.precision.frame'),
+      description: t('playground.precision.frameDescription'),
+    },
+  ];
+  const recoveryOptions = [
+    { value: RecoveryPolicy.Off, label: t('playground.recovery.off') },
+    {
+      value: RecoveryPolicy.Conservative,
+      label: t('playground.recovery.conservative'),
+      description: t('playground.recovery.conservativeDescription'),
+    },
+    {
+      value: RecoveryPolicy.Exploratory,
+      label: t('playground.recovery.exploratory'),
+      description: t('playground.recovery.exploratoryDescription'),
+    },
+  ];
+  const detailOptions = [
+    { value: ResultDetail.Basic, label: t('playground.detail.basic') },
+    {
+      value: ResultDetail.Summary,
+      label: t('playground.detail.summary'),
+      description: t('playground.detail.summaryDescription'),
+    },
+    {
+      value: ResultDetail.Evidence,
+      label: t('playground.detail.evidence'),
+      description: t('playground.detail.evidenceDescription'),
+    },
+  ];
 
   return (
     <div className="playground-settings">
@@ -530,6 +582,45 @@ function PlaygroundSettings({
             />
             <Field.Description>{copy.gapDescription}</Field.Description>
           </Field.Root>
+          <SelectField<PrecisionPolicy>
+            description={selectedOptionDescription(
+              precisionOptions,
+              input.precision,
+            )}
+            id={`${idPrefix}-precision-select`}
+            label={t('playground.precision.label')}
+            name={`${idPrefix}-precision`}
+            onValueChange={(value) => {
+              onInputChange('precision', value);
+            }}
+            options={precisionOptions}
+            value={input.precision}
+          />
+          <SelectField<RecoveryPolicy>
+            description={selectedOptionDescription(
+              recoveryOptions,
+              input.recovery,
+            )}
+            id={`${idPrefix}-recovery-select`}
+            label={t('playground.recovery.label')}
+            name={`${idPrefix}-recovery`}
+            onValueChange={(value) => {
+              onInputChange('recovery', value);
+            }}
+            options={recoveryOptions}
+            value={input.recovery}
+          />
+          <SelectField<ResultDetail>
+            description={selectedOptionDescription(detailOptions, input.detail)}
+            id={`${idPrefix}-detail-select`}
+            label={t('playground.detail.label')}
+            name={`${idPrefix}-detail`}
+            onValueChange={(value) => {
+              onInputChange('detail', value);
+            }}
+            options={detailOptions}
+            value={input.detail}
+          />
         </div>
       </div>
     </div>
@@ -541,7 +632,7 @@ interface PlaygroundOutputProps {
   readonly input: PlaygroundInput;
   readonly locale: DocumentLocale;
   readonly onActiveTabChange: (tab: PlaygroundOutputTab) => void;
-  readonly onMatchActivate: (match: Match) => void;
+  readonly onMatchActivate: (match: PlaygroundMatch) => void;
   readonly revealRequest: MatchRevealRequest | undefined;
   readonly result: PlaygroundResult | undefined;
 }
@@ -556,7 +647,9 @@ function PlaygroundOutput({
   result,
 }: PlaygroundOutputProps): React.JSX.Element {
   const copy = playgroundCopy[locale];
-  const isPending = result === undefined;
+  const { t } = useDocumentTranslation();
+  const isPending =
+    result === undefined || result.state === PlaygroundResultState.Loading;
   const summary = resultSummary(result, locale);
   const executionTime =
     result?.elapsedMilliseconds === null ||
@@ -566,7 +659,7 @@ function PlaygroundOutput({
   const rawOutput =
     result?.state === PlaygroundResultState.Error
       ? { error: result.message }
-      : (result?.matches ?? []);
+      : (result?.evidence ?? result?.matches ?? []);
 
   return (
     <div className="playground-output" aria-busy={isPending} aria-live="polite">
@@ -581,6 +674,9 @@ function PlaygroundOutput({
       {result?.state === PlaygroundResultState.Error ? (
         <p className="result-error">{result.message}</p>
       ) : null}
+      {result?.evidence === undefined ? null : (
+        <p>{t('playground.result.evidence')}</p>
+      )}
 
       <Tabs.Root
         className="result-tabs"
@@ -646,16 +742,16 @@ function resultSummary(
 
 function selectedOptionDescription<Value extends string>(
   options: ReadonlyArray<{
-    readonly description: string;
+    readonly description?: string;
     readonly value: Value;
   }>,
   value: Value,
-): string {
-  return options.find((option) => option.value === value)?.description ?? '';
+): string | undefined {
+  return options.find((option) => option.value === value)?.description;
 }
 
 function formatSettingsSummary(input: PlaygroundInput): string {
-  return `${input.boundary} · ${input.expand}`;
+  return `${input.boundary} · ${input.expand} · ${input.precision} · ${input.recovery}`;
 }
 
 function isPlaygroundOutputTab(value: unknown): value is PlaygroundOutputTab {

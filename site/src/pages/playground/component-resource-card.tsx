@@ -15,20 +15,20 @@ interface ComponentResourceCardProps {
 
 const componentResourceCopy = {
   [DocumentLocale.Korean]: {
-    control: '형태 구성 요소 판정',
+    control: '기본 검색의 구성 요소 판정',
     eyebrow: 'SMART 구조 판정 · 35.4 MiB',
     heading: '형태 구성 요소 판정 리소스',
     off: '꺼짐',
     on: '켜짐',
-    role: '이 compact index는 smart 경계 판정에서 원문 token 내부의 같은 품사 구성 요소와 인접 token 구조를 확인합니다. 문장 전체를 분석하거나 검색어를 확장하지 않습니다.',
+    role: 'Smart 경계 판정에서 어절 안의 구성 요소와 인접 어절을 확인합니다. 문맥 정밀 검색과 Exploratory 복구는 이 자원이 필요할 때 자동으로 불러옵니다.',
   },
   [DocumentLocale.English]: {
-    control: 'Morphological component verification',
+    control: 'Component verification for basic search',
     eyebrow: 'SMART STRUCTURAL VERIFICATION · 35.4 MiB',
     heading: 'Morphological component verification resource',
     off: 'Off',
     on: 'On',
-    role: 'This compact index checks same-POS components inside source tokens and adjacent-token structures for smart boundary decisions. It does not analyze entire sentences or expand queries.',
+    role: 'This index checks components inside and around source tokens for Smart boundary decisions. Contextual precision and Exploratory recovery load it when needed.',
   },
 } as const;
 
