@@ -4,6 +4,13 @@
 입력, 환경과 결과를 보존하며, 현재 제품 계약은 [`specs/kfind.md`](../../specs/kfind.md)
 색인과 연결된 분야별 사양을 따른다.
 
+## 종합 검색 워크로드
+
+[종합 실행기](../../tools/morph-compare/workflows/README.md)는 원문 검색,
+표제어·품사 검색, 색인 후보와 원문 검증을 같은 UTF-8 범위 형식으로 수집한다.
+고정 품질 fixture와 실제 문서 규모·갱신·반복 질의를 각각 실행할 수 있다.
+빌드별 배포 크기, 브라우저 main thread와 Worker 및 스택 표본은 독립 실행으로 기록한다.
+
 ## 전역 실행 lock
 
 공식 benchmark script는 build와 resource 준비 전에 Git common directory의 global lock을

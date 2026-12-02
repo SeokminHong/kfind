@@ -6,6 +6,8 @@
 
 Token and morpheme output from Kiwi, Lindera, MeCab-ko, and KOMORAN is aligned by source span, lemma, and POS. Backend adapters convert offset systems and normalization differences.
 
+Garu runs against the same lemma, POS, and source-span conditions. The default Lucene Nori analyzer looks up the union of query tokens and has its own search contract. [Comparison settings and measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-02-search-workflows.md)
+
 Alignment failure and backend errors remain execution errors instead of becoming no-match predictions.
 
 ## Quality comparison [#quality]

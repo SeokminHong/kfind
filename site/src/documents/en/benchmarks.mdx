@@ -26,12 +26,6 @@ Contract-adjusted metrics apply a registry fixed before product execution to the
 
 A contract-adjusted confusion matrix adds a superscript c to each raw abbreviation: TPᶜ, FPᶜ, TNᶜ, and FNᶜ. A dataset without contract reviews keeps its raw expectations and records a reviewed-case count of zero.
 
-<Callout title="What FNᶜ = 0 means">
-
-The full-POS query matrix reports four raw false negatives and zero contract-adjusted false negatives from the same execution under different contracts. FNᶜ = 0 does not mean that the implementation fixed four errors.
-
-</Callout>
-
 ## Canonical quality and performance [#canonical-quality]
 
 <MorphologyEvidence workload="canonical" />
@@ -55,6 +49,12 @@ This constructed fixture diagnoses coverage and boundary trade-offs for the same
 Contract-adjusted values apply expectations fixed before execution to each method’s same predictions. The false-positive difference between any and smart remains visible; adjusted results never replace raw errors.
 
 <SearchBaselineEvidence />
+
+## End-to-end search workloads [#comprehensive-workflows]
+
+The workload suite measures setup, repeated queries, and document updates across direct and indexed search. Separate labelled runs show source-span results for kfind modes, Robust and Precision settings, Garu, and Lucene Nori.
+
+See the [comprehensive report and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-02-search-workflows.md) for versions, input sizes, query semantics, environments, and cumulative costs.
 
 ## Source evidence [#source-evidence]
 

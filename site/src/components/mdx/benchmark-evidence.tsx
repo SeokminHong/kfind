@@ -391,7 +391,7 @@ export function SearchBaselineEvidence(): React.JSX.Element {
         </table>
       </div>
       <SourceIdentifier
-        report="https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-07-24-search-strategy-baseline.md"
+        report="https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/assets/search-workflows-2026-12-02/ripgrep.json"
         revision={searchBaselineSnapshot.source_report.revision}
         sha256={searchBaselineSnapshot.source_report.sha256}
       />

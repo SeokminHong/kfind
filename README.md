@@ -302,8 +302,9 @@ python3 tools/readme-guard/check_readmes.py
 ```
 
 형태 품질·성능 벤치마크의 실행과 보고 계약은
-[`docs/benchmarks/README.md`](docs/benchmarks/README.md)에 있습니다. 날짜, Git
-revision, 실험 조건과 변화량은 `docs/benchmarks`의 기록 문서에만 둡니다.
+[`docs/benchmarks/README.md`](docs/benchmarks/README.md)에 있습니다.
+[종합 실행기](tools/morph-compare/workflows/README.md)는 외부 분석기, 검색 모드,
+인덱스와 반복 질의의 비용 및 UTF-8 원문 범위를 같은 입력에서 기록합니다.
 
 ## 라이선스
 

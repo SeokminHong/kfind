@@ -39,6 +39,11 @@ export const benchmarksGroup: DocumentGroupIndex = {
               '형태 질의와 정규식',
               'Morphology queries and regex',
             ],
+            [
+              'comprehensive-workflows',
+              '종합 검색 워크로드',
+              'End-to-end search workloads',
+            ],
             ['source-evidence', 'source 근거', 'Source evidence'],
           ],
         ),

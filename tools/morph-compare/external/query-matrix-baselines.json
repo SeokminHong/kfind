@@ -2,30 +2,30 @@
   "backends": {
     "kiwi": {
       "configuration": {
-        "model": "0.23.0"
+        "model": "0.25.0"
       },
       "performance": {
-        "cases_per_second": 1701.5,
-        "evaluation_seconds": 1.523372,
-        "initialization_seconds": 1.473097,
-        "latency_p50_ms": 0.5663,
-        "latency_p95_ms": 0.9763,
-        "peak_rss_kib": 545584,
+        "cases_per_second": 1707.5,
+        "evaluation_seconds": 1.525053,
+        "initialization_seconds": 1.132583,
+        "latency_p50_ms": 0.5617,
+        "latency_p95_ms": 0.9674,
+        "peak_rss_kib": 536900,
         "run_max": {
-          "cases_per_second": 1742.3,
-          "evaluation_seconds": 1.623902,
-          "initialization_seconds": 1.525699,
-          "latency_p50_ms": 0.6015,
-          "latency_p95_ms": 1.0583,
-          "peak_rss_kib": 545856
+          "cases_per_second": 1759.3,
+          "evaluation_seconds": 1.639359,
+          "initialization_seconds": 1.197825,
+          "latency_p50_ms": 0.6055,
+          "latency_p95_ms": 1.0494,
+          "peak_rss_kib": 537144
         },
         "run_min": {
-          "cases_per_second": 1596.2,
-          "evaluation_seconds": 1.487668,
-          "initialization_seconds": 1.46449,
-          "latency_p50_ms": 0.5563,
-          "latency_p95_ms": 0.9543,
-          "peak_rss_kib": 545040
+          "cases_per_second": 1588.4,
+          "evaluation_seconds": 1.480127,
+          "initialization_seconds": 1.103106,
+          "latency_p50_ms": 0.5475,
+          "latency_p95_ms": 0.9406,
+          "peak_rss_kib": 535532
         },
         "runs": 5,
         "warmup_runs": 1
@@ -59,6 +59,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s491:2",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:3",
           "matching_spans": []
         },
         {
@@ -168,6 +172,10 @@
           ]
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s221:2",
           "matching_spans": []
         },
@@ -183,13 +191,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s421:1",
-          "matching_spans": [
-            {
-              "byte_end": 83,
-              "byte_start": 77,
-              "raw_tag": "NNP"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s485:3",
@@ -488,13 +490,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s34:1",
-          "matching_spans": [
-            {
-              "byte_end": 68,
-              "byte_start": 62,
-              "raw_tag": "NNP"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s441:3",
@@ -1684,13 +1680,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s33:1",
-          "matching_spans": [
-            {
-              "byte_end": 65,
-              "byte_start": 53,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s284:3",
@@ -2235,6 +2225,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": [
+            {
+              "byte_end": 26,
+              "byte_start": 20,
+              "raw_tag": "NNG"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s284:1",
           "matching_spans": [
             {
@@ -2709,6 +2709,10 @@
           ]
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s405:2",
           "matching_spans": []
         },
@@ -2757,6 +2761,10 @@
               "raw_tag": "MM"
             }
           ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:3",
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s22:3",
@@ -2961,16 +2969,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:2",
-          "matching_spans": [
-            {
-              "byte_end": 26,
-              "byte_start": 20,
-              "raw_tag": "NNG"
-            }
-          ]
-        },
-        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s118:3",
           "matching_spans": [
             {
@@ -3062,7 +3060,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s310:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 67,
+              "byte_start": 55,
+              "raw_tag": "NNP"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s132:3",
@@ -3235,17 +3239,21 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s60:2",
-          "matching_spans": [
-            {
-              "byte_end": 53,
-              "byte_start": 47,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s241:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:3",
+          "matching_spans": [
+            {
+              "byte_end": 59,
+              "byte_start": 53,
+              "raw_tag": "VA"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s237:3",
@@ -3483,6 +3491,16 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": [
+            {
+              "byte_end": 136,
+              "byte_start": 130,
+              "raw_tag": "VV-I"
+            }
+          ]
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s394:3",
           "matching_spans": []
         },
@@ -3558,7 +3576,7 @@
             {
               "byte_end": 3,
               "byte_start": 0,
-              "raw_tag": "MAG"
+              "raw_tag": "MAJ"
             }
           ]
         },
@@ -3820,13 +3838,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s315:1",
-          "matching_spans": [
-            {
-              "byte_end": 34,
-              "byte_start": 31,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s156:3",
@@ -3866,6 +3878,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s117:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:3",
           "matching_spans": []
         },
         {
@@ -4376,7 +4392,7 @@
             {
               "byte_end": 38,
               "byte_start": 29,
-              "raw_tag": "NNG"
+              "raw_tag": "NNP"
             }
           ]
         },
@@ -4863,6 +4879,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:3",
+          "matching_spans": [
+            {
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "NNP"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s117:2",
           "matching_spans": [
             {
@@ -4939,6 +4965,16 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s267:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:2",
+          "matching_spans": [
+            {
+              "byte_end": 104,
+              "byte_start": 98,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s14:1",
@@ -5064,6 +5100,11 @@
             {
               "byte_end": 46,
               "byte_start": 43,
+              "raw_tag": "NNG"
+            },
+            {
+              "byte_end": 114,
+              "byte_start": 111,
               "raw_tag": "NNG"
             }
           ]
@@ -6787,10 +6828,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:3",
-          "matching_spans": []
-        },
-        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s44:1",
           "matching_spans": [
             {
@@ -7146,13 +7183,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s315:2",
-          "matching_spans": [
-            {
-              "byte_end": 132,
-              "byte_start": 123,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s13:1",
@@ -7726,6 +7757,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": [
+            {
+              "byte_end": 23,
+              "byte_start": 17,
+              "raw_tag": "NP"
+            }
+          ]
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s208:3",
           "matching_spans": []
         },
@@ -8200,10 +8241,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:2",
-          "matching_spans": []
-        },
-        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s161:1",
           "matching_spans": []
         },
@@ -8419,13 +8456,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s65:3",
-          "matching_spans": [
-            {
-              "byte_end": 13,
-              "byte_start": 10,
-              "raw_tag": "MM"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s267:2",
@@ -8745,9 +8776,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:2",
           "matching_spans": [
             {
-              "byte_end": 12,
-              "byte_start": 6,
-              "raw_tag": "NNG"
+              "byte_end": 115,
+              "byte_start": 106,
+              "raw_tag": "VV"
             }
           ]
         },
@@ -8910,9 +8941,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:3",
           "matching_spans": [
             {
-              "byte_end": 115,
-              "byte_start": 106,
-              "raw_tag": "VV"
+              "byte_end": 22,
+              "byte_start": 19,
+              "raw_tag": "VA"
             }
           ]
         },
@@ -9492,13 +9523,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s327:1",
-          "matching_spans": [
-            {
-              "byte_end": 19,
-              "byte_start": 13,
-              "raw_tag": "NR"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s133:3",
@@ -9510,6 +9535,10 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s385:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:2",
           "matching_spans": []
         },
         {
@@ -9834,10 +9863,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s366:3",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:1",
           "matching_spans": []
         },
         {
@@ -10218,7 +10243,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s130:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "MAG"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s199:3",
@@ -10255,6 +10286,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s258:2",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:2",
           "matching_spans": []
         },
         {
@@ -10489,10 +10524,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s198:1",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:1",
           "matching_spans": []
         },
         {
@@ -11302,7 +11333,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s405:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 56,
+              "byte_start": 44,
+              "raw_tag": "NNG"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s83:2",
@@ -11320,17 +11357,21 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s376:1",
-          "matching_spans": [
-            {
-              "byte_end": 6,
-              "byte_start": 0,
-              "raw_tag": "NR"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s451:1",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:2",
+          "matching_spans": [
+            {
+              "byte_end": 16,
+              "byte_start": 13,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s248:2",
@@ -11707,7 +11748,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s23:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 29,
+              "byte_start": 26,
+              "raw_tag": "NNG"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s441:1",
@@ -11937,7 +11984,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s278:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "MAG"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s207:3",
@@ -12082,6 +12135,16 @@
               "byte_end": 115,
               "byte_start": 112,
               "raw_tag": "VX"
+            }
+          ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:1",
+          "matching_spans": [
+            {
+              "byte_end": 138,
+              "byte_start": 132,
+              "raw_tag": "NNG"
             }
           ]
         },
@@ -12942,13 +13005,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s123:1",
-          "matching_spans": [
-            {
-              "byte_end": 53,
-              "byte_start": 44,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s142:1",
@@ -13059,6 +13116,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s35:3",
           "matching_spans": [
             {
@@ -13074,13 +13135,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s414:3",
-          "matching_spans": [
-            {
-              "byte_end": 40,
-              "byte_start": 37,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s144:3",
@@ -13264,6 +13319,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s118:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:1",
           "matching_spans": []
         },
         {
@@ -14825,13 +14884,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:2",
-          "matching_spans": [
-            {
-              "byte_end": 78,
-              "byte_start": 72,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s258:1",
@@ -15043,7 +15096,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 81,
+              "byte_start": 78,
+              "raw_tag": "VCP"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s558:3",
@@ -15221,13 +15280,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s74:3",
-          "matching_spans": [
-            {
-              "byte_end": 125,
-              "byte_start": 119,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s257:2",
@@ -16008,13 +16061,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s207:2",
-          "matching_spans": [
-            {
-              "byte_end": 29,
-              "byte_start": 23,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s402:2",
@@ -16315,10 +16362,6 @@
           ]
         },
         {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:3",
-          "matching_spans": []
-        },
-        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s98:3",
           "matching_spans": [
             {
@@ -16568,7 +16611,7 @@
             {
               "byte_end": 76,
               "byte_start": 70,
-              "raw_tag": "NNP"
+              "raw_tag": "NNG"
             }
           ]
         },
@@ -16742,7 +16785,7 @@
             {
               "byte_end": 27,
               "byte_start": 18,
-              "raw_tag": "NNP"
+              "raw_tag": "NNG"
             }
           ]
         },
@@ -17131,6 +17174,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:3",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:M2TA_090-s25:3",
           "matching_spans": []
         },
@@ -17144,34 +17191,34 @@
         }
       ],
       "status": "available",
-      "version": "0.23.2"
+      "version": "0.25.1"
     },
     "komoran": {
       "configuration": {
         "model": "FULL"
       },
       "performance": {
-        "cases_per_second": 1837.9,
-        "evaluation_seconds": 1.410316,
-        "initialization_seconds": 1.091099,
-        "latency_p50_ms": 0.492,
-        "latency_p95_ms": 0.9018,
-        "peak_rss_kib": 889552,
+        "cases_per_second": 1612.1,
+        "evaluation_seconds": 1.615243,
+        "initialization_seconds": 1.373506,
+        "latency_p50_ms": 0.5392,
+        "latency_p95_ms": 1.0438,
+        "peak_rss_kib": 426604,
         "run_max": {
-          "cases_per_second": 1856.9,
-          "evaluation_seconds": 1.46439,
-          "initialization_seconds": 1.193038,
-          "latency_p50_ms": 0.5211,
-          "latency_p95_ms": 0.9323,
-          "peak_rss_kib": 946024
+          "cases_per_second": 1699.1,
+          "evaluation_seconds": 1.619821,
+          "initialization_seconds": 1.483465,
+          "latency_p50_ms": 0.5546,
+          "latency_p95_ms": 1.0646,
+          "peak_rss_kib": 440812
         },
         "run_min": {
-          "cases_per_second": 1770.0,
-          "evaluation_seconds": 1.395854,
-          "initialization_seconds": 1.064954,
-          "latency_p50_ms": 0.4879,
-          "latency_p95_ms": 0.9005,
-          "peak_rss_kib": 858956
+          "cases_per_second": 1607.6,
+          "evaluation_seconds": 1.532588,
+          "initialization_seconds": 1.36472,
+          "latency_p50_ms": 0.5257,
+          "latency_p95_ms": 0.9925,
+          "peak_rss_kib": 406312
         },
         "runs": 5,
         "warmup_runs": 1
@@ -17205,6 +17252,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s491:2",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:3",
           "matching_spans": []
         },
         {
@@ -17312,6 +17363,10 @@
               "raw_tag": "VX"
             }
           ]
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s221:2",
@@ -19339,6 +19394,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": [
+            {
+              "byte_end": 26,
+              "byte_start": 20,
+              "raw_tag": "NNG"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s284:1",
           "matching_spans": [
             {
@@ -19807,6 +19872,10 @@
           ]
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s405:2",
           "matching_spans": []
         },
@@ -19855,6 +19924,10 @@
               "raw_tag": "MM"
             }
           ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:3",
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s22:3",
@@ -20045,16 +20118,6 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s446:2",
           "matching_spans": []
-        },
-        {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:2",
-          "matching_spans": [
-            {
-              "byte_end": 26,
-              "byte_start": 20,
-              "raw_tag": "NNG"
-            }
-          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s118:3",
@@ -20334,6 +20397,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:3",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s237:3",
           "matching_spans": []
         },
@@ -20561,6 +20628,16 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s328:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": [
+            {
+              "byte_end": 136,
+              "byte_start": 130,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s394:3",
@@ -20946,6 +21023,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s117:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:3",
           "matching_spans": []
         },
         {
@@ -21919,6 +22000,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:3",
+          "matching_spans": [
+            {
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "NNP"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s117:2",
           "matching_spans": []
         },
@@ -21983,6 +22074,16 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s267:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:2",
+          "matching_spans": [
+            {
+              "byte_end": 104,
+              "byte_start": 98,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s14:1",
@@ -23801,16 +23902,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:3",
-          "matching_spans": [
-            {
-              "byte_end": 29,
-              "byte_start": 26,
-              "raw_tag": "VCP"
-            }
-          ]
-        },
-        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s44:1",
           "matching_spans": [
             {
@@ -24717,6 +24808,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": [
+            {
+              "byte_end": 23,
+              "byte_start": 17,
+              "raw_tag": "NP"
+            }
+          ]
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s208:3",
           "matching_spans": []
         },
@@ -25176,10 +25277,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s51:3",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:2",
           "matching_spans": []
         },
         {
@@ -25724,9 +25821,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:2",
           "matching_spans": [
             {
-              "byte_end": 12,
-              "byte_start": 6,
-              "raw_tag": "NNG"
+              "byte_end": 115,
+              "byte_start": 106,
+              "raw_tag": "VV"
             }
           ]
         },
@@ -25884,9 +25981,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:3",
           "matching_spans": [
             {
-              "byte_end": 115,
-              "byte_start": 106,
-              "raw_tag": "VV"
+              "byte_end": 22,
+              "byte_start": 19,
+              "raw_tag": "VA"
             }
           ]
         },
@@ -26475,6 +26572,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s32:1",
           "matching_spans": []
         },
@@ -26801,10 +26902,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s366:3",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:1",
           "matching_spans": []
         },
         {
@@ -27220,6 +27317,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s333:1",
           "matching_spans": []
         },
@@ -27451,10 +27552,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s198:1",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:1",
           "matching_spans": []
         },
         {
@@ -28271,6 +28368,16 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:2",
+          "matching_spans": [
+            {
+              "byte_end": 16,
+              "byte_start": 13,
+              "raw_tag": "VV"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s248:2",
           "matching_spans": [
             {
@@ -29003,6 +29110,16 @@
               "byte_end": 115,
               "byte_start": 112,
               "raw_tag": "VV"
+            }
+          ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:1",
+          "matching_spans": [
+            {
+              "byte_end": 138,
+              "byte_start": 132,
+              "raw_tag": "NNG"
             }
           ]
         },
@@ -29938,6 +30055,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s35:3",
           "matching_spans": [
             {
@@ -30149,6 +30270,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s118:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:1",
           "matching_spans": []
         },
         {
@@ -31700,9 +31825,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:2",
           "matching_spans": [
             {
-              "byte_end": 78,
-              "byte_start": 72,
-              "raw_tag": "NNG"
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "MAG"
             }
           ]
         },
@@ -31918,9 +32043,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:3",
           "matching_spans": [
             {
-              "byte_end": 6,
-              "byte_start": 0,
-              "raw_tag": "MAG"
+              "byte_end": 81,
+              "byte_start": 78,
+              "raw_tag": "VCP"
             }
           ]
         },
@@ -33195,10 +33320,6 @@
           ]
         },
         {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:3",
-          "matching_spans": []
-        },
-        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s98:3",
           "matching_spans": [
             {
@@ -33996,6 +34117,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:M2TA_080-s9:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:3",
           "matching_spans": []
         },
         {
@@ -34025,27 +34150,27 @@
         "dictionary": "embedded-ko-dic"
       },
       "performance": {
-        "cases_per_second": 23457.6,
-        "evaluation_seconds": 0.110497,
-        "initialization_seconds": 0.028187,
-        "latency_p50_ms": 0.0389,
-        "latency_p95_ms": 0.0735,
-        "peak_rss_kib": 206156,
+        "cases_per_second": 32351.1,
+        "evaluation_seconds": 0.080492,
+        "initialization_seconds": 0.073117,
+        "latency_p50_ms": 0.0289,
+        "latency_p95_ms": 0.0506,
+        "peak_rss_kib": 116328,
         "run_max": {
-          "cases_per_second": 25456.0,
-          "evaluation_seconds": 0.128949,
-          "initialization_seconds": 0.029123,
-          "latency_p50_ms": 0.0456,
-          "latency_p95_ms": 0.0861,
-          "peak_rss_kib": 206160
+          "cases_per_second": 32797.0,
+          "evaluation_seconds": 0.080667,
+          "initialization_seconds": 0.077078,
+          "latency_p50_ms": 0.0292,
+          "latency_p95_ms": 0.051,
+          "peak_rss_kib": 116332
         },
         "run_min": {
-          "cases_per_second": 20101.0,
-          "evaluation_seconds": 0.101823,
-          "initialization_seconds": 0.027697,
-          "latency_p50_ms": 0.0363,
-          "latency_p95_ms": 0.0655,
-          "peak_rss_kib": 206152
+          "cases_per_second": 32281.0,
+          "evaluation_seconds": 0.079398,
+          "initialization_seconds": 0.072811,
+          "latency_p50_ms": 0.0285,
+          "latency_p95_ms": 0.0499,
+          "peak_rss_kib": 116324
         },
         "runs": 5,
         "warmup_runs": 1
@@ -34079,6 +34204,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s491:2",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:3",
           "matching_spans": []
         },
         {
@@ -34182,6 +34311,10 @@
           ]
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s221:2",
           "matching_spans": []
         },
@@ -34201,7 +34334,7 @@
             {
               "byte_end": 83,
               "byte_start": 77,
-              "raw_tag": "NNG"
+              "raw_tag": "NNP"
             }
           ]
         },
@@ -34275,7 +34408,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s38:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 130,
+              "byte_start": 127,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s491:1",
@@ -34382,13 +34521,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s23:2",
-          "matching_spans": [
-            {
-              "byte_end": 89,
-              "byte_start": 86,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s102:2",
@@ -34548,7 +34681,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s497:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 9,
+              "byte_start": 0,
+              "raw_tag": "MAJ"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s240:2",
@@ -34574,13 +34713,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s189:1",
-          "matching_spans": [
-            {
-              "byte_end": 13,
-              "byte_start": 7,
-              "raw_tag": "NP"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s161:2",
@@ -34620,11 +34753,23 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s412:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 43,
+              "byte_start": 34,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s310:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 109,
+              "byte_start": 106,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s79:2",
@@ -34748,7 +34893,7 @@
             {
               "byte_end": 112,
               "byte_start": 109,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -34872,13 +35017,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s69:3",
-          "matching_spans": [
-            {
-              "byte_end": 89,
-              "byte_start": 86,
-              "raw_tag": "VX"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s113:1",
@@ -35278,13 +35417,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s497:2",
-          "matching_spans": [
-            {
-              "byte_end": 85,
-              "byte_start": 82,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s48:1",
@@ -35710,7 +35843,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s428:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 13,
+              "byte_start": 10,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s315:2",
@@ -35996,7 +36135,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s252:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 160,
+              "byte_start": 157,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s116:2",
@@ -36183,8 +36328,24 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": [
+            {
+              "byte_end": 26,
+              "byte_start": 20,
+              "raw_tag": "NNG"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s284:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 13,
+              "byte_start": 10,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s28:3",
@@ -36212,7 +36373,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s449:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 39,
+              "byte_start": 30,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s420:3",
@@ -36472,7 +36639,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s333:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 115,
+              "byte_start": 112,
+              "raw_tag": "MAG"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s405:3",
@@ -36639,6 +36812,10 @@
           ]
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s405:2",
           "matching_spans": []
         },
@@ -36689,6 +36866,10 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:3",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s22:3",
           "matching_spans": [
             {
@@ -36704,13 +36885,19 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s107:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 72,
+              "byte_start": 69,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_090-s53:1",
           "matching_spans": [
             {
-              "byte_end": 6,
+              "byte_end": 9,
               "byte_start": 0,
               "raw_tag": "NNG"
             }
@@ -36734,7 +36921,7 @@
             {
               "byte_end": 133,
               "byte_start": 124,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -36858,13 +37045,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s55:2",
-          "matching_spans": [
-            {
-              "byte_end": 66,
-              "byte_start": 60,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s280:2",
@@ -36883,16 +37064,6 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s446:2",
           "matching_spans": []
-        },
-        {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:2",
-          "matching_spans": [
-            {
-              "byte_end": 26,
-              "byte_start": 20,
-              "raw_tag": "NNG"
-            }
-          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s118:3",
@@ -37081,13 +37252,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_090-s31:2",
-          "matching_spans": [
-            {
-              "byte_end": 63,
-              "byte_start": 60,
-              "raw_tag": "VX"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s123:3",
@@ -37158,6 +37323,16 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s241:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:3",
+          "matching_spans": [
+            {
+              "byte_end": 59,
+              "byte_start": 53,
+              "raw_tag": "VA"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s237:3",
@@ -37283,13 +37458,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s276:3",
-          "matching_spans": [
-            {
-              "byte_end": 168,
-              "byte_start": 165,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s34:1",
@@ -37339,7 +37508,18 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s35:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 53,
+              "byte_start": 50,
+              "raw_tag": "VV"
+            },
+            {
+              "byte_end": 216,
+              "byte_start": 213,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s138:3",
@@ -37388,6 +37568,16 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s328:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": [
+            {
+              "byte_end": 136,
+              "byte_start": 130,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s394:3",
@@ -37485,7 +37675,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s353:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 91,
+              "byte_start": 88,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s453:3",
@@ -37497,7 +37693,7 @@
             {
               "byte_end": 159,
               "byte_start": 156,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -37764,6 +37960,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:3",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s89:2",
           "matching_spans": []
         },
@@ -37799,13 +37999,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s609:1",
-          "matching_spans": [
-            {
-              "byte_end": 3,
-              "byte_start": 0,
-              "raw_tag": "NP"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s420:2",
@@ -38187,11 +38381,6 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s390:3",
           "matching_spans": [
             {
-              "byte_end": 80,
-              "byte_start": 77,
-              "raw_tag": "VCP"
-            },
-            {
               "byte_end": 99,
               "byte_start": 96,
               "raw_tag": "VCP"
@@ -38284,7 +38473,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s208:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 96,
+              "byte_start": 90,
+              "raw_tag": "MAG"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s98:1",
@@ -38310,13 +38505,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s241:2",
-          "matching_spans": [
-            {
-              "byte_end": 154,
-              "byte_start": 151,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s54:2",
@@ -38438,7 +38627,7 @@
             {
               "byte_end": 21,
               "byte_start": 15,
-              "raw_tag": "NNG"
+              "raw_tag": "NNBC"
             }
           ]
         },
@@ -38528,7 +38717,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s390:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 86,
+              "byte_start": 77,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s123:3",
@@ -38698,7 +38893,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s68:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 40,
+              "byte_start": 34,
+              "raw_tag": "NNBC"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s35:3",
@@ -38725,6 +38926,16 @@
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s59:2",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:3",
+          "matching_spans": [
+            {
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "NNP"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s117:2",
@@ -38760,13 +38971,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s97:3",
-          "matching_spans": [
-            {
-              "byte_end": 86,
-              "byte_start": 83,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s73:2",
@@ -38799,6 +39004,16 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:2",
+          "matching_spans": [
+            {
+              "byte_end": 104,
+              "byte_start": 98,
+              "raw_tag": "VV"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s14:1",
           "matching_spans": [
             {
@@ -38810,7 +39025,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_080-s8:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 26,
+              "byte_start": 23,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s125:2",
@@ -38846,7 +39067,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s32:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 64,
+              "byte_start": 61,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s280:2",
@@ -39118,13 +39345,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s198:1",
-          "matching_spans": [
-            {
-              "byte_end": 147,
-              "byte_start": 141,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s444:1",
@@ -39136,7 +39357,7 @@
             {
               "byte_end": 90,
               "byte_start": 87,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -39290,7 +39511,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s267:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 35,
+              "byte_start": 29,
+              "raw_tag": "NNG"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s303:1",
@@ -39632,11 +39859,6 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s634:2",
           "matching_spans": [
             {
-              "byte_end": 107,
-              "byte_start": 104,
-              "raw_tag": "VCP"
-            },
-            {
               "byte_end": 117,
               "byte_start": 114,
               "raw_tag": "VCP"
@@ -39655,7 +39877,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s248:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 93,
+              "byte_start": 90,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s452:2",
@@ -39753,7 +39981,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s44:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 46,
+              "byte_start": 43,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s525:3",
@@ -39779,7 +40013,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s43:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 13,
+              "byte_start": 10,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s24:3",
@@ -39899,7 +40139,7 @@
             {
               "byte_end": 53,
               "byte_start": 50,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -39959,7 +40199,7 @@
             {
               "byte_end": 154,
               "byte_start": 151,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -40081,13 +40321,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s394:1",
-          "matching_spans": [
-            {
-              "byte_end": 9,
-              "byte_start": 0,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s143:2",
@@ -40109,13 +40343,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s104:2",
-          "matching_spans": [
-            {
-              "byte_end": 92,
-              "byte_start": 89,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s359:2",
@@ -40418,11 +40646,6 @@
               "byte_end": 91,
               "byte_start": 88,
               "raw_tag": "VCP"
-            },
-            {
-              "byte_end": 139,
-              "byte_start": 136,
-              "raw_tag": "VCP"
             }
           ]
         },
@@ -40563,16 +40786,6 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s394:1",
           "matching_spans": []
-        },
-        {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:3",
-          "matching_spans": [
-            {
-              "byte_end": 29,
-              "byte_start": 26,
-              "raw_tag": "VCP"
-            }
-          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s44:1",
@@ -40772,7 +40985,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s54:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 76,
+              "byte_start": 73,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s172:2",
@@ -40806,7 +41025,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s154:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 35,
+              "byte_start": 32,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s315:3",
@@ -40884,7 +41109,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s108:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 129,
+              "byte_start": 126,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:M2TA_090-s36:2",
@@ -40896,7 +41127,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s19:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 54,
+              "byte_start": 51,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s315:2",
@@ -40916,7 +41153,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s51:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 140,
+              "byte_start": 137,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s24:3",
@@ -41335,7 +41578,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s400:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 29,
+              "byte_start": 26,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s254:2",
@@ -41363,7 +41612,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s32:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 108,
+              "byte_start": 105,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s198:2",
@@ -41440,6 +41695,16 @@
               "byte_end": 88,
               "byte_start": 82,
               "raw_tag": "NNG"
+            }
+          ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": [
+            {
+              "byte_end": 23,
+              "byte_start": 17,
+              "raw_tag": "NP"
             }
           ]
         },
@@ -41552,13 +41817,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s249:3",
-          "matching_spans": [
-            {
-              "byte_end": 126,
-              "byte_start": 120,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s163:3",
@@ -41924,10 +42183,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:2",
-          "matching_spans": []
-        },
-        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s161:1",
           "matching_spans": []
         },
@@ -42055,7 +42310,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s111:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 26,
+              "byte_start": 23,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s347:3",
@@ -42121,7 +42382,7 @@
             {
               "byte_end": 100,
               "byte_start": 97,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -42131,7 +42392,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s65:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 13,
+              "byte_start": 10,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s267:2",
@@ -42445,9 +42712,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:2",
           "matching_spans": [
             {
-              "byte_end": 12,
-              "byte_start": 6,
-              "raw_tag": "NNG"
+              "byte_end": 118,
+              "byte_start": 106,
+              "raw_tag": "VV"
             }
           ]
         },
@@ -42475,13 +42742,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s622:1",
-          "matching_spans": [
-            {
-              "byte_end": 30,
-              "byte_start": 27,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_090-s53:3",
@@ -42574,7 +42835,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s491:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 45,
+              "byte_start": 42,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s628:3",
@@ -42604,9 +42871,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:3",
           "matching_spans": [
             {
-              "byte_end": 118,
-              "byte_start": 106,
-              "raw_tag": "VV"
+              "byte_end": 22,
+              "byte_start": 19,
+              "raw_tag": "VA"
             }
           ]
         },
@@ -42878,7 +43145,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s113:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 58,
+              "byte_start": 55,
+              "raw_tag": "NR"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s412:3",
@@ -42924,7 +43197,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s532:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 33,
+              "byte_start": 30,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s43:1",
@@ -43118,13 +43397,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s325:3",
-          "matching_spans": [
-            {
-              "byte_end": 61,
-              "byte_start": 55,
-              "raw_tag": "MAG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s70:2",
@@ -43186,6 +43459,10 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s385:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:2",
           "matching_spans": []
         },
         {
@@ -43331,11 +43608,6 @@
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s425:3",
           "matching_spans": [
-            {
-              "byte_end": 49,
-              "byte_start": 46,
-              "raw_tag": "VCP"
-            },
             {
               "byte_end": 92,
               "byte_start": 89,
@@ -43512,10 +43784,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:1",
-          "matching_spans": []
-        },
-        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s572:3",
           "matching_spans": []
         },
@@ -43601,7 +43869,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s525:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 46,
+              "byte_start": 43,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s142:2",
@@ -43659,7 +43933,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s451:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 76,
+              "byte_start": 73,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s74:2",
@@ -43875,7 +44155,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s130:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "MAG"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s199:3",
@@ -43894,6 +44180,11 @@
               "byte_end": 33,
               "byte_start": 27,
               "raw_tag": "VV"
+            },
+            {
+              "byte_end": 86,
+              "byte_start": 80,
+              "raw_tag": "VV"
             }
           ]
         },
@@ -43907,6 +44198,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s258:2",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:2",
           "matching_spans": []
         },
         {
@@ -44041,7 +44336,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s243:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 158,
+              "byte_start": 155,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s119:3",
@@ -44119,20 +44420,10 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s318:1",
-          "matching_spans": [
-            {
-              "byte_end": 9,
-              "byte_start": 0,
-              "raw_tag": "NP"
-            }
-          ]
-        },
-        {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s198:1",
           "matching_spans": []
         },
         {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:1",
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s198:1",
           "matching_spans": []
         },
         {
@@ -44237,13 +44528,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s56:1",
-          "matching_spans": [
-            {
-              "byte_end": 105,
-              "byte_start": 96,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s89:3",
@@ -44293,13 +44578,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s119:2",
-          "matching_spans": [
-            {
-              "byte_end": 204,
-              "byte_start": 201,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s327:1",
@@ -44421,7 +44700,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s273:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 36,
+              "byte_start": 33,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s29:1",
@@ -44429,7 +44714,7 @@
             {
               "byte_end": 123,
               "byte_start": 120,
-              "raw_tag": "NNG"
+              "raw_tag": "NNBC"
             },
             {
               "byte_end": 184,
@@ -44510,13 +44795,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s191:1",
-          "matching_spans": [
-            {
-              "byte_end": 113,
-              "byte_start": 107,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s25:1",
@@ -44586,7 +44865,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s133:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 60,
+              "byte_start": 57,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s532:2",
@@ -44694,7 +44979,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s16:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 10,
+              "byte_start": 7,
+              "raw_tag": "NNP"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s435:2",
@@ -44844,7 +45135,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s156:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 99,
+              "byte_start": 96,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s41:1",
@@ -44886,13 +45183,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s318:3",
-          "matching_spans": [
-            {
-              "byte_end": 49,
-              "byte_start": 46,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s379:3",
@@ -44910,7 +45201,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s83:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 139,
+              "byte_start": 136,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s66:1",
@@ -44928,6 +45225,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s451:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:2",
           "matching_spans": []
         },
         {
@@ -45047,7 +45348,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s34:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 81,
+              "byte_start": 78,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s309:2",
@@ -45077,13 +45384,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s13:3",
-          "matching_spans": [
-            {
-              "byte_end": 134,
-              "byte_start": 131,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s39:2",
@@ -45165,7 +45466,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s333:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 10,
+              "byte_start": 7,
+              "raw_tag": "NNB"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s176:3",
@@ -45227,7 +45534,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s110:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 83,
+              "byte_start": 77,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s144:2",
@@ -45273,18 +45586,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s35:3",
-          "matching_spans": [
-            {
-              "byte_end": 53,
-              "byte_start": 50,
-              "raw_tag": "VA"
-            },
-            {
-              "byte_end": 216,
-              "byte_start": 213,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s27:1",
@@ -45484,13 +45786,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s3:1",
-          "matching_spans": [
-            {
-              "byte_end": 81,
-              "byte_start": 78,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s85:3",
@@ -45530,13 +45826,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s384:3",
-          "matching_spans": [
-            {
-              "byte_end": 73,
-              "byte_start": 67,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s511:1",
@@ -45570,7 +45860,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s16:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 17,
+              "byte_start": 14,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s451:3",
@@ -45578,13 +45874,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s131:3",
-          "matching_spans": [
-            {
-              "byte_end": 106,
-              "byte_start": 103,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s133:2",
@@ -45596,7 +45886,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s61:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 87,
+              "byte_start": 78,
+              "raw_tag": "MAJ"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s107:3",
@@ -45640,7 +45936,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s419:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 30,
+              "byte_start": 24,
+              "raw_tag": "VA"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s48:3",
@@ -45648,7 +45950,17 @@
             {
               "byte_end": 115,
               "byte_start": 112,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
+            }
+          ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:1",
+          "matching_spans": [
+            {
+              "byte_end": 138,
+              "byte_start": 132,
+              "raw_tag": "NNG"
             }
           ]
         },
@@ -45746,7 +46058,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s610:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 52,
+              "byte_start": 49,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s142:1",
@@ -45768,7 +46086,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_090-s41:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 80,
+              "byte_start": 77,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s33:2",
@@ -45820,11 +46144,6 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s186:3",
           "matching_spans": [
             {
-              "byte_end": 37,
-              "byte_start": 34,
-              "raw_tag": "VCP"
-            },
-            {
               "byte_end": 47,
               "byte_start": 44,
               "raw_tag": "VCP"
@@ -45833,7 +46152,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s481:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 50,
+              "byte_start": 47,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s216:2",
@@ -45889,7 +46214,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s133:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 178,
+              "byte_start": 172,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s351:3",
@@ -46053,13 +46384,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s176:1",
-          "matching_spans": [
-            {
-              "byte_end": 164,
-              "byte_start": 161,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s83:2",
@@ -46177,12 +46502,12 @@
             {
               "byte_end": 39,
               "byte_start": 36,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             },
             {
               "byte_end": 165,
               "byte_start": 162,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -46224,7 +46549,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s469:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 13,
+              "byte_start": 10,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s3:2",
@@ -46378,7 +46709,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s55:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 73,
+              "byte_start": 70,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s433:2",
@@ -46412,7 +46749,7 @@
             {
               "byte_end": 105,
               "byte_start": 102,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -46484,7 +46821,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_090-s28:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 45,
+              "byte_start": 42,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s108:2",
@@ -46577,12 +46920,16 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s35:3",
           "matching_spans": [
             {
               "byte_end": 66,
               "byte_start": 60,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -46782,6 +47129,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s118:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:1",
           "matching_spans": []
         },
         {
@@ -47334,11 +47685,6 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s66:2",
           "matching_spans": [
             {
-              "byte_end": 52,
-              "byte_start": 49,
-              "raw_tag": "VCP"
-            },
-            {
               "byte_end": 122,
               "byte_start": 119,
               "raw_tag": "VCP"
@@ -47359,13 +47705,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s449:2",
-          "matching_spans": [
-            {
-              "byte_end": 100,
-              "byte_start": 97,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s19:2",
@@ -47391,7 +47731,7 @@
             {
               "byte_end": 86,
               "byte_start": 80,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -47467,7 +47807,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s256:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 79,
+              "byte_start": 76,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s310:2",
@@ -47498,11 +47844,6 @@
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s288:3",
           "matching_spans": [
-            {
-              "byte_end": 102,
-              "byte_start": 99,
-              "raw_tag": "VCP"
-            },
             {
               "byte_end": 125,
               "byte_start": 122,
@@ -47796,7 +48137,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s280:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 64,
+              "byte_start": 58,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s181:3",
@@ -47804,7 +48151,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s238:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 13,
+              "byte_start": 10,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s173:3",
@@ -47838,7 +48191,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s88:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 248,
+              "byte_start": 245,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s296:1",
@@ -48039,6 +48398,11 @@
               "byte_end": 13,
               "byte_start": 10,
               "raw_tag": "VV"
+            },
+            {
+              "byte_end": 132,
+              "byte_start": 129,
+              "raw_tag": "VX"
             }
           ]
         },
@@ -48300,13 +48664,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:2",
-          "matching_spans": [
-            {
-              "byte_end": 78,
-              "byte_start": 72,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s258:1",
@@ -48476,7 +48834,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s97:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 49,
+              "byte_start": 43,
+              "raw_tag": "MAG"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:M2TA_070-s33:2",
@@ -48518,7 +48882,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:3",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 81,
+              "byte_start": 78,
+              "raw_tag": "VCP"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s558:3",
@@ -48552,13 +48922,7 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s151:2",
-          "matching_spans": [
-            {
-              "byte_end": 10,
-              "byte_start": 4,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s73:3",
@@ -48948,11 +49312,6 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s562:2",
           "matching_spans": [
             {
-              "byte_end": 109,
-              "byte_start": 106,
-              "raw_tag": "VCP"
-            },
-            {
               "byte_end": 126,
               "byte_start": 123,
               "raw_tag": "VCP"
@@ -49286,7 +49645,7 @@
             {
               "byte_end": 85,
               "byte_start": 82,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -49638,7 +49997,13 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s230:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 16,
+              "byte_start": 10,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s481:2",
@@ -49744,10 +50109,6 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s264:1",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:3",
           "matching_spans": []
         },
         {
@@ -50006,6 +50367,11 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s366:3",
           "matching_spans": [
             {
+              "byte_end": 20,
+              "byte_start": 17,
+              "raw_tag": "VCP"
+            },
+            {
               "byte_end": 97,
               "byte_start": 94,
               "raw_tag": "VCP"
@@ -50070,7 +50436,7 @@
             {
               "byte_end": 14,
               "byte_start": 8,
-              "raw_tag": "NNG"
+              "raw_tag": "NNP"
             }
           ]
         },
@@ -50294,7 +50660,7 @@
             {
               "byte_end": 108,
               "byte_start": 105,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
@@ -50482,8 +50848,8 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s91:3",
           "matching_spans": [
             {
-              "byte_end": 46,
-              "byte_start": 43,
+              "byte_end": 96,
+              "byte_start": 93,
               "raw_tag": "VA"
             }
           ]
@@ -50514,10 +50880,20 @@
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s182:2",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 118,
+              "byte_start": 115,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:M2TA_080-s9:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:3",
           "matching_spans": []
         },
         {
@@ -50534,34 +50910,34 @@
         }
       ],
       "status": "available",
-      "version": "4.0.0"
+      "version": "7.3.0"
     },
     "mecab-ko": {
       "configuration": {
         "dictionary": "1.0.0"
       },
       "performance": {
-        "cases_per_second": 11348.2,
-        "evaluation_seconds": 0.228406,
-        "initialization_seconds": 0.000253,
-        "latency_p50_ms": 0.0856,
-        "latency_p95_ms": 0.1404,
-        "peak_rss_kib": 106380,
+        "cases_per_second": 11503.1,
+        "evaluation_seconds": 0.226373,
+        "initialization_seconds": 0.00024,
+        "latency_p50_ms": 0.0848,
+        "latency_p95_ms": 0.1375,
+        "peak_rss_kib": 106620,
         "run_max": {
-          "cases_per_second": 11379.8,
-          "evaluation_seconds": 0.233841,
-          "initialization_seconds": 0.000258,
-          "latency_p50_ms": 0.0876,
-          "latency_p95_ms": 0.1445,
-          "peak_rss_kib": 106388
+          "cases_per_second": 11762.5,
+          "evaluation_seconds": 0.232317,
+          "initialization_seconds": 0.000244,
+          "latency_p50_ms": 0.0868,
+          "latency_p95_ms": 0.1435,
+          "peak_rss_kib": 106636
         },
         "run_min": {
-          "cases_per_second": 11084.4,
-          "evaluation_seconds": 0.227772,
-          "initialization_seconds": 0.000252,
-          "latency_p50_ms": 0.0852,
-          "latency_p95_ms": 0.1389,
-          "peak_rss_kib": 106364
+          "cases_per_second": 11208.8,
+          "evaluation_seconds": 0.221382,
+          "initialization_seconds": 0.000229,
+          "latency_p50_ms": 0.0831,
+          "latency_p95_ms": 0.1344,
+          "peak_rss_kib": 106552
         },
         "runs": 5,
         "warmup_runs": 1
@@ -50595,6 +50971,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s491:2",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:3",
           "matching_spans": []
         },
         {
@@ -50696,6 +51076,10 @@
               "raw_tag": "VX"
             }
           ]
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": []
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s221:2",
@@ -52711,6 +53095,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:1",
+          "matching_spans": [
+            {
+              "byte_end": 26,
+              "byte_start": 20,
+              "raw_tag": "NNG"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s284:1",
           "matching_spans": [
             {
@@ -53185,6 +53579,10 @@
           ]
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s405:2",
           "matching_spans": []
         },
@@ -53233,6 +53631,10 @@
               "raw_tag": "MM"
             }
           ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:3",
+          "matching_spans": []
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s22:3",
@@ -53429,16 +53831,6 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s446:2",
           "matching_spans": []
-        },
-        {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:2",
-          "matching_spans": [
-            {
-              "byte_end": 26,
-              "byte_start": 20,
-              "raw_tag": "NNG"
-            }
-          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s118:3",
@@ -53700,6 +54092,16 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:3",
+          "matching_spans": [
+            {
+              "byte_end": 59,
+              "byte_start": 53,
+              "raw_tag": "VA"
+            }
+          ]
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s237:3",
           "matching_spans": []
         },
@@ -53933,6 +54335,16 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s328:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:2",
+          "matching_spans": [
+            {
+              "byte_end": 136,
+              "byte_start": 130,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s394:3",
@@ -54312,6 +54724,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s117:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:3",
           "matching_spans": []
         },
         {
@@ -55285,6 +55701,16 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:3",
+          "matching_spans": [
+            {
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "NNP"
+            }
+          ]
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s117:2",
           "matching_spans": [
             {
@@ -55349,6 +55775,16 @@
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0180-s267:3",
           "matching_spans": []
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:2",
+          "matching_spans": [
+            {
+              "byte_end": 104,
+              "byte_start": 98,
+              "raw_tag": "VV"
+            }
+          ]
         },
         {
           "id": "matrix:pos:ud-korean-kaist:MH2_0180-s14:1",
@@ -57125,16 +57561,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:3",
-          "matching_spans": [
-            {
-              "byte_end": 29,
-              "byte_start": 26,
-              "raw_tag": "VCP"
-            }
-          ]
-        },
-        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s44:1",
           "matching_spans": [
             {
@@ -58046,6 +58472,16 @@
           ]
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": [
+            {
+              "byte_end": 23,
+              "byte_start": 17,
+              "raw_tag": "NP"
+            }
+          ]
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s208:3",
           "matching_spans": []
         },
@@ -58517,10 +58953,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0070-s51:3",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:2",
           "matching_spans": []
         },
         {
@@ -59053,9 +59485,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:2",
           "matching_spans": [
             {
-              "byte_end": 12,
-              "byte_start": 6,
-              "raw_tag": "NNG"
+              "byte_end": 118,
+              "byte_start": 106,
+              "raw_tag": "VV"
             }
           ]
         },
@@ -59212,9 +59644,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0010-s156:3",
           "matching_spans": [
             {
-              "byte_end": 118,
-              "byte_start": 106,
-              "raw_tag": "VV"
+              "byte_end": 22,
+              "byte_start": 19,
+              "raw_tag": "VA"
             }
           ]
         },
@@ -59803,6 +60235,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:M2TA_070-s32:1",
           "matching_spans": []
         },
@@ -60118,10 +60554,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0190-s366:3",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:pos:ud-korean-kaist:MH2_0110-s429:1",
           "matching_spans": []
         },
         {
@@ -60537,6 +60969,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s333:1",
           "matching_spans": []
         },
@@ -60762,10 +61198,6 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0010-s198:1",
-          "matching_spans": []
-        },
-        {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:1",
           "matching_spans": []
         },
         {
@@ -61570,6 +62002,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0010-s242:2",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s248:2",
           "matching_spans": [
             {
@@ -62301,6 +62737,16 @@
               "byte_end": 115,
               "byte_start": 112,
               "raw_tag": "VX"
+            }
+          ]
+        },
+        {
+          "id": "matrix:pos:ud-korean-kaist:MH2_0180-s271:1",
+          "matching_spans": [
+            {
+              "byte_end": 138,
+              "byte_start": 132,
+              "raw_tag": "NNG"
             }
           ]
         },
@@ -63260,6 +63706,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s8:1",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0110-s35:3",
           "matching_spans": [
             {
@@ -63465,6 +63915,10 @@
         },
         {
           "id": "matrix:neg:ud-korean-kaist:MH2_0110-s118:1",
+          "matching_spans": []
+        },
+        {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0180-s271:1",
           "matching_spans": []
         },
         {
@@ -64999,9 +65453,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:2",
           "matching_spans": [
             {
-              "byte_end": 78,
-              "byte_start": 72,
-              "raw_tag": "NNG"
+              "byte_end": 6,
+              "byte_start": 0,
+              "raw_tag": "MAG"
             }
           ]
         },
@@ -65223,9 +65677,9 @@
           "id": "matrix:pos:ud-korean-kaist:MH2_0190-s44:3",
           "matching_spans": [
             {
-              "byte_end": 6,
-              "byte_start": 0,
-              "raw_tag": "MAG"
+              "byte_end": 81,
+              "byte_start": 78,
+              "raw_tag": "VCP"
             }
           ]
         },
@@ -66446,10 +66900,6 @@
           "matching_spans": []
         },
         {
-          "id": "matrix:neg:ud-korean-kaist:MH2_0110-s429:3",
-          "matching_spans": []
-        },
-        {
           "id": "matrix:pos:ud-korean-kaist:MH2_0070-s98:3",
           "matching_spans": [
             {
@@ -67231,6 +67681,10 @@
           "matching_spans": []
         },
         {
+          "id": "matrix:neg:ud-korean-kaist:MH2_0010-s242:3",
+          "matching_spans": []
+        },
+        {
           "id": "matrix:pos:ud-korean-kaist:M2TA_090-s25:3",
           "matching_spans": []
         },
@@ -67244,15 +67698,15 @@
         }
       ],
       "status": "available",
-      "version": "1.0.2"
+      "version": "1.0.3"
     }
   },
-  "case_count": 2592,
+  "case_count": 2604,
   "environment": {
     "logical_cpus": 10,
     "platform": "Linux-6.12.76-linuxkit-aarch64-with-glibc2.36",
     "python": "3.12.13"
   },
-  "fixture_sha256": "9d767b16d3cccbcb089734f4e271e3f24a277794ce6f425a290bf2ac4458a60d",
+  "fixture_sha256": "613af96991c2ef29d3f0a3b9e363fa093ecfdeae41de1d9350760f3a0cab3692",
   "schema_version": 2
 }

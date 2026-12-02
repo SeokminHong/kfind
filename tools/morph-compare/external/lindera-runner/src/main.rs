@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, BufWriter};
 use std::path::Path;
@@ -7,10 +8,7 @@ use anyhow::{Context, Result, bail};
 use lindera::dictionary::load_dictionary;
 use lindera::mode::Mode;
 use lindera::segmenter::Segmenter;
-use lindera::tokenizer::Tokenizer;
 use serde::{Deserialize, Serialize};
-
-const LINDERA_VERSION: &str = "4.0.0";
 
 #[derive(Debug, Deserialize)]
 struct Case {
@@ -74,14 +72,13 @@ fn run_lindera(cases: &[Case]) -> Result<Summary> {
     let initialization_started = Instant::now();
     let dictionary = load_dictionary("embedded://ko-dic")?;
     let segmenter = Segmenter::new(Mode::Normal, dictionary, None);
-    let tokenizer = Tokenizer::new(segmenter);
     let initialization_seconds = initialization_started.elapsed().as_secs_f64();
     let evaluation_started = Instant::now();
     let mut results = Vec::with_capacity(cases.len());
     for case in cases {
         let case_started = Instant::now();
-        let mut analyzed = tokenizer
-            .tokenize(&case.text)
+        let mut analyzed = segmenter
+            .segment(Cow::Borrowed(&case.text))
             .with_context(|| format!("failed to tokenize case {}", case.id))?;
         let tokens = analyzed
             .iter_mut()
@@ -100,7 +97,7 @@ fn run_lindera(cases: &[Case]) -> Result<Summary> {
     }
     Ok(Summary {
         backend: "lindera",
-        version: LINDERA_VERSION,
+        version: lindera::get_version(),
         initialization_seconds,
         evaluation_seconds: evaluation_started.elapsed().as_secs_f64(),
         peak_rss_kib: peak_rss_kib(),
