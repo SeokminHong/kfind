@@ -22,6 +22,16 @@ if (!isRecord(sitePackage) || typeof sitePackage.version !== 'string') {
 
 export default defineConfig({
   base: '/',
+  experimental:
+    siteBasePath === '/'
+      ? {}
+      : {
+          renderBuiltUrl(filename, { hostType, type }) {
+            return hostType === 'js' && type === 'asset'
+              ? `${siteBasePath}/${filename}`
+              : undefined;
+          },
+        },
   plugins: [
     mdx({
       rehypePlugins: [

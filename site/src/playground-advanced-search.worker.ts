@@ -7,7 +7,6 @@ import type {
   AdvancedSearchResponse,
 } from './playground-advanced-search';
 
-import { siteAssetHref } from './app/site-build';
 import wasmUrl from './generated-wasm/advanced/kfind_bg.wasm?url';
 import init, {
   Kfind,
@@ -34,7 +33,7 @@ function reply(response: AdvancedSearchResponse): void {
 }
 
 async function loadFrames(): Promise<PredicateFrameResource> {
-  const response = await fetch(siteAssetHref(frameUrl));
+  const response = await fetch(frameUrl);
   if (!response.ok) {
     throw new Error(`Predicate Frames HTTP ${response.status}`);
   }
@@ -65,12 +64,10 @@ async function createComponentEngine(): Promise<Kfind> {
 async function loadEngine(id: number, needsComponent: boolean): Promise<Kfind> {
   if (wasmPromise === undefined) {
     reply({ id, loading: SearchLoadingStep.Engine });
-    wasmPromise = init({ module_or_path: siteAssetHref(wasmUrl) }).catch(
-      (error: unknown) => {
-        wasmPromise = undefined;
-        throw error;
-      },
-    );
+    wasmPromise = init({ module_or_path: wasmUrl }).catch((error: unknown) => {
+      wasmPromise = undefined;
+      throw error;
+    });
   }
   await wasmPromise;
   if (!needsComponent) {
