@@ -62,7 +62,7 @@ impl RobustPlan {
                 .iter()
                 .all(|analysis| analysis.coarse_pos == CoarsePos::Literal)
         {
-            let mut seen = BTreeSet::new();
+            let mut surfaces = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
                     continue;
@@ -116,12 +116,16 @@ impl RobustPlan {
                         break;
                     }
                 }
-                if seen.insert(anchor)
-                    && (!registry.add_surface(anchor, RecoveryBranch::InsertSpace)
-                        || !registry.surface_edits(anchor))
-                {
-                    limited = true;
-                    break;
+                surfaces.insert(anchor);
+            }
+            if !limited {
+                for &anchor in &surfaces {
+                    if !registry.add_surface(anchor, RecoveryBranch::InsertSpace)
+                        || !registry.surface_edits(anchor, &surfaces)
+                    {
+                        limited = true;
+                        break;
+                    }
                 }
             }
         }
@@ -147,13 +151,21 @@ impl RobustPlan {
 }
 
 impl BranchRegistry {
-    fn surface_edits(&mut self, anchor: &str) -> bool {
+    fn surface_edits(&mut self, anchor: &str, surfaces: &BTreeSet<&str>) -> bool {
         let mut syllables = anchor.char_indices().peekable();
         let scalar_count = anchor.chars().count();
         let canonical: Arc<str> = Arc::from(anchor);
+        // A retained prefix containing the whole edit can verify the same repaired tail.
+        let shortest_prefix = |required_end| {
+            !anchor
+                .char_indices()
+                .map(|(offset, _)| offset)
+                .filter(|&offset| offset >= required_end)
+                .any(|offset| surfaces.contains(&anchor[..offset]))
+        };
         while let Some((offset, syllable)) = syllables.next() {
             let end = offset + syllable.len_utf8();
-            if offset > 0 {
+            if offset > 0 && shortest_prefix(end) {
                 if !self.add_edit(
                     anchor,
                     offset..offset,
@@ -173,13 +185,16 @@ impl BranchRegistry {
                     }
                 }
             }
-            if scalar_count >= 2 && !self.add_local(&canonical, SurfaceEdit::Syllable, offset..end)
+            if scalar_count >= 2
+                && shortest_prefix(end.max('가'.len_utf8() * 2))
+                && !self.add_local(&canonical, SurfaceEdit::Syllable, offset..end)
             {
                 return false;
             }
             if scalar_count >= 3
                 && let Some((next, adjacent)) = syllables.peek()
                 && syllable != *adjacent
+                && shortest_prefix((next + adjacent.len_utf8()).max('가'.len_utf8() * 3))
                 && !self.add_local(
                     &canonical,
                     SurfaceEdit::AdjacentSyllables,
