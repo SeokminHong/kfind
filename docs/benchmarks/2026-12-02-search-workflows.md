@@ -11,12 +11,14 @@
 ## 측정 환경과 계약
 
 - 공통 비교의 검색 기준은 `8421e161f961cfb32b3076ac1d466bdcb9352f73`입니다.
-  Recall-first와 어절 끝 자모 복구가 통합된
-  `07034c50955aa7a89c04541df628f2f6fafd53f3`에서 영향받는 Robust 실행과
-  배포 프로필을 다시 측정했습니다. 24개 설정·평가군 중 자연 오류의
-  Exploratory에서만 반환 범위가 바뀌었습니다. 어절 끝 자모 복구의
-  별도 held-out 평가도 공개돼 있습니다.
-  [어절 끝 자모 오류의 재현율 평가](2026-12-02-trailing-jamo-recall.md)
+  Recall-first가 통합된 `f932a2984bfb0207d58026ae13e729c0484579c7`의
+  머지 큐 소스에서 영향받는 Robust 실행과 배포 프로필을 다시 측정했습니다.
+  측정용 작업 트리의 Git tree `982ad1988791f596b6a189d2888141bfe480f744`가
+  통합 뒤 벤치마크 브랜치의 tree와 일치함을 확인했습니다.
+  초기 기준선 대비 24개 설정·평가군 중 자연 오류의 Exploratory에서만
+  반환 범위가 바뀌었습니다.
+  [어절 끝 자모 오류의 재현율 평가](2026-12-02-trailing-jamo-recall.md) ·
+  [반복 어절 복구 검증](2026-12-02-robust-repeated-verification.md)
   실행기 revision, 리소스와 실행 파일 SHA-256은 각 관측에 따로 기록했습니다.
 - Apple M1 Max arm64, 논리 코어 10개, RAM 32 GiB, macOS 26.6.2에서
   Release 빌드를 사용했습니다. 검색 질의는 직렬 실행했습니다. Kiwi는
@@ -79,15 +81,15 @@ Syntax·Frame Precision의 해당 집계는 Smart와 같았습니다.
 | 자연 오류 조건 | TP / FP / FN / TN | p50 / p95 (µs) | Peak RSS (MiB) |
 | --- | ---: | ---: | ---: |
 | Smart | 197 / 0 / 53 / 250 | 26.7 / 135.5 | 62.91 |
-| Robust Off | 197 / 0 / 53 / 250 | 31.0 / 146.4 | 63.00 |
-| Conservative | 197 / 0 / 53 / 250 | 33.0 / 153.9 | 63.02 |
-| Exploratory | 211 / 1 / 39 / 249 | 54.0 / 614.0 | 65.53 |
+| Robust Off | 197 / 0 / 53 / 250 | 31.1 / 144.9 | 63.11 |
+| Conservative | 197 / 0 / 53 / 250 | 33.5 / 149.7 | 63.19 |
+| Exploratory | 211 / 1 / 39 / 249 | 53.5 / 595.8 | 66.02 |
 | Any | 233 / 6 / 17 / 244 | 8.9 / 86.9 | 62.53 |
 | Syntax | 197 / 0 / 53 / 250 | 30.7 / 158.1 | 62.83 |
 | Frame | 197 / 0 / 53 / 250 | 28.8 / 159.3 | 84.73 |
 
-Exploratory의 Robust Off 대비 비용은 p50 +22.9 µs, p95 +467.6 µs,
-RSS +2.53 MiB였습니다. Frame은 Smart 대비 RSS +21.83 MiB였습니다.
+Exploratory의 Robust Off 대비 비용은 p50 +22.4 µs, p95 +450.9 µs,
+RSS +2.91 MiB였습니다. Frame은 Smart 대비 RSS +21.83 MiB였습니다.
 공통 지원 범위의 의도 fixture 31건에서 Smart·Syntax·Frame은
 정확 원문 범위 TP/FP/FN 44/21/2로 같았습니다. Any는 45/33/1이었습니다.
 이 fixture의 별도 계약 검토는 0건입니다.
@@ -222,25 +224,25 @@ HTTP 검색 엔진과의 동시성 비교에는 이 수치를 사용하지 않�
 네이티브 CLI와 Node WASM은 코어, Robust만, contextual-evidence만,
 전체 feature의 Release 빌드를 사용했습니다. 기본 네이티브 CLI
 `kfind`는 Core·Contextual에 8,698,992 bytes, Robust·All에
-8,702,352 bytes였습니다. 별도 출력되는
+8,702,800 bytes였습니다. 별도 출력되는
 `kfind-robust`와 `kfind-contextual-evidence`는 전체 빌드에서
-각각 5,652,352와 5,193,376 bytes였습니다.
+각각 5,668,944와 5,260,880 bytes였습니다.
 
 | WASM 프로필 | 원본 (bytes) | gzip 9 (bytes) | Brotli 5 (bytes) |
 | --- | ---: | ---: | ---: |
 | Core | 2,555,933 | 889,888 | 765,471 |
-| Robust | 2,639,442 | 926,949 | 794,586 |
+| Robust | 2,640,124 | 928,818 | 796,956 |
 | Contextual | 2,739,263 | 968,473 | 832,260 |
-| All | 2,776,836 | 999,556 | 862,241 |
+| All | 2,827,714 | 1,004,025 | 863,245 |
 
-전체 WASM은 Core보다 원본 8.6%, gzip 12.3%, Brotli 12.6% 큽니다.
+전체 WASM은 Core보다 원본 10.6%, gzip 12.8%, Brotli 12.8% 큽니다.
 빌드 시간은 의존성 캐시를 공유한 실제 순차 실행 값이며 각 구성의 독립
 cold build 성능으로 해석할 수 없습니다. 외부 사전은 아티팩트 표에 따로 있습니다.
 
 기능을 런타임에서 끈 Node WASM의 10,192-byte 혼합 질의 100회에서
 네 빌드 모두 같은 범위를 반환했습니다. WASM 로딩과 JS binding import의
-중앙값은 Core 3.94 ms, Robust 4.05 ms, Contextual 4.21 ms, All 4.40 ms였습니다.
-준비된 질의 중앙값은 순서대로 296, 290, 306, 287 µs였습니다.
+중앙값은 Core 4.22 ms, Robust 4.28 ms, Contextual 4.35 ms, All 4.72 ms였습니다.
+준비된 질의 중앙값은 순서대로 296, 307, 302, 309 µs였습니다.
 
 Chrome 158.0.8127.89의 격리 프로세스에서 14,213-byte README를 사용했습니다.
 main thread와 Worker 모두 `보다` 검색에서 같은 UTF-16 범위 5개를 반환했습니다.
@@ -268,11 +270,11 @@ WASM을 받는 조건이며 인터넷 다운로드 시간과 별도로 해석합
 
 100 KiB 연속 문서의 `하다` 200회 Exploratory 검색에서 macOS
 스택을 1ms 간격으로 2초 표집했습니다. 말단 프레임에는
-`TokenEvidence::collect` 129회, `CommonPathFacts::collect` 108회,
-UTF-8 검증 71회, 형태 연속 검증과 메모리 할당·복사가 나타났습니다.
+`TokenEvidence::collect` 118회, `CommonPathFacts::collect` 111회,
+UTF-8 검증 64회, 형태 연속 검증과 메모리 할당·복사가 나타났습니다.
 이 표본에서 형태·구조 근거 반환과 원문 확인은 후속 최적화 검토
 대상입니다. 표집 전후 전체 결과 범위는 같았으며 wall time은
-각각 7.78초와 7.22초였습니다. [원시 스택](assets/search-workflows-2026-12-02/native-stacks.txt.gz)
+각각 7.57초와 7.28초였습니다. [원시 스택](assets/search-workflows-2026-12-02/native-stacks.txt.gz)
 
 ## 해석 범위
 
