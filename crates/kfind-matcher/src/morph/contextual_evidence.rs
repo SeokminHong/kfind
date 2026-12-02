@@ -81,6 +81,7 @@ pub struct ContextualMatch {
 pub enum ContextualConstructionRequirement {
     AdnominalHead,
     NominalizedClause,
+    ObservedObjectAttribution,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -90,9 +91,10 @@ pub enum ContextualConstructionSupport {
     LexicalAdverb,
     NominativePredicate,
     AccusativePredicate,
+    FrameAccusativePredicate,
 }
 
-/// Source coordinates and the local structure used by a syntax decision.
+/// Source coordinates and the local structure used by a precision decision.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContextualConstructionEvidence {
     pub requirement: ContextualConstructionRequirement,
@@ -930,17 +932,12 @@ fn collect_alternatives(
             alternatives.insert(first, alternative);
         }
     }
-    let disposition = if let Some(disposition) = structural {
-        disposition
-    } else if sentence.partial {
-        ContextualDisposition::Retain
-    } else if selection::object_attribution_supports_rival(
-        sentence,
-        normalized,
-        &alternatives,
-        frames,
-    ) {
-        ContextualDisposition::CompetingArgumentAttribution
+    let frame_decision = if structural.is_some() || sentence.partial {
+        None
+    } else if let Some(object) =
+        selection::object_attribution_supports_rival(sentence, normalized, &alternatives, frames)
+    {
+        Some((ContextualDisposition::CompetingArgumentAttribution, object))
     } else if frames.is_some()
         && !nonfinal_path_at_target
         && syntax.unresolved_tokens.is_empty()
@@ -958,19 +955,35 @@ fn collect_alternatives(
         })
     {
         frame_preference(&alternatives)
+            .map(|object| (ContextualDisposition::CompetingFrameBetterSupported, object))
     } else {
-        ContextualDisposition::Retain
+        None
+    };
+    let (disposition, construction) = if let Some((disposition, object)) = frame_decision {
+        (
+            disposition,
+            full_evidence.then(|| ContextualConstructionEvidence {
+                requirement: ContextualConstructionRequirement::ObservedObjectAttribution,
+                support: ContextualConstructionSupport::FrameAccusativePredicate,
+                anchor: object.clone(),
+                analyzed: window.raw_span(),
+            }),
+        )
+    } else {
+        (
+            structural.unwrap_or(ContextualDisposition::Retain),
+            construction,
+        )
     };
     (alternatives, disposition, construction)
 }
 
-fn frame_preference(alternatives: &[ContextualAlternative]) -> ContextualDisposition {
-    use ContextualDisposition as Disposition;
-    let Some(anchor) = alternatives.first() else {
-        return Disposition::Retain;
+fn frame_preference(alternatives: &[ContextualAlternative]) -> Option<&Range<usize>> {
+    let anchor = alternatives.first()?;
+    let [object] = anchor.observed_objects.as_slice() else {
+        return None;
     };
     if anchor.role != LocalSyntaxRole::Final
-        || anchor.observed_objects.len() != 1
         || alternatives.iter().any(|alternative| {
             alternative.role != anchor.role
                 || alternative.observed_subjects != anchor.observed_subjects
@@ -978,23 +991,19 @@ fn frame_preference(alternatives: &[ContextualAlternative]) -> ContextualDisposi
                 || alternative.supports_query_origin.is_none()
         })
     {
-        return Disposition::Retain;
+        return None;
     }
     let mut query_seen = false;
     let mut supported_rival = false;
     for alternative in alternatives {
         match (alternative.supports_query_origin, alternative.frame_support) {
             (Some(true), FrameSupport::ObservedCasesUnrecorded) => query_seen = true,
-            (Some(true), _) => return Disposition::Retain,
+            (Some(true), _) => return None,
             (Some(false), FrameSupport::ObservedCasesSupported) => supported_rival = true,
             _ => {}
         }
     }
-    if query_seen && supported_rival {
-        Disposition::CompetingFrameBetterSupported
-    } else {
-        Disposition::Retain
-    }
+    (query_seen && supported_rival).then_some(object)
 }
 fn predicate_identity(
     path: &LocalSyntaxPath<'_>,

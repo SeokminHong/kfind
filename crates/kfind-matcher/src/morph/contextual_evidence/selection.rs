@@ -97,15 +97,13 @@ pub(super) fn nominal_phrase_supports_rival(
     Some((support, edge.left))
 }
 
-pub(super) fn object_attribution_supports_rival(
+pub(super) fn object_attribution_supports_rival<'a>(
     sentence: &ContextualSentence<'_, '_>,
     target: &Range<usize>,
-    alternatives: &[ContextualAlternative],
+    alternatives: &'a [ContextualAlternative],
     frames: Option<&PredicateFrames>,
-) -> bool {
-    let Some(frames) = frames else {
-        return false;
-    };
+) -> Option<&'a Range<usize>> {
+    let frames = frames?;
     let syntax = &sentence.syntax;
     let window = &sentence.window;
     let word = |index: usize| &syntax.paths[index].token;
@@ -116,12 +114,8 @@ pub(super) fn object_attribution_supports_rival(
     let mut primary = alternatives
         .clone()
         .filter(|candidate| candidate.supports_query_origin == Some(true));
-    let Some(query) = primary.next() else {
-        return false;
-    };
-    let Some(identity) = query.predicate.as_ref() else {
-        return false;
-    };
+    let query = primary.next()?;
+    let identity = query.predicate.as_ref()?;
     if identity.pos != DataFinePos::Va
         || primary.any(|candidate| {
             candidate.predicate.as_ref() != Some(identity) || !candidate.observed_objects.is_empty()
@@ -135,7 +129,7 @@ pub(super) fn object_attribution_supports_rival(
             .flat_map(|sense| &sense.patterns)
             .any(|pattern| !pattern.unresolved.is_empty())
     {
-        return false;
+        return None;
     }
     alternatives
         .filter(|candidate| {
@@ -146,19 +140,17 @@ pub(super) fn object_attribution_supports_rival(
                     .is_some_and(|predicate| predicate.pos == DataFinePos::Vv)
                 && candidate.frame_support == FrameSupport::ObservedCasesSupported
         })
-        .any(|rival| {
-            let [object] = rival.observed_objects.as_slice() else {
-                return false;
+        .find_map(|rival| {
+            let [original_object] = rival.observed_objects.as_slice() else {
+                return None;
             };
-            let Some(object) = window.normalized_span(object.clone()) else {
-                return false;
-            };
+            let object = window.normalized_span(original_object.clone())?;
             if syntax
                 .unresolved_tokens
                 .iter()
                 .any(|span| span.start >= object.start && span.end <= target.end)
             {
-                return false;
+                return None;
             }
             let nominal_objects = syntax.relations.iter().filter(|edge| {
                 *word(edge.left) == object && edge.relation == SyntaxRelation::AccusativePredicate
@@ -167,9 +159,9 @@ pub(super) fn object_attribution_supports_rival(
                 .clone()
                 .any(|edge| !at_target(word(edge.right)))
             {
-                return false;
+                return None;
             }
-            nominal_objects.clone().any(|query_edge| {
+            let confirmed = nominal_objects.clone().any(|query_edge| {
                 let path = &syntax.paths[query_edge.right];
                 query_edge.evidence == LocalSyntaxEvidence::UnresolvedObjectGovernor
                     && path.role == LocalSyntaxRole::Final
@@ -185,6 +177,7 @@ pub(super) fn object_attribution_supports_rival(
                             && predicate_identity(rival_path, window.normalized(), Some(frames))
                                 == rival.predicate
                     })
-            })
+            });
+            confirmed.then_some(original_object)
         })
 }

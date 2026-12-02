@@ -99,8 +99,9 @@
   보존한다. 왼쪽이 잘린 분석에서도 표적부터 문장 끝까지 관측한 경우에는 이 판정을
   적용할 수 있다. Smart 범위에 판정 정보를 붙여 조회하면 이 판정은
   `CompetingStructure`로 표시된다.
-- 관형형이나 명사화 경쟁의 상세 증거에는 판단에 사용한 구성 조건, 경쟁 근거,
-  근거를 제공한 어절 범위 및 확인한 원문 범위가 `construction`으로 나타난다.
+- 관형형·명사화·목적격 문형 경쟁의 상세 증거에는 판단에 사용한 구성 조건,
+  경쟁 근거, 근거 어절 범위와 확인한 원문 범위가 `construction`으로 나타난다.
+  `FrameAccusativePredicate`는 실제 목적어를 경쟁 용언의 사전 문형과 함께 대조한 근거다.
   Rust는 `ContextualMatcher::find_all_with_construction`에서 이 근거를
   UTF-8 바이트 범위로 조회한다. JavaScript 상세 조회는 같은 범위를 UTF-16으로
   제공한다.
