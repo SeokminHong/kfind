@@ -40,6 +40,9 @@ RSS는 프로세스 최대값, WASM 메모리는 인스턴스의 선형 메모�
 고정 KSL에서 처리량 중앙값은 −3.2%, p95 중앙값은 +2.5%다. 실행 범위가
 겹친다. 복구 검증 요청은 각 실행 216회였다. 서로 다른 입력이 섞인 고정
 평가의 비용과 같은 어절이 반복되는 입력 비용을 각각 확인했다.
+표준 program 검증이 관측된 206행에서 표준 검증과 복구 요청을 합한 후보
+증폭은 중앙값 1×, p95 3×, 최대 15×였다. 표준 program 검증이 0인 294행
+중 47행에는 복구 요청이 있었다. 분석 창 거절과 계획 한도 도달은 모두 0건이다.
 
 | 소비자·입력 | 기준선 시간 | 후보 시간 | 기준선 → 후보 메모리 중앙값 |
 | --- | ---: | ---: | ---: |
@@ -62,17 +65,36 @@ Contextual + Robust WASM은 Node와 Chrome 각각 2,776,836→2,827,714 B다.
 Robust CLI는 5,861,776→5,931,472 B다. 두 선택 기능을 끈 Core WASM은
 2,555,933 B 및 SHA-256 `b67e96f295160734a49a6afb0dd753c11885182d1daf1fcdc13937273bac4327`가 유지됐다.
 
+### 100 MiB CLI 재측정
+
+이전 비교에서 사용한 동일한 반복 비표준 원문과 내장 자원을 사용했다.
+각 실행은 새 프로세스이며 순서를 교대했다. 예열 1회 후 5회의 p95는
+최근접 순위 최댓값이다. 처리량은 입력 100 MiB를 중앙 실행 시간으로 나눴다.
+
+| 실행 | 중앙값 [최소, 최대] 초 | p95 초 | 처리량 MiB/s | 최대 RSS 중앙값 [최소, 최대] MiB | 반환 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Off | 5.72 [5.69, 5.77] | 5.77 | 17.48 | 8.53 [8.44, 8.53] | 0 |
+| 기준 Exploratory | 55.88 [55.75, 58.23] | 58.23 | 1.79 | 14.36 [14.25, 15.17] | 2,759,410 |
+| 재사용 Exploratory | 27.85 [27.58, 28.34] | 28.34 | 3.59 | 14.45 [14.38, 14.48] | 2,759,410 |
+
+재사용은 Exploratory의 중앙 시간을 50.2% 줄였다. Off 대비 중앙 시간
+비율은 9.77×에서 4.87×가 됐다. 반복 어절의 형태 검증 부하를 줄였으며,
+앵커 탐색, 복구 후보 작성, 원문 투영과 출력은 여전히 수행한다.
+
 ## 재현
 
 2 MiB 반복 표준의 SHA-256은
 `0aa470216785641d48661131048c99ad7cf16331eff72460916f859e565a6416`,
 비표준은 `b437ecdd88b91761d3915cf850eb2543e74862454b2f8d3c029dcfa8f23cf6a8`다.
+100 MiB 반복 비표준은
+`fe59d0f013974fb3b3493c9ab0576e8d1e0fd722b3f2ba23f5a014c3b66a7931`이다.
 Chrome·Node 입력과 리소스는 [자모 복구 비교](2026-12-02-trailing-jamo-recall.md#재현)와 같다.
 CLI는 내장 자원, Rust runner와 WASM은 보고서에 지정된 전체 자원으로 실행했다.
 
 ```sh
 cargo build --locked --release -p kfind-cli --features robust,contextual-evidence --bin kfind-robust
 /usr/bin/time -l target/release/kfind-robust 아니다 "$input_2m" --policy exploratory --pos adjective --count
+/usr/bin/time -l target/release/kfind-robust 아니다 "$input_100m" --policy "$policy" --pos adjective --count
 /usr/bin/time -l "$runner" robustness full-pos exploratory "$ksl500" "$results"
 node tools/morph-compare/recovery/measure-wasm.cjs "$wasm/kfind.js" "$input_128k" 아니다 adjective exploratory canonical
 ```
