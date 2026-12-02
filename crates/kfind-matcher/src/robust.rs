@@ -344,25 +344,20 @@ impl RobustMatcher {
                             if has_same_standard_span(&canonical, &window.raw_span()) {
                                 continue;
                             }
-                            particles::repair_initial_particle(
+                            particles::repair_particle(
                                 matcher,
                                 window.normalized(),
                                 &anchor,
-                                |edit, replacement| {
+                                |edit, replacement, rule| {
                                     if has_source_competitor() {
                                         site.record_window(
                                             RecoveryTraceStage::AttestedSourceCompetition,
-                                            RecoveryRule::RepairParticleAllomorph,
+                                            rule,
                                             &window,
                                             edit,
                                         );
                                     } else {
-                                        verify(
-                                            edit,
-                                            replacement,
-                                            RecoveryRule::RepairParticleAllomorph,
-                                            None,
-                                        );
+                                        verify(edit, replacement, rule, None);
                                     }
                                 },
                             );

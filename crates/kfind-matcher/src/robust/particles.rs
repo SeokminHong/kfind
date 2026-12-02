@@ -1,12 +1,15 @@
 use std::ops::Range;
 
+use super::RecoveryRule;
+use super::plan::is_hangul_syllable;
+use super::surface::hangul_components;
 use crate::MorphMatcher;
 
-pub(super) fn repair_initial_particle<'a>(
+pub(super) fn repair_particle<'a>(
     matcher: &'a MorphMatcher,
     token: &str,
     anchor: &Range<usize>,
-    mut emit: impl FnMut(Range<usize>, &'a str),
+    mut emit: impl FnMut(Range<usize>, &'a str, RecoveryRule),
 ) {
     if anchor.start != 0 || anchor.end == token.len() {
         return;
@@ -29,7 +32,35 @@ pub(super) fn repair_initial_particle<'a>(
                 && item.surface != observed.surface
                 && item.condition.accepts(last)
         }) {
-            emit(anchor.end..raw_end, &expected.surface);
+            emit(
+                anchor.end..raw_end,
+                &expected.surface,
+                RecoveryRule::RepairParticleAllomorph,
+            );
+        }
+    }
+    let mut observed = suffix.chars();
+    if let Some(raw) = observed.next().filter(|&value| is_hangul_syllable(value))
+        && observed.next().is_none()
+        && let [onset, vowel, '\0'] = hangul_components(raw)
+    {
+        for item in allomorphs
+            .iter()
+            .filter(|item| item.condition.accepts(last))
+        {
+            let mut surface = item.surface.chars();
+            if let Some(expected) = surface.next().filter(|&value| is_hangul_syllable(value))
+                && surface.next().is_none()
+                && let [expected_onset, expected_vowel, coda] = hangul_components(expected)
+                && (expected_onset, expected_vowel) == (onset, vowel)
+                && coda != '\0'
+            {
+                emit(
+                    anchor.end..token.len(),
+                    &item.surface,
+                    RecoveryRule::InsertJamo,
+                );
+            }
         }
     }
 }

@@ -3,3 +3,9 @@ test	ARG-CZH_03_3_03	사람ㅇ	사람	사람	noun	1
 test	ARG-CZH_03_3_03	사람ㅇ	사람	사랑	noun	0
 train	KH-C200018-12-7228	사형죄를ㄹ	사형죄를	사형죄	noun	1
 train	KH-C200018-12-7228	사형죄를ㄹ	사형죄를	사형수	noun	0
+train	KH-B200009-13-3608	영화르	영화를	영화	noun	1
+train	KH-B200009-13-3608	영화르	영화를	영화관	noun	0
+train	KH-B200126-39-2-21	스트레스르	스트레스를	스트레스	noun	1
+train	KH-B200126-39-2-21	스트레스르	스트레스를	스트레스성	noun	0
+train	KL-hb-1-8	테니스르	테니스를	테니스	noun	1
+train	KL-hb-1-8	테니스르	테니스를	테니스장	noun	0

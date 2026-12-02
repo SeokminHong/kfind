@@ -48,6 +48,15 @@ for (const normalization of ["NFC", "NFD"]) {
   );
   assert.equal(recovered.recovery.analysisInput, "학교에서");
 
+  const lostCoda = "학교르".normalize(normalization);
+  const codaText = `🙂 ${lostCoda} 찾았다`;
+  const coda = canonical.findAll(codaText, true).matches.find(
+    ({ recovery }) => recovery?.ruleId === "hangul-typo.insert-jamo");
+  assert.ok(coda);
+  assert.equal(codaText.slice(coda.start, coda.end), lostCoda);
+  assert.equal(codaText.slice(coda.recovery.rawEdit.start, coda.recovery.rawEdit.end), "르".normalize(normalization));
+  assert.equal(coda.recovery.analysisInput, "학교를");
+
   if (PredicateFrameResource) {
     const recoveredSyntax = canonical.findAllSyntaxPrecision(jamoText, true).matches
       .find(({ recovery }) => recovery?.ruleId === "hangul-typo.remove-jamo");

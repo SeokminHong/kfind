@@ -75,6 +75,40 @@ fn recovers_a_trailing_compatibility_consonant_only_after_a_complete_token() {
 }
 
 #[test]
+fn recovers_missing_particle_coda_with_the_nominal_condition() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, noisy, observed_ending, corrected) in [
+        ("학생", "학생으", "으", &["학생은", "학생을"][..]),
+        ("학교", "학교르", "르", &["학교를"][..]),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (matches, _) = matcher.find_all(noisy);
+        let recovered = matches
+            .iter()
+            .find(|hit| hit.matched.span == (0..noisy.len()) && hit.recovery.is_some())
+            .unwrap();
+        let evidence = recovered.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::InsertJamo);
+        assert_eq!(&noisy[evidence.raw_edit.clone()], observed_ending);
+        assert!(corrected.contains(&evidence.analysis_input.as_str()));
+
+        let standard = corrected[0];
+        let (matches, _) = matcher.find_all(standard);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].matched.span, 0..standard.len());
+        assert!(matches[0].recovery.is_none());
+    }
+}
+
+#[test]
 fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
     let engine = Engine::with_component_resource(
         encode_component_resource(
