@@ -6,8 +6,24 @@ use std::{fs, hint::black_box, time::Instant};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    let [fixture, lexicon, component, predicates, frames, mode] = args.as_slice() else {
-        return Err("usage: measure-native TEXT POS COMPONENT PREDICATES FRAMES MODE".into());
+    let [
+        fixture,
+        lexicon,
+        component,
+        predicates,
+        frames,
+        mode,
+        remaining @ ..,
+    ] = args.as_slice()
+    else {
+        return Err(
+            "usage: measure-native TEXT POS COMPONENT PREDICATES FRAMES MODE [QUERY]".into(),
+        );
+    };
+    let query = match remaining {
+        [] => "먹다",
+        [query] => query,
+        _ => return Err("expected one optional query".into()),
     };
     let text = fs::read_to_string(fixture)?;
     let start = Instant::now();
@@ -26,7 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut first_hit_ns = None;
     let (frame_ns, counts, delays) = if mode == "smart" {
-        let matcher = engine.compile("먹다", &options)?;
+        let matcher = engine.compile(query, &options)?;
         let first = Instant::now();
         black_box(matcher.find_at(text.as_bytes(), 0));
         first_hit_ns = Some(first.elapsed().as_nanos());
@@ -36,7 +52,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let frame_start = Instant::now();
         let frames = PredicateFrames::decode(&fs::read(frames)?)?;
         let frame_ns = frame_start.elapsed().as_nanos();
-        let matcher = engine.compile_contextual("먹다", &options)?;
+        let matcher = engine.compile_contextual(query, &options)?;
         let (counts, delays) = observations(|| {
             let matches = matcher.find_all(&text, Some(&frames)).unwrap();
             let matches = black_box(matches);
