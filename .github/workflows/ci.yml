@@ -308,14 +308,12 @@ jobs:
         shell: pwsh
         run: ./scripts/test-chocolatey-package.ps1
 
-  site-format:
-    name: Site format
+  site-lint:
+    name: Site lint
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
-    env:
-      SITE_CHECK: format:check
-    steps: &site-checks
+    steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
@@ -326,18 +324,24 @@ jobs:
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
       - name: Install dependencies
+        id: dependencies
         run: pnpm --dir site install --frozen-lockfile
-      - name: Run ${{ env.SITE_CHECK }}
-        run: pnpm --dir site run "$SITE_CHECK"
+      - name: Check formatting
+        run: pnpm --dir site run format:check
+      - name: Run lint
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: pnpm --dir site run lint
 
-  site-lint:
-    name: Site lint
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
+  site-format:
+    name: Site format
+    needs: site-lint
+    if: ${{ !cancelled() && needs.site-lint.result == 'failure' }}
     runs-on: ubuntu-24.04
-    env:
-      SITE_CHECK: lint
-    steps: *site-checks
+    steps:
+      - name: Report the combined check failure
+        run: |
+          echo 'See Site lint for the formatting and lint results.' >&2
+          exit 1
 
   site:
     name: Documentation site
