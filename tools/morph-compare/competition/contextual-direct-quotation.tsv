@@ -1,0 +1,13 @@
+id	query	text	predicate
+plain-curly	제안하다	회장이 “같이 가자.”라고 제안했다.	가자
+plain-straight	약속하다	청년이 "곧 오겠다"라고 약속했다.	오겠다
+interrogative	묻다	보호자가 “다친 데 있니?”라고 물었다.	있니
+adverb	말하다	연구원이 “측정을 마쳤습니다.”라고 조용히 말했다.	마쳤습니다
+exclamation	외치다	응원단이 "힘을 내라!"라고 외쳤다.	내라
+plain-ascii	말하다	점원이 "문을 닫았다."라고 말했다.	닫았다
+missing-opener	말하다	문을 닫았다.”라고 말했다.	-
+quoted-noun	말하다	점원이 “역사”라고 말했다.	-
+small-quotes	말하다	점원이 ‘문을 닫았다’라고 말했다.	-
+no-marker	말하다	점원이 “문을 닫았다.” 말했다.	-
+separate-sentence	말하다	연구원이 “측정을 마쳤습니다.”라고 적었다. 다른 사람이 말했다.	-
+indirect	말하다	점원이 문을 닫았다고 말했다.	닫았다고

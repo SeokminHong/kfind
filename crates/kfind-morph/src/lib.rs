@@ -33,6 +33,8 @@ pub use particle::{
     FinalCondition, ParticleAllomorph, ParticleChainModel, ParticleKind, ParticleMatch,
     ParticleRole, ParticleTransition, ParticleVerifier,
 };
+#[cfg(feature = "syntax-diagnostics")]
+pub use predicate::has_vowel_connective_surface;
 pub use predicate::{
     GenerateError, PredicateContinuationMatch, generate_predicate_branches,
     generate_predicate_fallback_stems, is_omitted_copula_ending, starts_omitted_copula_ending,
