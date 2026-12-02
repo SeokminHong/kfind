@@ -207,10 +207,10 @@ impl MorphMatcher {
         let mut cached: Option<(Range<usize>, Result<ContextualSentence<'_, '_>, _>)> = None;
         let query_analyses = &self.plan.atoms[0].analyses;
         let full_evidence = output == ContextualOutput::Evidence;
+        let matches_only = output == ContextualOutput::Matches;
         let is_predicate =
             |analysis: &Analysis| matches!(analysis.fine_pos, FinePos::Verb | FinePos::Adjective);
-        let check_predicate_origin =
-            output == ContextualOutput::Matches && !query_analyses.iter().all(is_predicate);
+        let check_predicate_origin = matches_only && !query_analyses.iter().all(is_predicate);
         Ok(self
             .find_all_with_meta(text.as_bytes())
             .into_iter()
@@ -266,8 +266,8 @@ impl MorphMatcher {
                                             Err(
                                                 AnalysisWindowError::RawBytes { .. }
                                                 | AnalysisWindowError::NormalizedScalars { .. },
-                                            ) if output != ContextualOutput::Matches => (
-                                                partial::window(text, target, limits)
+                                            ) if !matches_only => (
+                                                partial::window(text, target.clone(), limits)
                                                     .map_err(ContextualUnavailable::Window)?,
                                                 true,
                                             ),
@@ -276,21 +276,45 @@ impl MorphMatcher {
                                             }
                                         };
                                         let span = window.raw_span();
-                                        let observation = resolver
-                                            .local_syntax(
-                                                window.normalized(),
-                                                0..window.normalized().len(),
-                                                DEFAULT_LATTICE_NODE_LIMIT,
-                                                is_token_character,
-                                            )
-                                            .map(|syntax| ContextualSentence {
-                                                window,
-                                                syntax,
-                                                relative: OnceCell::new(),
-                                                repeated_decisions: None,
-                                                partial,
-                                            })
-                                            .map_err(ContextualUnavailable::LocalStructure);
+                                        let syntax = if matches_only {
+                                            let core = window.normalized_span(target).ok_or(
+                                                ContextualUnavailable::Window(
+                                                    AnalysisWindowError::InvalidTarget,
+                                                ),
+                                            )?;
+                                            let Some(syntax) = resolver
+                                                .local_syntax_for_final_predicate(
+                                                    window.normalized(),
+                                                    core,
+                                                    DEFAULT_LATTICE_NODE_LIMIT,
+                                                    is_token_character,
+                                                )
+                                                .map_err(ContextualUnavailable::LocalStructure)?
+                                            else {
+                                                return Ok((
+                                                    Vec::new(),
+                                                    ContextualDisposition::Retain,
+                                                    None,
+                                                ));
+                                            };
+                                            Ok(syntax)
+                                        } else {
+                                            resolver
+                                                .local_syntax(
+                                                    window.normalized(),
+                                                    0..window.normalized().len(),
+                                                    DEFAULT_LATTICE_NODE_LIMIT,
+                                                    is_token_character,
+                                                )
+                                                .map_err(ContextualUnavailable::LocalStructure)
+                                        };
+                                        let observation = syntax.map(|syntax| ContextualSentence {
+                                            window,
+                                            syntax,
+                                            relative: OnceCell::new(),
+                                            repeated_decisions: None,
+                                            partial,
+                                        });
                                         (span, observation)
                                     }
                                 };
