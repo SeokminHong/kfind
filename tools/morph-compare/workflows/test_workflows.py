@@ -6,11 +6,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analysis import describe, span_counts
+from datasets import corpus
 from run import Adapter, prepare_workload, verify_run
 from python_worker import index_delete, index_insert, sqlite_setup, trigram_ids
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_whole_document_boundary_is_distinct_from_source_exhaustion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.jsonl"
+            path.write_text('{"text":"한글"}\n{"text":"테스트"}\n', encoding="utf-8")
+            docs, reached_budget = corpus([path], 10, "split", "raw")
+            self.assertEqual(docs, [{"text": "한글\n"}])
+            self.assertTrue(reached_budget)
+            docs, reached_budget = corpus([path], 100, "joined", "raw")
+            self.assertEqual(docs, [{"text": "한글\n테스트\n"}])
+            self.assertFalse(reached_budget)
+
     def test_overlapping_predictions_are_matched_once_with_reassignment(self):
         expected = [(0, 8), (8, 12)]
         predictions = [(0, 3), (6, 10)]

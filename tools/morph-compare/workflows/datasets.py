@@ -78,7 +78,7 @@ def intent(path: Path) -> tuple[list[dict], list[dict]]:
 
 def corpus(
     source_paths: list[Path], limit: int, layout: str, normalization: str
-) -> list[dict]:
+) -> tuple[list[dict], bool]:
     chunks = []
     total = 0
     for path in source_paths:
@@ -88,6 +88,8 @@ def corpus(
                     if not line.startswith("# text = "):
                         continue
                     line = line.removeprefix("# text = ")
+                elif path.suffix == ".jsonl":
+                    line = json.loads(line)["text"] + "\n"
                 form = normalization
                 if form == "mixed":
                     form = "nfc" if len(chunks) % 2 == 0 else "nfd"
@@ -95,10 +97,10 @@ def corpus(
                     line = unicodedata.normalize(form.upper(), line)
                 size = len(line.encode())
                 if total + size > limit:
-                    return assemble(chunks, layout)
+                    return assemble(chunks, layout), True
                 chunks.append(line)
                 total += size
-    return assemble(chunks, layout)
+    return assemble(chunks, layout), False
 
 
 def assemble(chunks: list[str], layout: str) -> list[dict]:

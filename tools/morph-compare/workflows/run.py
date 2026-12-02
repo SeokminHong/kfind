@@ -692,7 +692,7 @@ def main():
         parser.error("no matching corpus queries")
     for size in sizes:
         for layout in ("split", "joined") if args.level != "quick" else ("split",):
-            documents = corpus(
+            documents, reached_budget = corpus(
                 args.corpus_source, size, layout, args.corpus_normalization
             )
             if not documents or not documents[0]["text"]:
@@ -706,7 +706,7 @@ def main():
                 byte_budget=size,
                 normalization=args.corpus_normalization,
             )
-            if record["bytes"] < 0.95 * size:
+            if not reached_budget and record["bytes"] < 0.95 * size:
                 skipped.append({**record, "reason": "insufficient source bytes"})
                 continue
             patterns = ["same", "mixed"] if args.level != "quick" else ["mixed"]

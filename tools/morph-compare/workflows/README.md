@@ -45,8 +45,8 @@ python3 tools/morph-compare/workflows/compare.py "$p/standard/report.json" --csv
 `--fixture query-matrix=PATH`로 고정 표제어·품사 조합을, `--intent PATH`로
 문서의 주석된 전체 원문 범위를 실행합니다. `--corpus-source`는 고정
 CoNLL-U의 문장 줄이나 UTF-8 텍스트 파일의 줄을 읽습니다. 크기는 바이트
-예산이며 전체 줄을 보존합니다. 예산의 95%를 채울 수 없는 원본은 해당
-크기를 `skipped_datasets`에 기록합니다. `--corpus-normalization`은
+예산이며 전체 줄을 보존합니다. 원본을 끝까지 읽어도 예산의 95%에
+못 미치면 해당 크기를 `skipped_datasets`에 기록합니다. `--corpus-normalization`은
 입력의 NFC·NFD 또는 교대 혼합을 선택합니다.
 
 | 단계 | 크기 기본값 | 질의 순서 |
