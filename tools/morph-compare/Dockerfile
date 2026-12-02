@@ -10,6 +10,7 @@ COPY tools/morph-compare/*-context-cases.jsonl tools/morph-compare/*-contract-re
 COPY tools/morph-compare/*-corpus-reviews.tsv ./
 COPY tools/morph-compare/score-ud-audit.py tools/morph-compare/contract-contrast-evidence.jsonl ./
 COPY tools/morph-compare/python ./python
+COPY tools/morph-compare/recovery/score.py ./recovery/
 RUN python -m unittest discover --start-directory python --pattern 'test_*.py'
 RUN python python/fetch_sources.py --manifest sources.json --output /corpora \
     && python python/dataset.py \
