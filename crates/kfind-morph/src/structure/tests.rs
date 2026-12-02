@@ -281,6 +281,68 @@ fn relative_scope_includes_an_argument_with_competing_morphology_paths() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn nominal_modifier_checks_the_head_paths_it_passes() {
+    use crate::LocalSyntaxEvidence;
+
+    let resolver = resolver_from_entries([
+        atomic("친구", "NNG"),
+        atomic("의", "JKG"),
+        atomic("여행", "NNG"),
+        atomic("마을", "NNG"),
+        atomic("에서", "JKB"),
+        atomic("기록", "NNG"),
+        atomic("을", "JKO"),
+        atomic("어떤", "MM"),
+        atomic("미리", "MAG"),
+        atomic("정한", "VV+ETM"),
+        atomic("남겼다", "VV+EF"),
+    ]);
+    for (text, relation, nearer) in [
+        (
+            "친구의 여행에서 기록을 남겼다",
+            SyntaxRelation::GenitiveHead,
+            Some("여행에서"),
+        ),
+        (
+            "어떤 마을에서 기록을 남겼다",
+            SyntaxRelation::DeterminerHead,
+            Some("마을에서"),
+        ),
+        (
+            "어떤 미리 정한 기록을 남겼다",
+            SyntaxRelation::DeterminerHead,
+            None,
+        ),
+    ] {
+        let syntax = resolver
+            .local_syntax(text, 0..text.len(), 128, char::is_alphanumeric)
+            .unwrap();
+        let evidence = |target| {
+            syntax
+                .relations
+                .iter()
+                .find(|edge| {
+                    edge.relation == relation
+                        && syntax.paths[edge.left].token.start == 0
+                        && &text[syntax.paths[edge.right].token.clone()] == target
+                })
+                .map(|edge| edge.evidence)
+        };
+        let expected = if let Some(nearer) = nearer {
+            assert_eq!(
+                evidence(nearer),
+                Some(LocalSyntaxEvidence::MorphologySupported)
+            );
+            LocalSyntaxEvidence::UnresolvedCloserNominalHead
+        } else {
+            LocalSyntaxEvidence::MorphologySupported
+        };
+        assert_eq!(evidence("기록을"), Some(expected), "{text}");
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_nominal_boundary_leaves_both_argument_attachments_open() {
     use crate::LocalSyntaxEvidence;
 
