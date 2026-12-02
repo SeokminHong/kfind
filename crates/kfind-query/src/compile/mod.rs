@@ -27,7 +27,6 @@ const NIKL_ENDING_CATALOG: &str = include_str!("../../../../data/rules/nikl-mode
 const ADVERB_TOPIC_CONTRACTION_HOSTS: &str =
     include_str!("../../../../data/rules/adverb-topic-contraction-hosts.txt");
 const CONNECTIVE_JI_RULE_ID: &str = "ending.connective-ji";
-const NOMINALIZER_RULE_IDS: &[&str] = &["ending.nominalizer", "ending.nominalizer-gi"];
 include!("../../../../data/rules/stdict-saisiot-nominal-components.rs");
 const INTERNAL_PROVENANCE_IDS: &[&str] = &[
     ATTESTED_SAISIOT_COMPONENT_RULE,
@@ -976,9 +975,7 @@ fn compile_predicate_with_generated(
             excluded_rules.extend(unsupported);
             continue;
         }
-        let nominal_particle_transition = rule_path
-            .last()
-            .is_some_and(|rule| NOMINALIZER_RULE_IDS.contains(&rule.as_str()));
+        let nominal_particle_transition = crate::plan::ends_with_nominalizer(&rule_path);
         let dictionary_adverbial = rule_path
             .iter()
             .any(|rule| rule.as_str() == DICTIONARY_ADVERBIAL_I_RULE_ID);

@@ -19,6 +19,26 @@ const VARIANT_ENDINGS: &[(&str, &str, &str)] =
     &include!("../../../../../data/rules/syntax-variant-endings.rs");
 
 impl LocalSyntaxPath<'_> {
+    #[must_use]
+    pub fn lexical_nominal_head_at(&self, target: &Range<usize>) -> bool {
+        self.token.start == target.start
+            && self.records.first().is_some_and(|(span, record)| {
+                span.start == target.start
+                    && target.end <= span.end
+                    && record.positions() == [Pos::NNG]
+            })
+    }
+
+    #[must_use]
+    pub fn predicate_nominalization_at(&self, target: &Range<usize>) -> bool {
+        self.token.start == target.start
+            && target.end <= self.token.end
+            && self
+                .records
+                .iter()
+                .any(|(_, record)| record.positions().contains(&Pos::ETN))
+    }
+
     /// Regular stems whose fused adnominal ending can generate this source path.
     pub fn fused_adnominal_stems(
         &self,

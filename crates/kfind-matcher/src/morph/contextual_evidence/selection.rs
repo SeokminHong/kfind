@@ -2,8 +2,45 @@ use super::{
     ContextualAlternative, ContextualSentence, FrameSupport, frame_support, predicate_identity,
 };
 use kfind_data::{DataFinePos, PredicateFrames};
-use kfind_morph::{LocalSyntaxEvidence, LocalSyntaxRole, SyntaxRelation};
+use kfind_morph::{LocalSyntax, LocalSyntaxEvidence, LocalSyntaxRole, SyntaxRelation};
 use std::ops::Range;
+
+pub(super) fn nominal_phrase_supports_rival(
+    syntax: &LocalSyntax<'_>,
+    target: &Range<usize>,
+) -> bool {
+    if syntax
+        .paths
+        .iter()
+        .any(|path| path.predicate_nominalization_at(target))
+    {
+        return false;
+    }
+    let modifies_nominal = |relation| {
+        matches!(
+            relation,
+            SyntaxRelation::AdnominalHead | SyntaxRelation::DeterminerHead
+        )
+    };
+    syntax.relations.iter().any(|edge| {
+        modifies_nominal(edge.relation)
+            && edge.evidence == LocalSyntaxEvidence::MorphologySupported
+            && edge.through.is_empty()
+            && syntax.paths[edge.right].lexical_nominal_head_at(target)
+            && !syntax.paths.iter().any(|path| {
+                path.token == syntax.paths[edge.left].token
+                    && matches!(
+                        path.role,
+                        LocalSyntaxRole::Subject | LocalSyntaxRole::Object
+                    )
+            })
+            && !syntax.relations.iter().any(|other| {
+                other.left == edge.left
+                    && modifies_nominal(other.relation)
+                    && syntax.paths[other.right].token != syntax.paths[edge.right].token
+            })
+    })
+}
 
 pub(super) fn object_attribution_supports_rival(
     sentence: &ContextualSentence<'_, '_>,

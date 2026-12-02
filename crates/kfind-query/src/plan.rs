@@ -531,6 +531,27 @@ pub struct Origin {
     pub rule_path: Vec<RuleId>,
 }
 
+impl Origin {
+    /// Whether this origin ends in a nominalized predicate with optional particles.
+    #[must_use]
+    pub fn ends_with_nominalizer(&self) -> bool {
+        let ending = self
+            .rule_path
+            .iter()
+            .rposition(|rule| !rule.as_str().starts_with("particle."));
+        ending.is_some_and(|at| ends_with_nominalizer(&self.rule_path[..=at]))
+    }
+}
+
+pub(crate) fn ends_with_nominalizer(rule_path: &[RuleId]) -> bool {
+    rule_path.last().is_some_and(|rule| {
+        matches!(
+            rule.as_str(),
+            "ending.nominalizer" | "ending.nominalizer-gi"
+        )
+    })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VerifiedSpan {
     pub core: Range<usize>,

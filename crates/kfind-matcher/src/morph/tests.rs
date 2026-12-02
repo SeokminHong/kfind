@@ -20,6 +20,60 @@ use super::*;
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn contextual_nominal_attribution_preserves_a_competing_overt_object() {
+    use kfind_data::PredicateFrames;
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let entries = [
+        component_expression_entry("고단한", "VA+ETM", "고단하/VA/*+ㄴ/ETM/*", 0),
+        component_entry("삶", "NNG", 0),
+        component_entry("을", "JKO", 0),
+        component_expression_entry("삶을", "VV+ETM", "삶/VV/*+을/ETM/*", 0),
+    ];
+    let bytes = encode_component_resource(source, &entries).unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        normalization: kfind_query::NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    let plan = Arc::new(compile_query("살다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    let frames =
+        PredicateFrames::decode(include_bytes!("../../../../data/frames/krdict.kfpf")).unwrap();
+    let nfc = "고단한 삶을 살았다. 그는 그의 삶을 삶.";
+    for text in [nfc.to_owned(), nfc.nfd().collect()] {
+        let actual = matcher
+            .find_all_with_contextual_evidence(&text, Some(&resolver), Some(&frames))
+            .unwrap();
+        let first = actual.first().unwrap();
+        let last = actual.last().unwrap();
+        assert_eq!(
+            text[first.matched.span.clone()].nfc().collect::<String>(),
+            "삶을"
+        );
+        assert_eq!(
+            first.disposition,
+            ContextualDisposition::CompetingNominalAttribution
+        );
+        assert_eq!(
+            text[last.matched.span.clone()].nfc().collect::<String>(),
+            "삶"
+        );
+        assert_eq!(last.disposition, ContextualDisposition::Retain);
+        let kept = matcher
+            .find_all_with_contextual_precision(&text, Some(&resolver), &frames)
+            .unwrap();
+        assert!(!kept.contains(&first.matched));
+        assert!(kept.contains(&last.matched));
+    }
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_regular_past_frame_requires_a_fused_source_analysis() {
     use kfind_data::PredicateFrames;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
