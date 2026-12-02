@@ -22,6 +22,9 @@ if (mode === 'smart') {
     matcher.findAt(text, 0);
     firstHitMs = performance.now() - first;
     run = () => matcher.findAll(text);
+} else if (mode === 'syntax') {
+    matcher = engine.compileContextual(query, options);
+    run = () => matcher.findAllWithSyntax(text);
 } else {
     const frameStart = performance.now();
     resource = new PredicateFrameResource(readFileSync(frames));
