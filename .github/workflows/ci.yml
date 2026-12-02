@@ -17,8 +17,50 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  changes:
+    name: Classify changes
+    runs-on: ubuntu-24.04
+    outputs:
+      docs-only: ${{ steps.scope.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 2
+          sparse-checkout: .github
+      - name: Detect documentation-only changes
+        id: scope
+        shell: bash
+        env:
+          BEFORE_PUSH: ${{ github.event.before }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              git rev-parse --verify --quiet 'HEAD^2' >/dev/null || exit 0
+              base=HEAD^1
+              ;;
+            push)
+              [[ "$BEFORE_PUSH" =~ ^[0-9a-f]{40}$ && "$BEFORE_PUSH" =~ [1-9a-f] ]] || exit 0
+              base=$BEFORE_PUSH
+              git cat-file -e "$base^{commit}" 2>/dev/null ||
+                git fetch --no-tags --depth=1 origin "$base" || exit 0
+              ;;
+            *) exit 0 ;;
+          esac
+          paths=$(mktemp)
+          trap 'rm -f -- "$paths"' EXIT
+          git diff --name-only --no-renames -z "$base" HEAD > "$paths" || exit 0
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              AGENTS.md|README.md|docs/*.md|docs/benchmarks/assets/*.svg|specs/*.md) ;;
+              *) exit 0 ;;
+            esac
+          done < "$paths"
+          echo 'docs-only=true' >> "$GITHUB_OUTPUT"
+
   semver:
     name: Rust public API compatibility
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -39,14 +81,21 @@ jobs:
 
   quality:
     name: Format and lint
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
+    env:
+      FULL_CI: ${{ needs.changes.outputs.docs-only != 'true' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Check workflow action pins
+        if: env.FULL_CI == 'true'
         run: python3 tools/workflow-pins/check.py
       - name: Install Rust
+        if: env.FULL_CI == 'true'
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - name: Check formatting
+        if: env.FULL_CI == 'true'
         run: |
           cargo +stable fmt --all -- --check
           cargo +stable fmt --manifest-path fuzz/Cargo.toml -- --check
@@ -54,6 +103,7 @@ jobs:
           cargo +stable fmt --manifest-path tools/morph-compare/runner/Cargo.toml -- --check
           cargo +stable fmt --manifest-path tools/morph-index-benchmark/Cargo.toml -- --check
       - name: Run Clippy
+        if: env.FULL_CI == 'true'
         run: |
           cargo +stable clippy --workspace --all-targets --locked -- -D warnings
           cargo +stable clippy --manifest-path tools/nikl-lexicon/classifier/Cargo.toml \
@@ -63,19 +113,23 @@ jobs:
           cargo +stable clippy --manifest-path tools/morph-index-benchmark/Cargo.toml \
             --all-targets --locked -- -D warnings
       - name: Test the NIKL importer
+        if: env.FULL_CI == 'true'
         run: >-
           python3 -m unittest discover
           --start-directory tools/nikl-lexicon/python
           --pattern 'test_*.py'
       - name: Test the real-corpus evaluator
+        if: env.FULL_CI == 'true'
         run: >-
           python3 -m unittest discover
           --start-directory tools/morph-compare/real_corpus
           --pattern 'test_*.py'
       - name: Check contract review contrast examples
+        if: env.FULL_CI == 'true'
         working-directory: tools/morph-compare
         run: python3 -m unittest test_contract_contrast
       - name: Test the release tooling
+        if: env.FULL_CI == 'true'
         run: >-
           python3 -m unittest discover
           --start-directory tools/release
@@ -87,8 +141,10 @@ jobs:
             --start-directory tools/readme-guard \
             --pattern 'test_*.py'
       - name: Check fuzz targets
+        if: env.FULL_CI == 'true'
         run: cargo +stable check --manifest-path fuzz/Cargo.toml --bins --locked
       - name: Check Homebrew formula metadata
+        if: env.FULL_CI == 'true'
         run: |
           output=$(mktemp)
           trap 'rm -f "$output"' EXIT
@@ -99,6 +155,8 @@ jobs:
 
   test:
     name: Test (${{ matrix.runner }})
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -106,31 +164,41 @@ jobs:
           - ubuntu-24.04
           - macos-15
           - windows-2025
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ needs.changes.outputs.docs-only == 'true' && 'ubuntu-24.04' || matrix.runner }}
+    env:
+      FULL_CI: ${{ needs.changes.outputs.docs-only != 'true' }}
     steps:
+      - name: Confirm documentation-only change
+        if: env.FULL_CI == 'false'
+        run: echo 'Documentation-only change'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: env.FULL_CI == 'true'
       - name: Test benchmark guard
-        if: runner.os != 'Windows'
+        if: env.FULL_CI == 'true' && runner.os != 'Windows'
         run: >-
           python3 -m unittest discover
           --start-directory tools/benchmark-guard
           --pattern 'test_*.py'
       - name: Install Rust
+        if: env.FULL_CI == 'true'
         run: rustup toolchain install stable --profile minimal
       - name: Test the workspace
+        if: env.FULL_CI == 'true'
         run: cargo +stable test --workspace --locked
       - name: Test the NIKL classifier
+        if: env.FULL_CI == 'true'
         run: cargo +stable test --manifest-path tools/nikl-lexicon/classifier/Cargo.toml --locked
       - name: Test the morphology runner
+        if: env.FULL_CI == 'true'
         run: cargo +stable test --manifest-path tools/morph-compare/runner/Cargo.toml --locked
       - name: Build and verify the Windows portable CLI
-        if: runner.os == 'Windows'
+        if: env.FULL_CI == 'true' && runner.os == 'Windows'
         shell: pwsh
         run: |
           cargo +stable build --release --package kfind-cli --bin kfind --locked
           ./scripts/test-windows-portable-binary.ps1 -Binary target/release/kfind.exe
       - name: Test the PowerShell TUI
-        if: runner.os == 'Windows'
+        if: env.FULL_CI == 'true' && runner.os == 'Windows'
         run: >-
           cargo +stable test
           --package kfind-cli
@@ -139,11 +207,13 @@ jobs:
           --locked
           -- --nocapture
       - name: Test the morph index benchmark
-        if: runner.os != 'Windows'
+        if: env.FULL_CI == 'true' && runner.os != 'Windows'
         run: cargo +stable test --manifest-path tools/morph-index-benchmark/Cargo.toml --locked
 
   fuzz:
     name: Fuzz targets
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -170,6 +240,8 @@ jobs:
 
   msrv:
     name: Rust 1.97
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -191,6 +263,8 @@ jobs:
 
   npm-package:
     name: npm package
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -225,6 +299,8 @@ jobs:
 
   chocolatey-package:
     name: Chocolatey package
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -234,6 +310,8 @@ jobs:
 
   site-quality:
     name: Site ${{ matrix.check.name }}
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -243,23 +321,35 @@ jobs:
           - name: lint
             script: lint
     runs-on: ubuntu-24.04
+    env:
+      FULL_CI: ${{ needs.changes.outputs.docs-only != 'true' }}
     steps:
+      - name: Confirm documentation-only change
+        if: env.FULL_CI == 'false'
+        run: echo 'Documentation-only change'
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: env.FULL_CI == 'true'
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        if: env.FULL_CI == 'true'
         with:
           version: 10.33.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: env.FULL_CI == 'true'
         with:
           node-version: 24
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
       - name: Install dependencies
+        if: env.FULL_CI == 'true'
         run: pnpm --dir site install --frozen-lockfile
       - name: Run ${{ matrix.check.name }} check
+        if: env.FULL_CI == 'true'
         run: pnpm --dir site run ${{ matrix.check.script }}
 
   site:
     name: Documentation site
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -292,6 +382,8 @@ jobs:
 
   morphology-smoke:
     name: Morphology smoke
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
