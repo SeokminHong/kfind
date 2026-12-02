@@ -1123,6 +1123,51 @@ fn an_arguments_relative_and_main_clause_attachments_compete() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn past_origins_require_a_verified_source_path_and_lexical_vowel_form() {
+    use crate::{LexicalAlternation, LocalSyntaxRole};
+
+    let resolver = resolver_from_entries([
+        atomic("물", "VV"),
+        atomic("걸", "VV"),
+        atomic("지", "VV"),
+        expression("도왔", "VV+EP", "돕/VV/*+았/EP/*"),
+        atomic("었", "EP"),
+        atomic("어", "EC"),
+        atomic("다", "EF"),
+    ]);
+    for (text, lemma, alternation) in [
+        ("물었다", "묻다", LexicalAlternation::DToL),
+        ("걸었다", "걷다", LexicalAlternation::DToL),
+        ("지었다", "짓다", LexicalAlternation::DropS),
+        ("도왔다", "돕다", LexicalAlternation::BToWa),
+    ] {
+        let graph = resolver
+            .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        assert!(
+            graph.paths.iter().any(|path| {
+                path.role == LocalSyntaxRole::Final
+                    && path.past_vowel_origins(text).any(|origin| {
+                        origin.lemma.as_ref() == lemma && origin.alternation == alternation
+                    })
+            }),
+            "{text}"
+        );
+    }
+    let text = "물어";
+    let graph = resolver
+        .local_syntax(text, 0..text.len(), 64, char::is_alphanumeric)
+        .unwrap();
+    assert!(
+        graph
+            .paths
+            .iter()
+            .all(|path| path.past_vowel_origins(text).next().is_none())
+    );
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn local_predicate_paths_preserve_the_derived_stem_records() {
     use crate::LocalSyntaxRole;
 
