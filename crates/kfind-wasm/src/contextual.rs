@@ -38,8 +38,8 @@ export interface ContextualHit extends ContextualSummary {
 }
 
 export interface ContextualConstructionEvidence {
-    readonly requirement: "AdnominalHead" | "NominalizedClause";
-    readonly support: "AdnominalHead" | "DeterminerHead" | "LexicalAdverb" | "NominativePredicate" | "AccusativePredicate";
+    readonly requirement: "AdnominalHead" | "NominalizedClause" | "ObservedObjectAttribution";
+    readonly support: "AdnominalHead" | "DeterminerHead" | "LexicalAdverb" | "NominativePredicate" | "AccusativePredicate" | "FrameAccusativePredicate";
     readonly anchor: ContextualRange;
     readonly analyzed: ContextualRange;
 }

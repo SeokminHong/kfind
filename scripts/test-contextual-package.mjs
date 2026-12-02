@@ -47,6 +47,22 @@ if (mode !== "core") {
   const resource = new PredicateFrameResource(frameBytes);
   assert.deepEqual(spans(matcher.findAll(text, resource)), spans(baseline[0]));
   assert.deepEqual(spans(matcher.findAll(text, resource, true)), spans(baseline[0]));
+
+  const frameCompetition = "🧪. 조선소가 새 화물선을 직접 건조했다.";
+  const frameMatcher = engine.compileContextual("건조하다", { pos: "adjective", normalization: "canonical" });
+  for (const source of [frameCompetition, frameCompetition.normalize("NFD")]) {
+    const [hit] = frameMatcher.findAll(source, resource);
+    assert.equal(hit.disposition, "CompetingArgumentAttribution");
+    assert.equal(hit.construction.requirement, "ObservedObjectAttribution");
+    assert.equal(hit.construction.support, "FrameAccusativePredicate");
+    assert.equal(source.slice(...hit.construction.anchor).normalize("NFC"), "화물선을");
+    assert.deepEqual(frameMatcher.findAllPrecision(source, resource), []);
+    const [syntaxHit] = frameMatcher.findAllWithSyntax(source);
+    assert.equal(syntaxHit.disposition, "Retain");
+    assert.equal(syntaxHit.construction, undefined);
+  }
+  frameMatcher.free();
+
   // Change the format and then the source signature to exercise distinct decoder errors.
   const invalidFormat = Buffer.from(frameBytes);
   invalidFormat[4] ^= 1;
