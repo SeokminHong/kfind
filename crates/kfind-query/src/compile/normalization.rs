@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use unicode_normalization::{UnicodeNormalization, is_nfc};
+use unicode_normalization::{UnicodeNormalization, char::decompose_canonical, is_nfc};
 
 use crate::{
     Analysis, BoundaryPolicy, BoundaryProof, CandidateConsumption, CandidateDecision,
@@ -270,6 +270,31 @@ fn normalized_forms(
     if mode == NormalizationMode::None {
         return Ok(((anchor, core_mapping), None));
     }
+    // ASCII and Hangul syllables are NFC and decompose independently. Other
+    // scalars may compose across boundaries or need canonical mark ordering.
+    if anchor.is_ascii() {
+        return Ok(((anchor, core_mapping), None));
+    }
+    if anchor
+        .chars()
+        .all(|scalar| scalar.is_ascii() || ('가'..='힣').contains(&scalar))
+    {
+        let decomposed = (mode == NormalizationMode::Canonical).then(|| {
+            let mut text = String::with_capacity(anchor.len());
+            let mut mapping = core_mapping;
+            for (offset, scalar) in anchor.char_indices() {
+                if core_mapping == CoreMapping::PrefixBytes(offset) {
+                    mapping = CoreMapping::PrefixBytes(text.len());
+                }
+                decompose_canonical(scalar, |part| text.push(part));
+            }
+            if core_mapping == CoreMapping::PrefixBytes(anchor.len()) {
+                mapping = CoreMapping::PrefixBytes(text.len());
+            }
+            (text, mapping)
+        });
+        return Ok(((anchor, core_mapping), decomposed));
+    }
     let decomposed = (mode == NormalizationMode::Canonical).then(|| {
         let mapping = prefix.map_or(CoreMapping::WholeAnchor, |prefix| {
             CoreMapping::PrefixBytes(prefix.nfd().map(char::len_utf8).sum())
@@ -299,5 +324,43 @@ pub(super) fn normalize_atom(atom: &QueryAtom, mode: NormalizationMode) -> Query
         raw,
         forced_pos: atom.forced_pos,
         quoted_literal: atom.quoted_literal,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn canonical_anchor_preserves_the_core_in_each_form() {
+        for (core, suffix) in [
+            ("A값", "을"),
+            ("각!", "a"),
+            ("A\u{030a}각", "을"),
+            ("각", ""),
+        ] {
+            let anchor = format!("{core}{suffix}");
+            let (nfc, nfd) = normalized_forms(
+                anchor.clone(),
+                CoreMapping::PrefixBytes(core.len()),
+                NormalizationMode::Canonical,
+                0,
+            )
+            .unwrap();
+            assert_eq!(
+                nfc,
+                (
+                    anchor.nfc().collect(),
+                    CoreMapping::PrefixBytes(core.nfc().map(char::len_utf8).sum())
+                )
+            );
+            assert_eq!(
+                nfd,
+                Some((
+                    anchor.nfd().collect(),
+                    CoreMapping::PrefixBytes(core.nfd().map(char::len_utf8).sum())
+                ))
+            );
+        }
     }
 }
