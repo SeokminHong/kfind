@@ -2,30 +2,30 @@
   "backends": {
     "kiwi": {
       "configuration": {
-        "model": "0.23.0"
+        "model": "0.25.0"
       },
       "performance": {
-        "cases_per_second": 1713.4,
-        "evaluation_seconds": 0.291823,
-        "initialization_seconds": 1.878823,
-        "latency_p50_ms": 0.452,
-        "latency_p95_ms": 1.371,
-        "peak_rss_kib": 540160,
+        "cases_per_second": 1918.0,
+        "evaluation_seconds": 0.260683,
+        "initialization_seconds": 1.293487,
+        "latency_p50_ms": 0.4035,
+        "latency_p95_ms": 1.2223,
+        "peak_rss_kib": 532792,
         "run_max": {
-          "cases_per_second": 1770.0,
-          "evaluation_seconds": 0.33046,
-          "initialization_seconds": 2.154875,
-          "latency_p50_ms": 0.5013,
-          "latency_p95_ms": 1.5448,
-          "peak_rss_kib": 542268
+          "cases_per_second": 2014.4,
+          "evaluation_seconds": 0.346633,
+          "initialization_seconds": 1.561031,
+          "latency_p50_ms": 0.473,
+          "latency_p95_ms": 1.8898,
+          "peak_rss_kib": 533428
         },
         "run_min": {
-          "cases_per_second": 1513.0,
-          "evaluation_seconds": 0.28249,
-          "initialization_seconds": 1.792047,
-          "latency_p50_ms": 0.4467,
-          "latency_p95_ms": 1.2441,
-          "peak_rss_kib": 534660
+          "cases_per_second": 1442.4,
+          "evaluation_seconds": 0.24821,
+          "initialization_seconds": 1.284552,
+          "latency_p50_ms": 0.388,
+          "latency_p95_ms": 1.0528,
+          "peak_rss_kib": 530964
         },
         "runs": 5,
         "warmup_runs": 1
@@ -593,13 +593,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-C100015-7-6278:9:1",
-          "matching_spans": [
-            {
-              "byte_end": 77,
-              "byte_start": 71,
-              "raw_tag": "MAG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "neg:pos:ud-korean-ksl:KH-B200057-32-2-4:14:0:ARG-ENG_32_2_06",
@@ -710,13 +704,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-C200014-6-7022:5:0",
-          "matching_spans": [
-            {
-              "byte_end": 37,
-              "byte_start": 34,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:KH-C100003-8-5284:15:0",
@@ -1101,7 +1089,13 @@
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CHN_11_1_07:2:0",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 16,
+              "byte_start": 10,
+              "raw_tag": "NNG"
+            }
+          ]
         },
         {
           "id": "neg:pos:ud-korean-ksl:KH-B100035-32-2-11:2:0:ARG-ENG_13_3_05",
@@ -1163,13 +1157,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KL-H_T_06_3_03:8:0",
-          "matching_spans": [
-            {
-              "byte_end": 79,
-              "byte_start": 73,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "neg:pos:ud-korean-ksl:KH-B200017-12-3943:5:0:KH-A200021-35-2-11-2",
@@ -1199,13 +1187,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-A200039-16-1-5:2:0",
-          "matching_spans": [
-            {
-              "byte_end": 13,
-              "byte_start": 7,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:KH-B200013-5-3742:2:0",
@@ -1456,11 +1438,6 @@
               "byte_end": 39,
               "byte_start": 36,
               "raw_tag": "NNB"
-            },
-            {
-              "byte_end": 62,
-              "byte_start": 59,
-              "raw_tag": "NNG"
             },
             {
               "byte_end": 77,
@@ -1745,13 +1722,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-B100017-13-2432:6:1",
-          "matching_spans": [
-            {
-              "byte_end": 65,
-              "byte_start": 62,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:ARG-ENG_06_2_08_1:6:0",
@@ -1787,13 +1758,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CHN_23_2_17:9:0",
-          "matching_spans": [
-            {
-              "byte_end": 65,
-              "byte_start": 59,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:KH-B100012-9-2032:6:3",
@@ -1864,7 +1829,7 @@
             {
               "byte_end": 33,
               "byte_start": 30,
-              "raw_tag": "VX"
+              "raw_tag": "VV"
             }
           ]
         },
@@ -2028,13 +1993,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-C200019-9-7262:4:0",
-          "matching_spans": [
-            {
-              "byte_end": 36,
-              "byte_start": 30,
-              "raw_tag": "NNG"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "neg:pos:ud-korean-ksl:KH-B100015-13-2300:6:1:KH-B200030-12-4480",
@@ -2562,6 +2521,11 @@
               "byte_end": 26,
               "byte_start": 20,
               "raw_tag": "NNG"
+            },
+            {
+              "byte_end": 174,
+              "byte_start": 168,
+              "raw_tag": "NNG"
             }
           ]
         },
@@ -2755,13 +2719,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-A200063-31-2-6-2:2:1",
-          "matching_spans": [
-            {
-              "byte_end": 19,
-              "byte_start": 16,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "neg:pos:ud-korean-ksl:KL-H_T_12_2_04:11:0:ARG-CZH_19_2_02",
@@ -2841,13 +2799,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-B200025-6-4299:9:3",
-          "matching_spans": [
-            {
-              "byte_end": 77,
-              "byte_start": 74,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:KH-B200016-21-3890:5:0",
@@ -3177,13 +3129,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-B100019-12-2646:2:0",
-          "matching_spans": [
-            {
-              "byte_end": 19,
-              "byte_start": 13,
-              "raw_tag": "NNP"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "neg:pos:ud-korean-ksl:ARG-CHN_32_1_08:14:0:ARG-ENG_04_1_01",
@@ -3407,34 +3353,34 @@
         }
       ],
       "status": "available",
-      "version": "0.23.2"
+      "version": "0.25.1"
     },
     "komoran": {
       "configuration": {
         "model": "FULL"
       },
       "performance": {
-        "cases_per_second": 1329.2,
-        "evaluation_seconds": 0.376169,
-        "initialization_seconds": 1.164365,
-        "latency_p50_ms": 0.5219,
-        "latency_p95_ms": 1.8062,
-        "peak_rss_kib": 534924,
+        "cases_per_second": 1419.0,
+        "evaluation_seconds": 0.35235,
+        "initialization_seconds": 1.373139,
+        "latency_p50_ms": 0.444,
+        "latency_p95_ms": 1.6076,
+        "peak_rss_kib": 425740,
         "run_max": {
-          "cases_per_second": 1380.1,
-          "evaluation_seconds": 0.394047,
-          "initialization_seconds": 1.173774,
-          "latency_p50_ms": 0.5538,
-          "latency_p95_ms": 2.0037,
-          "peak_rss_kib": 547156
+          "cases_per_second": 1576.5,
+          "evaluation_seconds": 0.370069,
+          "initialization_seconds": 1.462148,
+          "latency_p50_ms": 0.4594,
+          "latency_p95_ms": 1.6397,
+          "peak_rss_kib": 435320
         },
         "run_min": {
-          "cases_per_second": 1268.9,
-          "evaluation_seconds": 0.362288,
-          "initialization_seconds": 1.136971,
-          "latency_p50_ms": 0.5061,
-          "latency_p95_ms": 1.7238,
-          "peak_rss_kib": 521556
+          "cases_per_second": 1351.1,
+          "evaluation_seconds": 0.317163,
+          "initialization_seconds": 1.340433,
+          "latency_p50_ms": 0.408,
+          "latency_p95_ms": 1.3375,
+          "peak_rss_kib": 422396
         },
         "runs": 5,
         "warmup_runs": 1
@@ -6755,27 +6701,27 @@
         "dictionary": "embedded-ko-dic"
       },
       "performance": {
-        "cases_per_second": 24956.2,
-        "evaluation_seconds": 0.020035,
-        "initialization_seconds": 0.029267,
-        "latency_p50_ms": 0.0299,
-        "latency_p95_ms": 0.1007,
-        "peak_rss_kib": 169412,
+        "cases_per_second": 36594.8,
+        "evaluation_seconds": 0.013663,
+        "initialization_seconds": 0.075467,
+        "latency_p50_ms": 0.0208,
+        "latency_p95_ms": 0.0646,
+        "peak_rss_kib": 81784,
         "run_max": {
-          "cases_per_second": 25812.2,
-          "evaluation_seconds": 0.021655,
-          "initialization_seconds": 0.029835,
-          "latency_p50_ms": 0.0333,
-          "latency_p95_ms": 0.1135,
-          "peak_rss_kib": 169412
+          "cases_per_second": 36891.6,
+          "evaluation_seconds": 0.017721,
+          "initialization_seconds": 0.089385,
+          "latency_p50_ms": 0.0222,
+          "latency_p95_ms": 0.0831,
+          "peak_rss_kib": 81784
         },
         "run_min": {
-          "cases_per_second": 23089.0,
-          "evaluation_seconds": 0.019371,
-          "initialization_seconds": 0.028706,
-          "latency_p50_ms": 0.0291,
-          "latency_p95_ms": 0.0889,
-          "peak_rss_kib": 169404
+          "cases_per_second": 28214.5,
+          "evaluation_seconds": 0.013553,
+          "initialization_seconds": 0.075386,
+          "latency_p50_ms": 0.0206,
+          "latency_p95_ms": 0.0621,
+          "peak_rss_kib": 81780
         },
         "runs": 5,
         "warmup_runs": 1
@@ -6793,7 +6739,13 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-A200015-4-1635:2:0",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 19,
+              "byte_start": 13,
+              "raw_tag": "NNP"
+            }
+          ]
         },
         {
           "id": "neg:pos:ud-korean-ksl:KH-B100015-1-2237:2:1:KH-B200075-32-1-8",
@@ -6825,7 +6777,13 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-B100014-7-2176:3:1",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 29,
+              "byte_start": 23,
+              "raw_tag": "NNG"
+            }
+          ]
         },
         {
           "id": "neg:pos:ud-korean-ksl:KH-B200021-10-4114:10:0:KH-B100018-6-2479",
@@ -7171,7 +7129,7 @@
             {
               "byte_end": 171,
               "byte_start": 168,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -7191,7 +7149,13 @@
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CZH_01_3_08:6:0",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 50,
+              "byte_start": 47,
+              "raw_tag": "MAG"
+            }
+          ]
         },
         {
           "id": "pos:ud-korean-ksl:ARG-JPN_39_1_09:5:0",
@@ -7284,13 +7248,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KL-H_T_12_2_04:11:0",
-          "matching_spans": [
-            {
-              "byte_end": 92,
-              "byte_start": 86,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CHN_2_2_17:6:0",
@@ -7580,7 +7538,7 @@
           "id": "pos:ud-korean-ksl:KH-B100017-13-2432:5:1",
           "matching_spans": [
             {
-              "byte_end": 55,
+              "byte_end": 52,
               "byte_start": 49,
               "raw_tag": "NNG"
             }
@@ -8342,7 +8300,13 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-B100026-18-3114:4:0",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 36,
+              "byte_start": 33,
+              "raw_tag": "VX"
+            }
+          ]
         },
         {
           "id": "neg:pos:ud-korean-ksl:ARG-ENG_30_1_04:5:2:KH-B200061-32-2-5",
@@ -8434,7 +8398,13 @@
         },
         {
           "id": "pos:ud-korean-ksl:ARG-ENG_06_2_10_1:3:0",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 20,
+              "byte_start": 17,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "neg:pos:ud-korean-ksl:ARG-ENG_13_3_05:3:0:KH-B200010-6-3644",
@@ -8442,13 +8412,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-B200143-31-2-4:1:0",
-          "matching_spans": [
-            {
-              "byte_end": 3,
-              "byte_start": 0,
-              "raw_tag": "MM"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CZH_02_2_06:5:0",
@@ -8579,7 +8543,7 @@
             {
               "byte_end": 33,
               "byte_start": 30,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             },
             {
               "byte_end": 77,
@@ -8906,7 +8870,13 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-B100011-13-1938:3:0",
-          "matching_spans": []
+          "matching_spans": [
+            {
+              "byte_end": 18,
+              "byte_start": 15,
+              "raw_tag": "MM"
+            }
+          ]
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CHN_11_1_07:9:0",
@@ -9342,7 +9312,7 @@
             {
               "byte_end": 8,
               "byte_start": 5,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -9384,13 +9354,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-A100018-10-515:5:0",
-          "matching_spans": [
-            {
-              "byte_end": 37,
-              "byte_start": 34,
-              "raw_tag": "VX"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "neg:pos:ud-korean-ksl:KH-B200016-5-3901:7:1:KH-A100010-8-310",
@@ -9558,7 +9522,7 @@
             {
               "byte_end": 32,
               "byte_start": 29,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -9608,21 +9572,15 @@
           "id": "pos:ud-korean-ksl:ARG-JPN_07_2_08:10:0",
           "matching_spans": [
             {
-              "byte_end": 90,
+              "byte_end": 87,
               "byte_start": 84,
-              "raw_tag": "VV"
+              "raw_tag": "VX"
             }
           ]
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CZH_21_1_02:2:0",
-          "matching_spans": [
-            {
-              "byte_end": 10,
-              "byte_start": 7,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:KH-B200024-9-4224:1:0",
@@ -9804,7 +9762,7 @@
             {
               "byte_end": 71,
               "byte_start": 68,
-              "raw_tag": "NNG"
+              "raw_tag": "NNB"
             }
           ]
         },
@@ -9852,18 +9810,7 @@
         },
         {
           "id": "pos:ud-korean-ksl:ARG-CZH_06_2_05:5:0",
-          "matching_spans": [
-            {
-              "byte_end": 35,
-              "byte_start": 29,
-              "raw_tag": "VA"
-            },
-            {
-              "byte_end": 58,
-              "byte_start": 52,
-              "raw_tag": "VA"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:ARG-ENG_39_3_01:3:0",
@@ -10063,23 +10010,11 @@
         },
         {
           "id": "pos:ud-korean-ksl:KH-C100015-7-6278:6:0",
-          "matching_spans": [
-            {
-              "byte_end": 38,
-              "byte_start": 35,
-              "raw_tag": "VV"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:KH-C200008-4-6737:2:0",
-          "matching_spans": [
-            {
-              "byte_end": 10,
-              "byte_start": 7,
-              "raw_tag": "NP"
-            }
-          ]
+          "matching_spans": []
         },
         {
           "id": "pos:ud-korean-ksl:KH-B200028-3-4381:6:1",
@@ -10127,34 +10062,34 @@
         }
       ],
       "status": "available",
-      "version": "4.0.0"
+      "version": "7.3.0"
     },
     "mecab-ko": {
       "configuration": {
         "dictionary": "1.0.0"
       },
       "performance": {
-        "cases_per_second": 11454.7,
-        "evaluation_seconds": 0.04365,
-        "initialization_seconds": 0.000268,
-        "latency_p50_ms": 0.0688,
-        "latency_p95_ms": 0.2169,
-        "peak_rss_kib": 97696,
+        "cases_per_second": 13114.0,
+        "evaluation_seconds": 0.038127,
+        "initialization_seconds": 0.00029,
+        "latency_p50_ms": 0.063,
+        "latency_p95_ms": 0.1759,
+        "peak_rss_kib": 97352,
         "run_max": {
-          "cases_per_second": 11851.0,
-          "evaluation_seconds": 0.046082,
-          "initialization_seconds": 0.000303,
-          "latency_p50_ms": 0.0738,
-          "latency_p95_ms": 0.2229,
-          "peak_rss_kib": 97696
+          "cases_per_second": 13776.2,
+          "evaluation_seconds": 0.038561,
+          "initialization_seconds": 0.000304,
+          "latency_p50_ms": 0.0642,
+          "latency_p95_ms": 0.184,
+          "peak_rss_kib": 97364
         },
         "run_min": {
-          "cases_per_second": 10850.2,
-          "evaluation_seconds": 0.04219,
-          "initialization_seconds": 0.000256,
-          "latency_p50_ms": 0.0657,
-          "latency_p95_ms": 0.1963,
-          "peak_rss_kib": 97692
+          "cases_per_second": 12966.4,
+          "evaluation_seconds": 0.036295,
+          "initialization_seconds": 0.000262,
+          "latency_p50_ms": 0.0605,
+          "latency_p95_ms": 0.1662,
+          "peak_rss_kib": 97336
         },
         "runs": 5,
         "warmup_runs": 1
@@ -13489,7 +13424,7 @@
         }
       ],
       "status": "available",
-      "version": "1.0.2"
+      "version": "1.0.3"
     }
   },
   "case_count": 500,
