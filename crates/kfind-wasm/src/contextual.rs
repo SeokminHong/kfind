@@ -29,6 +29,7 @@ export type FrameSupport =
 export interface ContextualSummary extends Span {
     readonly disposition: ContextualDisposition;
     readonly unavailable?: string;
+    readonly partialSpan?: ContextualRange;
 }
 
 export interface ContextualHit extends ContextualSummary {
@@ -156,7 +157,15 @@ impl ContextualMatcher {
             text,
             summaries
                 .iter()
-                .flat_map(|hit| [hit.matched.span.start, hit.matched.span.end])
+                .flat_map(|hit| {
+                    [hit.matched.span.start, hit.matched.span.end]
+                        .into_iter()
+                        .chain(
+                            hit.partial_span
+                                .iter()
+                                .flat_map(|span| [span.start, span.end]),
+                        )
+                })
                 .collect(),
         )
         .map_err(|error| JsError::new(&error))?;
@@ -168,6 +177,12 @@ impl ContextualMatcher {
                     end: offsets.get(hit.matched.span.end)?,
                     disposition: format!("{:?}", hit.disposition),
                     unavailable: hit.unavailable.map(|reason| format!("{reason:?}")),
+                    partial_span: hit
+                        .partial_span
+                        .map(|span| {
+                            Ok::<_, String>([offsets.get(span.start)?, offsets.get(span.end)?])
+                        })
+                        .transpose()?,
                 })
             })
             .collect::<Result<Vec<_>, _>>()
@@ -179,12 +194,15 @@ impl ContextualMatcher {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Summary {
     start: usize,
     end: usize,
     disposition: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     unavailable: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    partial_span: Option<[usize; 2]>,
 }
 
 impl ContextualMatcher {
@@ -209,6 +227,7 @@ impl ContextualMatcher {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Hit {
     start: usize,
     end: usize,
@@ -217,6 +236,8 @@ struct Hit {
     alternatives: Option<Vec<Alternative>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     unavailable: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    partial_span: Option<[usize; 2]>,
 }
 
 #[derive(Serialize)]
@@ -263,6 +284,9 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
     let mut offsets = Vec::new();
     for hit in &results {
         offsets.extend([hit.matched.span.start, hit.matched.span.end]);
+        if let Some(span) = &hit.partial_span {
+            offsets.extend([span.start, span.end]);
+        }
         if let Ok(alternatives) = &hit.alternatives {
             for span in alternatives.iter().flat_map(|alt| {
                 alt.observed_subjects
@@ -365,6 +389,7 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                             .collect::<Result<_, _>>()?,
                     ),
                     unavailable: None,
+                    partial_span: hit.partial_span.map(unit).transpose()?,
                 }),
                 Err(reason) => Ok(Hit {
                     start,
@@ -372,6 +397,7 @@ fn convert(text: &str, results: Vec<ContextualMatch>) -> Result<Vec<Hit>, String
                     disposition,
                     alternatives: None,
                     unavailable: Some(format!("{reason:?}")),
+                    partial_span: None,
                 }),
             }
         })

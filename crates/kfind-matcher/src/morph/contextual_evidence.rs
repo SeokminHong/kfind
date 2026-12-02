@@ -17,6 +17,7 @@ use crate::{
 
 mod clause;
 mod compound;
+mod partial;
 mod selection;
 
 pub use clause::ContextualClauseArgument;
@@ -71,6 +72,8 @@ pub struct ContextualMatch {
     pub matched: PhraseMatch,
     pub alternatives: Result<Vec<ContextualAlternative>, ContextualUnavailable>,
     pub disposition: ContextualDisposition,
+    /// Source byte range of the analysis when the sentence was clipped.
+    pub partial_span: Option<Range<usize>>,
 }
 
 #[derive(Debug)]
@@ -78,6 +81,8 @@ pub struct ContextualSummary {
     pub matched: PhraseMatch,
     pub disposition: ContextualDisposition,
     pub unavailable: Option<ContextualUnavailable>,
+    /// Source byte range of the analysis when the sentence was clipped.
+    pub partial_span: Option<Range<usize>>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -103,6 +108,7 @@ struct ContextualSentence<'a, 'b> {
     syntax: LocalSyntax<'b>,
     relative: OnceCell<Vec<LocalRelativeCandidate>>,
     repeated_decisions: Option<Vec<CachedDecision>>,
+    partial: bool,
 }
 
 struct CachedDecision {
@@ -132,11 +138,12 @@ impl MorphMatcher {
             frames,
             ContextualOutput::Evidence,
             |matched, observation| {
-                let (alternatives, disposition) = unpack_observation(observation);
+                let (alternatives, disposition, partial_span) = unpack_observation(observation);
                 Some(ContextualMatch {
                     matched,
                     alternatives,
                     disposition,
+                    partial_span,
                 })
             },
         )
@@ -154,11 +161,12 @@ impl MorphMatcher {
             frames,
             ContextualOutput::Summary,
             |matched, observation| {
-                let (alternatives, disposition) = unpack_observation(observation);
+                let (alternatives, disposition, partial_span) = unpack_observation(observation);
                 Some(ContextualSummary {
                     matched,
                     disposition,
                     unavailable: alternatives.err(),
+                    partial_span,
                 })
             },
         )
@@ -176,7 +184,7 @@ impl MorphMatcher {
             Some(frames),
             ContextualOutput::Matches,
             |matched, observation| {
-                let (_, disposition) = unpack_observation(observation);
+                let (_, disposition, _) = unpack_observation(observation);
                 (disposition == ContextualDisposition::Retain).then_some(matched)
             },
         )
@@ -196,7 +204,7 @@ impl MorphMatcher {
         {
             return Err(ContextualQueryError);
         }
-        let mut cached: Option<(Range<usize>, Result<_, _>)> = None;
+        let mut cached: Option<(Range<usize>, Result<ContextualSentence<'_, '_>, _>)> = None;
         let query_analyses = &self.plan.atoms[0].analyses;
         let full_evidence = output == ContextualOutput::Evidence;
         let is_predicate =
@@ -215,7 +223,10 @@ impl MorphMatcher {
                             .is_some_and(is_predicate)
                     })
                 {
-                    return project(matched, Ok((Vec::new(), ContextualDisposition::Retain)));
+                    return project(
+                        matched,
+                        Ok((Vec::new(), ContextualDisposition::Retain, None)),
+                    );
                 }
                 let alternatives = resolver
                     .ok_or(ContextualUnavailable::ComponentResource)
@@ -223,63 +234,65 @@ impl MorphMatcher {
                         let target = matched.atoms[0].core.clone();
                         let sentence = match &mut cached {
                             Some((span, observation))
-                                if span.start <= target.start && target.end <= span.end =>
+                                if span.start <= target.start
+                                    && target.end <= span.end
+                                    && observation
+                                        .as_ref()
+                                        .is_ok_and(|analysis| !analysis.partial) =>
                             {
                                 observation
                             }
                             cache => {
                                 let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
-                                let span = sentence_span(text, target.clone(), limits)
-                                    .map_err(ContextualUnavailable::Window)?;
-                                let raw = &text[span.clone()];
-                                let observation = match cache.take() {
-                                    Some((previous, observation))
-                                        if &text[previous.clone()] == raw =>
+                                let span = sentence_span(text, target.clone(), limits);
+                                let (span, observation) = match (&span, cache.take()) {
+                                    (Ok(span), Some((previous, Ok(mut sentence))))
+                                        if !sentence.partial
+                                            && text[previous.clone()] == text[span.clone()] =>
                                     {
-                                        observation.map(
-                                            |mut sentence: ContextualSentence<'_, '_>| {
-                                                sentence
-                                                    .window
-                                                    .relocate_identical_span(span.clone());
-                                                if !full_evidence {
-                                                    sentence
-                                                        .repeated_decisions
-                                                        .get_or_insert_with(Vec::new);
-                                                }
-                                                sentence
-                                            },
-                                        )
-                                    }
-                                    _ => AnalysisWindowRef::from_raw(
-                                        span.clone(),
-                                        raw,
-                                        limits.max_normalized_scalars,
-                                    )
-                                    .map_err(ContextualUnavailable::Window)
-                                    .and_then(|window| {
-                                        if window.normalized().len() > limits.max_raw_bytes {
-                                            return Err(ContextualUnavailable::Window(
-                                                AnalysisWindowError::RawBytes {
-                                                    minimum: span.len(),
-                                                    limit: limits.max_raw_bytes,
-                                                },
-                                            ));
+                                        sentence.window.relocate_identical_span(span.clone());
+                                        if !full_evidence {
+                                            sentence
+                                                .repeated_decisions
+                                                .get_or_insert_with(Vec::new);
                                         }
-                                        let syntax = resolver
+                                        (span.clone(), Ok(sentence))
+                                    }
+                                    _ => {
+                                        let (window, partial) = match span
+                                            .and_then(|span| normalize_window(text, span, limits))
+                                        {
+                                            Ok(window) => (window, false),
+                                            Err(
+                                                AnalysisWindowError::RawBytes { .. }
+                                                | AnalysisWindowError::NormalizedScalars { .. },
+                                            ) if output != ContextualOutput::Matches => (
+                                                partial::window(text, target, limits)
+                                                    .map_err(ContextualUnavailable::Window)?,
+                                                true,
+                                            ),
+                                            Err(error) => {
+                                                return Err(ContextualUnavailable::Window(error));
+                                            }
+                                        };
+                                        let span = window.raw_span();
+                                        let observation = resolver
                                             .local_syntax(
                                                 window.normalized(),
                                                 0..window.normalized().len(),
                                                 DEFAULT_LATTICE_NODE_LIMIT,
                                                 is_token_character,
                                             )
-                                            .map_err(ContextualUnavailable::LocalStructure)?;
-                                        Ok(ContextualSentence {
-                                            window,
-                                            syntax,
-                                            relative: OnceCell::new(),
-                                            repeated_decisions: None,
-                                        })
-                                    }),
+                                            .map(|syntax| ContextualSentence {
+                                                window,
+                                                syntax,
+                                                relative: OnceCell::new(),
+                                                repeated_decisions: None,
+                                                partial,
+                                            })
+                                            .map_err(ContextualUnavailable::LocalStructure);
+                                        (span, observation)
+                                    }
                                 };
                                 &mut cache.insert((span, observation)).1
                             }
@@ -302,7 +315,7 @@ impl MorphMatcher {
                             .and_then(|index| sentence.repeated_decisions.as_ref()?.get(index))
                             .filter(|decision| decision.origins == matched.origins)
                         {
-                            return Ok((Vec::new(), decision.disposition));
+                            return Ok((Vec::new(), decision.disposition, None));
                         }
                         let (alternatives, disposition) = collect_alternatives(
                             sentence,
@@ -324,7 +337,8 @@ impl MorphMatcher {
                                 cache.push(decision);
                             }
                         }
-                        Ok((alternatives, disposition))
+                        let partial_span = sentence.partial.then(|| sentence.window.raw_span());
+                        Ok((alternatives, disposition, partial_span))
                     });
                 project(matched, alternatives)
             })
@@ -332,19 +346,51 @@ impl MorphMatcher {
     }
 }
 
-type Observation =
-    Result<(Vec<ContextualAlternative>, ContextualDisposition), ContextualUnavailable>;
+type Observation = Result<
+    (
+        Vec<ContextualAlternative>,
+        ContextualDisposition,
+        Option<Range<usize>>,
+    ),
+    ContextualUnavailable,
+>;
 
 fn unpack_observation(
     observation: Observation,
 ) -> (
     Result<Vec<ContextualAlternative>, ContextualUnavailable>,
     ContextualDisposition,
+    Option<Range<usize>>,
 ) {
     match observation {
-        Ok((alternatives, disposition)) => (Ok(alternatives), disposition),
-        Err(error) => (Err(error), ContextualDisposition::Retain),
+        Ok((alternatives, disposition, partial_span)) => {
+            (Ok(alternatives), disposition, partial_span)
+        }
+        Err(error) => (Err(error), ContextualDisposition::Retain, None),
     }
+}
+
+fn normalize_window(
+    text: &str,
+    span: Range<usize>,
+    limits: AnalysisWindowLimits,
+) -> Result<AnalysisWindowRef<'_>, AnalysisWindowError> {
+    let window = AnalysisWindowRef::from_raw(
+        span.clone(),
+        &text[span.clone()],
+        limits.max_normalized_scalars,
+    )?;
+    if window.normalized().len() > limits.max_raw_bytes {
+        return Err(AnalysisWindowError::RawBytes {
+            minimum: span.len(),
+            limit: limits.max_raw_bytes,
+        });
+    }
+    Ok(window)
+}
+
+fn hard_sentence_break(ch: char) -> bool {
+    is_syntax_line_break(ch) || matches!(ch, '.' | '!' | '?' | '。' | '！' | '？')
 }
 
 fn sentence_span(
@@ -352,8 +398,6 @@ fn sentence_span(
     target: Range<usize>,
     limits: AnalysisWindowLimits,
 ) -> Result<Range<usize>, AnalysisWindowError> {
-    let hard_break =
-        |ch| is_syntax_line_break(ch) || matches!(ch, '.' | '!' | '?' | '。' | '！' | '？');
     let left = &text[..target.start];
     let right = &text[target.end..];
     let mut start = target.start;
@@ -386,7 +430,7 @@ fn sentence_span(
     };
     check_extent(start, end)?;
     for (at, ch) in left.char_indices().rev() {
-        if hard_break(ch)
+        if hard_sentence_break(ch)
             && (is_syntax_line_break(ch)
                 || !clause::starts_direct_quotation_tail(&left[at + ch.len_utf8()..]))
         {
@@ -396,7 +440,7 @@ fn sentence_span(
         check_extent(start, end)?;
     }
     for ch in right.chars() {
-        if hard_break(ch) {
+        if hard_sentence_break(ch) {
             break;
         }
         end += ch.len_utf8();
@@ -525,7 +569,7 @@ fn collect_alternatives(
                             span: window.original_span(candidate.clause.span.clone())?,
                             head: window
                                 .original_span(syntax.paths[candidate.clause.head].token.clone())?,
-                            extent_uncertain: candidate.extent_uncertain,
+                            extent_uncertain: sentence.partial || candidate.extent_uncertain,
                         })
                     })
                     .collect::<Vec<_>>();
@@ -607,7 +651,9 @@ fn collect_alternatives(
                     | LocalSyntaxRole::UnresolvedPredicate
             )
     });
-    let disposition = if selection::object_attribution_supports_rival(
+    let disposition = if sentence.partial {
+        ContextualDisposition::Retain
+    } else if selection::object_attribution_supports_rival(
         sentence,
         normalized,
         &alternatives,

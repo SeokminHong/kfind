@@ -29,8 +29,9 @@ try {
                 assert(actual.every(span => expected.some(([from, to]) => from === span[0] && to === span[1])), id);
             }
             if (checkOutput === '--verify-output-levels' && frameResource) {
-                const summarize = ({ start, end, disposition, unavailable }) => ({
+                const summarize = ({ start, end, disposition, unavailable, partialSpan }) => ({
                     start, end, disposition, ...(unavailable === undefined ? {} : { unavailable }),
+                    ...(partialSpan === undefined ? {} : { partialSpan }),
                 });
                 assert.deepEqual(
                     matcher.findAllSummary(text, frameResource, precision),

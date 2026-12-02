@@ -439,6 +439,8 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   기본 검색과 문맥 검색은 이 패키지의 한 WASM 인스턴스에서 실행할 수 있다.
   공통 사전과 문형 파일은 호출자가 필요에 따라 같은 엔진 버전에서 사용할
   수 있는 bytes로 공급한다. 문형 파일은 독립 자원으로 배포한다.
+  상세 및 요약의 `partialSpan`은 부분 분석에서 실제로 조사한 범위이며
+  원문 UTF-16 좌표를 사용한다. Rust의 `partial_span`은 UTF-8 바이트 좌표다.
   기존 `@kfind/kfind`의 release 설정과 게시 workflow는 그대로 적용한다.
   Contextual 검증은 설치용 tarball과 자원을 CI artifact로 제공한다.
   npm registry 게시에는 `@kfind/contextual` 이름의 등록 권한과

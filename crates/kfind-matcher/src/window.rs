@@ -147,6 +147,11 @@ impl<'a> AnalysisWindowRef<'a> {
     }
 
     #[cfg(feature = "contextual-evidence")]
+    pub(crate) fn raw_span(&self) -> Range<usize> {
+        self.raw_span.clone()
+    }
+
+    #[cfg(feature = "contextual-evidence")]
     pub(crate) fn original_span(&self, normalized: Range<usize>) -> Option<Range<usize>> {
         original_span(
             &self.raw_span,
