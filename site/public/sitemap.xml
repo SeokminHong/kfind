@@ -37,6 +37,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kfind.pages.dev/guide/installation" />
   </url>
   <url>
+    <loc>https://kfind.pages.dev/guide/migration-2</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://kfind.pages.dev/guide/migration-2" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kfind.pages.dev/guide/migration-2?hl=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kfind.pages.dev/guide/migration-2" />
+  </url>
+  <url>
+    <loc>https://kfind.pages.dev/guide/migration-2?hl=en</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://kfind.pages.dev/guide/migration-2" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://kfind.pages.dev/guide/migration-2?hl=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kfind.pages.dev/guide/migration-2" />
+  </url>
+  <url>
     <loc>https://kfind.pages.dev/guide/workflows</loc>
     <xhtml:link rel="alternate" hreflang="ko" href="https://kfind.pages.dev/guide/workflows" />
     <xhtml:link rel="alternate" hreflang="en" href="https://kfind.pages.dev/guide/workflows?hl=en" />

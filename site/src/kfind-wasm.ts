@@ -117,7 +117,7 @@ export async function createKfindEngine(): Promise<KfindEngine> {
     async (module) => {
       const kfindModule = module as KfindModule;
       await kfindModule.default({
-        module_or_path: siteAssetHref(kfindWasmUrl),
+        module_or_path: kfindWasmUrl,
       });
       return kfindModule;
     },

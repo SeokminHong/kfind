@@ -244,6 +244,7 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 - Publish workflow는 선택한 GitHub Release tag의 source로 한국어·영어 문서, playground와 해당
   버전의 component resource를 빌드한다. 산출물은 GitHub Release의
   `kfind-site-VERSION.tar.gz`와 R2의 불변 `site/versions/VERSION` archive·index로 함께 보존한다.
+  HTML과 클라이언트의 정적 자원·동적 모듈 사전 로드는 같은 버전 경로를 사용한다.
   Archive index는 각 파일의 byte offset, 길이, media type과 cache policy를 기록한다. 같은 버전의
   기존 index와 archive checksum이 다르면 덮어쓰지 않고 게시를 실패한다.
 - `site/versions/manifest.json`은 게시가 끝난 버전, prerelease 여부와 SemVer상 최신 버전을

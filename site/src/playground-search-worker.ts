@@ -3,7 +3,6 @@ import type {
   AdvancedSearchResponse,
 } from './playground-advanced-search';
 
-import { siteAssetHref } from './app/site-build';
 import workerUrl from './playground-advanced-search.worker?worker&url';
 
 interface SearchTask {
@@ -24,7 +23,7 @@ export function createSearchWorker() {
   }
 
   function open(): Worker {
-    const opened = new Worker(siteAssetHref(workerUrl), { type: 'module' });
+    const opened = new Worker(workerUrl, { type: 'module' });
     opened.addEventListener(
       'message',
       (event: MessageEvent<AdvancedSearchResponse>) => {
