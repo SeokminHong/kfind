@@ -124,7 +124,9 @@ node tools/morph-compare/competition/measure-frame-string-pool.cjs data/frames/k
 
 기존 GSD 17곳에서 관형절 머리·종료점 16곳을 유지하고
 전체 범위를 2→3곳으로 늘렸다. 확정 범위는 2곳, 범위 초과는
-0곳이었다. 새 GSD 별도 8곳에는 진단의 한도 도달 6곳을 포함했고,
+0곳이었다. 같은 지정 기준으로 재실행한 기존 32곳과 11곳의
+전체 범위 적중은 각각 7곳과 6곳을 유지했다. 새 GSD 별도 8곳에는
+진단의 한도 도달 6곳을 포함했고,
 분석한 2곳 중 전체 범위 1곳을 맞혔다.
 
 독립 GSD 자연 원문 다중 반환 100작업에서 Smart와 Precision의
