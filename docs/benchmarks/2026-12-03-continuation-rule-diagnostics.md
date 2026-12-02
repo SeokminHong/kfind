@@ -31,6 +31,12 @@ Any와 Token은 component 없이 실행했고 Smart는 component를 읽었다.
 다섯 프로필에서 원문 전체 반환 범위와 구조 검증 미완료 표시가 사례별로 일치했다.
 [원시 관측](assets/performance-20-continuation-rule-diagnostics.jsonl.gz)
 
+고정 UD 71,941행, Canonical 명시·자동 품사 각 1,000건, query matrix 2,604건과
+hard-negative 45건을 Any·Token·Smart, NFC·NFD에서 다시 실행했다. 459,540개 실행에서
+전체·핵심 범위, 선택 경로, 출처, 규칙 근거와 질의 진단이 일치했다.
+사례별 출력 체크섬 묶음은 양쪽 모두
+`51690613f42afc61f09c22600ab18dc67b81d581d0391f814f3ed0f756cf211b`다.
+
 ## 재현
 
 두 checkout에서 `cargo build --locked --release --manifest-path tools/morph-compare/runner/Cargo.toml --bin search-workload`을 실행한다.
