@@ -3,6 +3,7 @@
 mod coordinates;
 mod plan;
 mod spacing;
+mod surface;
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -12,7 +13,7 @@ use kfind_data::ComponentResource;
 use kfind_query::{PhraseMatch, VerifiedSpan};
 
 use self::coordinates::RecoveredWindow;
-use self::plan::{RobustPlan, SpacingBranch};
+use self::plan::{RecoveryBranch, RobustPlan};
 use self::spacing::WordBreak;
 use crate::{AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
 
@@ -28,6 +29,13 @@ pub enum RobustnessPolicy {
 pub enum RecoveryRule {
     InsertWordSpace,
     RemoveInternalSpace,
+    NegativeCopulaConditional,
+    CollapseRepeatedSyllable,
+    TransposeAdjacentSyllables,
+    RemoveIntrusivePunctuation,
+    ReplaceJamo,
+    InsertJamo,
+    RemoveJamo,
 }
 
 impl RecoveryRule {
@@ -36,6 +44,13 @@ impl RecoveryRule {
         match self {
             Self::InsertWordSpace => "spacing-merge.insert-word-space",
             Self::RemoveInternalSpace => "spacing-split.remove-internal-space",
+            Self::NegativeCopulaConditional => "nonstandard-morphology.negative-copula-conditional",
+            Self::CollapseRepeatedSyllable => "repetition.collapse-repeated-syllable",
+            Self::TransposeAdjacentSyllables => "hangul-typo.transpose-adjacent-syllables",
+            Self::RemoveIntrusivePunctuation => "punctuation-intrusion.remove-internal-separator",
+            Self::ReplaceJamo => "hangul-typo.replace-jamo",
+            Self::InsertJamo => "hangul-typo.insert-jamo",
+            Self::RemoveJamo => "hangul-typo.remove-jamo",
         }
     }
 }
@@ -43,6 +58,7 @@ impl RecoveryRule {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RecoveryEvidence {
     pub rule: RecoveryRule,
+    pub supporting_rules: Vec<RecoveryRule>,
     pub edit_cost: u8,
     pub raw_window: Range<usize>,
     pub raw_edit: Range<usize>,
@@ -62,6 +78,7 @@ pub struct RecoveryDiagnostics {
     pub anchor_hits: usize,
     pub verification_attempts: usize,
     pub window_rejections: usize,
+    pub competing_surface_windows: usize,
     pub plan_limit_reached: bool,
     pub spacing_context_unavailable: bool,
 }
@@ -91,7 +108,7 @@ impl RobustMatcher {
         let matcher = &self.matcher;
         let canonical = matcher.find_all_with_meta(input.as_bytes());
         let mut diagnostics = RecoveryDiagnostics {
-            plan_limit_reached: self.recovery.is_none(),
+            plan_limit_reached: self.recovery.as_ref().is_none_or(|plan| plan.limited),
             ..RecoveryDiagnostics::default()
         };
         let mut recovered = BTreeMap::new();
@@ -100,9 +117,6 @@ impl RobustMatcher {
         {
             for hit in anchors.hits(input.as_bytes(), 0) {
                 diagnostics.anchor_hits += 1;
-                if overlaps_standard(&canonical, &hit.span) {
-                    continue;
-                }
                 let Ok(window) = AnalysisWindow::extract(
                     input.as_bytes(),
                     hit.span.clone(),
@@ -114,6 +128,7 @@ impl RobustMatcher {
                 let Some(anchor) = window.normalized_span(hit.span.clone()) else {
                     continue;
                 };
+                let mut competing_surface = None;
                 let mut verify = |edit, replacement, rule, word_break: Option<WordBreak>| {
                     let Some(repair) = RecoveredWindow::new(&window, edit, replacement) else {
                         diagnostics.window_rejections += 1;
@@ -132,7 +147,10 @@ impl RobustMatcher {
                 };
                 for branch in &plan.branches[hit.anchor_index] {
                     match branch {
-                        SpacingBranch::Insert => {
+                        RecoveryBranch::InsertSpace => {
+                            if overlaps_standard(&canonical, &hit.span) {
+                                continue;
+                            }
                             let Some(component) = self.component.as_deref() else {
                                 diagnostics.spacing_context_unavailable = true;
                                 continue;
@@ -154,15 +172,43 @@ impl RobustMatcher {
                                 }
                             }
                         }
-                        SpacingBranch::Remove { left_bytes } => {
-                            let start = anchor.start + left_bytes;
-                            let edit = start..start + 1;
-                            if window.normalized().get(edit.clone()) == Some(" ") {
-                                verify(edit, "", RecoveryRule::RemoveInternalSpace, None);
-                            }
+                        RecoveryBranch::Edit(edit) => {
+                            let start = anchor.start + edit.offset;
+                            verify(
+                                start..start + edit.observed_bytes,
+                                &edit.replacement,
+                                edit.rule,
+                                None,
+                            );
+                        }
+                        RecoveryBranch::Local(branch) => {
+                            branch.repairs(
+                                window.normalized(),
+                                &anchor,
+                                |edit, replacement, rule| {
+                                    let competing = competing_surface.get_or_insert_with(|| {
+                                        self.component.as_deref().is_some_and(|resource| {
+                                            spacing::has_whole_positions(
+                                                resource,
+                                                window.normalized(),
+                                                |positions| {
+                                                    positions.iter().any(|pos| {
+                                                        pos.is_nominal_tag() || pos.is_predicate()
+                                                    })
+                                                },
+                                            )
+                                        })
+                                    });
+                                    if !*competing {
+                                        verify(edit, replacement, rule, None);
+                                    }
+                                },
+                            );
                         }
                     }
                 }
+                diagnostics.competing_surface_windows +=
+                    usize::from(competing_surface == Some(true));
             }
         }
 
@@ -194,7 +240,13 @@ fn verify_repair(
         let uses_edit = match rule {
             RecoveryRule::InsertWordSpace => word_break
                 .is_some_and(|boundary| boundary.supports(matcher.plan(), &analysis_match, &edit)),
-            RecoveryRule::RemoveInternalSpace => span.start < edit.start && edit.end < span.end,
+            RecoveryRule::RemoveInternalSpace | RecoveryRule::RemoveIntrusivePunctuation => {
+                span.start < edit.start && edit.end < span.end
+            }
+            RecoveryRule::NegativeCopulaConditional => {
+                span.start <= edit.start && edit.end <= span.end
+            }
+            _ => span.start == 0 && span.end == repair.analysis().len(),
         };
         if !uses_edit {
             continue;
@@ -203,24 +255,60 @@ fn verify_repair(
             continue;
         };
         let span = &matched.span;
-        if span.start > anchor.start || span.end < anchor.end || overlaps_standard(canonical, span)
+        if span.start > anchor.start
+            || span.end < anchor.end
+            || has_same_standard_span(canonical, span)
         {
             continue;
         }
-        recovered
-            .entry((span.start, span.end))
-            .or_insert_with(|| RobustMatch {
-                matched,
-                recovery: Some(RecoveryEvidence {
-                    rule,
-                    edit_cost: 1,
-                    raw_window: repair.raw_window(),
-                    raw_edit: repair.raw_edit(),
-                    analysis_edit: edit.clone(),
-                    analysis_input: repair.analysis().to_owned(),
-                    analysis_match,
-                }),
-            });
+        let result = recovered.entry((span.start, span.end));
+        let evidence = || RecoveryEvidence {
+            rule,
+            supporting_rules: vec![rule],
+            edit_cost: 1,
+            raw_window: repair.raw_window(),
+            raw_edit: repair.raw_edit(),
+            analysis_edit: edit.clone(),
+            analysis_input: repair.analysis().to_owned(),
+            analysis_match: analysis_match.clone(),
+        };
+        match result {
+            std::collections::btree_map::Entry::Vacant(entry) => {
+                entry.insert(RobustMatch {
+                    matched,
+                    recovery: Some(evidence()),
+                });
+            }
+            std::collections::btree_map::Entry::Occupied(mut entry) => {
+                let previous = entry.get_mut();
+                let current = previous
+                    .recovery
+                    .as_mut()
+                    .expect("recovery map stores repaired candidates");
+                if current.raw_window == repair.raw_window()
+                    && current.raw_edit == repair.raw_edit()
+                    && current.analysis_edit == edit
+                    && current.analysis_input == repair.analysis()
+                    && current.analysis_match == analysis_match
+                {
+                    if let Err(index) = current.supporting_rules.binary_search(&rule) {
+                        current.supporting_rules.insert(index, rule);
+                    }
+                    current.rule = current.rule.min(rule);
+                } else if (rule, repair.raw_edit().start, repair.analysis())
+                    < (
+                        current.rule,
+                        current.raw_edit.start,
+                        current.analysis_input.as_str(),
+                    )
+                {
+                    *previous = RobustMatch {
+                        matched,
+                        recovery: Some(evidence()),
+                    };
+                }
+            }
+        }
     }
 }
 
@@ -229,6 +317,13 @@ fn overlaps_standard(canonical: &[PhraseMatch], span: &Range<usize>) -> bool {
     canonical
         .get(first)
         .is_some_and(|standard| standard.span.start < span.end)
+}
+
+fn has_same_standard_span(canonical: &[PhraseMatch], span: &Range<usize>) -> bool {
+    let first = canonical.partition_point(|standard| standard.span.start < span.start);
+    canonical
+        .get(first)
+        .is_some_and(|standard| standard.span == *span)
 }
 
 fn project_match(repair: &RecoveredWindow<'_>, matched: &PhraseMatch) -> Option<PhraseMatch> {
