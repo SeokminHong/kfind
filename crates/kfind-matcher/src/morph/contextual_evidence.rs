@@ -104,6 +104,13 @@ struct ContextualSentence<'a, 'b> {
     relative: OnceCell<Vec<LocalRelativeCandidate>>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ContextualOutput {
+    Evidence,
+    Summary,
+    Matches,
+}
+
 impl MorphMatcher {
     /// Annotates the actual Smart returns with local analysis of their source.
     pub fn find_all_with_contextual_evidence(
@@ -112,14 +119,20 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualMatch>, ContextualQueryError> {
-        self.contextual_search(text, resolver, frames, true, |matched, observation| {
-            let (alternatives, disposition) = unpack_observation(observation);
-            Some(ContextualMatch {
-                matched,
-                alternatives,
-                disposition,
-            })
-        })
+        self.contextual_search(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Evidence,
+            |matched, observation| {
+                let (alternatives, disposition) = unpack_observation(observation);
+                Some(ContextualMatch {
+                    matched,
+                    alternatives,
+                    disposition,
+                })
+            },
+        )
     }
 
     pub fn find_all_with_contextual_summary(
@@ -128,14 +141,20 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualSummary>, ContextualQueryError> {
-        self.contextual_search(text, resolver, frames, false, |matched, observation| {
-            let (alternatives, disposition) = unpack_observation(observation);
-            Some(ContextualSummary {
-                matched,
-                disposition,
-                unavailable: alternatives.err(),
-            })
-        })
+        self.contextual_search(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Summary,
+            |matched, observation| {
+                let (alternatives, disposition) = unpack_observation(observation);
+                Some(ContextualSummary {
+                    matched,
+                    disposition,
+                    unavailable: alternatives.err(),
+                })
+            },
+        )
     }
 
     pub fn find_all_with_contextual_precision(
@@ -148,7 +167,7 @@ impl MorphMatcher {
             text,
             resolver,
             Some(frames),
-            false,
+            ContextualOutput::Matches,
             |matched, observation| {
                 let (_, disposition) = unpack_observation(observation);
                 (disposition == ContextualDisposition::Retain).then_some(matched)
@@ -161,7 +180,7 @@ impl MorphMatcher {
         text: &str,
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
-        full_evidence: bool,
+        output: ContextualOutput,
         mut project: impl FnMut(PhraseMatch, Observation) -> Option<T>,
     ) -> Result<Vec<T>, ContextualQueryError> {
         if self.plan.atoms.len() != 1
@@ -172,10 +191,25 @@ impl MorphMatcher {
         }
         let mut cached: Option<(Range<usize>, Result<_, _>)> = None;
         let query_analyses = &self.plan.atoms[0].analyses;
+        let full_evidence = output == ContextualOutput::Evidence;
+        let is_predicate =
+            |analysis: &Analysis| matches!(analysis.fine_pos, FinePos::Verb | FinePos::Adjective);
+        let check_predicate_origin =
+            output == ContextualOutput::Matches && !query_analyses.iter().all(is_predicate);
         Ok(self
             .find_all_with_meta(text.as_bytes())
             .into_iter()
             .filter_map(|matched| {
+                // Frame decisions require a verb or adjective origin recorded for this match.
+                if check_predicate_origin
+                    && !matched.atoms[0].origins.iter().any(|origin| {
+                        query_analyses
+                            .get(usize::from(origin.analysis_index))
+                            .is_some_and(is_predicate)
+                    })
+                {
+                    return project(matched, Ok((Vec::new(), ContextualDisposition::Retain)));
+                }
                 let alternatives = resolver
                     .ok_or(ContextualUnavailable::ComponentResource)
                     .and_then(|resolver| {
