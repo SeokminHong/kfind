@@ -49,8 +49,9 @@
   리뷰에서 확인한다.
 - 루트의 `AGENTS.md`와 `README.md`, `docs/`와 `specs/`의 Markdown, 벤치마크 SVG만
   바뀐 PR, `main` push와 머지 그룹은 문서 검사를 실행한다. 그 밖의 머지 그룹은 변경 범위를
-  분류하고 브랜치 보호의 필수 검사만 실행한다. 코드 관련 PR, `main` push와 수동 실행은
-  전체 CI를 실행한다.
+  분류하고 브랜치 보호의 필수 검사만 실행한다. 코드 관련 `main` push에서는 필수 검사와
+  `contextual-npm` 산출물을 만드는 npm 패키지 작업을 실행한다. 코드 관련 PR과 수동 실행에는
+  전체 CI를 적용한다.
 - README는 현재 제품을 이해하고 사용하는 데 필요한 정보만 담는다. 측정일·Git revision,
   baseline/candidate 비교, PR·브랜치·머지 상태, 날짜별 작업·보고서 목록과 완료 이력은
   README에 기록하지 않는다. 재현용 측정 정보와 변경 이력은 benchmark 보고서와 PR에 둔다.
