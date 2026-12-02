@@ -15,7 +15,7 @@ pub(super) fn starts_direct_quotation_tail(tail: &str) -> bool {
 }
 
 /// A typed clause ending that can attach to the candidate governor.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContextualClauseArgument {
     /// Source coordinates of the observed predicate, which may cover only part of the clause.
     pub predicate: Range<usize>,
