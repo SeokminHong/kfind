@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
 
 permissions:
   contents: read
@@ -31,16 +34,16 @@ jobs:
         id: scope
         shell: bash
         env:
-          BEFORE_PUSH: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.before }}
         run: |
           case "$GITHUB_EVENT_NAME" in
             pull_request)
               git rev-parse --verify --quiet 'HEAD^2' >/dev/null || exit 0
               base=HEAD^1
               ;;
-            push)
-              [[ "$BEFORE_PUSH" =~ ^[0-9a-f]{40}$ && "$BEFORE_PUSH" =~ [1-9a-f] ]] || exit 0
-              base=$BEFORE_PUSH
+            push|merge_group)
+              [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" =~ [1-9a-f] ]] || exit 0
+              base=$BASE_SHA
               git cat-file -e "$base^{commit}" 2>/dev/null ||
                 git fetch --no-tags --depth=1 origin "$base" || exit 0
               ;;
