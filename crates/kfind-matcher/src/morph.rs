@@ -46,8 +46,9 @@ use context::{
 };
 #[cfg(feature = "contextual-evidence")]
 pub use contextual_evidence::{
-    ContextualAlternative, ContextualDisposition, ContextualMatch, ContextualQueryError,
-    ContextualRelativeClause, ContextualUnavailable, FrameSupport, PredicateIdentity,
+    ContextualAlternative, ContextualClauseArgument, ContextualDisposition, ContextualMatch,
+    ContextualQueryError, ContextualRelativeClause, ContextualUnavailable, FrameSupport,
+    PredicateIdentity,
 };
 use exact_token_graphs::PreparedExactTokenGraphs;
 use phrase::{PhraseMatchLimit, PhraseSelection};

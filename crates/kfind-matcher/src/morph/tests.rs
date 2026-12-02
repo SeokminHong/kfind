@@ -20,6 +20,56 @@ use super::*;
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn contextual_clause_argument_crosses_a_pure_adverb_and_stops_at_other_roles() {
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [42; 32];
+    let bytes = encode_component_resource(
+        source,
+        &[
+            component_entry("오겠", "VV+EP", 0),
+            component_entry("다고", "EC", 0),
+            component_entry("조용히", "MAG", 0),
+            component_entry("이유", "NNG", 0),
+            component_entry("를", "JKO", 0),
+            component_entry("말했다", "VV+EP+EF", 0),
+        ],
+    )
+    .unwrap();
+    let resource = Arc::new(decode_component_resource("test", bytes, &source).unwrap());
+    let resolver = ConstraintResolver::new(Arc::clone(&resource));
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions {
+        global_pos: Some(CoarsePos::Verb),
+        ..CompileOptions::default()
+    };
+    let plan = Arc::new(compile_query("말하다", &options, &analyzer).unwrap());
+    let matcher = MorphMatcher::with_component_resource(plan, resource).unwrap();
+    let text = "오겠다고 조용히 말했다. 오겠다고 이유를 말했다. 오겠다고, 말했다.";
+    let hits = matcher
+        .find_all_with_contextual_evidence(text, Some(&resolver), None)
+        .unwrap();
+    assert_eq!(hits.len(), 3);
+    let has_arguments = |index: usize| {
+        hits[index]
+            .alternatives
+            .as_ref()
+            .unwrap()
+            .iter()
+            .flat_map(|alternative| &alternative.clause_arguments)
+            .any(|argument| {
+                &text[argument.predicate.clone()] == "오겠다고"
+                    && argument.marker.as_ref() == "다고"
+                    && argument.frame_support == FrameSupport::ResourceUnavailable
+            })
+    };
+    assert!(has_arguments(0));
+    assert!(!has_arguments(1));
+    assert!(!has_arguments(2));
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn contextual_search_preserves_each_smart_return_and_reads_its_own_context() {
     use kfind_data::DataFinePos;
     use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};

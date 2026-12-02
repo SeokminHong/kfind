@@ -29,6 +29,11 @@ for (const [index, job] of jobs.entries()) {
                 relativeClauses: alt.relativeClauses.map(clause => ({
                     ...clause, span: pair(clause.span), head: pair(clause.head),
                 })),
+                ...(alt.clauseArguments && {
+                    clauseArguments: alt.clauseArguments.map(argument => ({
+                        ...argument, predicate: pair(argument.predicate),
+                    })),
+                }),
             })),
         }),
     }));

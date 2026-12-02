@@ -97,6 +97,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 "extentUncertain": clause.extent_uncertain,
                             })).collect::<Vec<_>>(),
                             "frameSupport": format!("{:?}", alt.frame_support),
+                            "clauseArguments": alt.clause_arguments.into_iter().map(|argument| json!({
+                                "predicate": [argument.predicate.start, argument.predicate.end],
+                                "marker": argument.marker,
+                                "frameSupport": format!("{:?}", argument.frame_support),
+                            })).collect::<Vec<_>>(),
                         })).collect::<Vec<_>>(),
                     }),
                     Err(reason) => json!({

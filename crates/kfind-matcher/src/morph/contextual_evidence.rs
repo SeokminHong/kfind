@@ -15,7 +15,10 @@ use crate::{
     AnalysisWindowError, AnalysisWindowLimits, DEFAULT_ANALYSIS_WINDOW_LIMITS, is_token_character,
 };
 
+mod clause;
 mod selection;
+
+pub use clause::ContextualClauseArgument;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PredicateIdentity {
@@ -42,6 +45,7 @@ pub struct ContextualAlternative {
     pub observed_subjects: Vec<Range<usize>>,
     pub observed_objects: Vec<Range<usize>>,
     pub relative_clauses: Vec<ContextualRelativeClause>,
+    pub clause_arguments: Vec<ContextualClauseArgument>,
     pub frame_support: FrameSupport,
 }
 
@@ -265,6 +269,7 @@ fn collect_alternatives(
                 AnalysisWindowError::InvalidTarget,
             ))?;
     let mut alternatives = Vec::new();
+    let clause_markers = OnceCell::new();
     for (index, path) in syntax.paths.iter().enumerate() {
         if path.token.start > normalized.start || path.token.end < normalized.end {
             continue;
@@ -325,10 +330,21 @@ fn collect_alternatives(
         } else {
             FrameSupport::Partial
         };
+        let clause_arguments = if matches!(
+            path.role,
+            LocalSyntaxRole::Final | LocalSyntaxRole::Connective | LocalSyntaxRole::Adnominal
+        ) {
+            let markers = clause_markers
+                .get_or_init(|| clause::preceding_markers(sentence, path.token.start));
+            clause::arguments(markers, predicate.as_ref(), frames)
+        } else {
+            Vec::new()
+        };
         let alternative = ContextualAlternative {
             role: path.role,
             predicate,
             supports_query_origin,
+            clause_arguments,
             observed_subjects,
             observed_objects,
             relative_clauses: if matches!(
