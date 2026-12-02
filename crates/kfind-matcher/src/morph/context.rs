@@ -420,7 +420,7 @@ impl PreparedStructuralContextCache {
 }
 
 #[derive(Clone, Copy)]
-enum Direction {
+pub(crate) enum Direction {
     Previous,
     Next,
 }
@@ -432,7 +432,7 @@ pub(super) fn ends_adjacent_token_context(character: char) -> bool {
     )
 }
 
-fn adjacent_token_span(
+pub(crate) fn adjacent_token_span(
     bytes: &[u8],
     at: usize,
     direction: Direction,

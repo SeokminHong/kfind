@@ -6,7 +6,7 @@ use kfind_morph::{CoarsePos, ContinuationState};
 use kfind_query::{BoundaryPolicy, CandidateConsumption, NormalizationMode, QueryPlan};
 use unicode_normalization::UnicodeNormalization;
 
-use super::surface::{SurfaceBranch, SurfaceEdit};
+use super::surface::{SurfaceBranch, SurfaceEdit, hangul_components};
 use super::{RecoveryRule, RobustnessPolicy};
 use crate::{AnchorBuildError, AnchorBuildLimits, AnchorEngine};
 
@@ -21,8 +21,15 @@ pub(super) struct ExactEdit {
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum RecoveryBranch {
     InsertSpace,
+    ParticleAllomorph,
     Edit(ExactEdit),
     Local(SurfaceBranch),
+}
+
+impl RecoveryBranch {
+    pub(super) const fn may_return_inside_a_standard_token(&self) -> bool {
+        matches!(self, Self::Edit(_))
+    }
 }
 
 #[derive(Debug)]
@@ -36,6 +43,7 @@ struct BranchRegistry {
     entries: BTreeMap<Box<str>, BTreeSet<RecoveryBranch>>,
     branch_count: usize,
     limit: usize,
+    include_nfd: bool,
 }
 
 impl RobustPlan {
@@ -47,6 +55,7 @@ impl RobustPlan {
             entries: BTreeMap::new(),
             branch_count: 0,
             limit: plan.limits.max_programs,
+            include_nfd: plan.normalization == NormalizationMode::Canonical,
         };
         let mut limited = false;
         if policy == RobustnessPolicy::Exploratory
@@ -59,13 +68,21 @@ impl RobustPlan {
                 .iter()
                 .all(|analysis| analysis.coarse_pos == CoarsePos::Literal)
         {
-            let mut seen = BTreeSet::new();
+            let mut surfaces = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
                     continue;
                 };
                 if !anchor.chars().all(is_hangul_syllable) || anchor.is_empty() {
                     continue;
+                }
+                if matches!(
+                    program.consumption,
+                    CandidateConsumption::NominalParticleChain { .. }
+                ) && !registry.add_surface(anchor, RecoveryBranch::ParticleAllomorph)
+                {
+                    limited = true;
+                    break;
                 }
                 if matches!(
                     program.consumption,
@@ -86,12 +103,35 @@ impl RobustPlan {
                         break;
                     }
                 }
-                if seen.insert(anchor)
-                    && (!registry.add_surface(anchor, RecoveryBranch::InsertSpace)
-                        || !registry.surface_edits(anchor))
+                if program.origins.iter().any(|origin| {
+                    origin
+                        .rule_path
+                        .last()
+                        .is_some_and(|rule| rule.as_str() == "ending.future-adnominal")
+                }) && let Some((offset, ending)) = anchor.char_indices().next_back()
+                    && let [onset, 'ᅬ', 'ᆯ'] = hangul_components(ending)
                 {
-                    limited = true;
-                    break;
+                    let observed = [onset, 'ᅫ', 'ᆯ'].into_iter().nfc().collect::<String>();
+                    if !registry.add_edit(
+                        anchor,
+                        offset..anchor.len(),
+                        &observed,
+                        RecoveryRule::OeAdnominalVowelConfusion,
+                    ) {
+                        limited = true;
+                        break;
+                    }
+                }
+                surfaces.insert(anchor);
+            }
+            if !limited {
+                for &anchor in &surfaces {
+                    if !registry.add_surface(anchor, RecoveryBranch::InsertSpace)
+                        || !registry.surface_edits(anchor, &surfaces)
+                    {
+                        limited = true;
+                        break;
+                    }
                 }
             }
         }
@@ -117,13 +157,21 @@ impl RobustPlan {
 }
 
 impl BranchRegistry {
-    fn surface_edits(&mut self, anchor: &str) -> bool {
+    fn surface_edits(&mut self, anchor: &str, surfaces: &BTreeSet<&str>) -> bool {
         let mut syllables = anchor.char_indices().peekable();
         let scalar_count = anchor.chars().count();
         let canonical: Arc<str> = Arc::from(anchor);
+        // A retained prefix containing the whole edit can verify the same repaired tail.
+        let shortest_prefix = |required_end| {
+            !anchor
+                .char_indices()
+                .map(|(offset, _)| offset)
+                .filter(|&offset| offset >= required_end)
+                .any(|offset| surfaces.contains(&anchor[..offset]))
+        };
         while let Some((offset, syllable)) = syllables.next() {
             let end = offset + syllable.len_utf8();
-            if offset > 0 {
+            if offset > 0 && shortest_prefix(end) {
                 if !self.add_edit(
                     anchor,
                     offset..offset,
@@ -143,13 +191,16 @@ impl BranchRegistry {
                     }
                 }
             }
-            if scalar_count >= 2 && !self.add_local(&canonical, SurfaceEdit::Syllable, offset..end)
+            if scalar_count >= 2
+                && shortest_prefix(end.max('가'.len_utf8() * 2))
+                && !self.add_local(&canonical, SurfaceEdit::Syllable, offset..end)
             {
                 return false;
             }
             if scalar_count >= 3
                 && let Some((next, adjacent)) = syllables.peek()
                 && syllable != *adjacent
+                && shortest_prefix((next + adjacent.len_utf8()).max('가'.len_utf8() * 3))
                 && !self.add_local(
                     &canonical,
                     SurfaceEdit::AdjacentSyllables,
@@ -191,18 +242,19 @@ impl BranchRegistry {
     }
 
     fn add_surface(&mut self, nfc: &str, branch: RecoveryBranch) -> bool {
-        let nfd = nfc.nfd().collect::<String>();
+        let nfd = self.include_nfd.then(|| nfc.nfd().collect::<String>());
+        let nfd = nfd.filter(|key| key != nfc);
         let is_new = |key: &str| {
             self.entries
                 .get(key)
                 .is_none_or(|known| !known.contains(&branch))
         };
-        let added = usize::from(is_new(nfc)) + usize::from(nfd != nfc && is_new(&nfd));
+        let added = usize::from(is_new(nfc)) + usize::from(nfd.as_deref().is_some_and(is_new));
         if added > self.limit - self.branch_count {
             return false;
         }
         self.branch_count += added;
-        if nfc != nfd {
+        if let Some(nfd) = nfd {
             self.entries
                 .entry(nfd.into_boxed_str())
                 .or_default()

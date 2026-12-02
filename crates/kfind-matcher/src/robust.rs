@@ -1,6 +1,9 @@
 //! Optional, query-conditioned recovery of nonstandard source text.
 
+#[cfg(feature = "contextual-evidence")]
+mod contextual;
 mod coordinates;
+mod particles;
 mod plan;
 mod spacing;
 mod surface;
@@ -15,6 +18,7 @@ use kfind_query::{PhraseMatch, VerifiedSpan};
 use self::coordinates::RecoveredWindow;
 use self::plan::{RecoveryBranch, RobustPlan};
 use self::spacing::WordBreak;
+use crate::boundary::{is_boundary_after, is_boundary_before};
 use crate::{AnalysisWindow, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -30,7 +34,10 @@ pub enum RecoveryRule {
     InsertWordSpace,
     RemoveInternalSpace,
     NegativeCopulaConditional,
+    RepairParticleAllomorph,
+    OeAdnominalVowelConfusion,
     CollapseRepeatedSyllable,
+    CollapseLengthenedVowel,
     TransposeAdjacentSyllables,
     RemoveIntrusivePunctuation,
     ReplaceJamo,
@@ -45,7 +52,10 @@ impl RecoveryRule {
             Self::InsertWordSpace => "spacing-merge.insert-word-space",
             Self::RemoveInternalSpace => "spacing-split.remove-internal-space",
             Self::NegativeCopulaConditional => "nonstandard-morphology.negative-copula-conditional",
+            Self::RepairParticleAllomorph => "nonstandard-morphology.particle-allomorph",
+            Self::OeAdnominalVowelConfusion => "orthographic-confusion.oe-adnominal-vowel",
             Self::CollapseRepeatedSyllable => "repetition.collapse-repeated-syllable",
+            Self::CollapseLengthenedVowel => "repetition.collapse-lengthened-vowel",
             Self::TransposeAdjacentSyllables => "hangul-typo.transpose-adjacent-syllables",
             Self::RemoveIntrusivePunctuation => "punctuation-intrusion.remove-internal-separator",
             Self::ReplaceJamo => "hangul-typo.replace-jamo",
@@ -65,6 +75,18 @@ pub struct RecoveryEvidence {
     pub analysis_edit: Range<usize>,
     pub analysis_input: String,
     pub analysis_match: PhraseMatch,
+    pub verification: RecoveryVerification,
+    pub contextual_incomplete: bool,
+    pub raw_contextual_range: Option<Range<usize>>,
+    #[cfg(feature = "contextual-evidence")]
+    pub raw_construction: Option<crate::ContextualConstructionEvidence>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RecoveryVerification {
+    Morphology,
+    SyntaxPrecision,
+    FramePrecision,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -81,6 +103,7 @@ pub struct RecoveryDiagnostics {
     pub competing_surface_windows: usize,
     pub plan_limit_reached: bool,
     pub spacing_context_unavailable: bool,
+    pub contextual_window_rejections: usize,
 }
 
 #[derive(Debug)]
@@ -105,8 +128,26 @@ impl RobustMatcher {
     }
 
     pub fn find_all(&self, input: &str) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
+        let canonical = self.matcher.find_all_with_meta(input.as_bytes());
+        self.find_with_canonical(input, canonical)
+    }
+
+    #[must_use]
+    pub fn plan(&self) -> &kfind_query::QueryPlan {
+        self.matcher.plan()
+    }
+
+    /// Measures the unchanged canonical verifier for comparison with recovery diagnostics.
+    pub fn canonical_work(&self, input: &str) -> crate::VerificationCounters {
+        self.matcher.verification_counters(input.as_bytes())
+    }
+
+    fn find_with_canonical(
+        &self,
+        input: &str,
+        canonical: Vec<PhraseMatch>,
+    ) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
         let matcher = &self.matcher;
-        let canonical = matcher.find_all_with_meta(input.as_bytes());
         let mut diagnostics = RecoveryDiagnostics {
             plan_limit_reached: self.recovery.as_ref().is_none_or(|plan| plan.limited),
             ..RecoveryDiagnostics::default()
@@ -117,6 +158,15 @@ impl RobustMatcher {
         {
             for hit in anchors.hits(input.as_bytes(), 0) {
                 diagnostics.anchor_hits += 1;
+                let branches = &plan.branches[hit.anchor_index];
+                let whole_standard = standard_token_contains(&canonical, input, &hit.span);
+                if whole_standard
+                    && !branches
+                        .iter()
+                        .any(RecoveryBranch::may_return_inside_a_standard_token)
+                {
+                    continue;
+                }
                 let Ok(window) = AnalysisWindow::extract(
                     input.as_bytes(),
                     hit.span.clone(),
@@ -145,7 +195,10 @@ impl RobustMatcher {
                         &mut recovered,
                     );
                 };
-                for branch in &plan.branches[hit.anchor_index] {
+                for branch in branches {
+                    if whole_standard && !branch.may_return_inside_a_standard_token() {
+                        continue;
+                    }
                     match branch {
                         RecoveryBranch::InsertSpace => {
                             if overlaps_standard(&canonical, &hit.span) {
@@ -163,6 +216,11 @@ impl RobustMatcher {
                                 if let Some(word_break) =
                                     WordBreak::new(component, text, cut, cut == anchor.start)
                                 {
+                                    if *competing_surface.get_or_insert_with(|| {
+                                        matcher.has_attested_competing_surface(component, text)
+                                    }) {
+                                        break;
+                                    }
                                     verify(
                                         cut..cut,
                                         " ",
@@ -174,11 +232,42 @@ impl RobustMatcher {
                         }
                         RecoveryBranch::Edit(edit) => {
                             let start = anchor.start + edit.offset;
+                            if edit.rule == RecoveryRule::RemoveInternalSpace
+                                && self.component.as_deref().is_some_and(|resource| {
+                                    let text = window.normalized();
+                                    spacing::has_separate_marked_nominal(
+                                        matcher,
+                                        resource,
+                                        &text[..start],
+                                        &text[start + edit.observed_bytes..],
+                                    )
+                                })
+                            {
+                                continue;
+                            }
                             verify(
                                 start..start + edit.observed_bytes,
                                 &edit.replacement,
                                 edit.rule,
                                 None,
+                            );
+                        }
+                        RecoveryBranch::ParticleAllomorph => {
+                            if has_same_standard_span(&canonical, &window.raw_span()) {
+                                continue;
+                            }
+                            particles::repair_initial_particle(
+                                matcher,
+                                window.normalized(),
+                                &anchor,
+                                |edit, replacement| {
+                                    verify(
+                                        edit,
+                                        replacement,
+                                        RecoveryRule::RepairParticleAllomorph,
+                                        None,
+                                    )
+                                },
                             );
                         }
                         RecoveryBranch::Local(branch) => {
@@ -188,14 +277,9 @@ impl RobustMatcher {
                                 |edit, replacement, rule| {
                                     let competing = competing_surface.get_or_insert_with(|| {
                                         self.component.as_deref().is_some_and(|resource| {
-                                            spacing::has_whole_positions(
+                                            matcher.has_attested_competing_surface(
                                                 resource,
                                                 window.normalized(),
-                                                |positions| {
-                                                    positions.iter().any(|pos| {
-                                                        pos.is_nominal_tag() || pos.is_predicate()
-                                                    })
-                                                },
                                             )
                                         })
                                     });
@@ -243,7 +327,7 @@ fn verify_repair(
             RecoveryRule::RemoveInternalSpace | RecoveryRule::RemoveIntrusivePunctuation => {
                 span.start < edit.start && edit.end < span.end
             }
-            RecoveryRule::NegativeCopulaConditional => {
+            RecoveryRule::NegativeCopulaConditional | RecoveryRule::OeAdnominalVowelConfusion => {
                 span.start <= edit.start && edit.end <= span.end
             }
             _ => span.start == 0 && span.end == repair.analysis().len(),
@@ -271,6 +355,11 @@ fn verify_repair(
             analysis_edit: edit.clone(),
             analysis_input: repair.analysis().to_owned(),
             analysis_match: analysis_match.clone(),
+            verification: RecoveryVerification::Morphology,
+            contextual_incomplete: false,
+            raw_contextual_range: None,
+            #[cfg(feature = "contextual-evidence")]
+            raw_construction: None,
         };
         match result {
             std::collections::btree_map::Entry::Vacant(entry) => {
@@ -324,6 +413,16 @@ fn has_same_standard_span(canonical: &[PhraseMatch], span: &Range<usize>) -> boo
     canonical
         .get(first)
         .is_some_and(|standard| standard.span == *span)
+}
+
+fn standard_token_contains(canonical: &[PhraseMatch], input: &str, anchor: &Range<usize>) -> bool {
+    let first = canonical.partition_point(|matched| matched.span.end <= anchor.start);
+    canonical.get(first).is_some_and(|matched| {
+        matched.span.start <= anchor.start
+            && matched.span.end >= anchor.end
+            && is_boundary_before(input.as_bytes(), matched.span.start)
+            && is_boundary_after(input.as_bytes(), matched.span.end)
+    })
 }
 
 fn project_match(repair: &RecoveredWindow<'_>, matched: &PhraseMatch) -> Option<PhraseMatch> {

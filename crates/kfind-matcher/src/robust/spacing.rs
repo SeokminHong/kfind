@@ -16,6 +16,18 @@ pub(super) enum WordBreak {
     BeforeCountedNoun,
 }
 
+pub(super) fn has_separate_marked_nominal(
+    matcher: &crate::MorphMatcher,
+    resource: &ComponentResource,
+    left: &str,
+    right: &str,
+) -> bool {
+    has_whole_positions(resource, left, |positions| {
+        positions.first().is_some_and(|pos| pos.is_nominal_tag())
+            && positions.iter().skip(1).any(|pos| pos.is_particle())
+    }) && matcher.has_attested_competing_surface(resource, right)
+}
+
 impl WordBreak {
     pub(super) fn new(
         resource: &ComponentResource,
@@ -31,7 +43,7 @@ impl WordBreak {
         {
             return None;
         }
-        let candidate = if before_anchor {
+        Some(if before_anchor {
             let adnominal_left = has_whole_positions(resource, left, |positions| {
                 positions.last() == Some(&ComponentPos::ETM)
                     && positions.iter().any(|position| position.is_predicate())
@@ -66,12 +78,7 @@ impl WordBreak {
             } else {
                 return None;
             }
-        };
-        // A complete lexical noun is competing evidence against splitting a compound.
-        (!has_whole_positions(resource, text, |positions| {
-            matches!(positions, [ComponentPos::NNG | ComponentPos::NNP])
-        }))
-        .then_some(candidate)
+        })
     }
 
     pub(super) fn supports(
@@ -122,7 +129,7 @@ fn is_modifier(resource: &ComponentResource, text: &str) -> bool {
     })
 }
 
-pub(super) fn has_whole_positions(
+fn has_whole_positions(
     resource: &ComponentResource,
     text: &str,
     accepts: impl Fn(&[ComponentPos]) -> bool,

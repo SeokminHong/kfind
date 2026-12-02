@@ -372,7 +372,7 @@ impl Args {
 }
 
 impl PosArg {
-    const fn coarse(self) -> Option<CoarsePos> {
+    pub const fn coarse(self) -> Option<CoarsePos> {
         match self {
             Self::Auto => None,
             Self::Noun => Some(CoarsePos::Noun),

@@ -1,0 +1,52 @@
+sent_id	query	scope	first_boundary	main_cause	observed	reading
+KH-B100014-7-2176	갈비	target	smart-boundary	jamo-replace	닯갈비를	닭갈비를
+KH-C100002-2-5160	수	context	smart-boundary	standard-search-scope	수십만의	표준 수 표현 안의 관형사 성분
+KH-B200021-10-4114	우리	target	smart-boundary	external-spacing	우리막지막	우리 마지막, 오른쪽 오타
+KH-A200059-36-2-7	있다	target	program-no-span	multi-noise	짐이있요	재미있어요
+KH-C100013-23-6161	모텔	target	smart-boundary	orthographic-confusion	모텔가지	모텔까지
+ARG-ENG_30_1_04	수	target	smart-boundary	external-spacing	생일수도	생길 수도, 왼쪽 오타
+KH-C100015-7-6278	없이	target	smart-boundary	external-spacing	현편없이	형편없이 또는 형편 없이, 왼쪽 오타
+KH-C100012-17-6028	집	target	smart-boundary	external-spacing	하국집도	한국 집도, 왼쪽 오타
+KH-C200014-6-7022	죽다	target	smart-boundary	jamo-replace	죽기고	죽이고, 사동 성분
+KL-fb-4-8	저	target	smart-boundary	annotation-competition	저분한태	저분한테, 대명사 내부 관형사와 경쟁
+KH-B200075-32-1-8	배우다	target	program-no-span	nonstandard-morphology	배우하는	배우는
+KL-fb-4-8	분	target	smart-boundary	annotation-competition	저분한태	저분한테, 대명사 내부 의존 명사와 경쟁
+KH-C100013-23-6161	여기	context	smart-boundary	standard-search-scope	여기저기	표준 어휘 내부 성분
+KH-B200097-39-2-7	번	target	smart-boundary	external-spacing	두번	두 번
+KL-fi-13-11	이루다	target	program-no-span	nonstandard-morphology	이루하는	이루는
+KH-A200017-11-1777	산	target	smart-boundary	multi-noise	설랄산에서	설악산에서, 합성 성분
+KH-B100026-6-3096	좋다	target	program-no-span	nonstandard-morphology	좋핬다	좋았다
+KH-B200057-32-2-4	띄다	context	program-no-span	nonstandard-morphology	띄이지	띄지 또는 뜨이지
+KH-B200056-32-1-11	정책	target	smart-boundary	jamo-insert	정책으	정책을
+KH-C100016-2-6321	일	target	smart-boundary	jamo-replace	도칙일은	도착일은, 합성 성분
+KH-B100027-12-3187	가끔	target	program-no-span	nonstandard-particle	가끔이	가끔
+KL-H_P_23_1_03	쉽다	context	no-anchor	multi-noise	씨워요	쉬워요, 두 자모 차이
+KH-B200002-16-3336	비디오	target	smart-boundary	jamo-insert	뮤지비디오이다	뮤직비디오이다, 합성 성분
+KH-B100026-18-3114	쉬다	target	no-anchor	orthographic-confusion	슀다	쉬었다, 비표준 축약
+KH-B100017-13-2432	탕	target	smart-boundary	jamo-replace	해몰탕을	해물탕을, 합성 성분
+KH-C200006-2-6617	의하다	target	smart-boundary	nonstandard-morphology	의하여면	의하면 또는 의하여
+ARG-JPN_21_3_10	친구	target	smart-boundary	orthographic-confusion	친구한데	친구한테
+KH-A100013-9-385	즐겁다	target	smart-boundary	nonstandard-morphology	즐겁니다	즐겁습니다 또는 즐거워요
+KH-C100003-10-5286	내	context	smart-boundary	nonstandard-particle	내에게를	나에게, 수여 구성
+KH-C100004-2-5345	바쁘다	context	smart-boundary	nonstandard-morphology	바빠셔서	바쁘셔서 또는 바빠서
+KL-fb-7-1	팔	target	smart-boundary	syllable-remove	팔입입니다	팔입니다
+KH-A100033-28-2-7	덥다	context	program-no-span	nonstandard-morphology	덥었습니다	더웠습니다
+KH-B100025-7-3024	날	target	smart-boundary	orthographic-confusion	날예	날에
+KL-fi-1-2	그냥	target	program-no-span	nonstandard-particle	그냥으로	그냥
+KH-B100021-2-2785	등	target	smart-boundary	external-spacing	태만등의	대만 등의, 왼쪽 오타
+KH-B200037-14-4745	여러	target	smart-boundary	annotation-competition	여러므로	여러모로, 부사 내부 관형사와 경쟁
+ARG-ENG_03_3_05	없다	target	smart-boundary	orthographic-confusion	없어져됴	없어져도 또는 없어져요
+KH-A200004-5-1067	말	target	smart-boundary	orthographic-confusion	말부테	말부터
+KH-A100018-10-515	주다	target	program-no-span	nonstandard-morphology	주시십다	주십니다 가능
+KH-A100054-18-2-4	스노클링	target	no-anchor	multi-noise	스노우킬링을	스노클링을
+KH-A200063-31-2-6-2	살다	target	smart-boundary	external-spacing	한국살거	한국 살 거, 뒤 명사 연결도 미확정
+KH-A100041-42-2-4	옷	target	smart-boundary	jamo-replace	옷가개에서	옷가게에서, 합성 성분
+ARG-ENG_04_1_01	점	target	smart-boundary	jamo-remove	점ㅇ	점
+ARG-CHN_29_2_08	사귀다	target	program-no-span	nonstandard-morphology	사귀할	사귈
+KH-B200025-6-4299	쓰다	target	smart-boundary	multi-noise	써아한다	써야 한다
+KH-C100013-23-6161	저기	context	smart-boundary	standard-search-scope	여기저기	표준 어휘 내부 성분
+KH-C200003-4-6513	놓다	context	program-no-span	nonstandard-morphology	놓어	놓아
+KH-B100035-32-2-11	나가다	target	smart-boundary	syllable-insert	나가마자	나가자마자
+KH-B200028-3-4381	영화	target	smart-boundary	multi-noise	맬로영화이다	멜로 영화이다
+ARG-CZH_12_1_06	말다	context	smart-boundary	external-spacing	하나마나예요	하나 마나예요, 구성 경계
+KH-B200010-4-3642	되찾다	target	program-no-span	nonstandard-morphology	되찾에	되찾은 또는 되찾는

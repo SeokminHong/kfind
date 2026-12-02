@@ -26,6 +26,11 @@ name = "kfind-contextual-evidence"
 path = "src/bin/contextual-evidence.rs"
 required-features = ["contextual-evidence"]
 
+[[bin]]
+name = "kfind-robust"
+path = "src/bin/robust.rs"
+required-features = ["robust"]
+
 [[test]]
 name = "windows-terminal"
 path = "tests/windows_terminal.rs"
@@ -33,6 +38,7 @@ required-features = ["windows-terminal-test"]
 
 [features]
 contextual-evidence = ["kfind-matcher/contextual-evidence"]
+robust = ["kfind-matcher/robust"]
 distribution-assets = []
 pager-memory-benchmark = []
 windows-terminal-test = []

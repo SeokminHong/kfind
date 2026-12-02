@@ -1,0 +1,28 @@
+pair	side	query	pos	text	target	rule_id
+spacing-boundary	canonical	번	noun	사진을 두 번 확인했다.	번
+spacing-boundary	noisy	번	noun	사진을 두번 확인했다.	번	spacing-merge.insert-word-space
+spacing-boundary	negative	번	noun	번호를 적었다.
+spacing-internal	canonical	학교	noun	곧 학교에서 만났다.	학교에서
+spacing-internal	noisy	학교	noun	곧 학 교에서 만났다.	학 교에서	spacing-split.remove-internal-space
+spacing-internal	negative	전제	noun	전 제를 올렸습니다.
+copula	canonical	아니다	adjective	답이 아니라면 바꾼다.	아니라면
+copula	noisy	아니다	adjective	답이 아니다면 바꾼다.	아니다면	nonstandard-morphology.negative-copula-conditional
+copula	negative	아니다	adjective	날씨가 춥다면 쉬자.
+particle	canonical	학교	noun	학교는 멀다.	학교는
+particle	noisy	학교	noun	학교은 멀다.	학교은	nonstandard-morphology.particle-allomorph
+particle	negative	학교	noun	일요일에 교회를 다닌다.
+jamo	canonical	경험	noun	그 경험이 도움이 됐다.	경험이
+jamo	noisy	경험	noun	그 경혐이 도움이 됐다.	경혐이	hangul-typo.replace-jamo
+jamo	negative	구도	noun	구두를 샀습니다.
+transpose	canonical	두루미	noun	강에 두루미가 나타났다.	두루미가
+transpose	noisy	두루미	noun	강에 두미루가 나타났다.	두미루가	hangul-typo.transpose-adjacent-syllables
+transpose	negative	두루미	noun	유리로 된 그릇이다.
+repetition	canonical	진짜	adverb	이건 진짜 괜찮다.	진짜
+repetition	noisy	진짜	adverb	이건 지이인짜 괜찮다.	지이인짜	repetition.collapse-lengthened-vowel
+repetition	negative	진짜	adverb	이건 짜다.
+punctuation	canonical	학교	noun	학교가 멀다.	학교가
+punctuation	noisy	학교	noun	학~교가 멀다.	학~교가	punctuation-intrusion.remove-internal-separator
+punctuation	negative	학교	noun	여기서 학.교가 떨어져 있다.
+orthography	canonical	되다	verb	그 일은 잘 될 것이다.	될
+orthography	noisy	되다	verb	그 일은 잘 됄 것이다.	됄	orthographic-confusion.oe-adnominal-vowel
+orthography	negative	되다	verb	이제 돼지고기를 먹는다.

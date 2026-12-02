@@ -84,7 +84,7 @@ export interface PredicateFrameResource {
 "#;
 
 #[wasm_bindgen]
-pub struct PredicateFrameResource(PredicateFrames);
+pub struct PredicateFrameResource(pub(crate) PredicateFrames);
 
 #[wasm_bindgen]
 impl PredicateFrameResource {

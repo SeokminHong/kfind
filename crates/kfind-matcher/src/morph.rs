@@ -41,6 +41,8 @@ mod trailing;
 
 pub use candidate_retrieval::{CandidateExpr, CandidatePlan};
 pub use candidates::LocalAnalysisCandidate;
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+pub(crate) use context::{Direction as AdjacentTokenDirection, adjacent_token_span};
 use context::{
     StructuralCache, StructuralPreparation, StructuralRequest, needs_nominal_derivation,
 };
@@ -199,6 +201,37 @@ impl MorphMatcher {
     #[must_use]
     pub fn anchor_engine(&self) -> &AnchorEngine {
         &self.anchor_engine
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn has_attested_competing_surface(
+        &self,
+        resource: &ComponentResource,
+        token: &str,
+    ) -> bool {
+        let mut found = false;
+        resource.common_prefix_positions(token.as_bytes(), |length, positions| {
+            if found {
+                return;
+            }
+            if length == token.len() {
+                found = positions
+                    .iter()
+                    .any(|position| position.is_nominal_tag() || position.is_predicate());
+            } else if let [nominal] = positions
+                && nominal.is_nominal_tag()
+                && token.is_char_boundary(length)
+            {
+                let (stem, tail) = token.split_at(length);
+                found = self.particle_verifier.verify_exact(stem, tail).is_some();
+            }
+        });
+        found
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn has_valid_particle_chain(&self, stem: &str, suffix: &str) -> bool {
+        self.particle_verifier.verify_exact(stem, suffix).is_some()
     }
 
     /// Finds the next non-overlapping query match without morphology provenance.

@@ -3,6 +3,14 @@
 Rust의 선택적 `robust` 기능은 실험용 검색 API를 빌드에 추가한다. 기본 Core와
 Contextual npm 프로필은 이 기능 없이 빌드한다. Rust에서는 `contextual-evidence`와
 독립적으로 활성화할 수 있다. 공백 경계의 확인에는 이미 초기화한 component 자원을 사용한다.
+WASM의 `robust` 빌드에는 `compileRobust`가 추가된다. 이 빌드는 복구 원문과 분석
+문자열 범위를 각각의 UTF-16 좌표로 제공한다. Core와 Contextual npm 패키지의 기본
+프로필은 그대로 사용한다.
+
+`cargo build -p kfind-cli --features robust --bin kfind-robust`는 UTF-8 파일 또는
+표준 입력을 행 경계에서 나눈 블록으로 읽는 실험 CLI를 만든다. `--policy`로 복구를, 두 기능을 함께
+빌드했을 때 `--syntax`와 `--frames`로 문맥 검증을 선택한다. JSONL 좌표는 파일 시작을
+기준으로 한 UTF-8 바이트다. `--count`는 전체 반환 건수를 출력한다.
 
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 

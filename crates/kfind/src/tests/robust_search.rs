@@ -55,6 +55,7 @@ fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
     .unwrap();
     let options = CompileOptions::resolve(CompileOptionOverrides {
         pos: Some(CoarsePos::Verb),
+        normalization: Some(NormalizationMode::Canonical),
         ..CompileOptionOverrides::default()
     })
     .unwrap();
@@ -80,6 +81,49 @@ fn inserts_space_at_a_predicate_boundary_in_nfc_and_nfd() {
             .0
             .iter()
             .all(|item| item.recovery.is_none())
+    );
+}
+
+#[test]
+fn spacing_recovery_preserves_attested_compounds_with_particles() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("날", "VV+ETM"),
+                component_entry("날씨", "NNG"),
+                component_entry("소", "MM"),
+                component_entry("소년", "NNG"),
+                component_entry("두", "MM"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, raw, separate) in [("씨", "날씨는", "날 씨는"), ("년", "소년은", "소 년은")]
+    {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (matches, diagnostics) = matcher.find_all(raw);
+        assert!(matches.is_empty(), "{query}: {matches:?}");
+        assert_eq!(diagnostics.competing_surface_windows, 1, "{query}");
+        let (matches, _) = matcher.find_all(separate);
+        assert_eq!(matches.len(), 1, "{query}: {matches:?}");
+        assert!(matches[0].recovery.is_none());
+    }
+    let (matches, _) = engine
+        .compile_robust("번", &options, RobustnessPolicy::Exploratory)
+        .unwrap()
+        .find_all("두번");
+    assert_eq!(
+        matches[0].recovery.as_ref().unwrap().rule,
+        RecoveryRule::InsertWordSpace
     );
 }
 
@@ -129,6 +173,34 @@ fn exact_variants_report_the_full_raw_edit() {
             "눈송이에",
             RecoveryRule::InsertJamo,
         ),
+        (
+            "되다",
+            CoarsePos::Verb,
+            "됄",
+            "될",
+            RecoveryRule::OeAdnominalVowelConfusion,
+        ),
+        (
+            "학교",
+            CoarsePos::Noun,
+            "학교은",
+            "학교는",
+            RecoveryRule::RepairParticleAllomorph,
+        ),
+        (
+            "뵈다",
+            CoarsePos::Verb,
+            "봴",
+            "뵐",
+            RecoveryRule::OeAdnominalVowelConfusion,
+        ),
+        (
+            "진짜",
+            CoarsePos::Adverb,
+            "지이인짜",
+            "진짜",
+            RecoveryRule::CollapseLengthenedVowel,
+        ),
     ] {
         let options = CompileOptions::resolve(CompileOptionOverrides {
             pos: Some(pos),
@@ -157,4 +229,53 @@ fn exact_variants_report_the_full_raw_edit() {
         assert_eq!(canon_matches[0].matched.span, 0..canonical.len());
         assert!(canon_matches[0].recovery.is_none());
     }
+}
+
+#[test]
+fn dictionary_nominals_keep_their_verified_particle_chain() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[component_entry("구두", "NNG")],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    let matcher = engine
+        .compile_robust("구도", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let (matches, diagnostics) = matcher.find_all("구두를 샀다");
+    assert!(matches.is_empty());
+    assert_ne!(diagnostics.competing_surface_windows, 0);
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
+fn syntax_precision_uses_recovered_input_with_real_neighbors() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Adjective),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    let text = "답이 아니라면 고친다. 🙂 답이 아니다면 고친다.";
+    let matcher = engine
+        .compile_robust("아니다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let (items, diagnostics) = matcher.find_all_precision(text, None).unwrap();
+    assert_eq!(items.len(), 2);
+    assert!(items[0].recovery.is_none());
+    let second = &items[1];
+    assert_eq!(&text[second.matched.span.clone()], "아니다면");
+    let evidence = second.recovery.as_ref().unwrap();
+    assert_eq!(evidence.verification, RecoveryVerification::SyntaxPrecision);
+    assert_eq!(evidence.analysis_input, "답이 아니라면 고친다");
+    assert_eq!(&text[evidence.raw_window.clone()], "답이 아니다면 고친다");
+    assert_eq!(&text[evidence.raw_edit.clone()], "다");
+    assert_eq!(diagnostics.contextual_window_rejections, 0);
 }

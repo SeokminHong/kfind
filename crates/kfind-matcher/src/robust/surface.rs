@@ -66,6 +66,12 @@ impl SurfaceBranch {
                     (raw.strip_prefix(expected) == Some(expected))
                         .then_some(RecoveryRule::CollapseRepeatedSyllable)
                 });
+                for length in [2, 3] {
+                    candidate(NFC_HANGUL_SYLLABLE_BYTES * length, |raw, expected| {
+                        is_lengthened_vowel(raw, expected)
+                            .then_some(RecoveryRule::CollapseLengthenedVowel)
+                    });
+                }
             }
             SurfaceEdit::AdjacentSyllables => {
                 candidate(NFC_HANGUL_SYLLABLE_BYTES * 2, |raw, expected| {
@@ -99,23 +105,38 @@ impl SurfaceBranch {
 }
 
 fn jamo_difference(observed: char, canonical: char) -> Option<RecoveryRule> {
-    let split = |syllable| {
-        let mut jamo = ['\0'; 3];
-        let mut count = 0;
-        decompose_canonical(syllable, |part| {
-            jamo[count] = part;
-            count += 1;
-        });
-        (jamo, count)
-    };
-    let (raw, raw_count) = split(observed);
-    let (expected, expected_count) = split(canonical);
+    let raw = hangul_components(observed);
+    let expected = hangul_components(canonical);
     if raw.iter().zip(expected).filter(|(a, b)| **a != *b).count() != 1 {
         return None;
     }
-    Some(match raw_count.cmp(&expected_count) {
-        std::cmp::Ordering::Equal => RecoveryRule::ReplaceJamo,
-        std::cmp::Ordering::Less => RecoveryRule::InsertJamo,
-        std::cmp::Ordering::Greater => RecoveryRule::RemoveJamo,
+    Some(match (raw[2], expected[2]) {
+        ('\0', coda) if coda != '\0' => RecoveryRule::InsertJamo,
+        (coda, '\0') if coda != '\0' => RecoveryRule::RemoveJamo,
+        _ => RecoveryRule::ReplaceJamo,
     })
+}
+
+pub(super) fn hangul_components(syllable: char) -> [char; 3] {
+    let mut components = ['\0'; 3];
+    let mut count = 0;
+    decompose_canonical(syllable, |part| {
+        components[count] = part;
+        count += 1;
+    });
+    components
+}
+
+fn is_lengthened_vowel(raw: &str, expected: &str) -> bool {
+    let Some(syllable) = expected.chars().next() else {
+        return false;
+    };
+    let [onset, nucleus, coda] = hangul_components(syllable);
+    if coda == '\0' || !raw.chars().all(is_hangul_syllable) {
+        return false;
+    }
+    let mut syllables = raw.chars().map(hangul_components);
+    syllables.next() == Some([onset, nucleus, '\0'])
+        && syllables.next_back() == Some(['ᄋ', nucleus, coda])
+        && syllables.all(|part| part == ['ᄋ', nucleus, '\0'])
 }
