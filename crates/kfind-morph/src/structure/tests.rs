@@ -1190,6 +1190,46 @@ fn an_arguments_relative_and_main_clause_attachments_compete() {
 
 #[cfg(feature = "syntax-diagnostics")]
 #[test]
+fn fused_adnominal_origin_requires_the_predicate_ending_path() {
+    let resolver = resolver_from_entries([
+        expression("푼", "VV+ETM", "푸/VV/*+ᆫ/ETM/*"),
+        atomic("푼", "NNBC"),
+        expression("올", "VV+ETM", "오/VV/*+ᆯ/ETM/*"),
+        expression("먹은", "VV+ETM", "먹/VV/*+은/ETM/*"),
+    ]);
+    for (word, expected) in [
+        ("푼", &["푸", "풀"][..]),
+        ("올", &["오", "올"]),
+        ("먹은", &[]),
+    ] {
+        let syntax = resolver
+            .local_syntax(word, 0..word.len(), 64, char::is_alphanumeric)
+            .unwrap();
+        let candidates: std::collections::BTreeSet<_> = syntax
+            .paths
+            .iter()
+            .flat_map(|path| path.fused_adnominal_stems(word))
+            .map(|(stem, pos)| {
+                assert_eq!(pos, PredicatePos::Verb);
+                stem
+            })
+            .collect();
+        assert_eq!(
+            candidates,
+            expected.iter().map(|stem| (*stem).to_owned()).collect()
+        );
+        assert!(
+            syntax
+                .paths
+                .iter()
+                .filter(|path| path.role == crate::LocalSyntaxRole::Nominal)
+                .all(|path| path.fused_adnominal_stems(word).next().is_none())
+        );
+    }
+}
+
+#[cfg(feature = "syntax-diagnostics")]
+#[test]
 fn past_origins_require_a_verified_source_path_and_lexical_vowel_form() {
     use crate::{LexicalAlternation, LocalSyntaxRole};
 

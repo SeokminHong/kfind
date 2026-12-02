@@ -31,6 +31,13 @@ use alternation::{
     present_adnominal, present_declarative,
 };
 
+#[cfg(feature = "syntax-diagnostics")]
+pub(crate) fn regular_adnominal_matches(stem: &str, pos: PredicatePos, surface: &str) -> bool {
+    let entry = PredicateEntry::new(format!("{stem}다"), pos, LexicalAlternation::Regular);
+    past_adnominal(&entry, stem).is_ok_and(|form| form.surface == surface)
+        || future_adnominal(&entry, stem).is_ok_and(|form| form.surface == surface)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GenerateError {
     InvalidLemma(Box<str>),

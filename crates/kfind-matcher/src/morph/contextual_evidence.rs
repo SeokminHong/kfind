@@ -613,14 +613,36 @@ fn collect_alternatives(
             },
         };
         let first = alternatives.len();
+        let mut add_identity = |predicate: PredicateIdentity| {
+            if alternative.predicate.as_ref() == Some(&predicate) {
+                return;
+            }
+            let supported = ContextualAlternative {
+                frame_support: supports_frame(Some(&predicate)),
+                supports_query_origin: Some(supports_query_origin(&predicate)),
+                clause_arguments: clause_arguments(Some(&predicate)),
+                predicate: Some(predicate),
+                ..alternative.clone()
+            };
+            if !alternatives.contains(&supported) {
+                alternatives.push(supported);
+            }
+        };
+        if full_evidence && let Some(frames) = frames {
+            for (stem, pos) in path.fused_adnominal_stems(window.normalized()) {
+                let Some(pos) = frame_predicate_pos(pos) else {
+                    continue;
+                };
+                let lemma = format!("{stem}다").into_boxed_str();
+                if !frames.lookup(&lemma, pos).is_empty() {
+                    add_identity(PredicateIdentity { lemma, pos });
+                }
+            }
+        }
         if let Some((unaligned, predicate_pos, origins)) =
             path.past_vowel_analysis(window.normalized())
+            && let Some(pos) = frame_predicate_pos(predicate_pos)
         {
-            let pos = if predicate_pos == PredicatePos::Verb {
-                DataFinePos::Vv
-            } else {
-                DataFinePos::Va
-            };
             let regular = frames.zip(unaligned).and_then(|(frames, surface)| {
                 let lemma = format!("{surface}다").into_boxed_str();
                 if frames.lookup(&lemma, pos).is_empty() {
@@ -639,24 +661,7 @@ fn collect_alternatives(
                 .map(|origin| origin.lemma.clone())
                 .chain(regular)
             {
-                if alternative
-                    .predicate
-                    .as_ref()
-                    .is_some_and(|identity| identity.pos == pos && identity.lemma == lemma)
-                {
-                    continue;
-                }
-                let predicate = PredicateIdentity { lemma, pos };
-                let supported = ContextualAlternative {
-                    frame_support: supports_frame(Some(&predicate)),
-                    supports_query_origin: Some(supports_query_origin(&predicate)),
-                    clause_arguments: clause_arguments(Some(&predicate)),
-                    predicate: Some(predicate),
-                    ..alternative.clone()
-                };
-                if !alternatives.contains(&supported) {
-                    alternatives.push(supported);
-                }
+                add_identity(PredicateIdentity { lemma, pos });
             }
         }
         if !alternatives.contains(&alternative) {
@@ -737,15 +742,19 @@ fn predicate_identity(
         let (root, pos) = path.ha_derivation_root(text)?;
         (format!("{root}하다").into_boxed_str(), pos, true)
     };
-    let pos = match pos {
-        PredicatePos::Verb => DataFinePos::Vv,
-        PredicatePos::Adjective => DataFinePos::Va,
-        _ => return None,
-    };
+    let pos = frame_predicate_pos(pos)?;
     if derived && frames.is_none_or(|frames| frames.lookup(&lemma, pos).is_empty()) {
         return None;
     }
     Some(PredicateIdentity { lemma, pos })
+}
+
+fn frame_predicate_pos(pos: PredicatePos) -> Option<DataFinePos> {
+    match pos {
+        PredicatePos::Verb => Some(DataFinePos::Vv),
+        PredicatePos::Adjective => Some(DataFinePos::Va),
+        _ => None,
+    }
 }
 
 fn frame_support(
