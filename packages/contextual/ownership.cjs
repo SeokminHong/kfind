@@ -20,6 +20,9 @@ exports.guardBindings = function guardBindings(bindings) {
         descriptor.value = function (...args) {
           assertOwned(this, Class);
           if (Class === ContextualMatcher && frameMethods.has(name)) {
+            if (args[1] == null) {
+              throw new TypeError("PredicateFrameResource is required for frame evidence");
+            }
             assertOwned(args[1], PredicateFrameResource);
           }
           return Reflect.apply(method, this, args);

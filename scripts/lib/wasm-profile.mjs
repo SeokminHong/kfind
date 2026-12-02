@@ -68,8 +68,9 @@ for (const [target, subdir] of [["bundler", "generated"], ["nodejs", "node"]]) {
   }
   if (!contextual) assert.ok(!binary.includes(frameMagic), `${target}: frame decoder in Core`);
   const declarations = readFileSync(join(directory, "kfind.d.ts"), "utf8");
-  const declaredExports = [...declarations.matchAll(/^export (?:class|function|type|interface|const) (\w+)/gm)]
-    .map((match) => match[1]).sort();
+  const declaredNames = [...declarations.matchAll(/^export (?:class|function|type|interface|const) (\w+)/gm)]
+    .map((match) => match[1]);
+  const declaredExports = [...new Set(declaredNames)].sort();
   const entry = join(directory, "kfind.js");
   const bundleExports = target === "bundler"
     ? readFileSync(entry, "utf8").match(/export\s*\{([^}]+)\}\s*from "\.\/kfind_bg\.js"/)[1]

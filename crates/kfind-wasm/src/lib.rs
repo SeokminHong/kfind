@@ -273,3 +273,16 @@ fn nonnegative_u32(value: f64, name: &str) -> Result<usize, JsError> {
     }
     Ok(value as usize)
 }
+
+#[wasm_bindgen(typescript_custom_section)]
+const INSTANCE_TYPES: &str = r#"
+declare const kfindWasmInstance: unique symbol;
+
+export interface Kfind {
+    readonly [kfindWasmInstance]: void;
+}
+
+export interface Matcher {
+    readonly [kfindWasmInstance]: void;
+}
+"#;

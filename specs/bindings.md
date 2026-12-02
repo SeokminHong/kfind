@@ -88,6 +88,10 @@
   `findAllWithSyntax`는 문형 자료 없이 상세 통사 증거를 제공한다.
   같은 정책을 쓰는 호출은 상세 수준과 관계없이 같은 범위를 반환하며 분석을 유보한
   경우 기본 Smart 범위를 보존한다.
+- Contextual의 TypeScript 선언은 통사 증거와 판정 요약의 좌표, 표제어·품사,
+  논항과 문형 지지 상태를 제공한다. npm 프로필별 엔진과 매처 타입은
+  해당 프로필에서 생성한 객체에 대응한다. 리소스 bytes는 각 엔진이
+  자체 메모리에서 검증하고 디코딩한다.
 - 기본 CI는 Linux, Apple Silicon macOS와 x64 Windows에서 네이티브 Rust 테스트를 실행한다.
   POSIX process·file-lock 계약을 사용하는 benchmark guard와 `getrusage` 기반 morph index
   benchmark test는 Linux와 macOS에서 실행하고, Linux에서 MSRV의 `kfind-wasm` build를 검사한다.
