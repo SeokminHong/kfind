@@ -1,10 +1,10 @@
 """Compare observable roles and a type-only categorical role ranker."""
 
+import argparse
 import csv
 import json
 import math
 import re
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -47,7 +47,23 @@ def evidence(value):
     return result
 
 
-def samples(fixture, observations):
+def relative_features(observation, policy):
+    features = defaultdict(set)
+    if policy == "none":
+        return features
+    for item in split_items(observation["relative_constituents"]):
+        start, predicate, head, uncertain = re.fullmatch(r"(\d+)\.\.(\d+)>(\d+)(\??)", item).groups()
+        if uncertain and policy == "confirmed":
+            continue
+        state = "unresolved" if uncertain else "supported"
+        features[int(predicate)].add(f"{state}:relative-predicate")
+        features[int(head)].add(f"{state}:relative-nominal-head")
+        if start != predicate:
+            features[int(start)].add(f"{state}:relative-left-extent")
+    return features
+
+
+def samples(fixture, observations, constituents="none"):
     observed = {row["id"]: row for row in rows(observations) if row["form"] == "NFC"}
     for row in rows(fixture):
         gold = roles(row["roles"])
@@ -56,6 +72,7 @@ def samples(fixture, observations):
         unconfirmed = roles(actual["unresolved_roles"])
         token_count = len(re.findall(r"\w+", row["text"]))
         confirmed, uncertain = (evidence(actual[key]) for key in ("edges", "unresolved_edges"))
+        structural = relative_features(actual, constituents)
         for at, expected in gold.items():
             if len(expected) != 1:
                 raise ValueError(f"{row['id']} has multiple expected roles at {at}")
@@ -77,6 +94,7 @@ def samples(fixture, observations):
                 features.add("last")
             if allowed and allowed <= unconfirmed[at]:
                 features.add("unconfirmed-morphology")
+            features.update(structural[at])
             yield row["id"], at, next(iter(expected)), allowed, confirmed[at], uncertain[at], features
 
 
@@ -177,7 +195,12 @@ def assess(dataset, learned, weights):
 
 
 if __name__ == "__main__":
-    train, training_obs, test, test_obs = map(Path, sys.argv[1:])
-    development = list(samples(train, training_obs))
-    result = assess(samples(test, test_obs), fit(development), fit_linear(development))
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("train", "training_observations", "test", "test_observations"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--relative-constituents", choices=("none", "confirmed", "all"), default="none")
+    args = parser.parse_args()
+    development = list(samples(args.train, args.training_observations, args.relative_constituents))
+    evaluation = samples(args.test, args.test_observations, args.relative_constituents)
+    result = assess(evaluation, fit(development), fit_linear(development))
     print(json.dumps(result, ensure_ascii=False, indent=2))

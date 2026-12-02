@@ -1,7 +1,7 @@
 """Score the overt extent and nominal head of marked relative clauses."""
 
+import argparse
 import json
-import sys
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -117,5 +117,29 @@ def evaluate(fixture, corpus, observations):
     return totals
 
 
+def argument_evidence(fixture, observations):
+    observed = {row["id"]: row for row in rows(observations) if row["form"] == "NFC"}
+    totals = defaultdict(Counter)
+    for row in rows(fixture):
+        actual = observed[row["id"]]
+        edge = (row["relation"], int(row["left"]), int(row["right"]))
+        if edge in set(edges(actual["edges"])):
+            state = "direct"
+        elif edge in set(edges(actual["unresolved_edges"])):
+            state = "unresolved"
+        else:
+            state = "absent"
+        totals[row["judgment"]][state] += 1
+    return totals
+
+
 if __name__ == "__main__":
-    print(json.dumps(evaluate(*map(Path, sys.argv[1:])), ensure_ascii=False))
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("fixture", "corpus", "observations"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--argument-gold", type=Path)
+    args = parser.parse_args()
+    result = evaluate(args.fixture, args.corpus, args.observations)
+    if args.argument_gold:
+        result["arguments"] = argument_evidence(args.argument_gold, args.observations)
+    print(json.dumps(result, ensure_ascii=False))
