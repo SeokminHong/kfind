@@ -137,10 +137,42 @@ fn jamo_difference(observed: char, canonical: char) -> Option<RecoveryRule> {
     if raw.iter().zip(expected).filter(|(a, b)| **a != *b).count() != 1 {
         return None;
     }
-    Some(match (raw[2], expected[2]) {
-        ('\0', coda) if coda != '\0' => RecoveryRule::InsertJamo,
-        (coda, '\0') if coda != '\0' => RecoveryRule::RemoveJamo,
-        _ => RecoveryRule::ReplaceJamo,
+    let (raw, expected) = (raw[2], expected[2]);
+    if raw == expected {
+        return Some(RecoveryRule::ReplaceJamo);
+    }
+    match (final_cluster(raw), final_cluster(expected)) {
+        (Some([left, right]), Some([other_left, other_right]))
+            if left == other_left || right == other_right =>
+        {
+            Some(RecoveryRule::ReplaceJamo)
+        }
+        (None, Some(cluster)) if cluster.contains(&raw) => Some(RecoveryRule::InsertJamo),
+        (Some(cluster), None) if cluster.contains(&expected) => Some(RecoveryRule::RemoveJamo),
+        (None, None) => Some(match (raw, expected) {
+            ('\0', _) => RecoveryRule::InsertJamo,
+            (_, '\0') => RecoveryRule::RemoveJamo,
+            _ => RecoveryRule::ReplaceJamo,
+        }),
+        _ => None,
+    }
+}
+
+pub(super) fn final_cluster(coda: char) -> Option<[char; 2]> {
+    // The modern consonant clusters in the Unicode Hangul Jamo chart.
+    Some(match coda {
+        'ᆪ' => ['ᆨ', 'ᆺ'],
+        'ᆬ' => ['ᆫ', 'ᆽ'],
+        'ᆭ' => ['ᆫ', 'ᇂ'],
+        'ᆰ' => ['ᆯ', 'ᆨ'],
+        'ᆱ' => ['ᆯ', 'ᆷ'],
+        'ᆲ' => ['ᆯ', 'ᆸ'],
+        'ᆳ' => ['ᆯ', 'ᆺ'],
+        'ᆴ' => ['ᆯ', 'ᇀ'],
+        'ᆵ' => ['ᆯ', 'ᇁ'],
+        'ᆶ' => ['ᆯ', 'ᇂ'],
+        'ᆹ' => ['ᆸ', 'ᆺ'],
+        _ => return None,
     })
 }
 
@@ -166,4 +198,28 @@ fn is_lengthened_vowel(raw: &str, expected: &str) -> bool {
     syllables.next() == Some([onset, nucleus, '\0'])
         && syllables.next_back() == Some(['ᄋ', nucleus, coda])
         && syllables.all(|part| part == ['ᄋ', nucleus, '\0'])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{RecoveryRule, jamo_difference};
+
+    #[test]
+    fn counts_edits_to_the_members_of_a_final_cluster() {
+        for (observed, expected, rule) in [
+            ('잇', '있', Some(RecoveryRule::ReplaceJamo)),
+            ('일', '읽', Some(RecoveryRule::InsertJamo)),
+            ('익', '읽', Some(RecoveryRule::InsertJamo)),
+            ('밟', '밥', Some(RecoveryRule::RemoveJamo)),
+            ('안', '앉', Some(RecoveryRule::InsertJamo)),
+            ('앉', '않', Some(RecoveryRule::ReplaceJamo)),
+            ('얽', '얼', Some(RecoveryRule::RemoveJamo)),
+            ('앓', '핥', None),
+            ('읽', '있', None),
+            ('잇', '읽', None),
+            ('이', '읽', None),
+        ] {
+            assert_eq!(jamo_difference(observed, expected), rule);
+        }
+    }
 }

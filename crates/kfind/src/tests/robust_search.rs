@@ -87,6 +87,43 @@ fn recovers_missing_space_before_causal_boni_and_keeps_a_compound_verb() {
 }
 
 #[test]
+fn preserves_doubled_consonant_repairs_without_crossing_unrelated_final_clusters() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, standard_index) in [("v:읽다", 0), ("adj:있다", 1)] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        for surfaces in [
+            ["읽습니다", "있습니다", "잇습니다"],
+            ["읽습니다", "있습니다", "잇습니다"],
+        ] {
+            let [first, second, third] = surfaces;
+            let input = format!("🙂 {first}. {second}. {third}.");
+            let (found, _) = matcher.find_all(&input);
+            let hits: Vec<_> = found
+                .iter()
+                .map(|hit| {
+                    (
+                        &input[hit.matched.span.clone()],
+                        hit.recovery.as_ref().map(|evidence| evidence.rule),
+                    )
+                })
+                .collect();
+            let mut expected = vec![(surfaces[standard_index], None)];
+            if standard_index == 1 {
+                expected.push((third, Some(RecoveryRule::ReplaceJamo)));
+            }
+            assert_eq!(hits, expected, "{query} in {input}");
+        }
+    }
+}
+
+#[test]
 fn recovers_a_trailing_compatibility_consonant_only_after_a_complete_token() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions::resolve(CompileOptionOverrides {
