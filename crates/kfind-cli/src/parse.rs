@@ -59,8 +59,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "unicode_normalization",
-        "Choose Unicode matching (default: nfc; values: nfc, canonical, none).",
-        "Unicode 검색 방식을 선택합니다(기본값: nfc; 값: nfc, canonical, none).",
+        "Choose Unicode matching (default: canonical; values: nfc, canonical, none).",
+        "Unicode 검색 방식을 선택합니다(기본값: canonical; 값: nfc, canonical, none).",
     ),
     (
         "encoding",
