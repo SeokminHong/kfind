@@ -37,7 +37,7 @@
 - `--embedded`가 아니면 `predicates.enriched.tsv`를 같은 data 경로에서 선택적으로 탐색한다.
   파일이 없으면 core와 full POS만으로 계속 실행하고, 파일이 있으면 전체를 검증한 뒤 query를
   컴파일한다. 명시적 `--data-dir`에도 enriched 파일은 선택 사항이다.
-- component 초기화가 실패하면 `--explain-query`와 JSON match 출력도 생성하지 않는다. locale이
+- component 초기화가 실패하면 `--explain query`와 JSON match 출력도 생성하지 않는다. locale이
   적용된 오류를 stderr에 쓰되 파일 경로와 decoder 오류의 control character escape 정책을
   유지한다.
 - 전역 `--pos`와 atom 태그를 함께 사용하면 같은 품사일 때만 허용하고, 다르면 컴파일 오류를 낸다.
@@ -49,7 +49,7 @@
   경계, 구 간격, 정규화 옵션과 함께 지정하면 인수 오류를 반환한다.
 - `--embedded`는 full POS lexicon과 enriched 용언 데이터를 resolve하거나 읽지 않는다. compact
   component resource의 로드 여부는 `CandidateProgram`이 선언한 resource capability로
-  결정한다. `--explain-query`는
+  결정한다. `--explain query`는
   full POS 상태를 `not required (embedded mode)`로 출력한다.
 - `--init`과 `--uninstall`은 검색과 분리된 agent 통합 관리 mode다. 이 mode에서는 query가
   필요 없고 검색 옵션·경로를 함께 받을 수 없다. 두 mode는 함께 사용할 수 없다. `--agent`는
@@ -224,8 +224,8 @@ kfind 걷다 . --type-add 'docs:*.{md,mdx,txt}' --type docs
 ### 4.5 해석 확인
 
 ```bash
-kfind 걷다 --explain-query
-kfind 걷다 src --explain-match
+kfind 걷다 --explain query
+kfind 걷다 src --explain match
 kfind 걷다 src --json
 ```
 
@@ -312,9 +312,7 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--json`                  | flag                                       |               false | JSON Lines 출력                   |
 | `--color`                 | `auto`, `always`, `never`                  |              `auto` | 터미널 색상                       |
 | `--no-pager`              | flag                                       |               false | TTY에서도 pager를 사용하지 않음   |
-| `--explain-query`         | flag                                       |               false | 쿼리 계획 출력                    |
-| `--explain-match`         | flag                                       |               false | 생성 근거 출력                    |
-| `--explain-no-match`      | flag                                       |               false | 0건일 때 재검색 후보 출력         |
+| `--explain`               | `query`, `match`, `no-match`               |                없음 | 질의 계획, 일치 근거 또는 재검색 제안 |
 | `--sort`                  | `path`                                     |                없음 | 결과 정렬                         |
 | `--data-dir`              | 경로                                       |                자동 | 외부 데이터 디렉터리              |
 | `--user-lexicon`          | 경로                                       |                자동 | 사용자 사전                       |
@@ -362,7 +360,7 @@ UTF-8 바이트 위치다.
 2: 사용법, I/O, 데이터, 컴파일 오류
 ```
 
-`--explain-no-match`는 사람이 읽는 출력에서 검색이 정상 완료되고, 파일을 하나 이상 검색했으며
+`--explain no-match`는 사람이 읽는 출력에서 검색이 정상 완료되고, 파일을 하나 이상 검색했으며
 match가 0건일 때만 stderr에 재검색 후보를 출력한다. 기본 결과와 종료 코드는 바꾸지 않고
 다른 경계·품사 설정으로 자동 재검색하지 않는다. 현재 경계가 `any`가 아니면
 `--broad`를, 품사를 지정하지 않았으면 명시적 품사 지정 검토를 제안한다.
@@ -374,7 +372,7 @@ match가 0건일 때만 stderr에 재검색 후보를 출력한다. 기본 결�
 ### 14.5 표시 언어
 
 사람이 읽는 도움말, 인수 파싱 오류, 런타임 오류, 검색 진단과
-`--explain-query`·`--explain-match`의 설명 레이블은 영어와 한국어를 지원한다.
+`--explain query`와 `--explain match`의 설명 레이블은 영어와 한국어를 지원한다.
 표시 언어는 비어 있지 않은 첫 환경 변수를 다음 순서로 선택한다.
 
 ```text

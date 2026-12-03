@@ -228,3 +228,61 @@ impl Matcher {
             .find_all_structured(source, format, max_matches, diagnostics)
     }
 }
+
+#[cfg(feature = "robust")]
+impl AdvancedSearch {
+    fn search(
+        &self,
+        source: &str,
+        view: kfind_matcher::structured::InputView,
+        limit: usize,
+        diagnostics: &SearchDiagnostics,
+    ) -> ScopedSearchResult {
+        let mut matches = Vec::new();
+        let mut status = self.matcher.initial_recovery_status();
+        let complete = view.visit(source, self.matcher.plan().explicit_literal, |region| {
+            #[cfg(feature = "contextual-evidence")]
+            let evaluated = if self.precise {
+                self.matcher
+                    .find_all_precision_with_report(region.text(), None)
+            } else {
+                Ok(self
+                    .matcher
+                    .find_all_with_structural_diagnostics(region.text(), diagnostics))
+            };
+            #[cfg(not(feature = "contextual-evidence"))]
+            let evaluated = Ok::<_, ()>(
+                self.matcher
+                    .find_all_with_structural_diagnostics(region.text(), diagnostics),
+            );
+
+            let Ok((hits, report)) = evaluated else {
+                status = status.max(SearchStatus::Unsupported);
+                return ControlFlow::Continue(());
+            };
+            status = status.max(report.status);
+            for hit in hits {
+                if matches.len() == limit {
+                    return ControlFlow::Break(());
+                }
+                let mut physical = region.project_match(RoutedMatch {
+                    query_atom_indices: (0..hit.matched.atoms.len()).collect(),
+                    matched: hit.matched,
+                });
+                physical.recovered = hit.recovery.is_some();
+                matches.push(physical);
+            }
+            ControlFlow::Continue(())
+        });
+        let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
+        if structural_verification_incomplete {
+            status = status.max(SearchStatus::Partial);
+        }
+        ScopedSearchResult {
+            matches,
+            limit_reached: complete.is_break(),
+            structural_verification_incomplete,
+            status,
+        }
+    }
+}

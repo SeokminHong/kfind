@@ -8,12 +8,12 @@
 
 먼저 종료 코드와 stderr를 확인합니다. 일반 검색에서 1은 일치 없음, 2는 오류입니다. 오류가 없다면 같은 파일에서 조건을 하나씩 비교합니다.
 
-일반 텍스트 검색이 0건으로 완료되면 `--explain-no-match`는 현재 질의와 옵션을 바탕으로 경계·품사·full POS 사전 관련 재검색 옵션을 stderr에 제안합니다. 제안의 효과는 해당 옵션으로 다시 검색해 확인합니다.
+일반 텍스트 검색이 0건으로 완료되면 `--explain no-match`는 현재 질의와 옵션을 바탕으로 경계·품사·full POS 사전 관련 재검색 옵션을 stderr에 제안합니다. `--explain match`는 검색 결과에 표제어와 규칙 근거를 추가합니다.
 
 ```bash
 # 검색어와 사전 분석 확인
-kfind --explain-query --pos verb 걷다
-kfind --explain-no-match 걷다 sample.txt
+kfind --explain query v:걷다 sample.txt
+kfind --explain no-match 걷다 sample.txt
 
 # 같은 파일에서 경계 조건만 비교
 kfind --pos verb 걷다 sample.txt
@@ -29,7 +29,7 @@ kfind --literal 걸었다 sample.txt
 
 복구 결과 상태의 사용자 경로 확인과 실행 비용은 [복구 완료 상태 측정](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-recovery-completion-status.md)을 참고하세요.
 
-파일이 검색 대상에 포함되는지 CLI에 맞는 규칙으로 확인합니다. 네이티브 CLI는 ignore·glob·인코딩 조건을 사용합니다. npm CLI 사용자는 [설치 안내의 탐색 규칙](/guide/installation)을 확인합니다. `--explain-query`는 질의를 분석해 만든 검색 계획을 출력합니다.
+파일이 검색 대상에 포함되는지 CLI에 맞는 규칙으로 확인합니다. 네이티브 CLI는 ignore·glob·인코딩 조건을 사용합니다. npm CLI 사용자는 [설치 안내의 탐색 규칙](/guide/installation)을 확인합니다. `--explain query`는 질의를 분석해 만든 검색 계획을 출력합니다.
 
 `걷다`와 `걸다`는 활용형 `걸어`가 같으므로, `걷다` 검색에 `길을 걸어`와 `전화를 걸어`가 모두 나올 수 있습니다. 기본 Smart는 두 문맥에서 가능한 형태를 반환합니다.
 
