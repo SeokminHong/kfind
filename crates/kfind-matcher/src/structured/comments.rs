@@ -1,5 +1,6 @@
 use std::ops::{ControlFlow, Range};
 
+use super::sentence::SentenceText;
 use super::{InputFormat, LogicalRegion, RegionBuilder, markdown};
 
 pub(super) fn visit_physical<B>(
@@ -196,6 +197,12 @@ impl<'a> CommentRegion<'a> {
             self.builder.flush(&mut |body| {
                 markdown::visit(body.text(), |region| visit(body.compose(region)))
             })
+        } else if self.markdown_enabled {
+            let mut sentence = SentenceText::default();
+            for range in self.ranges.drain(..) {
+                sentence.source(&mut self.builder, range);
+            }
+            self.builder.flush(visit)
         } else {
             for range in self.ranges.drain(..) {
                 self.builder.source(range);
