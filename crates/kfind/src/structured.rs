@@ -173,31 +173,14 @@ impl Matcher {
         let diagnostics = SearchDiagnostics::default();
         let mut matches = Vec::new();
         let limit = options.limit.unwrap_or(usize::MAX);
-        let mut emit = |hit| {
+        let emit = |hit| {
             if matches.len() == limit {
                 return false;
             }
             matches.push(hit);
             true
         };
-        #[cfg(feature = "robust")]
-        let advanced = self
-            .advanced
-            .as_ref()
-            .map(|search| search.visit(source, view, &diagnostics, &mut emit));
-        #[cfg(not(feature = "robust"))]
-        let advanced = None;
-        let (complete, status) = advanced.unwrap_or_else(|| {
-            let complete = self
-                .inner
-                .visit_structured_matches(source, view, &diagnostics, emit);
-            let status = if diagnostics.structural_verification_incomplete() {
-                SearchStatus::Partial
-            } else {
-                SearchStatus::Complete
-            };
-            (complete, status)
-        });
+        let (complete, status) = self.visit_scoped(source, view, &diagnostics, emit);
         let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
         ScopedSearchResult {
             matches,
@@ -205,6 +188,28 @@ impl Matcher {
             structural_verification_incomplete,
             status,
         }
+    }
+
+    fn visit_scoped(
+        &self,
+        source: &str,
+        view: kfind_matcher::structured::InputView,
+        diagnostics: &SearchDiagnostics,
+        emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus) {
+        #[cfg(feature = "robust")]
+        if let Some(search) = &self.advanced {
+            return search.visit(source, view, diagnostics, emit);
+        }
+        let complete = self
+            .inner
+            .visit_structured_matches(source, view, diagnostics, emit);
+        let status = if diagnostics.structural_verification_incomplete() {
+            SearchStatus::Partial
+        } else {
+            SearchStatus::Complete
+        };
+        (complete, status)
     }
 
     /// Searches independent logical regions and returns physical UTF-8 coordinates.
