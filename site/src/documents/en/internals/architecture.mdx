@@ -65,6 +65,8 @@ Fuzzy and Precise compound queries share candidate discovery and verification ac
 
 ## Parallel traversal and output [#parallel-output]
 
+Line-local Markdown searches group independent sentences into batches. When reference links close within a line and their definitions appear at the end of the document, the batches share those definitions and retain the original byte ranges.
+
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning.
 
 Default output streams results by file. `--sort path` buffers results from all files to emit them in path order. The CLI exits normally when the reader closes the pipe.
