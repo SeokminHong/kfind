@@ -1,5 +1,5 @@
 import { Select } from '@base-ui/react/select';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 
 import { useDocumentTranslation } from '../i18n';
@@ -40,39 +40,42 @@ export function VersionSelector(): React.JSX.Element {
     };
   }, []);
 
-  const versions = useMemo(() => {
-    const published = manifest?.versions.map((entry) => entry.version) ?? [];
-    return published.includes(currentDocumentVersion)
-      ? published
-      : [currentDocumentVersion, ...published];
-  }, [manifest]);
-  const cleanVersion = isVersionedSiteBuild()
-    ? manifest?.latest
-    : currentDocumentVersion;
-  const options = versions.map((version) => ({
-    label:
-      cleanVersion !== undefined && version === cleanVersion
-        ? t('common.version.latest', { version })
-        : version,
-    value: version,
-  }));
+  const development = 'development';
+  const current = isVersionedSiteBuild() ? currentDocumentVersion : development;
+  const options =
+    manifest?.versions.map(({ version }) => ({
+      label:
+        version === manifest.latest
+          ? t('common.version.latest', { version })
+          : version,
+      value: version,
+    })) ?? [];
+  if (manifest !== undefined || current === development) {
+    options.unshift({
+      label: t('common.version.development'),
+      value: development,
+    });
+  }
+  if (!options.some(({ value }) => value === current)) {
+    options.push({ label: current, value: current });
+  }
 
   return (
     <Select.Root
       items={options}
       onValueChange={(version) => {
-        if (version === null || version === currentDocumentVersion) {
+        if (version === null || version === current) {
           return;
         }
         globalThis.location.assign(
-          versionHref(version, cleanVersion, {
+          versionHref(version === development ? '' : `/versions/${version}`, {
             hash: location.hash,
             pathname: location.pathname,
             search: location.search,
           }),
         );
       }}
-      value={currentDocumentVersion}
+      value={current}
     >
       <Select.Trigger
         aria-label={t('common.version.aria')}
@@ -157,15 +160,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function versionHref(
-  version: string,
-  cleanVersion: string | undefined,
+  prefix: string,
   location: {
     readonly hash: string;
     readonly pathname: string;
     readonly search: string;
   },
 ): string {
-  const path = location.pathname === '/' ? '/' : location.pathname;
-  const prefix = version === cleanVersion ? '' : `/versions/${version}`;
-  return `${prefix}${path}${location.search}${location.hash}`;
+  return `${prefix}${location.pathname}${location.search}${location.hash}`;
 }

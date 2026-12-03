@@ -257,9 +257,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   `X-Robots-Tag: noindex`를 넣고 HTML은 현재 locale의 `Content-Language`를 유지한다. 존재하지 않는
   버전·파일은 404, GET·HEAD 이외 method는 405로 응답하며 임의의 current asset으로 fallback하지
   않는다.
-- Header의 version selector는 R2 manifest와 현재 build version을 표시한다. 최신 게시 버전은 기존
-  clean path로, 다른 버전은 현재 route·locale query·fragment를 보존한
-  `/versions/VERSION/*` path로 이동한다. Manifest를 불러오지 못하면 현재 build version만 표시하고
+- Header의 version selector는 clean path의 개발 문서와 R2 manifest의 게시 버전을 표시한다.
+  게시 버전은 현재 route·locale query·fragment를 보존한 `/versions/VERSION/*` path로 이동한다.
+  Manifest를 불러오지 못하면 현재 문서만 표시하고
   문서 탐색을 막지 않는다. 좁은 화면에서도 언어 선택과 함께 접근 가능한 label과 select keyboard
   동작을 제공한다.
 - JavaScript와 resource 참조 문서는 npm asset의 역할, `@kfind/kfind/assets` resolver, browser
