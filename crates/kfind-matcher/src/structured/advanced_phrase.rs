@@ -8,7 +8,7 @@ use kfind_data::PredicateFrames;
 use kfind_morph::CoarsePos;
 use kfind_query::{AtomPlan, PhraseMatch, QueryComposition, QueryPlan, RoutedMatch};
 
-use super::{InputView, ProjectedMatch};
+use super::{InputView, ProjectedAnalysis, ProjectedMatch};
 use crate::morph::streaming_phrase::{select_verified, verified_atoms};
 use crate::robust::{RobustMatcher, RobustnessPolicy};
 use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
@@ -181,7 +181,7 @@ impl CompoundSearch {
                 });
                 atoms.push(spans);
             }
-            let emit_match = |matched: PhraseMatch, mut route: Vec<usize>| {
+            let project = |matched: PhraseMatch, mut route: Vec<usize>| {
                 if route.is_empty() {
                     route.extend(0..matched.atoms.len());
                 }
@@ -227,9 +227,28 @@ impl CompoundSearch {
                 {
                     hit.precision = decisions;
                 }
-                emit(hit)
+                hit
             };
-            let finished = select_verified(plan, text, &atoms, &representatives, emit_match);
+            let finished = select_verified(
+                plan,
+                text,
+                &atoms,
+                &representatives,
+                details,
+                |matched, route, alternatives| {
+                    let mut hit = project(matched, route);
+                    hit.alternatives = alternatives
+                        .into_iter()
+                        .map(|other| {
+                            ProjectedAnalysis::from(project(
+                                other.matched,
+                                other.query_atom_indices,
+                            ))
+                        })
+                        .collect();
+                    emit(hit)
+                },
+            );
             if finished {
                 ControlFlow::Continue(())
             } else {

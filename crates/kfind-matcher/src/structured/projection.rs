@@ -37,7 +37,11 @@ impl ProjectedMatch {
         if rank(&other) > rank(self) {
             std::mem::swap(self, &mut other);
         }
-        self.alternatives.append(&mut other.alternatives);
+        for alternative in other.alternatives.drain(..) {
+            if !self.alternatives.contains(&alternative) {
+                self.alternatives.push(alternative);
+            }
+        }
         if self.recovered == other.recovered
             && self.fragments == other.fragments
             && self.atoms == other.atoms

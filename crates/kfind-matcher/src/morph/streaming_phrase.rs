@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, BinaryHeap};
 use std::rc::Rc;
 
 use kfind_query::{
-    BoundaryPolicy, CandidateConsumption, PhraseMatch, PhrasePolicy, QueryGraph, VerifiedSpan,
+    BoundaryPolicy, CandidateConsumption, PhraseMatch, PhrasePolicy, QueryGraph, RoutedMatch,
+    VerifiedSpan,
 };
 
 use crate::{AnchorHit, SearchDiagnostics};
@@ -53,7 +54,27 @@ pub(super) fn select_each<'a>(
     at: usize,
     metadata: MatchMetadata,
     diagnostics: Option<&'a SearchDiagnostics>,
-    emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+    mut emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+) -> bool {
+    select_each_with_routes(
+        matcher,
+        haystack,
+        at,
+        metadata,
+        diagnostics,
+        false,
+        |hit, route, _| emit(hit, route),
+    )
+}
+
+pub(super) fn select_each_with_routes<'a>(
+    matcher: &MorphMatcher,
+    haystack: &'a [u8],
+    at: usize,
+    metadata: MatchMetadata,
+    diagnostics: Option<&'a SearchDiagnostics>,
+    preserve_routes: bool,
+    emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
     let mut candidates = CandidateStream::new(matcher, haystack, at, metadata, diagnostics);
     select_groups(
@@ -61,6 +82,7 @@ pub(super) fn select_each<'a>(
         &phrase_join_text(haystack),
         at,
         |group| candidates.next_group(group, |_| true),
+        preserve_routes,
         emit,
     )
 }
@@ -69,8 +91,23 @@ fn select_groups<'spans>(
     plan: &kfind_query::QueryPlan,
     text: &str,
     at: usize,
+    next_group: impl FnMut(&mut Vec<IndexedCandidate<'spans>>) -> Option<usize>,
+    preserve_routes: bool,
+    emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
+) -> bool {
+    if preserve_routes && plan.graph.is_some() {
+        select_groups_with_policy::<true>(plan, text, at, next_group, emit)
+    } else {
+        select_groups_with_policy::<false>(plan, text, at, next_group, emit)
+    }
+}
+
+fn select_groups_with_policy<'spans, const KEEP_ROUTES: bool>(
+    plan: &kfind_query::QueryPlan,
+    text: &str,
+    at: usize,
     mut next_group: impl FnMut(&mut Vec<IndexedCandidate<'spans>>) -> Option<usize>,
-    mut emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+    mut emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
     let mut group = Vec::new();
     let mut metrics = MetricCursor::new(text);
@@ -79,12 +116,13 @@ fn select_groups<'spans>(
         plan.graph.as_ref(),
         plan.phrase_policy,
         at,
+        KEEP_ROUTES,
     );
 
     while let Some(group_start) = next_group(&mut group) {
         let start = metrics.advance_to(group_start);
         selector.advance_to(start);
-        if !selector.settle(true, &mut emit) {
+        if !selector.settle::<KEEP_ROUTES>(true, &mut emit) {
             return false;
         }
         for candidate in group.drain(..) {
@@ -95,12 +133,12 @@ fn select_groups<'spans>(
             selector.push(candidate, end);
         }
         selector.finish_group(text, group_start, start);
-        if !selector.settle(true, &mut emit) {
+        if !selector.settle::<KEEP_ROUTES>(true, &mut emit) {
             return false;
         }
     }
 
-    selector.settle(false, &mut emit)
+    selector.settle::<KEEP_ROUTES>(false, &mut emit)
 }
 
 #[cfg(feature = "robust")]
@@ -137,7 +175,8 @@ pub(crate) fn select_verified(
     text: &str,
     atoms: &[Vec<VerifiedSpan>],
     representatives: &[usize],
-    emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+    preserve_routes: bool,
+    emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
     let mut atoms: Vec<_> = representatives
         .iter()
@@ -178,6 +217,7 @@ pub(crate) fn select_verified(
             }
             Some(start)
         },
+        preserve_routes,
         emit,
     )
 }
@@ -433,6 +473,7 @@ struct StreamingSelector<'a, 'spans> {
     policy: PhrasePolicy,
     layers: Vec<ActiveLayer<'spans>>,
     completed: BTreeMap<usize, PathState<'spans>>,
+    alternate_routes: Option<BTreeMap<usize, Vec<PathState<'spans>>>>,
     // Candidates are harvested only after a group remains beyond a pending match end.
     // They let a cursor advance recover prefixes that lost to an overlapping match.
     history: Vec<HistoryCandidate<'spans>>,
@@ -447,6 +488,7 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
         graph: Option<&'a QueryGraph>,
         policy: PhrasePolicy,
         at: usize,
+        preserve_routes: bool,
     ) -> Self {
         Self {
             graph,
@@ -459,6 +501,7 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
                 .map(|_| ActiveLayer::default())
                 .collect(),
             completed: BTreeMap::new(),
+            alternate_routes: (preserve_routes && graph.is_some()).then(BTreeMap::new),
             history: Vec::new(),
             history_floor: None,
             position: Position::default(),
@@ -534,11 +577,33 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
             }
             std::collections::btree_map::Entry::Occupied(mut entry) => {
                 let current = entry.get();
-                if path.final_end() > current.final_end()
-                    || (path.final_end() == current.final_end()
-                        && path.compare_precedence(current).is_lt())
-                {
-                    entry.insert(path);
+                match path.final_end().cmp(&current.final_end()) {
+                    Ordering::Greater => {
+                        entry.insert(path);
+                        if let Some(routes) = &mut self.alternate_routes {
+                            routes.remove(&start);
+                        }
+                    }
+                    Ordering::Equal => {
+                        let order = path.compare_precedence(current);
+                        let secondary = if order.is_lt() {
+                            entry.insert(path)
+                        } else {
+                            path
+                        };
+                        if !order.is_eq()
+                            && let Some(routes) = &mut self.alternate_routes
+                        {
+                            let routes = routes.entry(start).or_default();
+                            if !routes
+                                .iter()
+                                .any(|route| route.compare_precedence(&secondary).is_eq())
+                            {
+                                routes.push(secondary);
+                            }
+                        }
+                    }
+                    Ordering::Less => {}
                 }
             }
         }
@@ -577,10 +642,10 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
         self.position = start;
     }
 
-    fn settle(
+    fn settle<const KEEP_ROUTES: bool>(
         &mut self,
         has_more_input: bool,
-        emit: &mut impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+        emit: &mut impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
     ) -> bool {
         loop {
             let Some((&complete_start, _)) = self.completed.first_key_value() else {
@@ -610,7 +675,20 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
             };
             let matched = path.into_match();
             self.cursor = matched.span.end;
-            if !emit(matched, route) {
+            let mut alternatives = Vec::new();
+            if KEEP_ROUTES
+                && let Some(mut routes) = self
+                    .alternate_routes
+                    .as_mut()
+                    .and_then(|routes| routes.remove(&complete_start))
+            {
+                routes.sort_by(PathState::compare_precedence);
+                alternatives.extend(routes.into_iter().map(|path| RoutedMatch {
+                    query_atom_indices: path.atom_indices(),
+                    matched: path.into_match(),
+                }));
+            }
+            if !emit(matched, route, alternatives) {
                 return false;
             }
             self.rebuild_from_history();
@@ -626,6 +704,9 @@ impl<'a, 'spans> StreamingSelector<'a, 'spans> {
             layer.clear();
         }
         self.completed.clear();
+        if let Some(routes) = &mut self.alternate_routes {
+            routes.clear();
+        }
         self.history_floor = None;
 
         for candidate in replay {
@@ -1164,9 +1245,9 @@ pub(super) fn select_verified_spans(
     });
     let mut next_sequence = vec![0; atom_spans.len()];
     let mut metrics = MetricCursor::new(text);
-    let mut selector = StreamingSelector::new(atom_spans.len(), None, policy, 0);
+    let mut selector = StreamingSelector::new(atom_spans.len(), None, policy, 0, false);
     let mut selection = empty_selection();
-    let mut emit = |matched, route| collect_match(&mut selection, limit, matched, route);
+    let mut emit = |matched, route, _| collect_match(&mut selection, limit, matched, route);
     let offset = 0;
     while offset < candidates.len() {
         let start_byte = candidates[offset].span.token.start;
@@ -1175,7 +1256,7 @@ pub(super) fn select_verified_spans(
                 .partition_point(|candidate| candidate.span.token.start == start_byte);
         let start = metrics.advance_to(start_byte);
         selector.advance_to(start);
-        if !selector.settle(true, &mut emit) {
+        if !selector.settle::<false>(true, &mut emit) {
             return selection;
         }
         for candidate in candidates.drain(offset..end_offset) {
@@ -1195,10 +1276,10 @@ pub(super) fn select_verified_spans(
             );
         }
         selector.finish_group(text, start_byte, start);
-        if !selector.settle(true, &mut emit) {
+        if !selector.settle::<false>(true, &mut emit) {
             return selection;
         }
     }
-    selector.settle(false, &mut emit);
+    selector.settle::<false>(false, &mut emit);
     selection
 }

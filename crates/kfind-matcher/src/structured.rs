@@ -209,6 +209,7 @@ impl MorphMatcher {
             view.into(),
             diagnostics,
             MatchMetadata::Provenance,
+            false,
             emit,
         )
     }
@@ -219,21 +220,28 @@ impl MorphMatcher {
         view: InputView,
         diagnostics: &SearchDiagnostics,
         metadata: MatchMetadata,
+        preserve_routes: bool,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> bool {
         view.visit(source, self.plan().explicit_literal, |region| {
-            if self.visit_matches(
+            if self.visit_matches_with_routes(
                 region.text().as_bytes(),
                 metadata,
                 diagnostics,
-                |matched, mut route| {
+                preserve_routes,
+                |matched, mut route, alternatives| {
                     if route.is_empty() {
                         route.extend(0..matched.atoms.len());
                     }
-                    emit(region.project_match(RoutedMatch {
+                    let mut hit = region.project_match(RoutedMatch {
                         matched,
                         query_atom_indices: route,
-                    }))
+                    });
+                    hit.alternatives = alternatives
+                        .into_iter()
+                        .map(|route| ProjectedAnalysis::from(region.project_match(route)))
+                        .collect();
+                    emit(hit)
                 },
             ) {
                 ControlFlow::Continue(())

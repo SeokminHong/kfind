@@ -440,16 +440,30 @@ impl MorphMatcher {
         diagnostics: &SearchDiagnostics,
         mut emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
     ) -> bool {
+        self.visit_matches_with_routes(haystack, metadata, diagnostics, false, |hit, route, _| {
+            emit(hit, route)
+        })
+    }
+
+    pub(crate) fn visit_matches_with_routes(
+        &self,
+        haystack: &[u8],
+        metadata: MatchMetadata,
+        diagnostics: &SearchDiagnostics,
+        preserve_routes: bool,
+        mut emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
+    ) -> bool {
         if self.plan.atoms.len() > 1
             || self.plan.graph.is_some()
             || self.fused_copula_anchor.is_some()
         {
-            return streaming_phrase::select_each(
+            return streaming_phrase::select_each_with_routes(
                 self,
                 haystack,
                 0,
                 metadata,
                 Some(diagnostics),
+                preserve_routes,
                 emit,
             );
         }
@@ -466,7 +480,7 @@ impl MorphMatcher {
                 return true;
             };
             at = matched.token.end;
-            if !emit(single_atom_phrase(matched), Vec::new()) {
+            if !emit(single_atom_phrase(matched), Vec::new(), Vec::new()) {
                 return false;
             }
         }
