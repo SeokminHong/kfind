@@ -30,6 +30,9 @@ For Korean lemma and inflection searches in source code or documentation, load a
 4. stdout의 JSON Lines를 parse하고 stderr의 진단을 분리합니다.
 5. 일치한 문맥을 읽고 false positive를 제외합니다. 후보가 많으면 기본 형태 검색을 사용합니다.
 
+종료 코드 2와 `verification-limit`, `presentation-limit` 등 진단이 함께 나오면
+stdout의 확인된 일치를 미완료 검색의 결과로 취급합니다.
+
 ```sh
 kfind --broad --json 'v:검증하다' src docs
 ```

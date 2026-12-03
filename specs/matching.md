@@ -2711,36 +2711,26 @@ matcher 예상 메모리: 최대 64 MiB
 ### 12.2 파일 읽기와 줄 검색
 
 줄 경계를 넘지 않는 Markdown 질의는 독립 문장의 경계에서 분석 배치를 나눈다.
-한 줄 안에서 닫힌 명시적 참조 링크와 문서 말미의 단순 참조 정의를 사용하는
-문서는 정의 표를 한 번 준비해 배치 전체에 공유한다. 배치의 논리 텍스트와
-좌표 지도는 검색한 뒤 해제한다.
+한 줄 안에서 닫힌 참조 링크와 본문에서 빈 줄로 구분된 단순 참조 정의를 사용하는
+문서는 정의 표를 원문 순서로 준비해 배치 전체에 공유한다. 독립 문장이 확인된
+긴 블록 주석도 본문과 좌표 지도를 배치별로 만든다.
+
+네이티브 Auto는 뒤 입력과 독립성을 확인한 앞 구간을 읽는 동안 검색한다. 일반
+텍스트에는 Raw 검색을 적용한다. 하나의 Markdown 파서 입력이 4 MiB를 초과하고
+독립 배치로 나눌 수 없으면 Raw 일치를 반환하고 표현 제한 상태를 기록한다.
 
 Fuzzy와 Precise의 복합 질의는 같은 atom 계획의 표준·복구·정밀 검증 결과를
 공유한다. 결합 단계에서는 배치 내 후보를 원문 순서로 병합하고 경로별 atom
-인덱스를 유지한다. Raw에서 LF 경계를 넘지 않는 계획은 물리적인 줄 끝을 기준으로
+인덱스를 유지한다. Raw에서 LF 경계를 넘지 않는 단일·복합 계획은 물리적인 줄 끝을 기준으로
 배치를 나눈다. 결과 제한이나 사용자 중단에 이르면 후속 배치는 검증하지 않는다.
 
-`grep-searcher`를 파일 읽기 계층으로 사용한다.
+`grep-searcher`는 인코딩, 줄 종결, 바이너리 감지와 줄 단위 검색을 담당한다.
+형태 matcher는 `grep_matcher::Matcher`를 구현한다. CLI 출력기는 원문 레코드를
+텍스트, JSON Lines 또는 요약으로 표현한다.
 
-담당 범위:
-
-- buffered search
-- 줄 종결 처리
-- 바이너리 감지
-- mmap 사용 여부
-- context 출력 지원
-- 인코딩 변환 설정
-
-형태 matcher는 `grep_matcher::Matcher`를 구현한다. 기본 터미널 출력과 요약 출력은 `grep-printer`를 우선 재사용하고, 형태 생성 근거가 필요한 JSON과 explain 출력만 확장한다.
-
-검색 계획의 anchor가 LF를 포함하지 않으면 matcher는 LF line terminator를 선언한다. `grep-searcher`는 multi-line 기능을 켠 상태에서도 이 선언을 보고 전체 buffer에서 raw anchor가 있는 줄만 후보로 고르고, 후보 줄을 분리한 뒤 형태·경계 검증을 수행한다. LF를 포함하는 literal 계획은 line terminator를 선언하지 않아 multi-line 경로에서 검색한다.
-
-```rust
-pub struct MorphMatcher {
-    pub plan: Arc<QueryPlan>,
-    pub anchor_engine: AnchorEngine,
-}
-```
+줄 안에서 실행할 수 있는 계획은 LF를 줄 종결자로 선언한다. Raw 검색은 anchor를
+포함한 줄에서 형태와 경계를 검증한다. LF를 포함하는 Literal 질의는 여러 줄을
+포함한 원문에서 검색한다.
 
 metadata가 필요 없는 검색에서 `grep_matcher::Matcher::find_at`은 다음 검증된 token span의 바이트
 범위만 반환하며 origin과 rule path를 복제하거나 병합하지 않는다. metadata가 필요한 line-local

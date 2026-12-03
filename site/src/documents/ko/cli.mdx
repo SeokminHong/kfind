@@ -74,4 +74,4 @@ kfind --json --sort path 걷다 src
 kfind --explain query v:걷다
 ```
 
-기본 출력은 크기가 제한된 스트림으로 기록합니다. `--sort path`는 경로 순서를 일정하게 유지하기 위해 모든 파일 결과를 버퍼링합니다. `--json`은 UTF-8 원문 span과 [생성 근거](/reference/glossary#provenance)를 JSON Lines로 출력합니다. `--explain query`는 컴파일된 분석과 [후보 프로그램](/reference/glossary#candidate-program)을 검색 결과 앞에 출력합니다.
+기본 출력은 용량이 제한된 큐로 레코드를 전달합니다. `--sort path`는 경로를 수집하고 정렬한 뒤 파일을 작업자에 할당합니다. 레코드는 용량이 제한된 큐를 거쳐 파일 순서대로 전달합니다. `--json`은 UTF-8 원문 span과 [생성 근거](/reference/glossary#provenance)를 JSON Lines로 출력합니다. `--explain query`는 컴파일된 분석과 [후보 프로그램](/reference/glossary#candidate-program)을 검색 결과 앞에 출력합니다.

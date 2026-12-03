@@ -18,4 +18,6 @@ The native CLI uses a bounded output buffer. The npm CLI traverses paths in a de
 
 Resource and compile errors return exit status 2. A retry with `any` changes the boundary policy and produces a separate result.
 
+A search can emit verified records before returning status 2 with a diagnostic such as `verification-limit` or `presentation-limit`. Mark those records as the results of an incomplete search.
+
 A completed search with no matches returns exit status 1.

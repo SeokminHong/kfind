@@ -70,13 +70,20 @@ for (const [profile, flags] of [["smart", ["off", "off"]], ["advanced", ["explor
       const resultHash = digest(JSON.stringify(first.map(({ hits, structural_verification_incomplete }) =>
         [hits, structural_verification_incomplete])));
       if (round === 0) {
-        runs[index].push({ quality: quality(first), resultHash });
+        const verification = {};
+        for (const row of first) {
+          const label = row.verification ?? (row.structural_verification_incomplete ? "incomplete" : "complete");
+          verification[label] = (verification[label] ?? 0) + 1;
+        }
+        runs[index].push({ quality: quality(first), resultHash, verification });
       } else {
         assert.equal(runs[index][0].resultHash, resultHash);
         const slowest = [...prepared].sort((a, b) => b.search_ns - a.search_ns).slice(0, 10)
           .map(({ query, search_ns }) => ({ id: cases[query].id, query: cases[query].query, search_ns }));
         runs[index].push({
           initial: times(first, "compile_ns"),
+          firstSearch: times(first, "search_ns"),
+          oneShot: times(first, "total_ns"),
           prepared: times(prepared, "search_ns"),
           stages: output.stages_ns,
           serializationNs: output.serialization_ns,

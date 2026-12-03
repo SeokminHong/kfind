@@ -57,15 +57,16 @@ Resource bytes must pass schema, release version, source SHA-256, section digest
 
 ## Scan path [#scan-path]
 
-For line-local fuzzy and precise searches of raw source, `--count` evaluates batches of complete lines and releases each batch after counting.
-The native CLI buffers decoded source for document and comment searches. `--count` counts
-physical lines from match ranges. `--quiet` and `--files-with-matches` stop checking ranges
-at the first match. These output modes use neither a line-offset table nor detailed match records.
+Line-local Fuzzy and Precise searches evaluate the physical source in batches ending at line boundaries.
+Native Auto searches process independent prefixes as the decoder reads them. Plain prefixes use Raw
+search. Inputs whose presentation spans an unresolved boundary can retain decoded source until a region is complete.
+`--count` counts physical lines from match ranges. `--quiet` and `--files-with-matches` stop reading once a verified
+match in an independent region satisfies the request. These modes work directly with ranges.
 For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
-With `--quiet` or `--files-with-matches`, a match in a fully delimited comment in the first input batch stops further decoding.
+Auto bounds input to one Markdown parser invocation. When a region exceeds that budget and cannot be split into independent batches, the physical search still runs and the result records the presentation limit.
 
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |

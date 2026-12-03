@@ -1,0 +1,186 @@
+[
+  {
+    "id": "pos:ud-korean-kaist:MH2_0070-s169:18:0",
+    "query": "머무르다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 80, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0180-s90:6:0",
+    "query": "벗어나다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 74, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0070-s169:13:0",
+    "query": "보이다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 80, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0190-s175:13:0",
+    "query": "이룩하다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 66, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0190-s132:17:0",
+    "query": "밝히다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 71, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s244:2:0",
+    "query": "갖다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 73, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0180-s198:13:0",
+    "query": "바르다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 73, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0180-s280:5:0",
+    "query": "움직이다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 66, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s444:3:0",
+    "query": "날다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 68, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0190-s205:11:0",
+    "query": "치르다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 73, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0180-s176:16:0",
+    "query": "있다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 67, limit: 64 })",
+      "Window(NormalizedScalars { actual: 67, limit: 64 })",
+      "Window(NormalizedScalars { actual: 67, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0190-s175:6:0",
+    "query": "먹이다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 66, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0070-s143:3:0",
+    "query": "의하다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 81, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0070-s95:14:0",
+    "query": "이르다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 77, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0110-s77:18:0",
+    "query": "되다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 72, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s133:17:0",
+    "query": "못하다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 84, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s205:9:2",
+    "query": "나다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 65, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:M2TA_070-s13:15:0",
+    "query": "축내다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 68, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s111:3:0",
+    "query": "들어맞다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 78, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0180-s217:11:0",
+    "query": "행하다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 75, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s111:1:0",
+    "query": "이렇다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 78, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s205:16:0",
+    "query": "바쁘다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 65, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s63:5:0",
+    "query": "가깝다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 89, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0070-s51:14:0",
+    "query": "적다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 66, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s268:17:0",
+    "query": "보다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 66, limit: 64 })"
+    ]
+  },
+  {
+    "id": "pos:ud-korean-kaist:MH2_0010-s7:10:0",
+    "query": "깊다",
+    "causes": [
+      "Window(NormalizedScalars { actual: 68, limit: 64 })"
+    ]
+  }
+]

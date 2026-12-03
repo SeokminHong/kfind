@@ -1,14 +1,30 @@
+import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency-en.svg';
+
 <Eyebrow>BENCHMARKS · RECORDS</Eyebrow>
 
 # Benchmark reports
 
 ## Report structure [#reports]
 
-The [kfind 2.0 integration evaluation](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md) provides the execution conditions, raw observations, and reproduction steps for the current quality and performance tables.
+The [kfind 2.0 integration evaluation](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md) provides the conditions, raw observations, and reproduction steps for the 2.0 release baseline.
+
+The [search engine integration audit](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-search-engine-integration.md) compares the release baseline and later main with the same resource hashes. It covers search equivalence, early termination, memory, resource loading, and independent quality.
 
 The [source reports](https://github.com/kfind-project/kfind/tree/main/docs/benchmarks) record revisions, environments, inputs, commands, and baseline comparisons by date.
 
 Quality reports include case-level dispositions and unclassified counts.
+
+## Prepared native search latency [#prepared-native]
+
+Canonical 1,000 with fixed resources. The bars show median per-run percentiles after one warm-up and five measurements. Each panel has its own scale. [Raw measurements and revisions](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-search-engine-integration.md#native-실행-비용)
+
+<img
+  src={preparedLatency}
+  width="720"
+  height="378"
+  style={{ width: '100%', maxWidth: 720, height: 'auto' }}
+  alt="Baseline and audited builds compared at p95 and p99 for Smart and Fuzzy + Precise"
+/>
 
 ## Natural corrections in technical sources [#natural-git]
 
