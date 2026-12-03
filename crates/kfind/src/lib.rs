@@ -4,6 +4,7 @@
 //! then search any number of UTF-8 byte slices without filesystem or CLI dependencies.
 
 pub mod expert;
+mod structured;
 
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -20,6 +21,9 @@ pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
 pub use kfind_matcher::robust::{
     RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RecoverySearchReport,
     RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, RobustnessPolicy,
+};
+pub use kfind_matcher::structured::{
+    AtomFragments, InputFormat, LogicalRegion, ProjectedMatch, SourceMapping, UnknownInputFormat,
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
@@ -440,6 +444,7 @@ mod tests {
     mod candidate_retrieval;
     #[cfg(feature = "robust")]
     mod robust_search;
+    mod structured_search;
     use kfind_data::{
         DataFinePos, LexiconData, MecabSourceMorphologyEntry, ModifierRecord, NominalRecord,
         collect_pos_entries, encode_component_resource, encode_pos_lexicon,

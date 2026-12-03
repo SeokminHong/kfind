@@ -88,7 +88,7 @@ pub struct VerificationCounters {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MatchLimitExceeded {
-    limit: usize,
+    pub(crate) limit: usize,
 }
 
 impl MatchLimitExceeded {
@@ -419,6 +419,45 @@ impl MorphMatcher {
                 query_atom_indices,
             })
             .collect())
+    }
+
+    pub(crate) fn visit_matches(
+        &self,
+        haystack: &[u8],
+        metadata: MatchMetadata,
+        diagnostics: &SearchDiagnostics,
+        mut emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+    ) -> bool {
+        if self.plan.atoms.len() > 1
+            || self.plan.graph.is_some()
+            || self.fused_copula_anchor.is_some()
+        {
+            return streaming_phrase::select_each(
+                self,
+                haystack,
+                0,
+                metadata,
+                Some(diagnostics),
+                emit,
+            );
+        }
+        let mut at = 0;
+        let mut structural_cache = StructuralCache::new(Some(diagnostics));
+        loop {
+            structural_cache.clear_windows();
+            let Some(matched) = self.find_single_atom_best_with_cache(
+                haystack,
+                at,
+                metadata,
+                &mut structural_cache,
+            ) else {
+                return true;
+            };
+            at = matched.token.end;
+            if !emit(single_atom_phrase(matched), Vec::new()) {
+                return false;
+            }
+        }
     }
 
     #[must_use]
@@ -2132,7 +2171,7 @@ impl Matcher for MorphMatcher {
 }
 
 #[derive(Clone, Copy)]
-enum MatchMetadata {
+pub(crate) enum MatchMetadata {
     SpanOnly,
     Provenance,
 }

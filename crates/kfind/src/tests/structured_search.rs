@@ -1,0 +1,427 @@
+use std::ops::{ControlFlow, Range};
+
+use super::*;
+
+fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> String {
+    let parts = if parts.is_empty() {
+        std::slice::from_ref(covering)
+    } else {
+        parts
+    };
+    parts.iter().map(|part| &source[part.clone()]).collect()
+}
+
+#[test]
+fn whitespace_and_comment_presentations_preserve_routes_and_origins() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions {
+        phrase: PhrasePolicy { max_gap: 1 },
+        ..CompileOptions::default()
+    };
+    let plain = "사용자의 입력을 검증한 후 저장한다.";
+    for query in ["입력을 검증하다", "n:입력 (v:확인하다 | v:검증하다)"] {
+        let matcher = engine.compile(query, &options).unwrap();
+        let expected = matcher.find_all_with_routes(plain.as_bytes());
+        assert_eq!(expected.len(), 1);
+        let cases = [
+            (
+                InputFormat::Prose,
+                " \t사용자의   입력을\r\n \t검증한 후 저장한다.".to_owned(),
+            ),
+            (
+                InputFormat::CComments,
+                "/**\n * 사용자의 입력을\n * 검증한 후 저장한다.\n */".to_owned(),
+            ),
+            (
+                InputFormat::HtmlComments,
+                "<!-- 사용자의 입력을\r\n  검증한 후 저장한다. -->".to_owned(),
+            ),
+        ];
+        let line_formats = [
+            (InputFormat::CComments, "//"),
+            (InputFormat::RustComments, "///"),
+            (InputFormat::RustComments, "//!"),
+            (InputFormat::HashComments, "#"),
+            (InputFormat::SqlComments, "--"),
+            (InputFormat::SemicolonComments, ";"),
+        ];
+        let transformed = line_formats.into_iter().flat_map(|(format, marker)| {
+            ["\n", "\r\n"].into_iter().map(move |newline| (
+                format,
+                format!(" {marker} 사용자의 입력을{newline}\t {marker}\t검증한 후 저장한다.{newline}"),
+            ))
+        });
+        for (format, source) in cases.into_iter().chain(transformed) {
+            let actual = matcher
+                .find_all_structured(&source, format, 1, &SearchDiagnostics::default())
+                .unwrap();
+            assert_eq!(actual.len(), 1, "{source:?}");
+            let matched = &actual[0];
+            assert_eq!(
+                matched.routed.query_atom_indices,
+                expected[0].query_atom_indices
+            );
+            for (physical, logical) in matched
+                .routed
+                .matched
+                .atoms
+                .iter()
+                .zip(&expected[0].matched.atoms)
+            {
+                assert_eq!(physical.origins, logical.origins, "{source:?}");
+                assert_eq!(
+                    source[physical.token.clone()],
+                    plain[logical.token.clone()],
+                    "{source:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn markdown_inside_words_preserves_analysis_and_physical_fragments() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    type Presentation = (&'static str, &'static [&'static str]);
+    let cases: &[(&str, &str, &[Presentation])] = &[
+        (
+            "검증하다",
+            "검증했다",
+            &[
+                ("**검증했다**", &["검증했다"]),
+                ("검증**했다**", &["검증", "했다"]),
+                ("***검증***~~했다~~", &["검증", "했다"]),
+                ("&#44160;증**했다**", &["&#44160;증", "했다"]),
+                ("[검증](https://example.test)**했다**", &["검증", "했다"]),
+            ],
+        ),
+        (
+            "v:검증하다",
+            "검증하다",
+            &[
+                ("*검증*하다", &["검증", "하다"]),
+                ("_검증하다_", &["검증하다"]),
+                ("__검증하다__", &["검증하다"]),
+            ],
+        ),
+        (
+            "n:사용자",
+            "사용자의",
+            &[
+                ("**사용자**의 입력", &["사용자", "의"]),
+                ("[사용자](url)의 입력", &["사용자", "의"]),
+                (
+                    "![사용자][label]의 입력\n\n[label]: /목적지",
+                    &["사용자", "의"],
+                ),
+            ],
+        ),
+        (
+            "n:데이터베이스",
+            "데이터베이스에서",
+            &[(
+                "데이터<strong>베이스</strong>에서",
+                &["데이터", "베이스", "에서"],
+            )],
+        ),
+        (
+            "v:검증하다",
+            "검증했다",
+            &[
+                ("검증**했다**", &["검증", "했다"]),
+                ("ᄀ**ᅥᆷ**증했다", &["ᄀ", "ᅥᆷ", "증했다"]),
+            ],
+        ),
+    ];
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for &(query, logical_source, presentations) in cases {
+        let matcher = engine.compile(query, &options).unwrap();
+        let expected = matcher.find_all(logical_source.as_bytes());
+        assert_eq!(expected.len(), 1, "{query}: {logical_source}");
+        for &(presentation, expected_parts) in presentations {
+            let source = format!("🙂 {presentation}");
+            let hits = matcher
+                .find_all_structured(
+                    &source,
+                    InputFormat::Markdown,
+                    1,
+                    &SearchDiagnostics::default(),
+                )
+                .unwrap();
+            let [hit] = hits.as_slice() else {
+                panic!("{source:?}: expected one hit, got {hits:?}")
+            };
+            let atom = &hit.routed.matched.atoms[0];
+            let pieces = hit
+                .atoms
+                .first()
+                .map_or(std::slice::from_ref(&atom.token), |parts| {
+                    parts.token.as_slice()
+                });
+            assert_eq!(
+                pieces
+                    .iter()
+                    .map(|piece| &source[piece.clone()])
+                    .collect::<Vec<_>>(),
+                expected_parts,
+                "{source:?}"
+            );
+            assert_eq!(atom.origins, expected[0].atoms[0].origins, "{source:?}");
+            let mut logical_checked = false;
+            let _: ControlFlow<()> = InputFormat::Markdown.visit(&source, |region| {
+                for raw in matcher.find_all(region.text().as_bytes()) {
+                    let parts = region.source_ranges(raw.atoms[0].core.clone()).unwrap();
+                    assert_eq!(
+                        surfaces(&source, &atom.core, &parts),
+                        surfaces(
+                            &source,
+                            &atom.core,
+                            hit.atoms.first().map_or(&[], |parts| parts.core.as_slice()),
+                        )
+                    );
+                    assert_eq!(
+                        &region.text()[raw.atoms[0].core.clone()],
+                        &logical_source[expected[0].atoms[0].core.clone()]
+                    );
+                    logical_checked = true;
+                }
+                ControlFlow::Continue(())
+            });
+            assert!(logical_checked);
+        }
+    }
+}
+
+#[test]
+fn structural_boundaries_and_literal_queries_remain_physical() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions {
+        phrase: PhrasePolicy { max_gap: 1 },
+        ..CompileOptions::default()
+    };
+    let matcher = engine.compile("입력을 검증하다", &options).unwrap();
+    for (format, source) in [
+        (InputFormat::Markdown, "입력을\n\n검증했다."),
+        (InputFormat::Markdown, "- [x] 입력을\n- [ ] 검증했다."),
+        (InputFormat::Markdown, "# 입력을\n검증했다."),
+        (InputFormat::Markdown, "입력을 | 검증했다\n--- | ---"),
+        (InputFormat::Markdown, "입력을\n```\n검증했다\n```"),
+        (InputFormat::Markdown, "```\n입력을\n검증했다\n```"),
+        (InputFormat::CComments, "/* 입력을 */ /* 검증했다 */"),
+        (InputFormat::CComments, "// 입력을\n\n// 검증했다"),
+        (InputFormat::CComments, "foo(); // 입력을\n// 검증했다"),
+        (
+            InputFormat::RustComments,
+            "/// @param 입력을\n/// @return 검증했다",
+        ),
+    ] {
+        let results = matcher.find_all_structured(source, format, 0, &SearchDiagnostics::default());
+        assert_eq!(results.unwrap(), [], "{source:?}");
+    }
+    let literal_source = "검증**했다**";
+    let options = CompileOptions {
+        normalization: NormalizationMode::None,
+        ..CompileOptions::default()
+    };
+    for query in ["\"검증**했다**\"", "lit:검증**했다**"] {
+        let matcher = engine.compile(query, &options).unwrap();
+        let hits = matcher
+            .find_all_structured(
+                literal_source,
+                InputFormat::Markdown,
+                1,
+                &SearchDiagnostics::default(),
+            )
+            .unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].routed.matched.span, 0..literal_source.len());
+        assert!(hits[0].fragments.is_empty());
+    }
+}
+
+#[test]
+fn source_markers_and_markdown_literals_keep_their_grammar() {
+    for (format, source, expected) in [
+        (
+            InputFormat::Markdown,
+            r"검증\*했다\* a * b [닫히지 않은 **강조",
+            "검증*했다* a * b [닫히지 않은 **강조",
+        ),
+        (
+            InputFormat::Markdown,
+            "`**검증**`에서 &amp; <https://example.test/>",
+            "**검증**에서 & https://example.test/",
+        ),
+        (
+            InputFormat::Markdown,
+            "```rust\n검증**했다**\n```",
+            "검증**했다**",
+        ),
+        (
+            InputFormat::CComments,
+            "#include \"https://example.test\"\nchar *s = R\"xx(/* 가짜 */)xx\"; // 실제",
+            "실제",
+        ),
+        (
+            InputFormat::RustComments,
+            "fn f<'a>() { let s = r#\"// 가짜\"#; } // 실제",
+            "실제",
+        ),
+        (
+            InputFormat::HashComments,
+            "s = \"\"\"\n# 가짜\n\"\"\"\n# 실제",
+            "실제",
+        ),
+        (
+            InputFormat::SqlComments,
+            "SELECT $$-- 가짜$$, 'x''-- 가짜'; -- 실제",
+            "실제",
+        ),
+        (
+            InputFormat::SemicolonComments,
+            "(quote \"; 가짜\") ; 실제",
+            "실제",
+        ),
+        (
+            InputFormat::Raw,
+            "#include #123 #해시태그 a * b https://example.test",
+            "#include #123 #해시태그 a * b https://example.test",
+        ),
+    ] {
+        let mut logical = Vec::new();
+        let _: ControlFlow<()> = format.visit(source, |region| {
+            logical.push(region.text().to_owned());
+            ControlFlow::Continue(())
+        });
+        assert_eq!(logical, [expected], "{source:?}");
+    }
+}
+
+#[test]
+fn derivation_uses_the_same_rules_when_the_suffix_is_marked_up() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile(
+            "n:검증",
+            &CompileOptions {
+                expand: ExpandMode::Derivation,
+                ..CompileOptions::default()
+            },
+        )
+        .unwrap();
+    let plain = "검증했다";
+    let expected = matcher.find_all(plain.as_bytes());
+    assert_eq!(expected.len(), 1);
+    let source = "검증**했다**";
+    let hits = matcher
+        .find_all_structured(
+            source,
+            InputFormat::Markdown,
+            1,
+            &SearchDiagnostics::default(),
+        )
+        .unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(
+        hits[0].routed.matched.atoms[0].origins,
+        expected[0].atoms[0].origins
+    );
+    assert_eq!(
+        surfaces(
+            source,
+            &hits[0].routed.matched.atoms[0].token,
+            &hits[0].atoms[0].token
+        ),
+        plain
+    );
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
+fn contextual_and_frame_evidence_use_the_same_logical_slice() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("사과", "NNG"),
+                component_entry("를", "JKO"),
+                component_expression_entry("먹었다", "VV+EP+EF", "먹/VV/*+었/EP/*+다/EF/*"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let matcher = engine
+        .compile_contextual("v:먹다", &CompileOptions::default())
+        .unwrap();
+    let frames =
+        PredicateFrames::decode(include_bytes!("../../../../data/frames/krdict.kfpf")).unwrap();
+    let source = "사**과**를\r\n먹**었다**.";
+    let _: ControlFlow<()> = InputFormat::Markdown.visit(source, |region| {
+        let logical = "사과를 먹었다.";
+        assert_eq!(region.text(), logical);
+        for resource in [None, Some(&frames)] {
+            let baseline = matcher.find_all(logical, resource).unwrap();
+            let hits = matcher.find_all(region.text(), resource).unwrap();
+            let [hit] = hits.as_slice() else {
+                panic!("expected one contextual hit: {hits:?}")
+            };
+            assert_eq!(hit.matched, baseline[0].matched);
+            assert_eq!(hit.disposition, baseline[0].disposition);
+            let alternatives = hit.alternatives.as_ref().unwrap();
+            assert_eq!(alternatives, baseline[0].alternatives.as_ref().unwrap());
+            let object = alternatives
+                .iter()
+                .find_map(|alternative| alternative.observed_objects.first())
+                .unwrap();
+            let parts = region.source_ranges(object.clone()).unwrap();
+            assert_eq!(surfaces(source, object, &parts), "사과를");
+        }
+        assert_eq!(
+            matcher.find_all_syntax_precision(region.text()).unwrap(),
+            matcher.find_all_syntax_precision(logical).unwrap()
+        );
+        assert_eq!(
+            matcher.find_all_precision(region.text(), &frames).unwrap(),
+            matcher.find_all_precision(logical, &frames).unwrap()
+        );
+        ControlFlow::Continue(())
+    });
+}
+
+#[cfg(feature = "robust")]
+#[test]
+fn formatting_costs_no_recovery_edits_and_actual_edits_map_to_source() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile_robust(
+            "n:학교",
+            &CompileOptions::default(),
+            RobustnessPolicy::Exploratory,
+        )
+        .unwrap();
+    let source = "학**교**에서 만났다.\n\n학 **교**에서 만났다.";
+    let mut recovered = Vec::new();
+    let _: ControlFlow<()> = InputFormat::Markdown.visit(source, |region| {
+        let (matches, _) = matcher.find_all_with_report(region.text());
+        let [found] = matches.as_slice() else {
+            panic!("expected one hit: {matches:?}")
+        };
+        recovered.push(found.recovery.as_ref().map(|evidence| {
+            let parts = region.source_ranges(evidence.raw_edit.clone()).unwrap();
+            assert_eq!(
+                parts,
+                vec![source.rfind("학 ").unwrap() + "학".len()..source.rfind(" **").unwrap() + 1]
+            );
+            (evidence.rule, evidence.edit_cost)
+        }));
+        ControlFlow::Continue(())
+    });
+    assert_eq!(
+        recovered,
+        [None, Some((RecoveryRule::RemoveInternalSpace, 1))]
+    );
+}

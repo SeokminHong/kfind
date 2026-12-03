@@ -41,6 +41,7 @@ kfind-search = { path = "crates/kfind-search" }
 kfind-testkit = { path = "crates/kfind-testkit" }
 memchr = "2.8.3"
 proptest = "1.7.0"
+pulldown-cmark = { version = "0.13.6", default-features = false }
 serde-wasm-bindgen = "0.6.5"
 unicode-general-category = "1.1.0"
 unicode-normalization = "0.1"

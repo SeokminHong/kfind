@@ -28,6 +28,7 @@ span과 생성 근거를 보존합니다.
 - 품사 태그와 최대 간격을 갖는 순서형 구 검색
 - `smart`, `token`, `any` 경계 정책
 - 파일 ignore 규칙, glob, 파일 유형, stdin과 명시적 입력 인코딩
+- Markdown, 문단과 소스 코드 주석의 논리적 검색 및 원문 범위 투영
 - 일반 text, 문맥, 집계, JSON Lines와 provenance 출력
 
 일치 판정은 질의 표제어의 형태와 원문에서 확인한 문법 구조에 근거합니다.
@@ -44,7 +45,7 @@ Node.js에서 WASM 엔진을 실행하는 경량 CLI를 제공합니다.
 | --------- | ---------------------------- | -------------------------------- |
 | 파일 탐색 | ignore 규칙, glob, 파일 유형 | 정해진 디렉터리 제외, UTF-8 파일 |
 | 검색 사전 | full POS 사용 가능           | embedded                         |
-| 입력 처리 | 스트리밍                     | 파일·stdin 전체 적재             |
+| 입력 처리 | 원문 스트리밍, 구조화 파일별 | 파일·stdin 전체 적재             |
 | 일반 출력 | 일치한 줄, 선택적 문맥       | 일치한 부분 문자열               |
 | JSON      | 줄·이벤트 단위               | 개별 일치 단위                   |
 | offset    | byte                         | UTF-16 code unit                 |
@@ -157,6 +158,16 @@ TUI를 사용합니다. 화살표 또는 `j`/`k`로 이동하고 `q` 또는 `Esc
 경계·품사·사전 설정을 확인할 재검색 옵션을 stderr에 제안합니다.
 
 ## 검색 질의
+
+Markdown 마크업이나 주석 접두사가 형태·구 검색을 끊는 경우 입력 형식을 지정합니다.
+
+```sh
+kfind --input-format markdown 'v:검증하다' README.md
+kfind --input-format rust-comments --max-gap 1 '입력을 검증하다' src
+```
+
+`--input-format auto`는 파일 확장자를 사용합니다. 인용·literal 질의는 물리적
+원문을 검색합니다. [지원 형식과 예시](https://kfind.pages.dev/reference/cli#input-formats)
 
 atom은 공백으로 구분합니다. 따옴표 안의 문자열은 하나의 literal atom이며,
 백슬래시는 다음 문자를 escape합니다. 따옴표와 escape 밖의 `|`는 양쪽 구 중

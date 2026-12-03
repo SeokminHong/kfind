@@ -362,6 +362,11 @@ pub fn compile_query(
     }
     Ok(QueryPlan {
         raw_query: source.into(),
+        explicit_literal: options.expand == crate::ExpandMode::Literal
+            || options.global_pos == Some(kfind_morph::CoarsePos::Literal)
+            || ast.atoms.iter().any(|atom| {
+                atom.quoted_literal || atom.forced_pos == Some(kfind_morph::CoarsePos::Literal)
+            }),
         atoms: atom_plans,
         composition: ast.composition,
         graph: ast.graph,

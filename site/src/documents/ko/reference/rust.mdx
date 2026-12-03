@@ -14,6 +14,8 @@
 
 `find_all_with_routes`와 대응하는 위치·상한·진단 메서드는 `PhraseMatch`와 선택된 원본 쿼리 atom 번호를 `RoutedMatch`로 반환합니다. 괄호 대안에서 어떤 경로가 일치했는지 확인할 때 사용합니다.
 
+`Matcher::find_all_structured(source, InputFormat::Markdown, max_matches, &diagnostics)`는 원문 범위와 불연속 UTF-8 조각을 담은 `ProjectedMatch`를 반환합니다. Syntax, Frame과 Robustness의 근거를 투영하려면 `InputFormat::visit`에서 `region.text()`를 검색하고 `region.source_ranges(range)`로 결과 범위를 변환합니다. [입력 형식](/reference/cli#input-formats)
+
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 
 `Matcher::candidate_plan()`은 외부 인덱스가 원문을 선별할 때 사용할 수 있는 byte열 조건을 반환합니다. 인덱스가 회수한 ID로 같은 snapshot의 원문을 읽은 뒤 기존 matcher를 실행하면 일치 span, route와 provenance를 얻습니다.

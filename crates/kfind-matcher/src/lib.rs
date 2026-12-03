@@ -6,6 +6,7 @@ mod diagnostics;
 mod morph;
 #[cfg(feature = "robust")]
 pub mod robust;
+pub mod structured;
 mod window;
 
 pub use anchor::{AnchorBuildError, AnchorBuildLimits, AnchorEngine, AnchorHit, AnchorHits};

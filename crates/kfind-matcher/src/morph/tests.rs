@@ -1364,6 +1364,7 @@ fn component_context_without_a_resource_is_a_build_error() {
     mark_structural(&mut branch);
     let plan = Arc::new(QueryPlan {
         raw_query: "test".into(),
+        explicit_literal: false,
         atoms: vec![atom(BoundaryPolicy::Smart, vec![branch])],
         composition: QueryComposition::Phrase,
         graph: None,
@@ -1587,6 +1588,7 @@ fn verification_counters_treat_accepted_components_as_verified_programs() {
     materialize_structural_programs(&mut atom);
     let plan = QueryPlan {
         raw_query: "학교".into(),
+        explicit_literal: false,
         atoms: vec![atom],
         composition: QueryComposition::Phrase,
         graph: None,
@@ -1971,6 +1973,7 @@ fn contracted_vowel_environment_checks_left_context_without_lemma_special_cases(
 fn matcher(atoms: Vec<AtomPlan>, max_gap: usize) -> MorphMatcher {
     MorphMatcher::new(Arc::new(QueryPlan {
         raw_query: "test".into(),
+        explicit_literal: false,
         atoms,
         composition: QueryComposition::Phrase,
         graph: None,
@@ -2029,6 +2032,7 @@ fn component_matcher_with_analysis_and_particle_rules(
     materialize_structural_programs(&mut atom);
     let plan = QueryPlan {
         raw_query: anchor.into(),
+        explicit_literal: false,
         atoms: vec![atom],
         composition: QueryComposition::Phrase,
         graph: None,
@@ -2064,6 +2068,7 @@ fn contextual_matcher(
     let plan = QueryPlan {
         raw_query: "test".into(),
         atoms: vec![query_atom],
+        explicit_literal: false,
         composition: QueryComposition::Phrase,
         graph: None,
         phrase_policy: PhrasePolicy { max_gap: 24 },
@@ -2115,6 +2120,7 @@ fn structural_predicate_matcher_with_rules(
     let plan = QueryPlan {
         raw_query: "test".into(),
         atoms: vec![query_atom],
+        explicit_literal: false,
         composition: QueryComposition::Phrase,
         graph: None,
         phrase_policy: PhrasePolicy { max_gap: 24 },

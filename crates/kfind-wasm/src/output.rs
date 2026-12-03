@@ -1,5 +1,5 @@
 use kfind::expert::QueryPlan;
-use kfind::{PhraseMatch, RoutedMatch, RuleId};
+use kfind::{PhraseMatch, ProjectedMatch, RoutedMatch, RuleId};
 use serde::{Serialize, Serializer};
 use wasm_bindgen::{JsError, JsValue};
 
@@ -11,6 +11,8 @@ struct MatchOutput<'a> {
     atoms: Vec<AtomOutput<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     query_atom_indices: Option<&'a [usize]>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    fragments: Vec<SpanOutput>,
 }
 
 pub fn serialize_matches(
@@ -97,14 +99,46 @@ pub fn serialize_routed_matches_with_diagnostics(
         .map_err(|error| JsError::new(&format!("failed to serialize matches: {error}")))
 }
 
+pub fn serialize_projected_matches(
+    text: &str,
+    matches: &[ProjectedMatch],
+    plan: &QueryPlan,
+    structural_verification_incomplete: bool,
+) -> Result<JsValue, JsError> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct SearchOutput<'a> {
+        matches: Vec<MatchOutput<'a>>,
+        structural_verification_incomplete: bool,
+    }
+    let entries = matches.iter().map(|matched| {
+        (
+            &matched.routed.matched,
+            Some(matched.routed.query_atom_indices.as_slice()),
+            Some(matched),
+        )
+    });
+    let output = SearchOutput {
+        matches: convert_matches_with_routes(text, entries, plan)
+            .map_err(|message| JsError::new(&message))?,
+        structural_verification_incomplete,
+    };
+    serde_wasm_bindgen::to_value(&output)
+        .map_err(|error| JsError::new(&format!("failed to serialize matches: {error}")))
+}
+
 fn convert_routed_matches<'a>(
     text: &str,
     routed: &'a [RoutedMatch],
     plan: &'a QueryPlan,
 ) -> Result<Vec<MatchOutput<'a>>, String> {
-    let entries = routed
-        .iter()
-        .map(|route| (&route.matched, Some(route.query_atom_indices.as_slice())));
+    let entries = routed.iter().map(|route| {
+        (
+            &route.matched,
+            Some(route.query_atom_indices.as_slice()),
+            None,
+        )
+    });
     convert_matches_with_routes(text, entries, plan)
 }
 
@@ -113,6 +147,10 @@ struct AtomOutput<'a> {
     core: SpanOutput,
     token: SpanOutput,
     origins: Vec<OriginOutput<'a>>,
+    #[serde(rename = "coreFragments", skip_serializing_if = "Vec::is_empty")]
+    core_fragments: Vec<SpanOutput>,
+    #[serde(rename = "tokenFragments", skip_serializing_if = "Vec::is_empty")]
+    token_fragments: Vec<SpanOutput>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -154,27 +192,50 @@ fn convert_matches<'a>(
     matches: &'a [PhraseMatch],
     plan: &'a QueryPlan,
 ) -> Result<Vec<MatchOutput<'a>>, String> {
-    convert_matches_with_routes(text, matches.iter().map(|matched| (matched, None)), plan)
+    convert_matches_with_routes(
+        text,
+        matches.iter().map(|matched| (matched, None, None)),
+        plan,
+    )
 }
+
+type MatchEntry<'a> = (
+    &'a PhraseMatch,
+    Option<&'a [usize]>,
+    Option<&'a ProjectedMatch>,
+);
 
 fn convert_matches_with_routes<'a>(
     text: &str,
-    matches: impl Iterator<Item = (&'a PhraseMatch, Option<&'a [usize]>)> + Clone,
+    matches: impl Iterator<Item = MatchEntry<'a>> + Clone,
     plan: &'a QueryPlan,
 ) -> Result<Vec<MatchOutput<'a>>, String> {
-    let offsets = Utf16Offsets::new(text, matches.clone().map(|(matched, _)| matched))?;
+    let offsets = Utf16Offsets::new(text, matches.clone())?;
+    let fragments = |ranges: &[std::ops::Range<usize>]| {
+        ranges
+            .iter()
+            .map(|range| {
+                Ok(SpanOutput {
+                    start: offsets.get(range.start)?,
+                    end: offsets.get(range.end)?,
+                })
+            })
+            .collect::<Result<Vec<_>, String>>()
+    };
     matches
-        .map(|(matched, route)| {
+        .map(|(matched, route, projection)| {
             Ok(MatchOutput {
                 start: offsets.get(matched.span.start)?,
                 end: offsets.get(matched.span.end)?,
                 query_atom_indices: if plan.graph.is_some() { route } else { None },
+                fragments: fragments(projection.map_or(&[], |matched| matched.fragments.as_slice()))?,
                 atoms: matched
                     .atoms
                     .iter()
                     .enumerate()
                     .map(|(position, atom)| {
                         let atom_index = route.and_then(|route| route.get(position)).copied().unwrap_or(position);
+                        let parts = projection.and_then(|matched| matched.atoms.get(position));
                         Ok(AtomOutput {
                             core: SpanOutput {
                                 start: offsets.get(atom.core.start)?,
@@ -184,6 +245,8 @@ fn convert_matches_with_routes<'a>(
                                 start: offsets.get(atom.token.start)?,
                                 end: offsets.get(atom.token.end)?,
                             },
+                            core_fragments: fragments(parts.map_or(&[], |parts| parts.core.as_slice()))?,
+                            token_fragments: fragments(parts.map_or(&[], |parts| parts.token.as_slice()))?,
                             origins: atom
                                 .origins
                                 .iter()
@@ -226,9 +289,9 @@ pub(crate) struct Utf16Offsets {
 }
 
 impl Utf16Offsets {
-    fn new<'a>(text: &str, matches: impl Iterator<Item = &'a PhraseMatch>) -> Result<Self, String> {
+    fn new<'a>(text: &str, matches: impl Iterator<Item = MatchEntry<'a>>) -> Result<Self, String> {
         let mut byte_offsets = Vec::new();
-        for matched in matches {
+        for (matched, _, projection) in matches {
             byte_offsets.extend([matched.span.start, matched.span.end]);
             for atom in &matched.atoms {
                 byte_offsets.extend([
@@ -237,6 +300,15 @@ impl Utf16Offsets {
                     atom.token.start,
                     atom.token.end,
                 ]);
+            }
+            if let Some(projection) = projection {
+                let ranges = projection.fragments.iter().chain(
+                    projection
+                        .atoms
+                        .iter()
+                        .flat_map(|atom| atom.core.iter().chain(&atom.token)),
+                );
+                byte_offsets.extend(ranges.flat_map(|range| [range.start, range.end]));
             }
         }
         Self::from_byte_offsets(text, byte_offsets)

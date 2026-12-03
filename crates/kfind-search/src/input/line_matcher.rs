@@ -8,7 +8,7 @@ use kfind_query::PhraseMatch;
 
 use super::InputSearchError;
 
-const MAX_MATCHES_PER_LINE: usize = 65_536;
+pub(super) const MAX_MATCHES_PER_LINE: usize = 65_536;
 
 pub(super) struct LineMatcher<'a> {
     diagnostics: SearchDiagnostics,

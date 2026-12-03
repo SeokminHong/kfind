@@ -277,6 +277,7 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--max-gap`               | 정수                                       |                `24` | phrase atom 사이 최대 거리        |
 | `--unicode-normalization` | `nfc`, `canonical`, `none`                 |               `nfc` | Unicode 검색 모드                 |
 | `--encoding`              | 인코딩                                     |              `auto` | 원문 인코딩                       |
+| `--input-format`          | 원문·논리적 텍스트·주석 형식               |               `raw` | `auto`는 알려진 확장자로 선택     |
 | `--glob`                  | glob                                       |                없음 | 파일 포함·제외 규칙               |
 | `--type`, `--type-add`    | 파일 유형                                  |                없음 | 파일 유형 필터                    |
 | `--hidden`                | flag                                       |               false | hidden 파일 포함                  |
@@ -298,6 +299,18 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--agent`                 | `claude-code`, `codex`, `gemini`, `custom` | TTY 선택 또는 stdin | 통합 관리 대상, 반복 가능         |
 
 ### 14.3 context와 출력 호환 옵션
+
+논리적 형식은 `prose`, `markdown`, `c-comments`, `rust-comments`,
+`hash-comments`, `sql-comments`, `semicolon-comments`, `html-comments`다.
+`auto`는 Markdown, C/C++, Rust, Python, SQL, Lisp 계열 및 HTML에 대응하는
+확장자를 사용한다. 표준 입력에는 명시적 형식을 지정한다. 인용, `lit:`,
+`--pos literal`, `--literal`, `--expand literal` 질의는 원문에서 실행한다.
+
+논리적 일치가 여러 물리적 줄에 걸치면 그 줄들을 하나의 일치 레코드로 전달한다.
+레코드의 `line`은 첫 물리적 줄이며, JSONL의 `absolute_byte_offset`은
+디코딩된 원문에서 레코드의 시작 위치다. `core_fragments`, `token_fragments`가
+있으면 해당 물리적 부분만 이어 붙이거나 강조할 수 있다. 각 범위는 레코드 기준
+UTF-8 바이트 위치다.
 
 다음은 익숙한 CLI 사용성을 위해 지원한다.
 

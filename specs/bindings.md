@@ -148,6 +148,14 @@ Off와 현재 Conservative는 복구를 수행하지 않는다. 복구와 정밀
 
 ## 24. 공개 코드 인터페이스
 
+Rust의 `Matcher::find_all_structured(source, format, max_matches, &diagnostics)`와
+JavaScript의 `Matcher.findAllStructured(source, format, maxMatches?)`는 연속
+원문 범위와 불연속 조각을 반환한다. Rust는 UTF-8 바이트, JavaScript는 UTF-16
+코드 단위를 사용한다. `InputFormat::visit`과 JavaScript의 `structuredRegions`는
+같은 입력 영역을 제공한다. Syntax, Frame 또는 Robustness의 증거를 원문에 표시할
+때 영역의 `source_ranges` 또는 UTF-16 `mappings`로 돌려보낸다. `verbatim`
+매핑은 상대 오프셋을 보존하고, 치환 매핑은 원문 범위 전체를 가리킨다.
+
 일반 사용자 검색창에서는 품사를 지정하지 않고 기본 CompileOptions로 컴파일한다.
 기본값은 Smart 경계, Inflection 확장과 NFC이며, 전체 사전 프로파일은 full POS,
 enriched predicate와 component를 engine 초기화 시 함께 전달한다. 검색 입력과

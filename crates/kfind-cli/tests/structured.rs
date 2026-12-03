@@ -1,0 +1,94 @@
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+use serde_json::{Value, json};
+
+#[test]
+fn markdown_auto_reports_source_fragments_and_keeps_raw_literal_queries() {
+    let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
+    let source = "앞 문단.\r\n\r\n🙂 검증**했다**.\r\n";
+    file.write_all(source.as_bytes()).unwrap();
+    let kfind = env!("CARGO_BIN_EXE_kfind");
+    let output = Command::new(kfind)
+        .args([
+            "--embedded",
+            "--json",
+            "--column",
+            "--input-format",
+            "auto",
+            "v:검증하다",
+        ])
+        .arg(file.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let matched: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(matched["line"], 3);
+    assert_eq!(matched["column"], 3);
+    assert_eq!(matched["absolute_byte_offset"], "앞 문단.\r\n\r\n".len());
+    assert_eq!(
+        matched["spans"][0]["token_fragments"],
+        json!([
+            {"start": 5, "end": 11}, {"start": 13, "end": 19}
+        ])
+    );
+    let literal = Command::new(kfind)
+        .args([
+            "--embedded",
+            "--json",
+            "--boundary",
+            "any",
+            "--input-format",
+            "auto",
+            "\"**했다**\"",
+        ])
+        .arg(file.path())
+        .output()
+        .unwrap();
+    assert!(literal.status.success());
+    let hit: Value = serde_json::from_slice(&literal.stdout).unwrap();
+    assert_eq!(hit["spans"][0]["surface"], "**했다**");
+}
+
+#[test]
+fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_kfind"))
+        .args([
+            "--embedded",
+            "--json",
+            "-C",
+            "1",
+            "--max-gap",
+            "1",
+            "--input-format",
+            "rust-comments",
+            "입력을 검증하다",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let source = "앞줄\r\n/// 입력을\r\n\t/// 검증했다.\r\n뒷줄\r\n";
+    let mut encoded = vec![0xff, 0xfe];
+    encoded.extend(source.encode_utf16().flat_map(u16::to_le_bytes));
+    child.stdin.take().unwrap().write_all(&encoded).unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    let json = String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(json.len(), 3);
+    assert_eq!(json[0]["context_kind"], "before");
+    assert_eq!(json[1]["line"], 2);
+    assert_eq!(json[1]["absolute_byte_offset"], "앞줄\r\n".len());
+    assert_eq!(json[1]["text"], "/// 입력을\r\n\t/// 검증했다.");
+    assert_eq!(json[1]["spans"][1]["surface"], "검증했다");
+    assert_eq!(json[2]["line"], 4);
+    assert_eq!(json[2]["context_kind"], "after");
+}

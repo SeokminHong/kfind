@@ -8,15 +8,17 @@ mod output;
 mod resources;
 #[cfg(feature = "robust")]
 mod robust;
+mod structured;
 
 use kfind::expert::MatcherExt;
-use kfind::{Engine, Matcher as RustMatcher, SearchDiagnostics};
+use kfind::{Engine, InputFormat, Matcher as RustMatcher, SearchDiagnostics};
 use wasm_bindgen::prelude::*;
 
 use crate::options::parse_compile_options;
 use crate::output::{
-    serialize_match, serialize_matches, serialize_matches_with_diagnostics, serialize_routed_match,
-    serialize_routed_matches, serialize_routed_matches_with_diagnostics, utf16_offset_to_byte,
+    serialize_match, serialize_matches, serialize_matches_with_diagnostics,
+    serialize_projected_matches, serialize_routed_match, serialize_routed_matches,
+    serialize_routed_matches_with_diagnostics, utf16_offset_to_byte,
 };
 
 #[wasm_bindgen(typescript_custom_section)]
@@ -36,6 +38,8 @@ export type PartOfSpeech =
   | "interjection"
   | "literal";
 export type NormalizationMode = "nfc" | "canonical" | "none";
+export type InputFormat = "raw" | "prose" | "markdown" | "c-comments" | "rust-comments"
+  | "hash-comments" | "sql-comments" | "semicolon-comments" | "html-comments";
 
 export interface CompileOptions {
   expand?: ExpandMode;
@@ -67,6 +71,8 @@ export interface MatchAtom {
   readonly core: Span;
   readonly token: Span;
   readonly origins: readonly MatchOrigin[];
+  readonly coreFragments?: readonly Span[];
+  readonly tokenFragments?: readonly Span[];
 }
 
 export interface Match {
@@ -74,6 +80,7 @@ export interface Match {
   readonly end: number;
   readonly atoms: readonly MatchAtom[];
   readonly queryAtomIndices?: readonly number[];
+  readonly fragments?: readonly Span[];
 }
 
 export interface SearchResult {
@@ -183,8 +190,39 @@ pub struct Matcher {
     inner: RustMatcher,
 }
 
+#[wasm_bindgen(js_name = inputFormatForExtension, unchecked_return_type = "InputFormat")]
+pub fn input_format_for_extension(extension: &str) -> String {
+    InputFormat::for_extension(extension).as_str().to_owned()
+}
+
 #[wasm_bindgen]
 impl Matcher {
+    #[wasm_bindgen(js_name = findAllStructured, unchecked_return_type = "SearchResult")]
+    pub fn find_all_structured(
+        &self,
+        text: &str,
+        #[wasm_bindgen(unchecked_param_type = "InputFormat")] format: &str,
+        max_matches: Option<f64>,
+    ) -> Result<JsValue, JsError> {
+        let format = format
+            .parse::<InputFormat>()
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        let limit = max_matches
+            .map(|value| nonnegative_u32(value, "maxMatches"))
+            .transpose()?
+            .unwrap_or(usize::MAX);
+        let diagnostics = SearchDiagnostics::default();
+        let matches = self
+            .inner
+            .find_all_structured(text, format, limit, &diagnostics)
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        serialize_projected_matches(
+            text,
+            &matches,
+            self.inner.plan(),
+            diagnostics.structural_verification_incomplete(),
+        )
+    }
     #[wasm_bindgen(js_name = candidatePlan, unchecked_return_type = "CandidatePlan")]
     pub fn candidate_plan(&self) -> Result<JsValue, JsError> {
         candidate_retrieval::serialize(&self.inner.candidate_plan())

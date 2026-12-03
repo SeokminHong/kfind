@@ -63,6 +63,11 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "입력 인코딩을 선택합니다(기본값: auto; 값: auto, utf-8, utf-16le, utf-16be, euc-kr).",
     ),
     (
+        "input_format",
+        "Choose the source format (default: raw; values: raw, auto, prose, markdown, c-comments, rust-comments, hash-comments, sql-comments, semicolon-comments, html-comments). Auto selects by file extension.",
+        "입력 형식을 선택합니다(기본값: raw, 값: raw, auto, prose, markdown, c-comments, rust-comments, hash-comments, sql-comments, semicolon-comments, html-comments). auto는 확장자로 형식을 선택합니다.",
+    ),
+    (
         "glob",
         "Add an include or exclude glob.",
         "포함 또는 제외 glob을 추가합니다.",
@@ -240,6 +245,7 @@ pub(crate) fn localized_command(language: Language) -> Command {
         "boundary",
         "unicode_normalization",
         "encoding",
+        "input_format",
         "color",
         "sort",
         "agent",
@@ -546,6 +552,7 @@ mod tests {
             "--pos",
             "--expand",
             "--embedded",
+            "--input-format",
             "--no-pager",
             "auto",
             "verb",

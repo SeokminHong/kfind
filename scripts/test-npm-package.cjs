@@ -10,7 +10,7 @@ if (!modulePath || !declarationPath || !componentPath || !enrichedPath) {
   );
 }
 
-const { Kfind } = require(path.resolve(modulePath));
+const { Kfind, structuredRegions } = require(path.resolve(modulePath));
 const engine = new Kfind();
 assert.equal(engine.fullPosLoaded, false);
 assert.equal(engine.enrichedPredicatesLoaded, false);
@@ -40,6 +40,43 @@ assert.deepEqual(matcher.findAllWithDiagnostics(text), {
   matches,
   structuralVerificationIncomplete: false,
 });
+
+const formattedMatcher = engine.compile("v:검증하다");
+const formatted = "😀 검증**했다**";
+const [formattedMatch] = formattedMatcher.findAllStructured(
+  formatted,
+  "markdown",
+).matches;
+assert.deepEqual(formattedMatch.atoms[0].tokenFragments, [
+  { start: 3, end: 5 },
+  { start: 7, end: 9 },
+]);
+assert.deepEqual(
+  formattedMatch.fragments,
+  formattedMatch.atoms[0].tokenFragments,
+);
+assert.deepEqual(structuredRegions(formatted, "markdown"), [
+  {
+    text: "😀 검증했다",
+    mappings: [
+      {
+        logical: { start: 0, end: 5 },
+        source: { start: 0, end: 5 },
+        verbatim: true,
+      },
+      {
+        logical: { start: 5, end: 7 },
+        source: { start: 7, end: 9 },
+        verbatim: true,
+      },
+    ],
+  },
+]);
+assert.throws(
+  () => formattedMatcher.findAllStructured(formatted, "markdown", 0),
+  /match count exceeds limit 0/,
+);
+formattedMatcher.free();
 
 const literal = engine.compile("걸어", { literal: true });
 assert.equal(literal.findAll("다시 걸어 보자.").length, 1);
