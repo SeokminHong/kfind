@@ -7,7 +7,8 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 npm install @kfind/kfind@1.1.0
 ```
 
-`createKfind()`는 패키지의 형태 성분과 보강 용언을 읽습니다. 생성한 엔진을
+`createKfind()`는 패키지 리소스로 검색 엔진을 준비합니다. Node.js는 성분 리소스를
+처음 사용하는 질의가 들어올 때 읽습니다. 생성한 엔진을
 재사용해 바로 검색하거나 같은 질의를 여러 원문에 실행합니다.
 
 ```js

@@ -1,10 +1,10 @@
-export function createSearchEngine(engine) {
+export function createSearchEngine(engine, execute = (_options, operation) => operation()) {
   return {
     compile(query, options) {
-      return engine.compileSearch(query, options);
+      return execute(options, () => engine.compileSearch(query, options));
     },
     search(text, query, options) {
-      return engine.search(text, query, options);
+      return execute(options, () => engine.search(text, query, options));
     },
     free() {
       engine.free();

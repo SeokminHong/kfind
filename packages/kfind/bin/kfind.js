@@ -373,7 +373,8 @@ function writeMatches(path, text, matches, json) {
 
 async function compileMatcher(query, compatibilityOptions, searchOptions) {
   const literal = searchOptions?.mode === "literal";
-  const needsComponent = searchOptions?.fuzzy || searchOptions?.precise;
+  const needsComponent = compatibilityOptions.boundary === "any" ||
+    searchOptions?.fuzzy || searchOptions?.precise;
   const [enrichedPredicates, component] = await Promise.all([
     literal ? undefined : readFile(enrichedPredicatesUrl, "utf8"),
     needsComponent ? readFile(componentResourceUrl) : undefined,

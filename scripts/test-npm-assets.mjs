@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { createKfind } from "@kfind/kfind";
 
@@ -24,6 +27,36 @@ assert(
 assert.equal(componentResourceFileUrl.protocol, "file:");
 assert.equal(enrichedPredicatesFileUrl.protocol, "file:");
 assert.equal(fullPosFileUrl.protocol, "file:");
+
+const isolated = await mkdtemp(join(tmpdir(), "kfind-lazy-assets-"));
+try {
+  const installed = new URL("../", componentResourceFileUrl);
+  for (const name of ["package.json", "node.js", "search.js", "assets.js", "node"]) {
+    await cp(new URL(name, installed), join(isolated, name), { recursive: true });
+  }
+  const assets = join(isolated, "assets");
+  await mkdir(assets);
+  await cp(enrichedPredicatesFileUrl, join(assets, "predicates.enriched.tsv"));
+  const { createKfind: createIsolatedEngine } = await import(pathToFileURL(join(isolated, "node.js")));
+  const lazy = await createIsolatedEngine();
+  try {
+    const literal = lazy.search("🙂 **사용자**", "**사용자**", { mode: "literal" });
+    assert.equal(literal.matches.length, 1);
+    assert.equal(lazy.search("길을 걸었다.", "v:걷다", { mode: "exact" }).matches.length, 1);
+    assert.throws(() => lazy.compile("adv:매우"), { code: "ENOENT" });
+    assert.throws(() => lazy.compile("사용자", { mode: "broad" }), { code: "ENOENT" });
+    assert.throws(() => lazy.compile("안내소", { fuzzy: true }), { code: "ENOENT" });
+    const component = join(assets, "morphology-component-compact.kfc");
+    await cp(componentResourceFileUrl, component);
+    assert.equal(lazy.search("매우 빠르다.", "adv:매우").matches.length, 1);
+    await rm(component);
+    assert.equal(lazy.search("검증했다.", "v:검증하다", { precise: true }).matches.length, 1);
+  } finally {
+    lazy.free();
+  }
+} finally {
+  await rm(isolated, { recursive: true, force: true });
+}
 
 const engine = await createKfind();
 try {

@@ -18,13 +18,15 @@ try {
 }
 ```
 
-`engine.compile(query, options)` prepares a matcher for repeated searches. The query options are `mode`, `derived`, and `maxGap`. The default `smart` mode finds both NFC and NFD forms, while `literal` looks for the supplied substring. Initialization reads the packaged compact component and enriched predicates.
+`engine.compile(query, options)` prepares a matcher for repeated searches. The query options are `mode`, `derived`, `maxGap`, `fuzzy`, and `precise`. The default `smart` mode finds both NFC and NFD forms. The `literal` mode looks for the supplied substring.
 
 Use `fuzzy: true` for spelling recovery and `precise: true` for local syntax checks in Smart queries. Phrases and grouped alternatives join verified atoms in query order and within the allowed gap. `status` reports verification completion and `limitReached` indicates additional matches beyond the limit. Recovered matches have `recovered: true`. Use the [Contextual API](#contextual-api) to apply predicate frame data.
 
 `@kfind/kfind` provides Core and the lightweight CLI. The separate `@kfind/contextual` package provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.
 
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
+
+On Node.js, the first query that needs component data, including broad, fuzzy, and precise queries, reads it synchronously and reuses it for the lifetime of the engine. In browsers, `createKfind()` awaits the resources before exposing synchronous search and compilation.
 
 ## Asset self-hosting [#asset-self-hosting]
 
