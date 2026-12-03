@@ -6,6 +6,7 @@ use kfind_morph::verify_copula_surface_after_nominal;
 use unicode_normalization::char::decompose_canonical;
 
 use super::RecoveryRule;
+use super::dubeolsik::Keys;
 use super::plan::is_hangul_syllable;
 
 const NFC_HANGUL_SYLLABLE_BYTES: usize = '가'.len_utf8();
@@ -47,15 +48,19 @@ pub(super) struct SurfaceBranch {
     edit_offset: usize,
     edit_end: usize,
     edit: SurfaceEdit,
+    keys: Keys,
 }
 
 impl SurfaceBranch {
     pub(super) fn new(canonical: Arc<str>, edit: SurfaceEdit, range: Range<usize>) -> Self {
+        let keys = Keys::from_surface(&canonical[range.clone()])
+            .expect("a local branch covers one or two modern syllables");
         Self {
             canonical,
             edit,
             edit_offset: range.start,
             edit_end: range.end,
+            keys,
         }
     }
 
@@ -76,36 +81,48 @@ impl SurfaceBranch {
         mut emit: impl FnMut(Range<usize>, &'a str, RecoveryRule),
     ) {
         let replacement = &self.canonical[self.edit_offset..self.edit_end];
-        let mut candidate = |observed_len, kind: fn(&str, &str) -> Option<RecoveryRule>| {
-            if let Some(edit) = self.observed_range(text, anchor, observed_len)
-                && let Some(rule) = kind(&text[edit.clone()], replacement)
+        let left_syllable = &replacement[..NFC_HANGUL_SYLLABLE_BYTES];
+        let right_syllable = &replacement[replacement.len() - NFC_HANGUL_SYLLABLE_BYTES..];
+        for count in 1..=3 {
+            let keyboard = (self.edit == SurfaceEdit::AdjacentSyllables || count == 2)
+                && self.keys.can_edit_from_syllables(count);
+            if !keyboard && self.edit == SurfaceEdit::AdjacentSyllables && count != 2 {
+                continue;
+            }
+            let Some(edit) = self.observed_range(text, anchor, NFC_HANGUL_SYLLABLE_BYTES * count)
+            else {
+                continue;
+            };
+            let raw = &text[edit.clone()];
+            let existing = match (self.edit, count) {
+                (SurfaceEdit::Syllable, 1) => raw
+                    .chars()
+                    .next()
+                    .filter(|&c| is_hangul_syllable(c))
+                    .zip(replacement.chars().next())
+                    .and_then(|(observed, expected)| jamo_difference(observed, expected)),
+                (SurfaceEdit::Syllable, 2)
+                    if raw.strip_prefix(replacement) == Some(replacement) =>
+                {
+                    Some(RecoveryRule::CollapseRepeatedSyllable)
+                }
+                (SurfaceEdit::Syllable, _) => is_lengthened_vowel(raw, replacement)
+                    .then_some(RecoveryRule::CollapseLengthenedVowel),
+                (SurfaceEdit::AdjacentSyllables, 2) => (left_syllable != right_syllable
+                    && raw.strip_prefix(right_syllable) == Some(left_syllable))
+                .then_some(RecoveryRule::TransposeAdjacentSyllables),
+                _ => None,
+            };
+            if let Some(rule) = existing {
+                emit(edit, replacement, rule);
+            } else if keyboard
+                // Unchanged edges already belong to a more precise local branch.
+                && !raw.starts_with(left_syllable)
+                && !raw.ends_with(right_syllable)
+                && let Some(observed) = Keys::from_surface(raw)
+                && let Some(rule) = self.keys.edit_from(&observed)
             {
                 emit(edit, replacement, rule);
-            }
-        };
-        match self.edit {
-            SurfaceEdit::Syllable => {
-                candidate(NFC_HANGUL_SYLLABLE_BYTES, |raw, expected| {
-                    let observed = raw.chars().next().filter(|&c| is_hangul_syllable(c))?;
-                    jamo_difference(observed, expected.chars().next()?)
-                });
-                candidate(NFC_HANGUL_SYLLABLE_BYTES * 2, |raw, expected| {
-                    (raw.strip_prefix(expected) == Some(expected))
-                        .then_some(RecoveryRule::CollapseRepeatedSyllable)
-                });
-                for length in [2, 3] {
-                    candidate(NFC_HANGUL_SYLLABLE_BYTES * length, |raw, expected| {
-                        is_lengthened_vowel(raw, expected)
-                            .then_some(RecoveryRule::CollapseLengthenedVowel)
-                    });
-                }
-            }
-            SurfaceEdit::AdjacentSyllables => {
-                candidate(NFC_HANGUL_SYLLABLE_BYTES * 2, |raw, expected| {
-                    let (first, second) = expected.split_at(NFC_HANGUL_SYLLABLE_BYTES);
-                    (first != second && raw.strip_prefix(second) == Some(first))
-                        .then_some(RecoveryRule::TransposeAdjacentSyllables)
-                });
             }
         }
     }
