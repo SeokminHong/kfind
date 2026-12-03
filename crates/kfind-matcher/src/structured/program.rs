@@ -34,7 +34,7 @@ impl SearchProgram {
         plan: Arc<QueryPlan>,
         component: Option<Arc<ComponentResource>>,
         features: SearchFeatures,
-        frames: Option<PredicateFrames>,
+        frames: Option<Arc<PredicateFrames>>,
     ) -> Result<Self, MorphMatcherBuildError> {
         let standard = match &component {
             Some(resource)
@@ -64,7 +64,7 @@ impl SearchProgram {
         standard: Arc<MorphMatcher>,
         component: Option<Arc<ComponentResource>>,
         features: SearchFeatures,
-        #[cfg(feature = "contextual-evidence")] frames: Option<PredicateFrames>,
+        #[cfg(feature = "contextual-evidence")] frames: Option<Arc<PredicateFrames>>,
     ) -> Self {
         if !features.is_advanced() {
             return Self::from(standard);

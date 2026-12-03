@@ -172,7 +172,9 @@ where
             path: path.clone(),
             source,
         })?;
-        Some(PredicateFrames::decode(&bytes).map_err(|source| CliError::Frames { path, source })?)
+        Some(Arc::new(
+            PredicateFrames::decode(&bytes).map_err(|source| CliError::Frames { path, source })?,
+        ))
     } else {
         None
     };

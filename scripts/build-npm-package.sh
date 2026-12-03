@@ -28,6 +28,8 @@ install -m 0644 \
 install -m 0644 "$component_source_dir/MANIFEST.toml" "$assets_dir/MANIFEST.toml"
 install -m 0644 "$full_pos_source_dir/lexicon.bin" "$assets_dir/full-pos.bin"
 install -m 0644 "$full_pos_source_dir/MANIFEST.toml" "$assets_dir/full-pos.MANIFEST.toml"
+install -m 0644 "$repo_root/data/frames/krdict.kfpf" "$assets_dir/krdict.kfpf"
+install -m 0644 "$repo_root/data/frames/NOTICE.md" "$assets_dir/LICENSES/KRDict-frames-NOTICE.md"
 install -m 0644 \
   "$component_source_dir/LICENSES/mecab-ko-dic-COPYING" \
   "$assets_dir/LICENSES/mecab-ko-dic-COPYING"

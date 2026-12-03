@@ -18,9 +18,8 @@ use kfind_data::{COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, decode_com
 use kfind_matcher::MorphMatcher;
 use kfind_query::{LexiconQueryAnalyzer, QueryPlan, compile_literal_query, compile_query};
 
-#[cfg(feature = "contextual-evidence")]
-pub use kfind_data::PredicateFrames;
 pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
+pub use kfind_data::{PredicateFrameError, PredicateFrames};
 #[cfg(feature = "robust")]
 pub use kfind_matcher::robust::{
     RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RecoverySearchReport,
@@ -65,6 +64,7 @@ pub struct ResourceBundle<'a> {
 pub struct Engine {
     analyzer: LexiconQueryAnalyzer,
     component_resource: Option<Arc<ComponentResource>>,
+    predicate_frames: Option<Arc<PredicateFrames>>,
 }
 
 impl Engine {
@@ -122,6 +122,7 @@ impl Engine {
         Self {
             analyzer: LexiconQueryAnalyzer::new(Arc::new(lexicons)),
             component_resource: None,
+            predicate_frames: None,
         }
     }
 
@@ -133,6 +134,7 @@ impl Engine {
         Ok(Self {
             analyzer: LexiconQueryAnalyzer::new(Arc::new(lexicons)),
             component_resource: Some(decode_component(component_resource)?),
+            predicate_frames: None,
         })
     }
 
@@ -144,6 +146,18 @@ impl Engine {
         let component_resource = decode_component(component_resource)?;
         self.component_resource = Some(component_resource);
         Ok(())
+    }
+
+    /// Validates and installs predicate frames for subsequently compiled Precise searches.
+    pub fn load_predicate_frames(&mut self, bytes: &[u8]) -> Result<(), PredicateFrameError> {
+        self.predicate_frames = Some(Arc::new(PredicateFrames::decode(bytes)?));
+        Ok(())
+    }
+
+    /// Reports whether newly compiled Precise searches can use predicate frames.
+    #[must_use]
+    pub fn predicate_frames_loaded(&self) -> bool {
+        self.predicate_frames.is_some()
     }
 
     /// Reports whether this engine includes the optional full POS lexicon.

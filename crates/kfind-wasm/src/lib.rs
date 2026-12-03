@@ -80,6 +80,7 @@ export interface ResourceBundle {
   fullPos?: Uint8Array;
   enrichedPredicates?: string;
   component?: Uint8Array;
+  predicateFrames?: Uint8Array;
 }
 
 export interface Span {
@@ -130,9 +131,10 @@ export interface CandidatePlan {
 
 export interface Kfind {
   compile(query: string, options?: CompileOptions): Matcher;
-  compileSearch(query: string, options?: SearchQueryOptions, loadComponent?: () => Uint8Array): SearchMatcher;
-  search(text: string, query: string, options?: SearchOptions, loadComponent?: () => Uint8Array): ScopedSearchResult;
+  compileSearch(query: string, options?: SearchQueryOptions, load?: SearchResourceLoader): SearchMatcher;
+  search(text: string, query: string, options?: SearchOptions, load?: SearchResourceLoader): ScopedSearchResult;
 }
+export type SearchResourceLoader = (resource: "component" | "predicateFrames") => Uint8Array;
 "#;
 
 /// Reusable lexicon state exposed to JavaScript.
@@ -222,10 +224,10 @@ impl Kfind {
         &mut self,
         query: &str,
         options: JsValue,
-        load_component: Option<js_sys::Function>,
+        load: Option<js_sys::Function>,
     ) -> Result<SearchMatcher, JsValue> {
         let options = JsSearchOptions::parse(options, false)?;
-        self.compile_search_options(query, &options, load_component)
+        self.compile_search_options(query, &options, load)
     }
 
     #[wasm_bindgen(skip_typescript)]
@@ -234,10 +236,10 @@ impl Kfind {
         text: &str,
         query: &str,
         options: JsValue,
-        load_component: Option<js_sys::Function>,
+        load: Option<js_sys::Function>,
     ) -> Result<JsValue, JsValue> {
         let options = JsSearchOptions::parse(options, true)?;
-        let matcher = self.compile_search_options(query, &options, load_component)?;
+        let matcher = self.compile_search_options(query, &options, load)?;
         Ok(matcher.search_source(text, &options.source)?)
     }
 }
@@ -247,24 +249,34 @@ impl Kfind {
         &mut self,
         query: &str,
         options: &JsSearchOptions,
-        load_component: Option<js_sys::Function>,
+        load: Option<js_sys::Function>,
     ) -> Result<SearchMatcher, JsValue> {
         let query = prepare_search_query(&self.inner, query, options.query_options())
             .map_err(compile_search_error)?;
-        if !self.inner.component_resource_loaded()
-            && query.component_requirement() != ComponentRequirement::Unused
-            && let Some(load_component) = load_component
-        {
-            let bytes = load_component
-                .call0(&JsValue::UNDEFINED)?
-                .dyn_into::<js_sys::Uint8Array>()
-                .map_err(|_| JsError::new("component loader must return a Uint8Array"))?;
-            self.load_component_resource(bytes.to_vec())?;
+        if let Some(load) = load {
+            if !self.inner.component_resource_loaded()
+                && query.component_requirement() != ComponentRequirement::Unused
+            {
+                self.load_component_resource(load_bytes(&load, "component")?)?;
+            }
+            if !self.inner.predicate_frames_loaded() && query.uses_predicate_frames() {
+                self.inner
+                    .load_predicate_frames(&load_bytes(&load, "predicateFrames")?)
+                    .map_err(initialization_error)?;
+            }
         }
         Ok(SearchMatcher {
             inner: query.compile(&self.inner).map_err(compile_search_error)?,
         })
     }
+}
+
+fn load_bytes(load: &js_sys::Function, resource: &str) -> Result<Vec<u8>, JsValue> {
+    let bytes = load.call1(&JsValue::UNDEFINED, &JsValue::from_str(resource))?;
+    bytes
+        .dyn_into::<js_sys::Uint8Array>()
+        .map(|bytes| bytes.to_vec())
+        .map_err(|_| JsError::new(&format!("{resource} loader must return a Uint8Array")).into())
 }
 
 fn compile_search_error(error: kfind::SearchCompileError) -> JsValue {
@@ -282,7 +294,7 @@ fn compile_search_error(error: kfind::SearchCompileError) -> JsValue {
     js_error.into()
 }
 
-fn initialization_error(error: kfind::DataError) -> JsError {
+fn initialization_error(error: impl std::fmt::Display) -> JsError {
     JsError::new(&format!("failed to initialize kfind: {error}"))
 }
 

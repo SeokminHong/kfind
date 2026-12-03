@@ -13,6 +13,7 @@ import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
   fullPosFileUrl,
+  predicateFramesFileUrl,
 } from "@kfind/kfind/assets";
 
 const componentResourcePath = "/morphology-component-compact.kfc";
@@ -37,6 +38,7 @@ try {
   const assets = join(isolated, "assets");
   await mkdir(assets);
   await cp(enrichedPredicatesFileUrl, join(assets, "predicates.enriched.tsv"));
+  await cp(fullPosFileUrl, join(assets, "full-pos.bin"));
   const { createKfind: createIsolatedEngine } = await import(pathToFileURL(join(isolated, "node.js")));
   const lazy = await createIsolatedEngine();
   try {
@@ -76,8 +78,15 @@ try {
     } finally {
       afterAnotherQuery.free();
     }
+    const precise = { precise: true };
+    assert.throws(() => lazy.compile("v:검증하다", precise), { code: "ENOENT" });
+    const frames = join(assets, "krdict.kfpf");
+    await cp(predicateFramesFileUrl, frames);
+    const checked = lazy.search("검증했다.", "v:검증하다", precise);
+    assert.equal(checked.matches.length, 1);
     await rm(component);
-    assert.equal(lazy.search("검증했다.", "v:검증하다", { precise: true }).matches.length, 1);
+    await rm(frames);
+    assert.deepEqual(lazy.search("검증했다.", "v:검증하다", precise), checked);
   } finally {
     lazy.free();
   }

@@ -65,6 +65,12 @@ impl PreparedSearchQuery {
         self.features.component_requirement(&self.plan)
     }
 
+    /// Indicates whether a profile supplying predicate frames must load them for this query.
+    #[must_use]
+    pub fn uses_predicate_frames(&self) -> bool {
+        self.features.precise()
+    }
+
     /// Compiles with the component resource installed in the supplied engine.
     pub fn compile(self, engine: &Engine) -> Result<SearchMatcher, SearchCompileError> {
         if engine.component_resource.is_none()
@@ -74,11 +80,16 @@ impl PreparedSearchQuery {
                 CompileMatcherError::ComponentResourceRequired,
             ));
         }
+        let frames = if self.uses_predicate_frames() {
+            engine.predicate_frames.clone()
+        } else {
+            None
+        };
         let program = SearchProgram::compile(
             self.plan,
             engine.component_resource.clone(),
             self.features,
-            None,
+            frames,
         )
         .map_err(|error| SearchCompileError::Query(error.into()))?;
         Ok(SearchMatcher { program })
