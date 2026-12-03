@@ -54,10 +54,6 @@ export const listFigures = {
       ['집로', '집 · 로'],
     ],
   },
-  pipeline: {
-    ordered: true,
-    rows: [['v:걷다'], ['길을 걸었다.'], ['걸었 + 다'], ['걸었다 · [7, 16)']],
-  },
   competition: {
     ordered: false,
     rows: [['산길 / NNG + 을 / JKO'], ['산 / NNG + 길 / NNG + 을 / JKO']],

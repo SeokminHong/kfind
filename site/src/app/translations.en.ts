@@ -143,6 +143,47 @@ export const englishTranslation: Readonly<
   'navigation.section.overview.product_purpose': 'Product purpose',
   'navigation.section.overview.search_model': 'Search-directed morphology',
   'navigation.section.overview.usage_profiles': 'Usage profiles',
+  'pipeline.anchors': 'Source anchors',
+  'pipeline.caption':
+    'Scan highlights where anchors occur in the source. Verify and Output show matches returned by the engine. Ranges use JavaScript string indices with exclusive ends.',
+  'pipeline.compile.anchors': 'Anchors in this example',
+  'pipeline.compile.literal':
+    'Use the full query as the string to find in the source.',
+  'pipeline.compile.morphology':
+    'The dictionary and morphology rules prepare candidates. Each has a string to find first (an anchor) and rules for what may follow, such as particles or endings.',
+  'pipeline.core': 'Core span',
+  'pipeline.emit': 'Source matches: {{count}}',
+  'pipeline.empty': 'No ranges were returned.',
+  'pipeline.incomplete': 'Verification status',
+  'pipeline.matches': 'Source match ranges',
+  'pipeline.mode': 'Search mode',
+  'pipeline.mode.broad':
+    'Check particles and endings, and allow matches inside words.',
+  'pipeline.mode.exact':
+    'Verify morphology and require word boundaries on both sides.',
+  'pipeline.mode.literal':
+    'Compare the exact sequence of input characters with the source.',
+  'pipeline.mode.smart':
+    'Check particles, endings, word boundaries, and component structure where required.',
+  'pipeline.query': 'Query',
+  'pipeline.sample': 'Example',
+  'pipeline.sample.boundary': 'Particles and word boundaries',
+  'pipeline.sample.inflection': '걷다 → 걸었다',
+  'pipeline.sample.phrase': '책 읽다 → 책을 읽었어요',
+  'pipeline.scan':
+    'The anchors occur {{count}} times in the source. The engine checks candidates where an anchor matches.',
+  'pipeline.source': 'Source text',
+  'pipeline.stage.compile': 'Prepare',
+  'pipeline.stage.emit': 'Output',
+  'pipeline.stage.scan': 'Scan',
+  'pipeline.stage.verify': 'Verify',
+  'pipeline.stages': 'Search stages',
+  'pipeline.token': 'Token span',
+  'pipeline.verify.anchor': 'Anchor in the token',
+  'pipeline.verify.continuation': 'Text after the anchor',
+  'pipeline.verify.gap':
+    'The matcher joins spans when the gap fits within its limit of {{count}} (a single space here).',
+  'pipeline.verify.rules': 'Morphology rules and dictionary sources',
   'playground.precision.label': 'Contextual precision',
   'playground.precision.morphology': 'Morphology',
   'playground.precision.syntax': 'Syntax Precision',

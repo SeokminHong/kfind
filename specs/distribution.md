@@ -221,6 +221,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   Playground의 WASM module과 선택적 component resource는 `/playground`에 들어가기 전에는
   불러오지 않는다. 문서 route 전환은 전체 페이지를 다시 요청하지 않고, 현재 경로와 제목을
   접근 가능한 navigation 상태로 표시한다.
+- 실행 파이프라인 도식은 질의로 앵커를 준비하고, 원문에서 그 위치를 찾고, 이어지는 문자열을
+  검증해 일치를 반환하는 흐름을 보여 준다. 같은 예제에서 Smart·Exact·Broad·Literal의 원문
+  결과를 비교할 수 있다. 사이트 빌드에서 WASM의 검색 결과와 앵커 조건을 생성한다.
 - Build는 실제 `robots.txt`와 전체 문서 route의 한국어·영어 URL을 열거한 `sitemap.xml`을 배포한다.
   각 sitemap 항목은 `ko`, `en`, `x-default` alternate URL을 포함한다. 정의되지 않은 경로는 SPA
   fallback으로 `200`을 반환하지 않고 prerender한 `404.html`과 HTTP 404를 반환한다. Build는 모든

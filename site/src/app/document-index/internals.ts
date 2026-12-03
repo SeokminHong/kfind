@@ -31,6 +31,7 @@ const executionPages = [
     '질의 정규화부터 provenance 출력까지의 데이터 흐름을 단계별로 정의합니다.',
     'Follow data from query normalization through provenance-bearing output.',
     [
+      ['search-diagram', '검색 도식', 'Search diagram'],
       ['compile', 'compile 단계', 'Compilation'],
       ['scan', 'scan 단계', 'Scanning'],
       ['verify', 'verify 단계', 'Verification'],
