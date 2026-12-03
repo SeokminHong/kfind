@@ -179,7 +179,7 @@ fn no_match_hints_preserve_results_and_exit_status() {
     let explanation = String::from_utf8(stderr).unwrap();
     assert!(explanation.contains("not been tested"));
     assert!(explanation.contains("--broad"));
-    assert!(explanation.contains("--pos"));
+    assert!(explanation.contains("n: or v:"));
     assert!(explanation.contains("without --embedded"));
 
     let args = Args::try_parse_from(["kfind", "--embedded", "--explain-no-match", "걷다"]).unwrap();
@@ -195,7 +195,7 @@ fn no_match_hints_skip_explicit_pos_and_unsearched_inputs() {
         Args::try_parse_from(["kfind", "--embedded", "--explain-no-match", "v:걷다"]).unwrap();
     let (status, _, stderr) = run(args, "대상이 없습니다.\n".as_bytes(), false);
     assert_eq!(status, ExitStatus::NoMatch);
-    assert!(!String::from_utf8(stderr).unwrap().contains("--pos"));
+    assert!(!String::from_utf8(stderr).unwrap().contains("n: or v:"));
 
     let args = Args::try_parse_from([
         "kfind",
@@ -207,7 +207,7 @@ fn no_match_hints_skip_explicit_pos_and_unsearched_inputs() {
     .unwrap();
     let (status, _, stderr) = run(args, "대상이 없습니다.\n".as_bytes(), false);
     assert_eq!(status, ExitStatus::NoMatch);
-    assert!(!String::from_utf8(stderr).unwrap().contains("--pos"));
+    assert!(!String::from_utf8(stderr).unwrap().contains("n: or v:"));
 
     let temp = TempDir::new();
     let args = Args::try_parse_from([

@@ -137,7 +137,7 @@ kfind --exact 검증하다 src
 kfind --derived 검증 src
 
 # 명시적 품사
-kfind --pos noun 사용자 src
+kfind n:사용자 src
 
 # 여러 단어 중 하나 검색
 kfind '걷다 | 사용자 | 검증하다' src

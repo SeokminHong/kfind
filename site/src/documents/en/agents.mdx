@@ -77,7 +77,7 @@ All three integrations use the same search contract. Each agent reads the reposi
 A forbidden-expression check can use the `--quiet` exit status. Refactoring discovery retains JSON Lines and deduplicates by path and span. When lemma order matters, use a [phrase](/reference/glossary#phrase) query and `--max-gap` instead of merging separate commands.
 
 ```bash
-kfind --pos verb --quiet 사용하다 docs && exit 1
+kfind --quiet v:사용하다 docs && exit 1
 kfind --broad --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
 ```
 

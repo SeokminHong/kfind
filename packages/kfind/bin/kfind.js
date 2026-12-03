@@ -4,7 +4,6 @@ import { createRequire } from "node:module";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
-import { createKfind } from "../node.js";
 
 const require = createRequire(import.meta.url);
 const { Kfind, inputFormatForExtension } = require("../node/kfind.js");
@@ -41,6 +40,7 @@ function usage() {
   공백은 순서 구, |는 대안 검색입니다.
   shell에서 |를 사용할 때는 전체 질의를 따옴표로 묶습니다:
   kfind '걷다|사용자' src
+  kfind 'n:사용자 v:검증하다' src
 
 옵션:
   --exact                   독립 어절의 활용형과 조사 결합 검색
@@ -48,7 +48,6 @@ function usage() {
   --derived                 관련 파생 표제어의 활용형 포함
   --fuzzy                   비표준 표기와 키 입력 오류 복구
   --precise                 원문의 통사 근거로 후보 검증
-  --pos <auto|noun|pronoun|numeral|verb|adjective|determiner|adverb|particle|interjection|literal>
   --max-gap <정수>
   --text                    Markdown 표현을 걷어낸 문서 본문 검색
   --comments                코드 주석 검색
@@ -215,16 +214,21 @@ function parseArguments(arguments_) {
   ) {
     throw new UsageError("--literal과 함께 사용할 수 없는 검색 옵션입니다.");
   }
-  let advancedOptions;
-  if (fuzzy || precise) {
-    const { literal, boundary = "smart", expand = "inflection", pos, normalization, maxGap } = compileOptions;
-    const modes = new Map([["smart", "smart"], ["token", "exact"], ["any", "broad"]]);
-    if (literal || !modes.has(boundary) || !["inflection", "derivation"].includes(expand) || pos !== undefined || normalization !== undefined || inputFormat !== undefined) {
-      throw new UsageError("복구와 정밀 검색에는 품사 태그와 공개 검색 옵션을 사용하세요.");
-    }
-    advancedOptions = { fuzzy, precise, mode: modes.get(boundary), derived: expand === "derivation", maxGap };
+  if (compileOptions.pos === "auto") {
+    delete compileOptions.pos;
   }
-  return { kind: "search", compileOptions, advancedOptions, inputFormat, scope, json, paths, query };
+  const { literal, boundary = "smart", expand = "inflection", pos, normalization, maxGap } = compileOptions;
+  const modes = new Map([["smart", "smart"], ["token", "exact"], ["any", "broad"]]);
+  const mode = literal ? "literal" : modes.get(boundary);
+  const compatibility = !literal &&
+    (!mode || !["inflection", "derivation"].includes(expand) || pos !== undefined || normalization !== undefined);
+  if ((fuzzy || precise) && (compatibility || literal || inputFormat !== undefined)) {
+    throw new UsageError("복구와 정밀 검색에는 품사 태그와 공개 검색 옵션을 사용하세요.");
+  }
+  const searchOptions = compatibility
+    ? undefined
+    : { mode, derived: expand === "derivation", maxGap, fuzzy, precise };
+  return { kind: "search", compileOptions, searchOptions, inputFormat, scope, json, paths, query };
 }
 
 function isExcludedDirectory(root, directory) {
@@ -367,43 +371,30 @@ function writeMatches(path, text, matches, json) {
   return matches.length;
 }
 
-async function compileMatcher(query, options, advancedOptions) {
-  if (advancedOptions) {
-    const engine = await createKfind();
-    try {
-      return { engine, matcher: engine.compile(query, advancedOptions) };
-    } catch (error) {
-      engine.free();
-      throw error;
-    }
-  }
-  if (options.literal) {
-    const engine = new Kfind();
-    try {
-      return { engine, matcher: engine.compileLiteral(query) };
-    } catch (error) {
-      engine.free();
-      throw error;
-    }
-  }
-  const morphologyOptions = { normalization: "canonical", ...options };
-  const enrichedPredicates = await readFile(enrichedPredicatesUrl, "utf8");
-  const engine = Kfind.withResources({ enrichedPredicates });
+async function compileMatcher(query, compatibilityOptions, searchOptions) {
+  const literal = searchOptions?.mode === "literal";
+  const needsComponent = searchOptions?.fuzzy || searchOptions?.precise;
+  const [enrichedPredicates, component] = await Promise.all([
+    literal ? undefined : readFile(enrichedPredicatesUrl, "utf8"),
+    needsComponent ? readFile(componentResourceUrl) : undefined,
+  ]);
+  const engine = literal ? new Kfind() : Kfind.withResources({ enrichedPredicates, component });
+  const compile = () => searchOptions
+    ? engine.compileSearch(query, searchOptions)
+    : engine.compile(query, { normalization: "canonical", ...compatibilityOptions });
   try {
-    return { engine, matcher: engine.compile(query, morphologyOptions) };
-  } catch (error) {
-    if (!String(error).includes("component resource is required")) {
-      engine.free();
-      throw error;
-    }
     try {
-      const component = await readFile(componentResourceUrl);
-      engine.loadComponentResource(component);
-      return { engine, matcher: engine.compile(query, morphologyOptions) };
-    } catch (componentError) {
-      engine.free();
-      throw componentError;
+      return { engine, matcher: compile() };
+    } catch (error) {
+      if (literal || needsComponent || !String(error).includes("component resource is required")) {
+        throw error;
+      }
+      engine.loadComponentResource(await readFile(componentResourceUrl));
+      return { engine, matcher: compile() };
     }
+  } catch (error) {
+    engine.free();
+    throw error;
   }
 }
 
@@ -420,7 +411,7 @@ async function runSearch(command) {
   const { engine, matcher } = await compileMatcher(
     command.query,
     command.compileOptions,
-    command.advancedOptions,
+    command.searchOptions,
   );
   let matchCount = 0;
   let incomplete = false;
@@ -433,7 +424,7 @@ async function runSearch(command) {
     const result = !format || format === "raw"
       ? matcher.search(text, { scope: command.scope ?? "auto", extension })
       : matcher.findAllStructured(text, format);
-    const diagnostic = command.advancedOptions && result.status !== "complete"
+    const diagnostic = (command.searchOptions?.fuzzy || command.searchOptions?.precise) && result.status !== "complete"
       ? result.status
       : result.structuralVerificationIncomplete && "structural_verification_incomplete";
     if (diagnostic) {

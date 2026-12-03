@@ -41,5 +41,5 @@ Exploratory도 단일 Smart 형태 atom에 적용합니다. Literal·Token·Any�
 
 ```bash
 set -o pipefail
-kfind --pos verb --broad --json 걷다 src | jq -c 'select(.type == "match")'
+kfind --broad --json v:걷다 src | jq -c 'select(.type == "match")'
 ```
