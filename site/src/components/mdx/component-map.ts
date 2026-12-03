@@ -2,6 +2,7 @@ import {
   BenchmarkSourceEvidence,
   DubeolsikQualityEvidence,
   MorphologyEvidence,
+  NaturalParticleSurveyEvidence,
   SearchBaselineEvidence,
 } from './benchmark-evidence';
 import {
@@ -28,6 +29,7 @@ export const mdxComponents = {
   GlossaryIndex,
   Lead,
   MorphologyEvidence,
+  NaturalParticleSurveyEvidence,
   SearchBaselineEvidence,
   SearchLanes,
   Steps,

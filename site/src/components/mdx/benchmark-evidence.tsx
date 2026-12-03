@@ -1,6 +1,7 @@
 import { DocumentLocale, useDocumentLocale } from '../../app/i18n';
 import dubeolsikSnapshot from '../../generated-benchmark/site-dubeolsik.json';
 import benchmarkSnapshotJson from '../../generated-benchmark/site-morphology.json';
+import naturalParticles from '../../generated-benchmark/site-natural-particle-survey.json';
 import searchBaselineSnapshotJson from '../../generated-benchmark/site-search-baseline.json';
 
 import { BenchmarkChart } from './benchmark-chart';
@@ -194,6 +195,33 @@ export function DubeolsikQualityEvidence(): React.JSX.Element {
       chart="dubeolsik"
       description={description}
       title={title}
+    />
+  );
+}
+
+export function NaturalParticleSurveyEvidence(): React.JSX.Element {
+  const locale = useDocumentLocale();
+  const korean = locale === DocumentLocale.Korean;
+  const {
+    baseline,
+    candidate,
+    baselineRevision,
+    candidateRevision,
+    documentQueries,
+  } = naturalParticles;
+  const [before, after] = labels.naturalParticleSurvey[locale];
+  const description = `${before} ${baseline.rawF1}% / ${baseline.adjustedF1}% · ${after} ${candidate.rawF1}% / ${candidate.adjustedF1}%`;
+  const sample = korean
+    ? `문서·질의 ${documentQueries}쌍`
+    : `${documentQueries} document-query pairs`;
+  return (
+    <BenchmarkChart
+      caption={`${sample} · ${baselineRevision.slice(0, 8)} → ${candidateRevision.slice(0, 8)}`}
+      chart="natural-particle-survey"
+      description={`Raw / Contract-adjusted · ${description}`}
+      title={
+        korean ? '전체 문서의 정확 범위 F1' : 'Whole-document exact-span F1'
+      }
     />
   );
 }
