@@ -1,13 +1,13 @@
 use std::ops::{ControlFlow, Range};
 
-use super::{InputFormat, LogicalRegion, RegionBuilder};
+use super::{InputFormat, LogicalRegion, RegionBuilder, markdown};
 
 pub(super) fn visit<B>(
     source: &str,
     format: InputFormat,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    let mut region = RegionBuilder::new(source);
+    let mut region = CommentRegion::new(source, format);
     let mut previous = None;
     let mut lexer = Comments {
         source,
@@ -26,7 +26,7 @@ pub(super) fn visit<B>(
                     .bytes()
                     .all(|byte| matches!(byte, b' ' | b'\t'))
             {
-                region.space(end..end + newline);
+                region.push(end..end + newline);
                 true
             } else {
                 false
@@ -71,12 +71,12 @@ pub(super) fn visit<B>(
     region.flush(&mut visit)
 }
 
-fn append_body<'a, B>(
-    source: &'a str,
+fn append_body<B>(
+    source: &str,
     range: Range<usize>,
     block: bool,
-    region: &mut RegionBuilder<'a>,
-    visit: &mut impl FnMut(LogicalRegion<'a>) -> ControlFlow<B>,
+    region: &mut CommentRegion<'_>,
+    visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut start = range.start;
     let mut first = true;
@@ -85,7 +85,11 @@ fn append_body<'a, B>(
         let trimmed = line.trim_start_matches([' ', '\t']);
         let mut content = end - trimmed.len();
         if block && !first {
-            let after_star = trimmed.trim_start_matches('*');
+            let after_star = if region.markdown_enabled {
+                trimmed.strip_prefix('*').unwrap_or(trimmed)
+            } else {
+                trimmed.trim_start_matches('*')
+            };
             if after_star.starts_with([' ', '\t', '\r', '\n']) || after_star.is_empty() {
                 content = end - after_star.len();
             }
@@ -109,12 +113,72 @@ fn append_body<'a, B>(
                 region.flush(visit)?;
                 content += 1 + tag.len();
             }
-            region.source(content..end);
+            region.push(content..end);
         }
         start = end;
         first = false;
     }
     ControlFlow::Continue(())
+}
+
+struct CommentRegion<'a> {
+    builder: RegionBuilder<'a>,
+    ranges: Vec<Range<usize>>,
+    has_markdown: bool,
+    markdown_enabled: bool,
+}
+
+impl<'a> CommentRegion<'a> {
+    fn new(source: &'a str, format: InputFormat) -> Self {
+        Self {
+            builder: RegionBuilder::new(source),
+            ranges: Vec::new(),
+            has_markdown: false,
+            markdown_enabled: format != InputFormat::SqlComments,
+        }
+    }
+
+    fn push(&mut self, range: Range<usize>) {
+        if self.markdown_enabled && !self.has_markdown {
+            let text = self
+                .builder
+                .slice(range.clone())
+                .trim_start_matches([' ', '\t']);
+            self.has_markdown = matches!(
+                text.as_bytes().first(),
+                Some(b'0'..=b'9' | b'>' | b'#' | b'-' | b'+' | b'=')
+            ) || text.bytes().any(|byte| {
+                matches!(
+                    byte,
+                    b'*' | b'_' | b'~' | b'[' | b'`' | b'<' | b'&' | b'\\' | b'|'
+                )
+            });
+        }
+        self.ranges.push(range);
+    }
+
+    fn flush<B>(
+        &mut self,
+        visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        if std::mem::take(&mut self.has_markdown) {
+            for range in self.ranges.drain(..) {
+                let text = self
+                    .builder
+                    .slice(range.clone())
+                    .trim_start_matches([' ', '\t']);
+                self.builder.verbatim(range.end - text.len()..range.end);
+            }
+            self.builder.flush(&mut |body| {
+                markdown::visit(body.text(), |region| visit(body.compose(region)))
+            })
+        } else {
+            for range in self.ranges.drain(..) {
+                self.builder.source(range);
+            }
+            self.builder.flush(visit)
+        }
+    }
 }
 
 struct Comment<'a> {

@@ -37,6 +37,10 @@
 
 같은 바이트를 stdin으로 전달해 기준선의 원문 모드와 후보의 해당 입력 모드를 비교했습니다. 구조화 모드는 디코딩된 파일에 메모리를 사용합니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-structured-search.md)
 
+## 주석 내부 Markdown 검색 [#comment-markdown]
+
+양쪽에서 같은 주석 모드를 실행한 통제 사례 9건에서 정확한 원문 조각 일치는 1/6에서 6/6으로 늘었고 오탐은 2건에서 0건으로 줄었습니다. 기존 통제·자연 원문 66건의 반환 범위는 같았습니다. 16 MiB Rust 주석의 실행 시간 중앙값은 169.38 ms에서 175.04 ms로 늘었습니다. [측정 조건과 전체 결과](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-comment-markdown.md)
+
 ## 원시 관측의 범위 [#retention]
 
 원본 보고서에는 집계에 사용한 원시 관측과 실행별 분산이 포함됩니다. 서로 다른 입력이나 환경에서 얻은 수치는 각각의 보고서 안에서 해석합니다.

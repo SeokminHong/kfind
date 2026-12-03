@@ -73,6 +73,52 @@ impl<'a> LogicalRegion<'a> {
         })
     }
 
+    /// Rebases an inner transformation while retaining holes from both maps.
+    pub(super) fn compose<'b>(&self, mut inner: LogicalRegion<'b>) -> LogicalRegion<'b> {
+        if self.runs.is_empty() {
+            inner.identity_start += self.identity_start;
+            for run in &mut inner.runs {
+                run.source.start += self.identity_start;
+                run.source.end += self.identity_start;
+            }
+            return inner;
+        }
+        let mut runs = Vec::new();
+        for run in inner.mappings() {
+            if !run.verbatim {
+                runs.push(SourceMapping {
+                    logical: run.logical,
+                    source: self.cover(run.source),
+                    verbatim: false,
+                });
+                continue;
+            }
+            let first = self
+                .runs
+                .partition_point(|outer| outer.logical.end <= run.source.start);
+            for outer in self.runs[first..]
+                .iter()
+                .take_while(|outer| outer.logical.start < run.source.end)
+            {
+                let start = outer.logical.start.max(run.source.start);
+                let end = outer.logical.end.min(run.source.end);
+                let logical_start = run.logical.start + (start - run.source.start);
+                runs.push(SourceMapping {
+                    logical: logical_start..logical_start + (end - start),
+                    source: if outer.verbatim {
+                        outer.source.start + (start - outer.logical.start)
+                            ..outer.source.start + (end - outer.logical.start)
+                    } else {
+                        outer.source.clone()
+                    },
+                    verbatim: outer.verbatim,
+                });
+            }
+        }
+        inner.runs = runs;
+        inner
+    }
+
     /// Projects a match produced by a matcher running on this region.
     pub(super) fn project_match(&self, mut routed: RoutedMatch) -> ProjectedMatch {
         let (span, fragments) = self.project(routed.matched.span);
@@ -207,6 +253,16 @@ impl<'a> RegionBuilder<'a> {
             }
         }
         self.push_run(start..range.end, whitespace);
+    }
+
+    pub(super) fn slice(&self, range: Range<usize>) -> &'a str {
+        &self.source[range]
+    }
+
+    pub(super) fn verbatim(&mut self, range: Range<usize>) {
+        if !range.is_empty() {
+            self.append(range, None);
+        }
     }
 
     pub(super) fn space(&mut self, range: Range<usize>) {

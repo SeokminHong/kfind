@@ -5,14 +5,17 @@ import { join } from "node:path";
 
 const [baseline, candidate, sourceDirectory, mode = "quality"] =
   process.argv.slice(2);
+const baselineStructured = mode.endsWith("-paired");
 if (
   !baseline ||
   !candidate ||
   !sourceDirectory ||
-  !["quality", "performance"].includes(mode)
+  !["quality", "performance", "quality-paired", "performance-paired"].includes(
+    mode,
+  )
 ) {
   throw new Error(
-    "usage: node structured-search.mjs BASELINE CANDIDATE VERIFIED_SOURCE_DIR [quality|performance]",
+    "usage: node structured-search.mjs BASELINE CANDIDATE VERIFIED_SOURCE_DIR [quality|performance|quality-paired|performance-paired]",
   );
 }
 
@@ -423,9 +426,100 @@ function quality() {
     };
   }
 
+  const groups = { controlled, natural };
+  if (baselineStructured) {
+    const user = "n:사용자 v:검증하다";
+    groups.commentMarkdown = [
+      [
+        "rust-markup",
+        "rust-comments",
+        user,
+        "/// **사용자**의 입력을\n/// 검증**했다**.",
+        [
+          ["사용자", "의"],
+          ["검증", "했다"],
+        ],
+      ],
+      [
+        "rust-quote",
+        "rust-comments",
+        user,
+        "/// > **사용자**의 입력을\n/// > 검증**했다**.",
+        [
+          ["사용자", "의"],
+          ["검증", "했다"],
+        ],
+      ],
+      [
+        "c-link",
+        "c-comments",
+        user,
+        "/**\n * [사용자](url)의 입력을\n * 검증**했다**.\n */",
+        [
+          ["사용자", "의"],
+          ["검증", "했다"],
+        ],
+      ],
+      [
+        "hash-markup-nfd",
+        "hash-comments",
+        user,
+        "# `사용자`의 입력을\r\n# 검증~~했다~~.".normalize("NFD"),
+        [
+          ["사용자", "의"],
+          ["검증", "했다"],
+        ].map((parts) => parts.map((part) => part.normalize("NFD"))),
+      ],
+      [
+        "html-markup",
+        "html-comments",
+        user,
+        "<!-- **사용자**의 입력을\n 검증**했다**. -->",
+        [
+          ["사용자", "의"],
+          ["검증", "했다"],
+        ],
+      ],
+      [
+        "rust-distinct-items",
+        "rust-comments",
+        phrase,
+        "/// - 입력을\n/// - 검증했다",
+        [],
+      ],
+      [
+        "rust-distinct-comments",
+        "rust-comments",
+        phrase,
+        "/// 입력을\n\n/// 검증**했다**.",
+        [],
+      ],
+      [
+        "rust-link-destination",
+        "rust-comments",
+        "n:사용자",
+        "/// [안내](https://example.test/사용자)",
+        [],
+      ],
+      [
+        "rust-literal",
+        "rust-comments",
+        '"검증**했다**"',
+        "/// 검증**했다**.",
+        [["검증**했다**"]],
+      ],
+    ].map(([id, format, query, text, tokens]) => ({
+      id,
+      format,
+      query,
+      text,
+      gold: fragments(text, tokens),
+      flags: ["--unicode-normalization", "canonical"],
+    }));
+  }
   return Object.fromEntries(
-    Object.entries({ controlled, natural }).map(([name, cases]) => {
-      const before = observations(baseline, cases, false);
+    Object.entries(groups).map(([name, cases]) => {
+      const before = observations(baseline, cases, baselineStructured);
       const after = observations(candidate, cases, true);
       return [
         name,
@@ -508,6 +602,14 @@ function performance() {
     ],
   ];
   const darwin = process.platform === "darwin";
+  if (baselineStructured) {
+    workloads.push([
+      "annotated-rust-comments",
+      "rust-comments",
+      copies("/// **사용자**의 입력을\n/// 검증**했다**.\n\n"),
+      "입력을 검증하다",
+    ]);
+  }
   const timingArgs = darwin ? ["-l", "-p"] : ["-f", "rss-kib %M\nreal %e"];
   return Object.fromEntries(
     workloads.map(([name, format, input, query]) => {
@@ -539,12 +641,13 @@ function performance() {
           count: Number(result.stdout.trim().split(":").at(-1)),
         };
       }
-      sample(baseline, null);
+      const baselineFormat = baselineStructured ? format : null;
+      sample(baseline, baselineFormat);
       sample(candidate, format);
       const before = [],
         after = [];
       for (let iteration = 0; iteration < 5; iteration++) {
-        before.push(sample(baseline, null));
+        before.push(sample(baseline, baselineFormat));
         after.push(sample(candidate, format));
       }
       return [
@@ -562,5 +665,9 @@ function performance() {
 }
 
 console.log(
-  JSON.stringify(mode === "quality" ? quality() : performance(), null, 2),
+  JSON.stringify(
+    mode.startsWith("quality") ? quality() : performance(),
+    null,
+    2,
+  ),
 );

@@ -305,6 +305,8 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 `auto`는 Markdown, C/C++, Rust, Python, SQL, Lisp 계열 및 HTML에 대응하는
 확장자를 사용한다. 표준 입력에는 명시적 형식을 지정한다. 인용, `lit:`,
 `--pos literal`, `--literal`, `--expand literal` 질의는 원문에서 실행한다.
+C 계열, Rust, 해시, 세미콜론 및 HTML 주석의 Markdown은
+[표현 형식과 원문 좌표](matching.md#126-표현-형식과-원문-좌표)의 규칙을 따른다.
 
 논리적 일치가 여러 물리적 줄에 걸치면 그 줄들을 하나의 일치 레코드로 전달한다.
 레코드의 `line`은 첫 물리적 줄이며, JSONL의 `absolute_byte_offset`은
