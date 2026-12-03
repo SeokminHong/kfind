@@ -129,6 +129,9 @@ pub(super) fn verify(
     } else if remaining.starts_with('서') {
         rule_path.push(RuleId::from_static("ending.report-causal"));
         '서'.len_utf8()
+    } else if matches!(ending, '대' | '래') && remaining.starts_with('도') {
+        rule_path.push(RuleId::from_static("ending.report-concessive"));
+        '도'.len_utf8()
     } else {
         0
     };

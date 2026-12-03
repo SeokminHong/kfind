@@ -17,3 +17,5 @@ Canonical은 UD Korean-Kaist의 표준 표기를 검토해 문장을 선정합�
 Canonical F1은 표준문에서의 표제어 검색 품질을 나타냅니다. 파일 검색 처리량은 [성능 측정](/benchmarks/performance), 자연 오류 문장은 [오류 문장 품질](/benchmarks/robustness)에서 각각 다룹니다.
 
 전체 지표는 모든 품사의 사례를 합산한 혼동 행렬로 계산합니다. 품사별 지표는 각 품사의 사례를 분모로 사용합니다.
+
+전체 문서 감사에서는 검색 전에 질의별 정답 범위를 지정하고 반환된 모든 UTF-8 범위를 비교합니다. 문학·백과·법령 발췌 표본의 결과와 재현 방법은 [전체 문서 검색 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-report-concessive-document-audit.md)에서 확인할 수 있습니다.
