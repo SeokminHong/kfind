@@ -11,7 +11,7 @@
 | 형태 확장      | Inflection                   | Literal은 명령어와 정확한 식별자를 찾고, Derivation은 `울다`와 사전 파생 명사 `울음`을 함께 찾습니다. |
 | 경계           | Smart                        | Token은 완결 어절 경계를 요구합니다. Any는 단어 내부 후보까지 넓힙니다.                               |
 | 품사 · 구 간격 | Auto · 24                    | `v:걷다`는 동사만 선택합니다. `--max-gap`은 구의 인접 atom 사이 간격을 제어합니다.                    |
-| 정규화         | NFC · Playground는 Canonical | Canonical은 같은 현대 한글의 NFC·NFD 표기를 함께 찾습니다. None은 정규화하지 않은 입력을 사용합니다.  |
+| 정규화         | CLI와 Playground는 Canonical | 같은 현대 한글의 NFC·NFD 표기를 함께 찾습니다.                                                        |
 | 문맥 정밀도    | 기본 형태 검색               | Syntax는 국소 통사를, Frame은 관측 관계와 사전 문형을 함께 사용합니다.                                |
 | 입력 복구      | Off                          | Exploratory는 오타·띄어쓰기·활용 변형에 국소 편집을 시도합니다.                                       |
 | 반환 상세 수준 | Basic                        | Summary는 판정과 유보 이유, Evidence는 자세한 통사·문형 또는 편집 증거를 제공합니다.                  |

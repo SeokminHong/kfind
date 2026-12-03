@@ -103,6 +103,18 @@ try {
   assert.equal(physicalComment.status, 0, physicalComment.stderr);
   assert.equal(physicalComment.stdout, "<stdin>:2:4:**했다**\n");
 
+  const nfd = "걸었다".normalize("NFD");
+  const variants = { input: `걸었다.\n${nfd}.\n` };
+  const canonical = execute(["--json", "v:걷다"], variants);
+  assert.equal(canonical.status, 0, canonical.stderr);
+  assert.deepEqual(
+    canonical.stdout.trim().split("\n").map((line) => JSON.parse(line).surface),
+    ["걸었다", nfd],
+  );
+  const nfcOnly = execute(["--normalization", "nfc", "v:걷다"], variants);
+  assert.equal(nfcOnly.status, 0, nfcOnly.stderr);
+  assert.equal(nfcOnly.stdout, "<stdin>:1:1:걸었다\n");
+
   const noMatch = execute([
     "--literal",
     "없음",
