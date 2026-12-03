@@ -107,7 +107,7 @@ Query matrix는 같은 문장에 여러 양성·음성 질의를 적용해 부�
 
 이 페이지의 Native 표준문·질의 조합·KSL 겹침 측정 소스는 `55be7ba4`입니다. 반환 범위와 진단의 동등성 대조는 `1b91f98c`에서 수행했으며, 대조 대상 제품 트리는 `db4b40d3`입니다. [구조 검증 대조](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [스냅숏](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/report.json) · [원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/observations.jsonl.gz)
 
-[열거 인용형 원문 범위 검증](https://github.com/kfind-project/kfind/blob/d22c9746bbe05b21e118c722ece75d4905900b48/docs/benchmarks/2026-12-03-enumerative-quotative.md)은 `-ㄴ다거나/-는다거나/-다거나`의 후속 검증입니다. 기술 번역문에서 표준 표적 9곳의 줄·core·token 일치를 별도로 채점했습니다. Canonical과 KSL의 분모에는 포함하지 않습니다.
+[열거 인용형 원문 범위 검증](https://github.com/kfind-project/kfind/blob/d22c9746bbe05b21e118c722ece75d4905900b48/docs/benchmarks/2026-12-03-enumerative-quotative.md)은 기술 번역문에서 `-ㄴ다거나/-는다거나/-다거나`가 나타나는 표적 9곳을 별도 평가합니다. 각 표적의 줄, 핵심 범위와 어절 범위가 정답과 정확히 일치하는지 채점합니다.
 
 [지정사 앞 체언의 복구 검증](https://github.com/kfind-project/kfind/blob/886e2250108af4eee77beb42704f9af385c1edf8/docs/benchmarks/2026-12-03-nominal-copula-recovery.md)에서는 KoLLA 자모 편집의 원천과 KSL 중복을 기록하고, 별도 교정 기록에서 회수한 체언의 UTF-8 범위를 대조합니다.
 

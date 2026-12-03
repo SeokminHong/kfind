@@ -12,12 +12,12 @@ Structural context verification failures also produce a diagnostic on stderr and
 
 ## npm CLI [#npm]
 
-0 means a match, 1 means no match, and 2 means an execution error. The native structural-verification diagnostic is not exposed. Invalid UTF-8 and binary files are reported and skipped; an explicit path read failure returns 2.
+0 means a match, 1 means no match, and 2 means an execution error. The npm CLI reports and skips invalid UTF-8 and binary files. A read failure on an explicit path returns 2. Use the native CLI if your automation needs file-level diagnostics for incomplete structural verification.
 
 `--help` and `--version` succeed with 0.
 
 ## Pipeline use [#pipelines]
 
-Under `set -e`, no-match status 1 can stop a script. Branch explicitly when it is allowed, without converting status 2 to success.
+Under `set -e`, no-match status 1 can stop a script. If the workflow can continue with no matches, handle status 1 in its own branch and propagate status 2 as an error.
 
 If partial stdout is followed by status 2, discard it or mark it incomplete.
