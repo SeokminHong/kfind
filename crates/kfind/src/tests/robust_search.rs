@@ -44,6 +44,49 @@ fn recovers_at_a_separate_location_and_preserves_standard_provenance() {
 }
 
 #[test]
+fn recovers_missing_space_before_causal_boni_and_keeps_a_compound_verb() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[component_entry("내다보", "VV")],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Verb),
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    let matcher = engine
+        .compile_robust("읽다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    for (text, predicate, canonical) in [
+        ("🙂 읽다보니 알게 됐다.", "읽다", "읽다 보니"),
+        ("🙂 읽다가보니 알게 됐다.", "읽다가", "읽다가 보니"),
+        ("🙂 읽다보니 알게 됐다.", "읽다", "읽다 보니"),
+    ] {
+        let (matches, _) = matcher.find_all(text);
+        let [found] = matches.as_slice() else {
+            panic!("expected one connective recovery, got {matches:?}");
+        };
+        let end = "🙂 ".len() + predicate.len();
+        assert_eq!(found.matched.span, "🙂 ".len()..end);
+        let evidence = found.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::InsertWordSpace);
+        assert_eq!(evidence.raw_edit, end..end);
+        assert_eq!(evidence.analysis_input, canonical);
+    }
+    assert!(matcher.find_all("읽다보니글").0.is_empty());
+
+    let matcher = engine
+        .compile_robust("내다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    assert!(matcher.find_all("창밖을 내다보니 비가 왔다.").0.is_empty());
+}
+
+#[test]
 fn recovers_a_trailing_compatibility_consonant_only_after_a_complete_token() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions::resolve(CompileOptionOverrides {
