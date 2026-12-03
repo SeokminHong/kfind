@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::sync::{Arc, OnceLock};
 
+use crate::lexer::parse_literal_query;
 use crate::lexicons::{data_fine_pos, predicate_from_derivation};
 use crate::plan::ATTESTED_SAISIOT_COMPONENT_RULE;
 use crate::{
@@ -169,6 +170,32 @@ pub fn compile_query(
 ) -> Result<QueryPlan, CompileError> {
     let ast = parse_query(source, options)
         .map_err(|error| CompileError::new(None, CompileErrorKind::Query(error)))?;
+    compile_ast(source, ast, options, analyzer)
+}
+
+/// Compiles one physical substring without query syntax or normalization.
+pub fn compile_literal_query(
+    source: &str,
+    analyzer: &LexiconQueryAnalyzer,
+) -> Result<QueryPlan, CompileError> {
+    let options = CompileOptions {
+        expand: ExpandMode::Literal,
+        boundary: crate::BoundaryPolicy::Any,
+        global_pos: Some(kfind_morph::CoarsePos::Literal),
+        normalization: crate::NormalizationMode::None,
+        ..CompileOptions::default()
+    };
+    let ast = parse_literal_query(source, &options)
+        .map_err(|error| CompileError::new(None, CompileErrorKind::Query(error)))?;
+    compile_ast(source, ast, &options, analyzer)
+}
+
+fn compile_ast(
+    source: &str,
+    ast: crate::QueryAst,
+    options: &CompileOptions,
+    analyzer: &LexiconQueryAnalyzer,
+) -> Result<QueryPlan, CompileError> {
     let rule_depth = usize::from(analyzer.lexicons().rules().max_continuation_depth);
     if rule_depth > options.limits.max_continuation_depth {
         return Err(CompileError::new(

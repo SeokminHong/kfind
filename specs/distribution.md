@@ -295,7 +295,7 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   릴리스 노트에, 측정 revision과 실행 환경은 벤치마크에 기록한다.
 - 좁은 화면의 문서 navigation은 두 열 grid로 배치한다. 각 navigation group은 링크 수와 관계없이
   내용 높이를 유지하며, 같은 grid 행의 다른 group 높이에 맞춰 내부 link를 늘리지 않는다.
-- 옵션 문서는 `inflection`, `derivation`, `literal`의 생성 범위와 차이, `--literal` 단축 옵션의
+- 옵션 문서는 `inflection`, `derivation`, `literal`의 생성 범위와 차이, `--literal` 옵션의
   충돌 규칙, boundary·POS·Unicode normalization·phrase gap의 결합을 예제와 함께 설명한다.
   분석·아키텍처·최적화 문서는 query compile부터 anchor scan, 국소 구조 판정, span·provenance
   반환까지의 흐름과 corpus 전체를 분석하지 않는 이유를 텍스트와 접근 가능한 도해로 설명한다.

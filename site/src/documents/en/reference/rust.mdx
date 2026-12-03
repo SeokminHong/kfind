@@ -28,6 +28,8 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 ## Resource initialization [#resources]
 
+`Engine::compile_literal(text)` compiles a source substring, including its whitespace and punctuation.
+
 `Engine::with_resources` validates optional full-POS, enriched-predicate, and component data as one profile. `Engine::new` creates an embedded profile.
 
 For search box input, use `CompileOptions::default()`. Load full-POS, enriched-predicate, and component data at startup and reuse the Engine. Compilation fails when a Smart plan requires missing resources.

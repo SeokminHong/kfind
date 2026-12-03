@@ -151,8 +151,8 @@ pub struct Args {
     #[arg(long, conflicts_with_all = ["expand", "literal"])]
     pub derived: bool,
 
-    /// Search only the literal query without morphology expansion.
-    #[arg(long)]
+    /// Search the exact characters of the query anywhere in the source.
+    #[arg(long, conflicts_with_all = ["boundary", "max_gap", "unicode_normalization"])]
     pub literal: bool,
 
     /// Use only the lexicon embedded in the binary.

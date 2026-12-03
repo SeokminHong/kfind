@@ -4,6 +4,29 @@ use crate::ast::{QueryAst, QueryAtom, QueryComposition, QueryGraph};
 use crate::error::{QueryError, QueryErrorKind, SourceSpan};
 use crate::options::{CompileOptions, MAX_GROUPED_PATHS};
 
+pub(crate) fn parse_literal_query(
+    source: &str,
+    options: &CompileOptions,
+) -> Result<QueryAst, QueryError> {
+    validate_query_length(source, options)?;
+    if source.is_empty() {
+        return Err(QueryError::new(
+            QueryErrorKind::EmptyQuery,
+            SourceSpan::new(0, 0),
+        ));
+    }
+    Ok(QueryAst {
+        atoms: vec![QueryAtom {
+            raw: source.into(),
+            forced_pos: Some(CoarsePos::Literal),
+            quoted_literal: true,
+        }],
+        composition: QueryComposition::Phrase,
+        graph: None,
+        phrase: options.phrase,
+    })
+}
+
 /// Parses query text without performing morphological analysis.
 pub fn parse_query(source: &str, options: &CompileOptions) -> Result<QueryAst, QueryError> {
     validate_query_length(source, options)?;

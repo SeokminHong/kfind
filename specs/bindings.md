@@ -8,6 +8,10 @@
 
 ### 검색 정책과 조합
 
+`Engine::compile_literal(text)`와 JavaScript `engine.compileLiteral(text)`는
+원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다. 질의 문법, 경계 검사,
+형태 확장, Unicode 정규화 및 표현 형식 변환을 적용하지 않는다.
+
 형태 확장, 검색 경계, 문맥 정밀도, 입력 복구, 반환 상세 수준을 독립적으로 선택한다.
 기존 `CompileOptions`는 형태 확장과 경계를 지정한다. 선택형 매처와 반환 메서드에서
 정밀도·복구·상세 수준을 고른다. 기본값은 Inflection, Smart, NFC, 기본 형태 검색,

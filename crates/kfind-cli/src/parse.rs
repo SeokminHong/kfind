@@ -44,8 +44,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "literal",
-        "Search only the literal query without morphology expansion.",
-        "형태 확장 없이 쿼리 문자열만 검색합니다.",
+        "Search the exact characters of the query anywhere in the source.",
+        "질의에 입력한 문자 그대로 원문에서 검색합니다.",
     ),
     (
         "embedded",

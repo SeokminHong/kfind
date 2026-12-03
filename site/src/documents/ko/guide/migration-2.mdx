@@ -12,11 +12,11 @@
 
 네이티브 CLI와 Rust의 원문 좌표는 바이트, JavaScript와 npm CLI는 UTF-16 단위입니다. JavaScript의 신규 `candidatePlan()`은 `version: 1`의 필요조건을 반환합니다. 원문 인덱스를 사용해 이 조건으로 후보를 찾고 같은 원문에서 검증합니다.
 
-2.0 질의에서 따옴표 밖의 괄호는 구와 대안의 그룹 문법입니다. 괄호 문자를 찾는 질의는 `lit:"("`처럼 따옴표로 감쌉니다. 1.1.0에서 문자로 검색했던 짝이 없는 괄호나 빈 그룹은 2.0에서 질의 오류가 됩니다.
+일반 질의에서 따옴표 밖의 괄호는 구와 대안을 묶습니다. 괄호를 문자 그대로 찾으려면 `--literal '('`를 실행합니다. 기존 `--literal` 호출에서 대안이나 구 문법을 썼다면 `lit:사과 | lit:배`처럼 각 리터럴에 태그를 붙입니다.
 
 ```bash
 printf '길을 걸었다.\n' | kfind --pos verb 걷다
-printf '(괄호)\n' | kfind --boundary any 'lit:"("'
+printf '(괄호)\n' | kfind --literal '('
 ```
 
 ```javascript

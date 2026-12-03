@@ -32,6 +32,7 @@ const engine = Kfind.withResources({
 ## Kfind와 Matcher [#engine]
 
 `Kfind.withResources(&#123; fullPos?, enrichedPredicates?, component? })`는 전체 profile을 생성합니다. `compile(query, options)`은 재사용 가능한 `Matcher`를 반환합니다.
+`compileLiteral(text)`는 공백과 기호를 포함한 원문 부분 문자열의 매처를 만듭니다.
 
 호출자가 리소스를 읽어 문자열이나 `Uint8Array`로 전달합니다.
 

@@ -32,7 +32,10 @@
 - 전역 `--pos`와 atom 태그를 함께 사용하면 같은 품사일 때만 허용하고, 다르면 컴파일 오류를 낸다.
 - 기본 사전에서 품사가 확정된 `자신`을 대명사로 지정한 형태 질의는 일치하지 않는다.
   `--pos noun 자신`은 조사와 복수 표지가 붙은 명사를 검색한다.
-- `--literal`은 `--expand literal --pos literal`의 단축 옵션이며 상충하는 `--expand` 또는 `--pos`와 함께 사용할 수 없다.
+- `--literal`은 질의 인수 하나를 그대로 디코딩된 원문의 부분 문자열에서 찾는다.
+  공백, 괄호, 따옴표, 역슬래시, 세로줄 및 품사 접두사는 모두 검색할 문자로 취급한다.
+  형태 확장, 경계 검사, Unicode 정규화 및 표현 형식 변환을 적용하지 않는다.
+  경계, 구 간격, 정규화 옵션과 함께 지정하면 인수 오류를 반환한다.
 - `--embedded`는 full POS lexicon과 enriched 용언 데이터를 resolve하거나 읽지 않는다. compact
   component resource의 로드 여부는 `CandidateProgram`이 선언한 resource capability로
   결정한다. `--explain-query`는
@@ -280,6 +283,7 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--exact`                 | flag                                       |               false | 독립 어절 형태 검색               |
 | `--broad`                 | flag                                       |               false | 어절 내부까지 형태 검색           |
 | `--derived`               | flag                                       |               false | 파생 표제어의 형태 포함           |
+| `--literal`               | flag                                       |               false | 원문 부분 문자열 검색            |
 | `--embedded`              | flag                                       |               false | full POS lexicon을 로드하지 않음  |
 | `--max-gap`               | 정수                                       |                `24` | phrase atom 사이 최대 거리        |
 | `--unicode-normalization` | `nfc`, `canonical`, `none`                 |               `nfc` | Unicode 검색 모드                 |

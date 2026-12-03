@@ -13,8 +13,8 @@ use kfind_data::{
 };
 use kfind_matcher::{MorphMatcher, MorphMatcherBuildError};
 use kfind_query::{
-    CompileError, CompileOptionError, ExpandMode, LexiconQueryAnalyzer, Lexicons, compile_query,
-    parse_query,
+    CompileError, CompileOptionError, ExpandMode, LexiconQueryAnalyzer, Lexicons,
+    compile_literal_query, compile_query, parse_query,
 };
 use kfind_search::{
     ExecutionOptions, InputEncoding, InputOptions, ResultOrder, SearchConfig, SearchEvent,
@@ -133,7 +133,13 @@ where
     let full_pos_status = loaded_lexicons.full_pos;
     let lexicons = Arc::new(loaded_lexicons.lexicons);
     let analyzer = LexiconQueryAnalyzer::new(lexicons);
-    let plan = Arc::new(compile_query(query, &options, &analyzer).map_err(CliError::Compile)?);
+    let plan = if args.literal {
+        compile_literal_query(query, &analyzer)
+    } else {
+        compile_query(query, &options, &analyzer)
+    }
+    .map(Arc::new)
+    .map_err(CliError::Compile)?;
     let component_path = if plan.requires_component_resource() {
         Some(resolve_component_resource(args)?)
     } else if plan.has_optional_component_programs() {
@@ -400,6 +406,7 @@ enum FullPosMode {
 fn load_lexicons(args: &Args, full_pos_mode: FullPosMode) -> Result<LoadedLexicons, CliError> {
     let mut lexicons = Lexicons::embedded().map_err(CliError::Data)?;
     if !args.embedded
+        && !args.literal
         && let Some(path) = resolve_enriched_predicates(args)
     {
         let source = read_text_resource(&path, MAX_TEXT_RESOURCE_BYTES)?;
@@ -418,7 +425,9 @@ fn load_lexicons(args: &Args, full_pos_mode: FullPosMode) -> Result<LoadedLexico
         }
         FullPosMode::Disabled(reason) => FullPosStatus::NotRequired(reason),
     };
-    if let Some(path) = user_lexicon_path(args) {
+    if !args.literal
+        && let Some(path) = user_lexicon_path(args)
+    {
         let source = read_text_resource(&path, MAX_TEXT_RESOURCE_BYTES)?;
         let user = parse_user_lexicon_toml(&path.to_string_lossy(), &source, lexicons.rules())
             .map_err(CliError::Data)?;
