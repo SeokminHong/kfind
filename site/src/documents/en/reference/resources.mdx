@@ -90,6 +90,6 @@ TSV and TOML builds validate NFC, tags, rule IDs, duplicates, and conflicts.
 
 ## Compatibility [#compatibility]
 
-The component package version must exactly match the engine. Schema or source-digest mismatch rejects loading.
+The component package version must exactly match the engine. The package build checks the generated asset checksum before building WASM. The engine validates the schema and source digest at load time.
 
 A package upgrade replaces JavaScript, WASM, and resources in one deployment. If a cached KFC fails validation in the new engine, initialization returns an error. Full and compact projections must agree on exact and common-prefix hits, POS, and spans.

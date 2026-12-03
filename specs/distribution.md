@@ -378,6 +378,7 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   없이 자동으로 복원해 사용을 켠다. Cache key는 생성한 component artifact의 고정 SHA-256을
   사용한다. Resource byte가 같으면 release tag, Git commit과 working tree 상태가 달라도 key를
   바꾸지 않고, resource byte가 바뀌면 build script와 site build가 함께 읽는 checksum을 갱신한다.
+  npm 패키지 빌드에서는 WASM 컴파일에 앞서 지정된 성분 리소스가 이 해시와 일치해야 한다.
   Playground 진입 시 현재 key를 먼저 확인하고, 기존 site build key로 저장한 같은-origin entry도 engine의
   schema·version·digest 검증을 통과하면 현재 key로 옮긴다. 호환되지 않는 entry는 삭제한다. 검색은 이
   확인이 끝난 뒤 시작하며 resource row는 확인 중 상태와 저장소 복원 완료 상태를 구분해 처음부터

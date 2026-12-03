@@ -90,6 +90,6 @@ TSV와 TOML은 build 단계에서 NFC, tag, rule ID와 중복 충돌을 검증�
 
 ## 호환성 [#compatibility]
 
-엔진은 패키지 버전, 스키마와 원천 해시가 모두 일치하는 구성 요소 리소스를 읽습니다.
+npm 패키지 빌드는 WASM을 빌드하기 전에 구성 요소 리소스의 산출물 해시를 검사합니다. 엔진은 적재할 때 패키지 버전, 스키마와 원천 해시를 검증합니다.
 
 패키지를 업그레이드할 때 JavaScript·WASM·리소스를 한 배포에서 교체합니다. 이전 캐시에 남은 KFC가 새 엔진의 검증에 실패하면 초기화 오류를 반환합니다. Full과 compact projection의 동등성은 exact·common-prefix 일치, POS와 범위로 판정합니다.

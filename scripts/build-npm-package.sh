@@ -17,13 +17,18 @@ fi
 
 source "$repo_root/scripts/lib/full-pos-source.sh"
 test "$(sha256_file "$full_pos_source_dir/lexicon.bin")" = "$(<"$repo_root/data/generated/full-pos.sha256")"
+component_path="$component_source_dir/morphology-component-compact.kfc"
+if [[ "$(sha256_file "$component_path")" != "$(<"$repo_root/data/generated/morphology-component-compact.sha256")" ]]; then
+  printf 'component checksum mismatch: %s\n' "$component_path" >&2
+  exit 1
+fi
 
 "$repo_root/scripts/build-wasm-profiles.sh" core "$package_dir" \
   "$repo_root/target/wasm-profiles/core.json"
 rm -rf "$assets_dir"
 mkdir -p "$assets_dir/LICENSES"
 install -m 0644 \
-  "$component_source_dir/morphology-component-compact.kfc" \
+  "$component_path" \
   "$assets_dir/morphology-component-compact.kfc"
 install -m 0644 "$component_source_dir/MANIFEST.toml" "$assets_dir/MANIFEST.toml"
 install -m 0644 "$full_pos_source_dir/lexicon.bin" "$assets_dir/full-pos.bin"
