@@ -183,4 +183,13 @@ impl SearchProgram {
             self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')),
         )
     }
+
+    #[must_use]
+    pub fn independent_comment_prefix(&self, source: &str, view: InputView) -> usize {
+        if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
+            view.independent_comment_prefix(source)
+        } else {
+            0
+        }
+    }
 }

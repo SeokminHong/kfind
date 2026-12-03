@@ -59,6 +59,20 @@ impl From<InputFormat> for InputView {
 }
 
 impl InputView {
+    pub(super) fn independent_comment_prefix(self, source: &str) -> usize {
+        if self.restrict_to_comments
+            && self.complete_source
+            && matches!(
+                self.format,
+                InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments
+            )
+        {
+            comments::independent_prefix(source)
+        } else {
+            0
+        }
+    }
+
     pub(super) fn with_line_local_search(self, line_local: bool) -> Self {
         Self { line_local, ..self }
     }

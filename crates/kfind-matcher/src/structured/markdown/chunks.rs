@@ -24,7 +24,7 @@ pub(super) fn independent_blocks(source: &str) -> Option<impl Iterator<Item = Ra
     }))
 }
 
-fn is_independent_line(line: &str) -> bool {
+pub(in super::super) fn is_independent_line(line: &str) -> bool {
     if line.trim_matches([' ', '\t', '\r', '\n']).is_empty() {
         return true;
     }
@@ -72,7 +72,7 @@ fn is_independent_line(line: &str) -> bool {
     opening.is_none()
 }
 
-fn ends_independent_sentence(line: &str) -> bool {
+pub(in super::super) fn ends_independent_sentence(line: &str) -> bool {
     if line.trim_matches([' ', '\t', '\r', '\n']).is_empty() {
         return true;
     }
