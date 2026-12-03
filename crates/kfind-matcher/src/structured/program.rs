@@ -344,4 +344,18 @@ impl SearchProgram {
             0
         }
     }
+
+    /// Finds a complete Auto prefix whose matches cannot depend on later source.
+    #[must_use]
+    pub fn independent_auto_prefix(
+        &self,
+        source: &str,
+        view: InputView,
+    ) -> Option<(usize, InputView)> {
+        if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
+            view.independent_auto_prefix(source)
+        } else {
+            None
+        }
+    }
 }

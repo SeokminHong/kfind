@@ -475,9 +475,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   WASM binary와 TypeScript declaration을 생성한다.
 - package의 `bin`은 `kfind` 이름으로 Node.js CLI를 제공한다. Node.js 20 이상에서
   `npx @kfind/kfind QUERY [PATH ...]`와 로컬 설치 뒤 `kfind QUERY [PATH ...]`를 지원한다.
-  이를 위해 게시 산출물에는 `wasm-pack`의 `nodejs` target도 별도 디렉터리에 포함한다.
-  package export는 Node.js에서 이 target을, browser bundler에서 bundler target을 선택하며
-  두 target은 같은 Rust source와 공개 JavaScript API에서 생성한다. 기본 진입점은
+  package export는 Node.js에서 `wasm-pack`의 `nodejs` 로더를, browser bundler에서
+  `bundler` 로더를 선택한다. 빌드에서 두 대상의 WASM 바이트를 대조하고 패키지에는
+  두 로더가 공유하는 WASM 한 파일을 담는다. 기본 진입점은
   `createKfind()`를 제공한다. 리소스 구성과 분석 조사에 쓰는 바인딩은
   `@kfind/kfind/expert`에서 가져온다.
 - npm CLI는 query, path와 `--exact`, `--broad`, `--derived`, `--max-gap`,
@@ -491,9 +491,8 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   disjunction을 구분하고, shell이 `|`를 pipe로 해석하지 않도록 query 전체를 따옴표로 묶는
   예시를 제공한다.
 - npm CLI와 `createKfind()`는 같은 패키지의 Full POS, 확장 용언, compact 성분
-  자료와 용언 문형을 사용한다. Node.js는 성분 자료와 문형을 각각 처음 사용하는 질의에서
-  읽고 검증한다. 브라우저는 동기 컴파일을 위해 초기화에서 자료를 받아 두고
-  디코딩은 질의 계획에 따라 수행한다. 사용자 지정 리소스 프로필에서 문형을 생략하면
+  자료와 용언 문형을 사용한다. Node.js와 브라우저는 첫 질의가 요청하는 시점에
+  자료를 비동기로 읽고 검증한다. 사용자 지정 리소스 프로필에서 문형을 생략하면
   Precise는 통사 근거를 사용한다.
 - 기본 text 출력은 `path:line:column:surface`이며 line과 column은 1부터 시작하는 UTF-16 좌표다.
   `--json`은 match마다 path, line, column, start, end, surface와 provenance를 담은 JSON object 한

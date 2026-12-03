@@ -611,6 +611,100 @@ mod tests {
     }
 
     #[test]
+    fn auto_reader_stops_at_a_verified_middle_match_with_absolute_coordinates() {
+        let matcher = matcher("걷다");
+        for (path, filler, hit) in [
+            (
+                "<stdin>",
+                "아직 일치하는 결과가 없습니다.\n",
+                "다시 걸었다.\n",
+            ),
+            (
+                "source.md",
+                "아직 일치하는 결과가 없습니다.\n",
+                "다시 **걸**었다.\n",
+            ),
+            (
+                "source.rs",
+                "/// 아직 결과가 없습니다.\n",
+                "/// 다시 **걸**었다.\n",
+            ),
+        ] {
+            let preceding = 5_000;
+            let prefix = filler.repeat(preceding);
+            let source = format!("{prefix}{hit}{}{hit}", filler.repeat(5_000));
+            let early = TailReadError(std::io::Cursor::new(source.as_bytes().to_owned()));
+            let options = InputOptions {
+                format: InputFormatSelection::Scope(InputScope::Auto),
+                ..InputOptions::default()
+            };
+            let quiet = search_reader(
+                &matcher,
+                PathBuf::from(path),
+                early,
+                InputOptions {
+                    capture_records: false,
+                    stop_after_first_match: true,
+                    ..options
+                },
+            )
+            .unwrap();
+            assert_eq!(quiet.matching_lines, 1, "{path}");
+            assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
+            let mut records = Vec::new();
+            let stopped = InputSearcher::new(options)
+                .unwrap()
+                .search_reader_stream(
+                    &matcher,
+                    PathBuf::from(path),
+                    TailReadError(std::io::Cursor::new(source.as_bytes().to_owned())),
+                    |record| {
+                        records.push(record);
+                        false
+                    },
+                )
+                .unwrap();
+            assert_eq!(stopped.progress.enumeration, SearchEnumeration::Stopped);
+            let [SearchRecord::Line(record)] = records.as_slice() else {
+                panic!("{records:?}");
+            };
+            assert_eq!(record.line_number, Some(preceding as u64 + 1), "{path}");
+            assert_eq!(record.absolute_byte_offset, prefix.len() as u64, "{path}");
+            let all =
+                search_reader(&matcher, PathBuf::from(path), source.as_bytes(), options).unwrap();
+            assert_eq!(all.matching_lines, 2, "{path}");
+            assert_eq!(all.records[0], records[0], "{path}");
+            let diagnostics = kfind_matcher::SearchDiagnostics::default();
+            let extension = Path::new(path)
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .unwrap_or("");
+            let view = InputScope::Auto.for_extension(extension);
+            let mut spans = Vec::new();
+            matcher.visit_spans(&source, view, &diagnostics, |span| {
+                spans.push(span);
+                true
+            });
+            let read_spans = all
+                .records
+                .iter()
+                .flat_map(|record| match record {
+                    SearchRecord::Line(line) => line
+                        .matches
+                        .iter()
+                        .map(|matched| {
+                            matched.span.start + line.absolute_byte_offset as usize
+                                ..matched.span.end + line.absolute_byte_offset as usize
+                        })
+                        .collect::<Vec<_>>(),
+                    SearchRecord::ContextBreak => Vec::new(),
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(read_spans, spans, "{path}");
+        }
+    }
+
+    #[test]
     fn raw_advanced_count_matches_the_record_path_across_decode_batches() {
         let matcher = recovery_matcher();
         let text = format!(

@@ -164,6 +164,12 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
         "{}**사용자**의 [입력을][missing] 검증**했다**.\n\n[entry]: /input\n",
         "**사용자**의 [입력][ENTRY]을 검증**했다**.\n".repeat(1_500)
     );
+    let distributed_references = format!(
+        "{}\n[entry]: /first\n\n{}\n[ENTRY]: /duplicate\n[late]: /late\n\n{}",
+        "**사용자**의 [입력][LATE]을 검증**했다**.\n".repeat(750),
+        "**사용자**의 [입력][entry]을\n검증**했다**.\n".repeat(750),
+        "**사용자**의 [입력][late]을 검증**했다**.\n".repeat(20),
+    );
     let comments = plain
         .lines()
         .map(|line| format!("/// {line}\n"))
@@ -173,6 +179,11 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
         (plain, InputFormat::Markdown, InputScope::Text),
         (rich, InputFormat::Markdown, InputScope::Text),
         (with_references, InputFormat::Markdown, InputScope::Text),
+        (
+            distributed_references,
+            InputFormat::Markdown,
+            InputScope::Text,
+        ),
         (comments, InputFormat::RustComments, InputScope::Comments),
     ] {
         let reference = whole
@@ -560,6 +571,55 @@ fn optional_observation_does_not_change_precision_for_long_context() {
         }
         assert_eq!(simple.matches, detailed.matches, "{query}");
     }
+}
+
+#[test]
+#[cfg(feature = "robust")]
+fn a_first_raw_atom_leaves_later_recovery_windows_unexamined() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile(
+            "v:읽다",
+            SearchQueryOptions {
+                fuzzy: true,
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    let first_word = "읽었다";
+    let late_word = "읽었다";
+    let preceding = format!("{first_word}.\r\n{}", "다른 문장입니다.\r\n".repeat(3_500));
+    let source = format!("{preceding}{late_word}.\n읽{}\n", "가".repeat(120));
+    let options = SourceOptions {
+        scope: InputScope::Raw,
+        ..SourceOptions::default()
+    };
+    let complete = matcher.search(&source, options);
+    assert_eq!(
+        complete
+            .matches
+            .iter()
+            .map(|hit| hit.routed.matched.span.clone())
+            .collect::<Vec<_>>(),
+        [
+            0..first_word.len(),
+            preceding.len()..preceding.len() + late_word.len()
+        ]
+    );
+    assert_eq!(
+        complete.progress.verification,
+        SearchStatus::VerificationLimit
+    );
+    let first = matcher.search_first(&source, options);
+    assert_eq!(first.matches, complete.matches[..1]);
+    assert_eq!(first.progress.enumeration, SearchEnumeration::Limited);
+    assert_eq!(first.progress.verification, SearchStatus::Complete);
+    let visited = matcher.visit_matches(&source, options, |hit| {
+        assert_eq!(hit, first.matches[0]);
+        false
+    });
+    assert_eq!(visited.enumeration, SearchEnumeration::Stopped);
+    assert_eq!(visited.verification, first.progress.verification);
 }
 
 #[test]

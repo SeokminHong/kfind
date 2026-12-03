@@ -112,62 +112,63 @@ impl AdvancedSearch {
             }
         };
         let mut status = matcher.initial_recovery_status();
-        let complete = view.visit(source, matcher.plan().explicit_literal, |region| {
-            #[cfg(feature = "contextual-evidence")]
-            let mut precision =
-                (details && self.precise).then(crate::robust::PrecisionObservations::new);
-            #[cfg(feature = "contextual-evidence")]
-            let evaluated = if self.precise {
-                matcher.precision_for_atom_candidates(
-                    region.text(),
-                    self.frames.as_deref(),
-                    None,
-                    precision.as_mut(),
-                )
-            } else {
-                Ok(matcher.find_all_with_structural_diagnostics(region.text(), diagnostics))
-            };
-            #[cfg(not(feature = "contextual-evidence"))]
-            let evaluated = Ok::<_, ()>(
-                matcher.find_all_with_structural_diagnostics(region.text(), diagnostics),
-            );
+        let complete =
+            view.visit_advanced_batches(source, matcher.plan().explicit_literal, |region| {
+                #[cfg(feature = "contextual-evidence")]
+                let mut precision =
+                    (details && self.precise).then(crate::robust::PrecisionObservations::new);
+                #[cfg(feature = "contextual-evidence")]
+                let evaluated = if self.precise {
+                    matcher.precision_for_atom_candidates(
+                        region.text(),
+                        self.frames.as_deref(),
+                        None,
+                        precision.as_mut(),
+                    )
+                } else {
+                    Ok(matcher.find_all_with_structural_diagnostics(region.text(), diagnostics))
+                };
+                #[cfg(not(feature = "contextual-evidence"))]
+                let evaluated = Ok::<_, ()>(
+                    matcher.find_all_with_structural_diagnostics(region.text(), diagnostics),
+                );
 
-            let Ok((hits, report)) = evaluated else {
-                status = status.max(SearchStatus::Unsupported);
-                return ControlFlow::Continue(());
-            };
-            status = status.max(report.status);
-            for hit in hits {
-                #[cfg(feature = "contextual-evidence")]
-                let decision = precision
-                    .as_mut()
-                    .and_then(|observations| {
-                        observations.remove(&(hit.matched.span.start, hit.matched.span.end))
-                    })
-                    .map(|observation| region.project_precision(0, observation));
-                let recovery = details
-                    .then(|| {
-                        hit.recovery.as_ref().map(|evidence| {
-                            region.project_recovery(0, hit.matched.span.clone(), evidence)
+                let Ok((hits, report)) = evaluated else {
+                    status = status.max(SearchStatus::Unsupported);
+                    return ControlFlow::Continue(());
+                };
+                status = status.max(report.status);
+                for hit in hits {
+                    #[cfg(feature = "contextual-evidence")]
+                    let decision = precision
+                        .as_mut()
+                        .and_then(|observations| {
+                            observations.remove(&(hit.matched.span.start, hit.matched.span.end))
                         })
-                    })
-                    .flatten();
-                let mut physical = region.project_match(RoutedMatch {
-                    query_atom_indices: (0..hit.matched.atoms.len()).collect(),
-                    matched: hit.matched,
-                });
-                physical.recovered = hit.recovery.is_some();
-                physical.recoveries.extend(recovery);
-                #[cfg(feature = "contextual-evidence")]
-                if let Some(decision) = decision {
-                    physical.precision.push(decision);
+                        .map(|observation| region.project_precision(0, observation));
+                    let recovery = details
+                        .then(|| {
+                            hit.recovery.as_ref().map(|evidence| {
+                                region.project_recovery(0, hit.matched.span.clone(), evidence)
+                            })
+                        })
+                        .flatten();
+                    let mut physical = region.project_match(RoutedMatch {
+                        query_atom_indices: (0..hit.matched.atoms.len()).collect(),
+                        matched: hit.matched,
+                    });
+                    physical.recovered = hit.recovery.is_some();
+                    physical.recoveries.extend(recovery);
+                    #[cfg(feature = "contextual-evidence")]
+                    if let Some(decision) = decision {
+                        physical.precision.push(decision);
+                    }
+                    if !emit(physical) {
+                        return ControlFlow::Break(());
+                    }
                 }
-                if !emit(physical) {
-                    return ControlFlow::Break(());
-                }
-            }
-            ControlFlow::Continue(())
-        });
+                ControlFlow::Continue(())
+            });
         if diagnostics.structural_verification_incomplete() {
             status = status.max(SearchStatus::Partial);
         }

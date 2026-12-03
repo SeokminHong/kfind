@@ -6,6 +6,7 @@ use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
+pub(super) use chunks::independent_prefix;
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
 
 const OPTIONS: Options = Options::ENABLE_TABLES
@@ -32,12 +33,12 @@ pub(super) fn fits_auto_parser_budget(source: &str, line_local: bool) -> bool {
 pub(super) fn visit_regions<B>(
     source: &str,
     line_local: bool,
-    mut emit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     if line_local {
         if let Some(chunks) = chunks::independent_blocks(source) {
             for range in chunks {
-                visit(&source[range.clone()], |mut region| {
+                visit(&source[range.clone()], &mut |mut region| {
                     region.shift_source(range.start);
                     emit(region)
                 })?;
@@ -45,7 +46,7 @@ pub(super) fn visit_regions<B>(
             return ControlFlow::Continue(());
         }
         if let Some((chunks, definitions)) = chunks::blocks_with_references(source) {
-            let mut definitions = Parser::new_ext(definitions, OPTIONS);
+            let mut definitions = Parser::new_ext(&definitions, OPTIONS);
             if definitions.next().is_none() {
                 let definitions = definitions.reference_definitions();
                 for range in chunks {
@@ -74,9 +75,9 @@ pub(super) fn visit_regions<B>(
     visit(source, emit)
 }
 
-pub(super) fn visit<B>(
+fn visit<B>(
     source: &str,
-    visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    visit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     visit_events(
         source,

@@ -11,14 +11,14 @@ import { createKfind } from '@kfind/kfind';
 
 const engine = await createKfind();
 try {
-  const result = engine.search('입력값을 검증했다.', '검증하다');
+  const result = await engine.search('입력값을 검증했다.', '검증하다');
   console.log(result.matches);
 } finally {
   engine.free();
 }
 ```
 
-`engine.compile(query, options)` prepares a matcher for repeated searches. The query options are `mode`, `derived`, `maxGap`, `fuzzy`, and `precise`. The default `smart` mode finds both NFC and NFD forms. The `literal` mode looks for the supplied substring.
+`await engine.compile(query, options)` prepares a synchronous matcher for repeated searches. The query options are `mode`, `derived`, `maxGap`, `fuzzy`, and `precise`. The default `smart` mode finds both NFC and NFD forms. The `literal` mode looks for the supplied substring.
 
 `SearchMatcher.search(text)` collects matches using the prepared policy. `matcher.searchFirst(text)` stops at the first match. `matcher.visitMatches(text, emit)` delivers matches in search order and stops when the callback returns `false`. Call `matcher.free()` when you finish using it.
 
@@ -36,7 +36,7 @@ Search retains recovered source ranges when precision lacks context or cannot pr
 
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
 
-`createKfind()` initializes enriched predicates. Node.js reads the full POS lexicon, component data, and predicate frames when the first query needs each resource. The browser fetches their bytes before exposing synchronous compilation and validates them on demand. Precise results include `progress.precisionProfile`, which identifies selection of `syntax` or `syntax-and-frames` for the query.
+`createKfind()` returns an engine before loading search resources. In Node.js and the browser, the first morphology query prepares Full POS and enriched predicates. The query plan controls loading of component data and predicate frames. Literal searches require zero search resources. Precise results include the query's `progress.precisionProfile`, either `syntax` or `syntax-and-frames`.
 
 The [Playground](/playground) runs Auto, Raw, Text, and Comments through the common search model. Detailed evidence shows the recovery edits and their source ranges.
 
@@ -67,7 +67,7 @@ const engine = Kfind.withResources({
 import { createKfind } from '@kfind/kfind';
 
 const engine = await createKfind();
-const matcher = engine.compile('v:검증하다', { precise: true });
+const matcher = await engine.compile('v:검증하다', { precise: true });
 try {
   console.log(
     matcher.search('입력을 검증**했다**.', { scope: 'text', limit: 20 }),
@@ -82,7 +82,7 @@ try {
 
 ### Precision and spelling recovery [#contextual-api]
 
-Prepare both policies with `engine.compile('v:걷다', { fuzzy: true, precise: true })`. Call `matcher.search(text, { details: true })` to inspect edit ranges and the interpretations observed during precision checks. `searchFirst` and `visitMatches` use the same compiled policy.
+Prepare both policies with `await engine.compile('v:걷다', { fuzzy: true, precise: true })`. Call `matcher.search(text, { details: true })` to inspect edit ranges and the interpretations observed during precision checks. `searchFirst` and `visitMatches` use the same compiled policy.
 
 [Resource profiles](/reference/resources) · [Structural verification](/internals/structural-verification)
 

@@ -12,10 +12,11 @@ mod structured;
 
 use kfind::expert::{
     ComponentRequirement, EngineExt, MatcherExt, MorphologyMatcher as RustMatcher,
-    prepare_search_query,
+    PreparedSearchQuery, prepare_search_query,
 };
-use kfind::{Engine, InputFormat, SearchDiagnostics, SearchMatcher as RustSearchMatcher};
-use wasm_bindgen::JsCast;
+use kfind::{
+    Engine, InputFormat, SearchDiagnostics, SearchMatcher as RustSearchMatcher, SearchQueryOptions,
+};
 use wasm_bindgen::prelude::*;
 
 use crate::options::{JsSearchOptions, JsSourceOptions, parse_compile_options};
@@ -173,10 +174,9 @@ export interface CandidatePlan {
 
 export interface Kfind {
   compile(query: string, options?: CompileOptions): Matcher;
-  compileSearch(query: string, options?: SearchQueryOptions, load?: SearchResourceLoader): SearchMatcher;
-  search(text: string, query: string, options?: SearchOptions, load?: SearchResourceLoader): ScopedSearchResult;
+  compileSearch(query: string, options?: SearchQueryOptions): SearchMatcher;
+  search(text: string, query: string, options?: SearchOptions): ScopedSearchResult;
 }
-export type SearchResourceLoader = (resource: "fullPos" | "component" | "predicateFrames") => Uint8Array;
 "#;
 
 /// Reusable lexicon state exposed to JavaScript.
@@ -228,6 +228,34 @@ impl Kfind {
             .map_err(initialization_error)
     }
 
+    #[wasm_bindgen(js_name = installSearchResource)]
+    pub fn install_search_resource(
+        &mut self,
+        resource: &str,
+        bytes: Vec<u8>,
+    ) -> Result<(), JsError> {
+        match resource {
+            "fullPos" => self
+                .inner
+                .load_full_pos(&bytes)
+                .map_err(initialization_error),
+            "enrichedPredicates" => self
+                .inner
+                .load_enriched_predicates(
+                    std::str::from_utf8(&bytes).map_err(initialization_error)?,
+                )
+                .map_err(initialization_error),
+            "component" => self.load_component_resource(bytes),
+            "predicateFrames" => self
+                .inner
+                .load_predicate_frames(&bytes)
+                .map_err(initialization_error),
+            _ => Err(JsError::new(&format!(
+                "unknown kfind search resource: {resource}"
+            ))),
+        }
+    }
+
     #[wasm_bindgen(getter, js_name = fullPosLoaded)]
     pub fn full_pos_loaded(&self) -> bool {
         self.inner.full_pos_loaded()
@@ -262,72 +290,30 @@ impl Kfind {
     }
 
     #[wasm_bindgen(js_name = compileSearch, skip_typescript)]
-    pub fn compile_search(
-        &mut self,
-        query: &str,
-        options: JsValue,
-        load: Option<js_sys::Function>,
-    ) -> Result<SearchMatcher, JsValue> {
+    pub fn compile_search(&self, query: &str, options: JsValue) -> Result<SearchMatcher, JsValue> {
         let options = JsSearchOptions::parse(options, false)?;
-        self.compile_search_options(query, &options, load)
+        self.compile_search_options(query, &options)
     }
 
     #[wasm_bindgen(skip_typescript)]
-    pub fn search(
-        &mut self,
-        text: &str,
-        query: &str,
-        options: JsValue,
-        load: Option<js_sys::Function>,
-    ) -> Result<JsValue, JsValue> {
+    pub fn search(&self, text: &str, query: &str, options: JsValue) -> Result<JsValue, JsValue> {
         let options = JsSearchOptions::parse(options, true)?;
-        let matcher = self.compile_search_options(query, &options, load)?;
+        let matcher = self.compile_search_options(query, &options)?;
         Ok(matcher.search_source(text, &options.source)?)
     }
 }
 
 impl Kfind {
     fn compile_search_options(
-        &mut self,
+        &self,
         query: &str,
         options: &JsSearchOptions,
-        load: Option<js_sys::Function>,
     ) -> Result<SearchMatcher, JsValue> {
-        let options = options.query_options();
-        if let Some(load) = &load
-            && !self.inner.full_pos_loaded()
-            && options.requires_lexicon().map_err(compile_search_error)?
-        {
-            self.inner
-                .load_full_pos(&load_bytes(load, "fullPos")?)
-                .map_err(initialization_error)?;
-        }
-        let query =
-            prepare_search_query(&self.inner, query, options).map_err(compile_search_error)?;
-        if let Some(load) = load {
-            if !self.inner.component_resource_loaded()
-                && query.component_requirement() != ComponentRequirement::Unused
-            {
-                self.load_component_resource(load_bytes(&load, "component")?)?;
-            }
-            if !self.inner.predicate_frames_loaded() && query.uses_predicate_frames() {
-                self.inner
-                    .load_predicate_frames(&load_bytes(&load, "predicateFrames")?)
-                    .map_err(initialization_error)?;
-            }
-        }
-        Ok(SearchMatcher {
-            inner: query.compile(&self.inner).map_err(compile_search_error)?,
-        })
+        self.inner
+            .compile(query, options.query_options())
+            .map(|inner| SearchMatcher { inner })
+            .map_err(compile_search_error)
     }
-}
-
-fn load_bytes(load: &js_sys::Function, resource: &str) -> Result<Vec<u8>, JsValue> {
-    let bytes = load.call1(&JsValue::UNDEFINED, &JsValue::from_str(resource))?;
-    bytes
-        .dyn_into::<js_sys::Uint8Array>()
-        .map(|bytes| bytes.to_vec())
-        .map_err(|_| JsError::new(&format!("{resource} loader must return a Uint8Array")).into())
 }
 
 fn compile_search_error(error: kfind::SearchCompileError) -> JsValue {
@@ -347,6 +333,80 @@ fn compile_search_error(error: kfind::SearchCompileError) -> JsValue {
 
 fn initialization_error(error: impl std::fmt::Display) -> JsError {
     JsError::new(&format!("failed to initialize kfind: {error}"))
+}
+
+/// A query and execution options held while the JavaScript host supplies resources.
+#[wasm_bindgen]
+pub struct SearchPreparation {
+    draft: Option<(String, SearchQueryOptions)>,
+    plan: Option<PreparedSearchQuery>,
+    source: JsSourceOptions,
+    needs_lexicon: bool,
+}
+
+#[wasm_bindgen]
+impl SearchPreparation {
+    #[wasm_bindgen(constructor)]
+    pub fn new(query: String, options: JsValue, include_source: bool) -> Result<Self, JsValue> {
+        let options = JsSearchOptions::parse(options, include_source)?;
+        let query_options = options.query_options();
+        let needs_lexicon = query_options
+            .requires_lexicon()
+            .map_err(compile_search_error)?;
+        Ok(Self {
+            draft: Some((query, query_options)),
+            plan: None,
+            source: options.source,
+            needs_lexicon,
+        })
+    }
+
+    #[wasm_bindgen(getter, js_name = needsLexicon)]
+    pub fn needs_lexicon(&self) -> bool {
+        self.needs_lexicon
+    }
+
+    pub fn plan(&mut self, engine: &Kfind) -> Result<Vec<String>, JsValue> {
+        let (query, options) = self
+            .draft
+            .take()
+            .ok_or_else(|| JsError::new("kfind query preparation already planned"))?;
+        let plan =
+            prepare_search_query(&engine.inner, &query, options).map_err(compile_search_error)?;
+        let mut resources = Vec::new();
+        if !engine.inner.component_resource_loaded()
+            && plan.component_requirement() != ComponentRequirement::Unused
+        {
+            resources.push("component".to_owned());
+        }
+        if !engine.inner.predicate_frames_loaded() && plan.uses_predicate_frames() {
+            resources.push("predicateFrames".to_owned());
+        }
+        self.plan = Some(plan);
+        Ok(resources)
+    }
+
+    pub fn compile(self, engine: &Kfind) -> Result<SearchMatcher, JsValue> {
+        Ok(SearchMatcher {
+            inner: finalize_plan(self.plan, engine)?,
+        })
+    }
+
+    pub fn search(self, engine: &Kfind, text: &str) -> Result<JsValue, JsValue> {
+        let matcher = SearchMatcher {
+            inner: finalize_plan(self.plan, engine)?,
+        };
+        Ok(matcher.search_source(text, &self.source)?)
+    }
+}
+
+fn finalize_plan(
+    plan: Option<PreparedSearchQuery>,
+    engine: &Kfind,
+) -> Result<RustSearchMatcher, JsValue> {
+    plan.ok_or_else(|| JsError::new("kfind query has not been planned"))?
+        .compile(&engine.inner)
+        .map_err(compile_search_error)
 }
 
 /// A compiled search with the same policy as the one-shot JavaScript API.

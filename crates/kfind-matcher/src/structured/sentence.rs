@@ -15,6 +15,10 @@ pub(super) fn is_hangul(ch: char) -> bool {
     matches!(ch, '가'..='힣' | '\u{1100}'..='\u{11FF}')
 }
 
+pub(super) fn is_sentence_word(ch: char) -> bool {
+    ch.is_ascii_alphabetic() || is_hangul(ch)
+}
+
 impl SentenceText {
     pub(super) fn source(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
         let text = region.slice(range.clone());
@@ -66,6 +70,6 @@ impl SentenceText {
             return;
         }
         self.after_stop = STOPS.contains(&ch) && (self.after_word || self.after_stop);
-        self.after_word = ch.is_ascii_alphabetic() || is_hangul(ch);
+        self.after_word = is_sentence_word(ch);
     }
 }

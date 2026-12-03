@@ -1,4 +1,4 @@
-import { Kfind } from "./generated/kfind.js";
+import { Kfind, SearchPreparation } from "./generated/kfind.js";
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
@@ -16,17 +16,14 @@ async function fetchResource(url) {
 }
 
 export async function createKfind() {
-  const bytes = (url) => fetchResource(url).then(async (response) => new Uint8Array(await response.arrayBuffer()));
-  const [fullPos, enrichedPredicates, component, predicateFrames] = await Promise.all([
-    bytes(fullPosFileUrl),
-    fetchResource(enrichedPredicatesFileUrl).then((response) => response.text()),
-    bytes(componentResourceFileUrl),
-    bytes(predicateFramesFileUrl),
-  ]);
-  const resources = { fullPos, component, predicateFrames };
-  return createSearchEngine(
-    Kfind.withResources({ enrichedPredicates }),
-    (resource) => resources[resource],
-    (resource) => { delete resources[resource]; },
-  );
+  const urls = {
+    fullPos: fullPosFileUrl,
+    enrichedPredicates: enrichedPredicatesFileUrl,
+    component: componentResourceFileUrl,
+    predicateFrames: predicateFramesFileUrl,
+  };
+  return createSearchEngine(new Kfind(), SearchPreparation, async (resource) => {
+    const response = await fetchResource(urls[resource]);
+    return new Uint8Array(await response.arrayBuffer());
+  });
 }

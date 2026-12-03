@@ -61,15 +61,17 @@ A phrase verifies each [atom](/reference/glossary#atom) independently and joins 
 
 Single-atom `|` alternatives compile into one logical atom; grouped and phrase alternatives remain paths in an atom graph. One matcher scans unique anchors together and returns each span once.
 
-Fuzzy and Precise compound queries share the verified candidates for identical atom plans. Each query position retains its own joining state. Raw and the physical pass of Auto process line-local plans in batches ending at physical line boundaries. The result limit stops verification of further physical batches.
+Fuzzy and Precise compound queries share the verified candidates for identical atom plans. Each query position retains its own joining state. Raw and the physical pass of Auto process line-local single and compound queries in batches ending at physical line boundaries. The result limit stops verification of further physical batches.
 
 For Markdown and line comments with confirmed independent sentence boundaries, Auto merges presentation and physical matches one batch at a time. Each source range is returned once. Inputs with document-wide presentation relationships use their full regions.
 
 ## Parallel traversal and output [#parallel-output]
 
-Line-local Markdown searches group independent sentences into batches. When reference links close within a line and their definitions appear at the end of the document, the batches share those definitions and retain the original byte ranges.
+Line-local Markdown searches group independent sentences into batches. When links close within a line and blank lines separate simple reference definitions from prose, the batches share those definitions in document order and retain the original byte ranges.
 
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning.
+
+For line-local queries, Auto searches independent sentences in batches from files and standard input. Plain-text batches use the raw path where presentation leaves their searchable text unchanged. Counts use the same boundaries, and quiet or visitor-driven searches can stop reading after a confirmed match.
 
 Default output streams results by file. `--sort path` buffers results from all files to emit them in path order. The CLI exits normally when the reader closes the pipe.
 
@@ -92,7 +94,7 @@ Full enumeration also builds the logical text and offset map per batch when cons
 
 `kfind-query` parses and analyzes queries and builds candidate programs. `kfind-morph` provides forward morphology rules and bounded source lattices. `kfind-matcher` connects the two for verification, and `kfind-data` reads dictionaries and structural resources. `kfind-search` handles native traversal and line search. `kfind` exposes reusable library APIs, which `kfind-wasm` binds for JavaScript. `kfind-sqlite` verifies source text from index candidates with the same matcher.
 
-`kfind-matcher` searches the raw source or logical document and comment regions, depending on the selected scope. For Markdown inside comments, it composes the two mappings and projects matches back to source byte fragments. Recovery and precision for Smart queries use the same regions and mapping. Phrases and grouped alternatives join the verified atoms in the original query order and within the allowed gap. The native CLI buffers decoded input for document and comment search. On raw input, quiet recovery and precision scans a line at a time and stops at the first match. JavaScript bindings convert physical byte ranges to UTF-16.
+`kfind-matcher` searches the raw source or logical document and comment regions, depending on the selected scope. For Markdown inside comments, it composes the two mappings and projects matches back to source byte fragments. Recovery and precision for Smart queries use the same regions and mapping. Phrases and grouped alternatives join the verified atoms in the original query order and within the allowed gap. JavaScript bindings convert physical byte ranges to UTF-16.
 
 | Surface      | Responsibility                                 | Resource policy                                                                                          |
 | ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |

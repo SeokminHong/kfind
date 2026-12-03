@@ -6,10 +6,10 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 2.0 소스 빌드는 저장소의 [설치 안내](https://kfind.pages.dev/guide/installation#npm-installation)를
 따라 패키지 tarball을 만든 뒤 설치합니다.
 
-`createKfind()`는 확장 용언을 준비합니다. Full POS 사전, 성분 자료와 용언 문형은 각각
-처음 사용하는 질의에서 검증합니다. Node.js는 검증할 때 해당 자료를 읽고, 브라우저는
-동기 컴파일에 사용할 바이너리를 엔진 초기화에서 받아 둡니다.
-엔진을 재사용해 바로 검색하거나 같은 질의를 여러 원문에 실행합니다.
+Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환합니다.
+`await engine.search()`와 `await engine.compile()`은 질의에 필요한 자료를 자동으로
+준비합니다. Literal 검색은 검색 자료를 읽지 않습니다. 같은 엔진에서 여러 질의가
+필요로 하는 자료는 한 번 읽고 검증합니다. 준비한 매처는 동기로 검색합니다.
 
 ```js
 import { createKfind } from "@kfind/kfind";
@@ -17,7 +17,8 @@ import { createKfind } from "@kfind/kfind";
 const engine = await createKfind();
 try {
   const text = "길을 걸어 갔다.";
-  for (const match of engine.search(text, "걷다").matches) {
+  const result = await engine.search(text, "걷다");
+  for (const match of result.matches) {
     console.log(text.slice(match.start, match.end));
   }
 } finally {
@@ -32,7 +33,7 @@ try {
 여러 atom 중 하나를 찾으려면 `|`를 사용합니다.
 
 ```js
-const matcher = engine.compile("v:걷다|n:사용자|n:검증");
+const matcher = await engine.compile("v:걷다|n:사용자|n:검증");
 ```
 
 대안에 공백 구를 넣거나 괄호로 묶을 수 있습니다. `engine.compile("(사과 | 배) 가격")`은 두 경로를 한 번의 검색으로 처리합니다. Literal 연산자는 escape하거나 인용합니다.
@@ -73,7 +74,7 @@ npm exec -- kfind 'v:걷다|n:사용자' src
 형태 검색은 같은 한글의 NFC와 NFD 표기를 함께 찾습니다.
 
 `--literal`은 공백과 기호를 포함한 질의 인수 전체를 원문 부분 문자열로 찾습니다.
-JavaScript에서는 `engine.compile(text, { mode: "literal" })`로 같은 검색을 준비합니다.
+JavaScript에서는 `await engine.compile(text, { mode: "literal" })`로 같은 검색을 준비합니다.
 
 패키지는 다음 asset을 export합니다.
 

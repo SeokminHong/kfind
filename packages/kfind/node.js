@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
-import { Kfind } from "./node/kfind.js";
+import { Kfind, SearchPreparation } from "./node/kfind.js";
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
@@ -10,10 +9,11 @@ import {
 import { createSearchEngine } from "./search.js";
 
 export async function createKfind() {
-  const enrichedPredicates = await readFile(enrichedPredicatesFileUrl, "utf8");
-  const engine = Kfind.withResources({ enrichedPredicates });
   const urls = {
-    fullPos: fullPosFileUrl, component: componentResourceFileUrl, predicateFrames: predicateFramesFileUrl,
+    fullPos: fullPosFileUrl,
+    enrichedPredicates: enrichedPredicatesFileUrl,
+    component: componentResourceFileUrl,
+    predicateFrames: predicateFramesFileUrl,
   };
-  return createSearchEngine(engine, (resource) => readFileSync(urls[resource]));
+  return createSearchEngine(new Kfind(), SearchPreparation, (resource) => readFile(urls[resource]));
 }

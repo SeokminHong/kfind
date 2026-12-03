@@ -73,7 +73,8 @@ impl From<InputFormat> for InputView {
 }
 
 impl InputView {
-    pub(super) fn at(self, offset: usize) -> Self {
+    /// Shifts projected ranges by the decoded byte position of this source slice.
+    pub fn at(self, offset: usize) -> Self {
         Self {
             offset: self.offset + offset,
             ..self
@@ -81,8 +82,35 @@ impl InputView {
     }
 
     #[cfg(feature = "robust")]
-    pub(super) fn identity(self, source: &str, offset: usize) -> LogicalRegion<'_> {
-        LogicalRegion::identity(source, self.offset + offset)
+    pub(super) fn visit_advanced_batches<B>(
+        self,
+        source: &str,
+        literal: bool,
+        mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        if !self.line_local || !self.uses_raw_source(literal) {
+            return self.visit(source, literal, visit);
+        }
+        const TARGET_BYTES: usize = 64 * 1024;
+        let mut start = 0;
+        let mut end = 0;
+        for line in source.split_inclusive('\n') {
+            end += line.len();
+            if end - start >= TARGET_BYTES {
+                visit(LogicalRegion::identity(
+                    &source[start..end],
+                    self.offset + start,
+                ))?;
+                start = end;
+            }
+        }
+        if start < end {
+            visit(LogicalRegion::identity(
+                &source[start..end],
+                self.offset + start,
+            ))?;
+        }
+        ControlFlow::Continue(())
     }
 
     pub(super) fn visit_independent_batches<B>(
@@ -128,6 +156,34 @@ impl InputView {
         } else {
             0
         }
+    }
+
+    pub(super) fn independent_auto_prefix(self, source: &str) -> Option<(usize, Self)> {
+        if !self.auto {
+            return None;
+        }
+        let (bytes, view) = match self.format {
+            InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments => {
+                (comments::independent_prefix(source), self)
+            }
+            InputFormat::Raw
+                if source
+                    .trim_start_matches([' ', '\t', '\r', '\n'])
+                    .starts_with("//") =>
+            {
+                (comments::independent_prefix(source), self)
+            }
+            InputFormat::Raw | InputFormat::Markdown => {
+                let plain = markdown::independent_prefix(source, true);
+                if plain > 0 || self.format == InputFormat::Raw {
+                    (plain, self.raw_pass())
+                } else {
+                    (markdown::independent_prefix(source, false), self)
+                }
+            }
+            _ => return None,
+        };
+        (bytes > 0).then_some((bytes, view))
     }
 
     pub(super) fn with_line_local_search(self, line_local: bool) -> Self {

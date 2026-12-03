@@ -5,8 +5,6 @@ import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
 import { createKfind } from "../node.js";
-import { Kfind } from "../node/kfind.js";
-import { createSearchEngine } from "../search.js";
 
 const packageRoot = new URL("../", import.meta.url);
 const packageMetadataUrl = new URL("package.json", packageRoot);
@@ -282,11 +280,9 @@ function writeMatches(path, text, matches, json) {
 }
 
 async function compileMatcher(query, options) {
-  const engine = options.mode === "literal"
-    ? createSearchEngine(new Kfind())
-    : await createKfind();
+  const engine = await createKfind();
   try {
-    const matcher = engine.compile(query, options);
+    const matcher = await engine.compile(query, options);
     return { engine, matcher };
   } catch (error) {
     engine.free();
