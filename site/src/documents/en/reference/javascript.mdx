@@ -38,7 +38,7 @@ Static assets are exported through raw subpaths and the `@kfind/kfind/assets` mo
 
 The [Playground](/playground) runs Auto, Raw, Text, and Comments through the common search model. Detailed evidence shows the recovery edits and their source ranges.
 
-When Auto finds distinct analyses at the same source range, detailed results include their query paths, atom ranges, source fragments, and evidence in `alternatives`.
+Detailed results include distinct analyses at the same source range in `alternatives`. These can come from Auto's physical and presentation passes or from multiple completed query paths. Each analysis includes its query path, atom ranges, source fragments, and evidence.
 
 A supported combination of search options completes with an empty match array when the requested part of speech has no eligible analysis.
 
