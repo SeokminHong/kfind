@@ -10,6 +10,8 @@ Morphological knowledge is confined to [query](/reference/glossary#query) plans 
 
 ## Cost separation [#cost-separation]
 
+Explicit Literal atoms skip dictionary analysis. An eligible single literal uses direct substring search. Ordinary morphology search starts without pre-analyzing or indexing the corpus. Repeated calls can reuse a compiled matcher. Services that run different queries repeatedly can use the necessary conditions in `CandidatePlan` to narrow an external index and pass the retrieved source to the matcher.
+
 Search cost splits into fixed query-plan construction and corpus-dependent scanning. Planning bounds the [lexicon](/reference/glossary#lexicon) analyses and candidate programs. Scanning uses long fixed anchors to minimize the positions that require morphology.
 
 Programs share [particle](/reference/glossary#particle) and [ending](/reference/glossary#ending) continuations. Only plans with component decisions initialize that resource. Output flows through a capacity-bounded channel. Rule count, corpus size, and result count are controlled at separate boundaries.
@@ -43,6 +45,8 @@ Public limits prevent one query from consuming unbounded compile [latency](/refe
 Exceeding a limit causes a compile error. kfind does not silently truncate programs, because a successful partial plan would hide missing inflections.
 
 ## Resource initialization [#resource-initialization]
+
+Storage for structural windows is prepared when verification first needs it. A morphology window can reuse a lightweight contextual decision for the same range and origin. Robust can reuse standard morphology verification for the same edited text, while checking original-form competition and projecting ranges at each source position. The Playground initializes advanced WASM on demand and reads the frame resource when Frame is selected.
 
 A candidate decision is either `Boundary` or `Structural`. Plans with a structural program require the [component resource](/reference/glossary#component-resource). With that resource, `any` also verifies fused or omitted copulas, contracted pronouns in attributive or topic position, and auxiliaries attached after an `-아/-어` connective.
 

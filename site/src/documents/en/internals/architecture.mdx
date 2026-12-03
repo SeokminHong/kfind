@@ -66,6 +66,15 @@ Default output never collects the entire corpus result. Only `--sort path` buffe
 
 ## Execution-surface responsibilities [#execution-surfaces]
 
+```text
+kfind-cli → kfind-search → kfind-matcher → kfind-morph
+kfind-wasm → kfind ──┬──→ kfind-matcher
+kfind-sqlite → kfind └──→ kfind-query → kfind-morph
+                             kfind-data → lexicons, components, frames
+```
+
+`kfind-query` parses and analyzes queries and builds candidate programs. `kfind-morph` provides forward morphology rules and bounded source lattices. `kfind-matcher` connects the two for verification, and `kfind-data` reads dictionaries and structural resources. `kfind-search` handles native traversal and line search. `kfind` exposes reusable library APIs, which `kfind-wasm` binds for JavaScript. `kfind-sqlite` verifies source text from index candidates with the same matcher.
+
 | Surface      | Responsibility                                 | Resource policy                              |
 | ------------ | ---------------------------------------------- | -------------------------------------------- |
 | CLI          | Filesystem, input encoding, locale, and output | Discovers version-paired installed resources |

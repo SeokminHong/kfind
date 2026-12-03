@@ -4,24 +4,35 @@
 
 ## 컴파일 단계 [#compile]
 
-Lexer가 질의 atom과 태그를 만들고 normalization이 canonical variant를 준비합니다. Lexicon은 atom별 품사 분석과 교체 class를 반환합니다.
+<Steps>
+  <li>
+    `v:걷다`를 단일 용언 atom으로 읽고 사전에서 동사 분석과 ㄷ 불규칙 정보를
+    찾습니다.
+  </li>
+  <li>
+    정방향 활용 규칙이 `걷-`과 모음 앞의 `걸-`을 어미 경로에 연결합니다.
+    Inflection은 활용을, Derivation은 사전으로 확인한 파생도 생성합니다.
+  </li>
+  <li>
+    고정 부분과 어미 전이, core 투영, 경계 또는 구조 제약을 `CandidateProgram`에
+    저장합니다. 생성 근거가 여러 개면 동일 실행 프로그램에 모읍니다.
+  </li>
+</Steps>
 
-Generator는 활용·파생 표면형을 긴 문자열로 모두 보관하지 않습니다. anchor, core, suffix 전이와 구조 조건을 가진 `CandidateProgram`으로 변환합니다.
+[질의 컴파일러](/internals/query-compiler)에서 대안과 구를 결합하는 방법을 설명합니다.
 
 ## 검색 단계 [#scan]
 
-프로그램의 anchor를 Aho-Corasick automaton에 넣고 원문의 각 chunk를 한 번 검색합니다. Anchor가 없는 byte 위치에는 형태 분석이나 구조 graph를 만들지 않습니다.
-
-Chunk가 겹치는 범위는 가장 긴 anchor와 phrase 조건을 수용할 수 있어야 합니다. 검색 결과는 원문 offset으로 환산합니다.
+원문 `길을 걸었다.`에서 고정 앵커가 후보 시작점을 찾습니다. 앵커 수와 탐색량에 따라 단일 byte finder, 여러 finder 또는 Aho-Corasick을 사용합니다. Canonical은 NFC·NFD 앵커를 같은 논리 프로그램에 연결합니다. 네이티브 CLI는 첫 앵커가 없는 줄을 건너뛰고 해당 줄에 후보가 있을 때 상세 검증을 실행합니다.
 
 ## 검증 단계 [#verify]
 
 Anchor 일치가 발생하면 연결된 프로그램만 실행합니다. Verifier가 core, 조사·어미 상태, boundary와 선택적 structural constraint를 순서대로 확인합니다.
 
-Compact graph는 해당 token과 인접 context만 준비합니다. Node·context 상한을 넘으면 constraint unavailable 오류를 반환하며 단순 경계로 대체하지 않습니다.
+예시에서는 과거 선어말 어미와 종결 어미를 소비해 `걸었다`의 용언 경로를 확인합니다. Smart 프로그램이 구조 증거를 요구하면 성분 격자와 인접 어절을 준비합니다. [구조 판정](/internals/structural-verification)에서 경쟁 경로와 판정 불가 상태를 설명합니다.
 
 ## 출력 단계 [#emit]
 
 승인된 atom span을 phrase matcher가 연결하고 중복·겹침 정책을 적용합니다. 최종 일치는 원문 좌표와 모든 analysis origin을 유지합니다.
 
-CLI 계층은 일치 정보를 원문의 행·열과 출력 schema로 변환합니다. Library matcher는 파일과 인코딩을 처리하지 않습니다.
+CLI는 원문의 행·열로 표시하고 JavaScript 바인딩은 UTF-16 범위로 변환합니다. Core는 검색 대상 성분의 범위이고 token은 확인한 어절 범위입니다. [원문 좌표](/internals/unicode-spans) · [Playground](/playground)

@@ -18,7 +18,7 @@ The resolver neither downloads files nor creates routes. The application serves 
 
 A bundler such as Vite that supports `new URL(relative, import.meta.url)` emits the files referenced by the resolver as content-hashed assets in the SPA deployment. The default URL shares the JavaScript origin, so it requires no separate CORS policy.
 
-The component KFC is 35.4 MiB and can be fetched lazily when a view needs `smart` structural verification. An initialized engine reuses the resource across matchers.
+The component KFC is about 36 MiB and can be fetched lazily when a view needs `smart` structural verification. An initialized engine reuses the resource across matchers.
 
 ```javascript
 import { Kfind } from '@kfind/kfind';

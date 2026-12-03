@@ -4,24 +4,37 @@
 
 ## Compilation [#compile]
 
-The lexer creates query atoms and tags; normalization prepares canonical variants. Lexicons return POS analyses and substitution classes for each atom.
+<Steps>
+  <li>
+    Parse `v:걷다` as one predicate atom and look up its verb analysis and
+    irregular ㄷ alternation.
+  </li>
+  <li>
+    Forward inflection rules connect `걷-` and the prevocalic `걸-` to their
+    ending paths. Inflection generates inflected forms. Derivation also
+    generates dictionary-supported derived forms.
+  </li>
+  <li>
+    Store the fixed text, ending transitions, core projection, and boundary or
+    structural constraints in a `CandidateProgram`. Combine the origins of
+    analyses that share the same executable program.
+  </li>
+</Steps>
 
-The generator does not retain every surface form as a long string. It lowers analyses into `CandidateProgram` values containing anchors, cores, suffix transitions, and structural requirements.
+See the [query compiler](/internals/query-compiler) for how alternatives and phrases are composed.
 
 ## Scanning [#scan]
 
-Program anchors enter an Aho-Corasick automaton that scans each source chunk once. Source offsets without an anchor require no morphology analysis or structural graph.
-
-Chunk overlap covers the longest anchor and phrase requirement before offsets are mapped back to the original source.
+A fixed anchor locates a candidate in `길을 걸었다.`. The search uses a single byte finder, multiple finders, or Aho-Corasick, depending on the anchors and search workload. Canonical connects NFC and NFD anchors to the same logical program. The native CLI skips lines with no first anchor and performs detailed verification on lines with candidates.
 
 ## Verification [#verify]
 
 An anchor hit executes only its linked programs. The verifier checks core, particle or ending states, boundaries, and optional structural constraints in order.
 
-The compact graph is prepared only for the token and nearby context. Exceeding node or context limits causes a constraint-unavailable error. It never falls back to simpler boundaries.
+Here the verifier consumes the past prefinal ending and the final ending to confirm a predicate path for `걸었다`. Smart builds a component lattice and prepares neighboring tokens when the program requires structural evidence. See [structural verification](/internals/structural-verification) for competing paths and unavailable decisions.
 
 ## Emission [#emit]
 
 The phrase matcher connects approved atom spans and applies the overlap and deduplication policies. Final matches preserve source coordinates and every analysis origin.
 
-The CLI layer converts matches to source lines, columns, and output schemas. The library matcher knows nothing about files or encodings.
+The CLI reports source lines and columns. JavaScript bindings convert ranges to UTF-16. The core identifies the matched component, and the token covers the verified word. [Source coordinates](/internals/unicode-spans) · [Playground](/playground)

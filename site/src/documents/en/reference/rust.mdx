@@ -32,6 +32,19 @@ For search box input, use `CompileOptions::default()`. Load full-POS, enriched-p
 
 `load_component_resource` applies a replacement only after full validation and preserves the old resource on failure.
 
+```rust
+use kfind::{CompileOptions, Engine};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let engine = Engine::new()?;
+    let matcher = engine.compile("v:걷다", &CompileOptions::default())?;
+    assert_eq!(matcher.find_all("길을 걸었다.".as_bytes()).len(), 1);
+    Ok(())
+}
+```
+
+With `contextual-evidence`, `Engine::compile_contextual` provides `find_all_syntax_precision(text)` and `find_all_precision(text, &frames)`. The latter uses frames read with `PredicateFrames::decode`. With `robust`, call `Engine::compile_robust(query, &options, RobustnessPolicy::Exploratory)`. [Source builds and runnable examples](/guide/migration-2#contextual)
+
 ## Expert API [#expert]
 
 `kfind::expert` exposes caller-configured `Lexicons`, `QueryPlan`, and matcher-plan access.

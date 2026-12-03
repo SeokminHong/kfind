@@ -4,18 +4,30 @@
 
 ## Structural constraints [#constraints]
 
-A constraint declares the component span that corresponds to the query core, the required POS, the whole-token path, and neighboring components. It does not use a registry of exceptional source strings.
+A query pattern declares the core range, fine-grained POS, particle and ending transitions, component capability, and neighboring relations. The source lattice represents whole words, dictionary components, and components verified at runtime as edges. Each edge carries source coordinates and morphological provenance.
 
-Exact and common-prefix paths require both component order and spans declared by the source analysis.
+For example, `사용` in `사용가치를` lies on the complete path `사용 + 가치 + 를`. The two nominals and the following particle must reach the end of the same word to support that range. If a particle allomorph violates the final-consonant constraint, the violation belongs to that path. Other paths over the same span are judged on their own evidence.
 
 ## Graph preparation [#graph-preparation]
 
-The decoder reads analyses and component edges for a surface and materializes only nodes required by final context preparation. Shared facts and immutable slices reduce per-query copying.
+Verification shares fine-grained POS sequences from the resource. It computes reachability for nominal prefixes, ending suffixes, and connective boundaries once. Attached auxiliaries, compound predicates, nominalizations, and copulas reuse these morphological facts. It prepares the current word and neighbors as needed and stops at sentence-final punctuation or a newline.
 
-Limits on nodes, context depth, and payload size bound memory even for malformed resources.
+The resolver first evaluates complete source paths and grammatical constraints. It groups structures with the same POS, ranges, and transitions, then compares them with the query pattern. `Supported` indicates a supported structure, `Ambiguous` indicates multiple structures, `Violated` records an observed grammatical violation, and `Contradicted` marks a structure ruled out by the competition.
+
+### Local syntax and argument attribution [#local-syntax]
+
+Syntax Precision checks relations near a single Smart atom, including adnominal modifiers and heads, nominalized clauses, subjects and objects, and predicates with auxiliaries. Where the text marks an argument, Syntax compares the predicates that could govern it. In `화가가 그린 아름다운 그림을 전시했다.`, for example, the adnominal path reaches `그림을` through `아름다운`. Where another structure remains viable, the evidence stays partial.
+
+Frame Precision adds [Korean Basic Dictionary patterns](/internals/resources#resource-layers). It looks up sense-level patterns by each NFC lemma and fine-grained POS supported by the same morphological path. It compares observed particles and clause markers with pattern slots and looks for stronger source evidence when predicates compete for the same object. It defers judgment when no pattern is recorded or no marker is observed. Detailed output exposes possible lemmas and POS tags, relations, and frame support.
+
+### Input recovery and range projection [#recovery]
+
+Exploratory runs standard search and uses exact anchors outside the edited portion to propose local edits. Supported edits include space insertion and removal, jamo differences, repetition reduction, syllable transposition, and particle allomorphs. The existing Smart matcher checks the completed form after editing. A complete nominal–particle or predicate path in the original word supplies competing evidence against the applicable edit.
+
+Core and token ranges are projected back through the edit and normalization. An inserted space maps to a zero-length source range. A match that crosses a removed space includes that space in the original. A result requires unambiguous boundary projection, and a standard match takes precedence for the same atom and range. When precision is enabled, the same Syntax or Frame judgment runs on a recovered window with neighboring context. [Policy combinations and usage](/guide/workflows) · [Playground](/playground)
 
 ## Verification failure [#failure]
 
 The resolver rejects candidates with no required path and distinguishes indeterminate states, such as graph-limit failures, as `Unavailable`. Ordinary matcher failures during window extraction or context preparation reject the candidate and are recorded in caller-owned `SearchDiagnostics`. The native CLI reports affected files on stderr and exits with status 2. These are also distinct from resource-loading errors that stop the search. See [results and diagnostics](/cli/diagnostics#structural-limits) for the ordinary search contract. No lower-precision fallback is applied.
 
-If any source analysis satisfies the constraint, the candidate remains and its analysis index enters provenance.
+`Unavailable`, which can indicate missing evidence or an exceeded limit, is distinct from `Ambiguous`, where several analyses are viable. Contextual summary and detailed results can also report why a contextual decision was deferred.
