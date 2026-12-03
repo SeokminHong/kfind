@@ -36,7 +36,7 @@ struct FileJob {
 }
 
 pub(super) struct OrderedExecution<R> {
-    pub matcher: super::SearchMatcher,
+    pub matcher: super::SearchProgram,
     pub input_options: InputOptions,
     pub execution_options: ExecutionOptions,
     pub stdin_searcher: InputSearcher,
@@ -117,7 +117,7 @@ where
                     if let Some(stdin) = stdin.take() {
                         send_stdin(
                             &mut stdin_searcher,
-                            &matcher.standard,
+                            &matcher,
                             stdin,
                             &sender,
                             &cancelled,
@@ -202,11 +202,11 @@ fn collect_entry(entry: Result<DirEntry, IgnoreError>, sender: &Sender<OrderedSo
 
 fn run_worker(
     jobs: Receiver<FileJob>,
-    matcher: &super::SearchMatcher,
+    matcher: &super::SearchProgram,
     input_options: InputOptions,
     cancelled: &AtomicBool,
 ) {
-    let mut searcher = match matcher.searcher(input_options) {
+    let mut searcher = match InputSearcher::new(input_options) {
         Ok(searcher) => searcher,
         Err(error) => {
             for job in jobs {
@@ -227,7 +227,7 @@ fn run_worker(
         }
         let FileJob { path, sender } = job;
         let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            searcher.search_path_stream(&matcher.standard, &path, |record| {
+            searcher.search_path_stream(matcher, &path, |record| {
                 send_file_message(&sender, cancelled, FileMessage::Record(record))
             })
         }));

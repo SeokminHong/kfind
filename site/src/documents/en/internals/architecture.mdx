@@ -12,6 +12,8 @@ kfind confines morphology to [query](/reference/glossary#query) compilation and 
 
 The query lane parses and normalizes the input, resolves [lexicon](/reference/glossary#lexicon) analyses, and compiles candidate programs. Each program carries a fixed anchor, source-core mapping, suffix consumption, and a decision constraint. Files reuse the same plan.
 
+The source API and file search use the same prepared search program. It owns the morphology matcher and any requested recovery and precision checks. File search reads input according to the program's boundary rules and consumes only match ranges for counts and quiet searches.
+
 The search walks files in parallel and scans for byte anchors. At each anchor hit, the matcher checks UTF-8 boundaries, particles, endings, token boundaries, and any required component conditions.
 
 <SearchLanes

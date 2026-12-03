@@ -1,0 +1,151 @@
+use std::ops::Range;
+use std::sync::Arc;
+
+use kfind_data::ComponentResource;
+use kfind_data::PredicateFrames;
+
+#[cfg(feature = "robust")]
+use super::advanced::AdvancedSearch;
+use super::{ComponentRequirement, InputView, ProjectedMatch, SearchFeatures};
+use crate::{MorphMatcher, MorphMatcherBuildError, SearchDiagnostics, SearchStatus};
+use kfind_query::QueryPlan;
+
+/// A prepared search shared by source and file entry points.
+#[derive(Clone, Debug)]
+pub struct SearchProgram {
+    standard: Arc<MorphMatcher>,
+    #[cfg(feature = "robust")]
+    advanced: Option<Arc<AdvancedSearch>>,
+}
+
+impl From<Arc<MorphMatcher>> for SearchProgram {
+    fn from(standard: Arc<MorphMatcher>) -> Self {
+        Self {
+            standard,
+            #[cfg(feature = "robust")]
+            advanced: None,
+        }
+    }
+}
+
+impl SearchProgram {
+    pub fn compile(
+        plan: Arc<QueryPlan>,
+        component: Option<Arc<ComponentResource>>,
+        features: SearchFeatures,
+        frames: Option<PredicateFrames>,
+    ) -> Result<Self, MorphMatcherBuildError> {
+        let standard = match &component {
+            Some(resource)
+                if features.component_requirement(&plan) != ComponentRequirement::Unused =>
+            {
+                MorphMatcher::with_component_resource(plan, Arc::clone(resource))
+            }
+            _ => MorphMatcher::new(plan),
+        }?;
+        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
+        let _ = frames;
+        #[cfg(feature = "robust")]
+        let program = Self::with_features(
+            Arc::new(standard),
+            component,
+            features,
+            #[cfg(feature = "contextual-evidence")]
+            frames,
+        );
+        #[cfg(not(feature = "robust"))]
+        let program = Self::from(Arc::new(standard));
+        Ok(program)
+    }
+
+    #[cfg(feature = "robust")]
+    fn with_features(
+        standard: Arc<MorphMatcher>,
+        component: Option<Arc<ComponentResource>>,
+        features: SearchFeatures,
+        #[cfg(feature = "contextual-evidence")] frames: Option<PredicateFrames>,
+    ) -> Self {
+        if !features.is_advanced() {
+            return Self::from(standard);
+        }
+        let advanced = AdvancedSearch::new(
+            Arc::clone(&standard),
+            component,
+            features.fuzzy(),
+            features.precise(),
+        );
+        #[cfg(feature = "contextual-evidence")]
+        let advanced = match frames {
+            Some(frames) => advanced.with_frames(frames),
+            None => advanced,
+        };
+        Self {
+            standard,
+            advanced: Some(Arc::new(advanced)),
+        }
+    }
+
+    #[must_use]
+    pub fn standard(&self) -> &MorphMatcher {
+        &self.standard
+    }
+
+    #[must_use]
+    pub fn is_advanced(&self) -> bool {
+        #[cfg(feature = "robust")]
+        {
+            self.advanced.is_some()
+        }
+        #[cfg(not(feature = "robust"))]
+        false
+    }
+
+    #[must_use]
+    pub fn initial_status(&self) -> SearchStatus {
+        #[cfg(feature = "robust")]
+        if let Some(advanced) = &self.advanced {
+            return advanced.initial_status();
+        }
+        SearchStatus::Complete
+    }
+
+    pub fn visit_matches(
+        &self,
+        source: &str,
+        view: InputView,
+        diagnostics: &SearchDiagnostics,
+        emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus) {
+        #[cfg(feature = "robust")]
+        if let Some(advanced) = &self.advanced {
+            return advanced.visit(source, view, diagnostics, emit);
+        }
+        (
+            self.standard
+                .visit_structured_matches(source, view, diagnostics, emit),
+            SearchStatus::Complete,
+        )
+    }
+
+    pub fn visit_spans(
+        &self,
+        source: &str,
+        view: InputView,
+        diagnostics: &SearchDiagnostics,
+        #[cfg_attr(not(feature = "robust"), allow(unused_mut))] mut emit: impl FnMut(
+            Range<usize>,
+        ) -> bool,
+    ) -> (bool, SearchStatus) {
+        #[cfg(feature = "robust")]
+        if let Some(advanced) = &self.advanced {
+            return advanced.visit(source, view, diagnostics, |hit| {
+                emit(hit.routed.matched.span)
+            });
+        }
+        (
+            self.standard
+                .visit_structured_spans(source, view, diagnostics, emit),
+            SearchStatus::Complete,
+        )
+    }
+}

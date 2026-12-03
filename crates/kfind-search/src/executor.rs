@@ -10,8 +10,7 @@ use std::thread;
 
 use crossbeam_channel::{Sender, bounded};
 use ignore::{DirEntry, Error as IgnoreError, WalkParallel, WalkState};
-use kfind_matcher::MorphMatcher;
-use kfind_matcher::structured::AdvancedSearch;
+use kfind_matcher::structured::SearchProgram;
 
 use crate::{
     FileSearchResult, InputOptions, InputSearchError, InputSearcher, SearchRecord, WalkConfigError,
@@ -55,34 +54,6 @@ pub struct SearchConfig {
     pub walk: WalkOptions,
     pub input: InputOptions,
     pub execution: ExecutionOptions,
-}
-
-#[derive(Clone, Debug)]
-pub struct SearchMatcher {
-    standard: Arc<MorphMatcher>,
-    advanced: Option<Arc<AdvancedSearch>>,
-}
-
-impl From<Arc<MorphMatcher>> for SearchMatcher {
-    fn from(standard: Arc<MorphMatcher>) -> Self {
-        Self {
-            standard,
-            advanced: None,
-        }
-    }
-}
-
-impl SearchMatcher {
-    pub fn with_advanced(standard: Arc<MorphMatcher>, advanced: AdvancedSearch) -> Self {
-        Self {
-            standard,
-            advanced: Some(Arc::new(advanced)),
-        }
-    }
-
-    fn searcher(&self, options: InputOptions) -> Result<InputSearcher, InputSearchError> {
-        InputSearcher::with_advanced(options, self.advanced.clone())
-    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -181,7 +152,7 @@ impl SearchSummary {
 }
 
 pub fn execute_search<F>(
-    matcher: Arc<MorphMatcher>,
+    matcher: impl Into<SearchProgram>,
     config: SearchConfig,
     callback: F,
 ) -> Result<SearchSummary, SearchRunError>
@@ -193,7 +164,7 @@ where
 }
 
 pub fn execute_search_with_stdin<R, F>(
-    matcher: impl Into<SearchMatcher>,
+    matcher: impl Into<SearchProgram>,
     config: SearchConfig,
     stdin: R,
     callback: F,
@@ -212,9 +183,7 @@ where
         input_options.capture_records = false;
     }
     let matcher = matcher.into();
-    let mut stdin_searcher = matcher
-        .searcher(input_options)
-        .map_err(SearchRunError::Input)?;
+    let mut stdin_searcher = InputSearcher::new(input_options).map_err(SearchRunError::Input)?;
     let (file_paths, search_stdin) = split_paths(&config.paths);
     let walker = (!file_paths.is_empty())
         .then(|| build_walker(&file_paths, &config.walk))
@@ -249,7 +218,7 @@ where
         if search_stdin && !cancelled.load(Ordering::Acquire) {
             send_stdin(
                 &mut stdin_searcher,
-                &matcher.standard,
+                &matcher,
                 stdin,
                 &sender,
                 &cancelled,
@@ -296,7 +265,7 @@ fn split_paths(paths: &[PathBuf]) -> (Vec<PathBuf>, bool) {
 
 fn send_stdin(
     searcher: &mut InputSearcher,
-    matcher: &MorphMatcher,
+    matcher: &SearchProgram,
     stdin: impl Read,
     sender: &Sender<WorkerEvent>,
     cancelled: &AtomicBool,
@@ -341,7 +310,7 @@ fn send_stdin(
 
 fn run_walker(
     walker: WalkParallel,
-    matcher: SearchMatcher,
+    matcher: SearchProgram,
     input_options: InputOptions,
     sender: &Sender<WorkerEvent>,
     cancelled: Arc<AtomicBool>,
@@ -355,7 +324,7 @@ fn run_walker(
             let sender = sender.clone();
             let cancelled = Arc::clone(&cancelled);
             let initialization_error_sent = Arc::clone(&initialization_error_sent);
-            let mut searcher = match matcher.searcher(input_options) {
+            let mut searcher = match InputSearcher::new(input_options) {
                 Ok(searcher) => Some(searcher),
                 Err(error) => {
                     if !initialization_error_sent.swap(true, Ordering::AcqRel) {
@@ -384,7 +353,7 @@ fn run_walker(
                     process_entry(
                         entry,
                         searcher,
-                        &matcher.standard,
+                        &matcher,
                         &sender,
                         &cancelled,
                         capacity,
@@ -420,7 +389,7 @@ fn run_walker(
 fn process_entry(
     entry: Result<DirEntry, IgnoreError>,
     searcher: &mut InputSearcher,
-    matcher: &MorphMatcher,
+    matcher: &SearchProgram,
     sender: &Sender<WorkerEvent>,
     cancelled: &AtomicBool,
     capacity: usize,

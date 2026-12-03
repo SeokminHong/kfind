@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use grep_matcher::{Match, Matcher, NoCaptures, NoError};
 use grep_searcher::{Searcher, Sink, SinkContext};
-use kfind_matcher::structured::{AdvancedSearch, InputFormat, InputView, ProjectedMatch};
-use kfind_matcher::{MorphMatcher, SearchDiagnostics, SearchStatus};
+use kfind_matcher::structured::{InputFormat, InputView, ProjectedMatch, SearchProgram};
+use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
 use super::{
     FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
@@ -48,8 +48,7 @@ impl StructuredSearcher {
 
     pub(super) fn search(
         &mut self,
-        matcher: &MorphMatcher,
-        advanced: Option<&AdvancedSearch>,
+        matcher: &SearchProgram,
         path: PathBuf,
         reader: impl Read,
         format: InputView,
@@ -66,14 +65,7 @@ impl StructuredSearcher {
                 return false;
             };
             let diagnostics = SearchDiagnostics::default();
-            let (finished, status) = if let Some(advanced) = advanced {
-                advanced.visit(source, prefix, &diagnostics, |_| false)
-            } else {
-                (
-                    matcher.visit_structured_spans(source, prefix, &diagnostics, |_| false),
-                    SearchStatus::Complete,
-                )
-            };
+            let (finished, status) = matcher.visit_spans(source, prefix, &diagnostics, |_| false);
             if !finished {
                 early_match.set(Some((
                     status,
@@ -116,7 +108,7 @@ impl StructuredSearcher {
         let Some(starts) = decoded.line_starts else {
             let mut result = result;
             let mut matched_line_end = 0;
-            let mut observe = |span: Range<usize>| {
+            let observe = |span: Range<usize>| {
                 if span.start >= matched_line_end {
                     result.matching_lines += 1;
                 }
@@ -133,14 +125,8 @@ impl StructuredSearcher {
                 }
                 true
             };
-            if let Some(advanced) = advanced {
-                let (_, status) = advanced.visit(source, format, &diagnostics, |hit| {
-                    observe(hit.routed.matched.span)
-                });
-                result.status = status;
-            } else {
-                matcher.visit_structured_spans(source, format, &diagnostics, observe);
-            }
+            let (_, status) = matcher.visit_spans(source, format, &diagnostics, observe);
+            result.status = status;
             result.structural_verification_incomplete =
                 diagnostics.structural_verification_incomplete();
             return Ok(result);
@@ -163,13 +149,8 @@ impl StructuredSearcher {
                 false
             }
         };
-        let finished = if let Some(advanced) = advanced {
-            let (finished, status) = advanced.visit(source, format, &diagnostics, emit);
-            records.result.status = status;
-            finished
-        } else {
-            matcher.visit_structured_matches(source, format, &diagnostics, emit)
-        };
+        let (finished, status) = matcher.visit_matches(source, format, &diagnostics, emit);
+        records.result.status = status;
         if let Some(error) = failed {
             return Err(error);
         }

@@ -3,8 +3,8 @@ use std::fmt::{self, Display, Formatter};
 use std::io;
 
 use grep_matcher::{LineMatchKind, LineTerminator, Match, Matcher, NoCaptures};
-use kfind_matcher::structured::{AdvancedSearch, InputFormat};
-use kfind_matcher::{MatchLimitExceeded, MorphMatcher, SearchDiagnostics, SearchStatus};
+use kfind_matcher::structured::{InputFormat, SearchProgram};
+use kfind_matcher::{MatchLimitExceeded, SearchDiagnostics, SearchStatus};
 use kfind_query::PhraseMatch;
 
 use super::InputSearchError;
@@ -13,8 +13,7 @@ pub(super) const MAX_MATCHES_PER_LINE: usize = 65_536;
 
 pub(super) struct LineMatcher<'a> {
     diagnostics: SearchDiagnostics,
-    matcher: &'a MorphMatcher,
-    advanced: Option<&'a AdvancedSearch>,
+    matcher: &'a SearchProgram,
     status: Cell<SearchStatus>,
     handoff_metadata: bool,
     pending: RefCell<Option<LineEvaluation>>,
@@ -35,20 +34,14 @@ pub(super) enum LineMatchError {
 }
 
 impl<'a> LineMatcher<'a> {
-    pub(super) fn new(
-        matcher: &'a MorphMatcher,
-        advanced: Option<&'a AdvancedSearch>,
-        capture_records: bool,
-    ) -> Self {
+    pub(super) fn new(matcher: &'a SearchProgram, capture_records: bool) -> Self {
         Self {
             diagnostics: SearchDiagnostics::default(),
             matcher,
-            advanced,
-            status: Cell::new(
-                advanced.map_or(SearchStatus::Complete, AdvancedSearch::initial_status),
-            ),
+            status: Cell::new(matcher.initial_status()),
             handoff_metadata: capture_records
-                && Matcher::line_terminator(matcher) == Some(LineTerminator::byte(b'\n')),
+                && Matcher::line_terminator(matcher.standard())
+                    == Some(LineTerminator::byte(b'\n')),
             pending: RefCell::new(None),
         }
     }
@@ -85,8 +78,9 @@ impl<'a> LineMatcher<'a> {
     }
 
     fn evaluate(&self, bytes: &[u8]) -> Result<LineEvaluation, MatchLimitExceeded> {
-        if self.matcher.plan().graph.is_some() {
-            let routed = self.matcher.find_all_with_route_limit_and_diagnostics(
+        let matcher = self.matcher.standard();
+        if matcher.plan().graph.is_some() {
+            let routed = matcher.find_all_with_route_limit_and_diagnostics(
                 bytes,
                 MAX_MATCHES_PER_LINE,
                 &self.diagnostics,
@@ -101,7 +95,7 @@ impl<'a> LineMatcher<'a> {
                 routes,
             });
         }
-        let matches = self.matcher.find_all_with_meta_limit_and_diagnostics(
+        let matches = matcher.find_all_with_meta_limit_and_diagnostics(
             bytes,
             MAX_MATCHES_PER_LINE,
             &self.diagnostics,
@@ -122,22 +116,18 @@ impl<'a> LineMatcher<'a> {
         Ok(())
     }
 
-    fn find_advanced(
-        &self,
-        advanced: &AdvancedSearch,
-        haystack: &[u8],
-        at: usize,
-    ) -> Result<Option<Match>, LineMatchError> {
+    fn find_advanced(&self, haystack: &[u8], at: usize) -> Result<Option<Match>, LineMatchError> {
         let text = std::str::from_utf8(haystack).map_err(LineMatchError::Encoding)?;
         let mut first = None;
-        let (_, status) = advanced.visit(text, InputFormat::Raw.into(), &self.diagnostics, |hit| {
-            let span = &hit.routed.matched.span;
-            if span.start < at {
-                return true;
-            }
-            first = Some(Match::new(span.start, span.end));
-            false
-        });
+        let (_, status) =
+            self.matcher
+                .visit_spans(text, InputFormat::Raw.into(), &self.diagnostics, |span| {
+                    if span.start < at {
+                        return true;
+                    }
+                    first = Some(Match::new(span.start, span.end));
+                    false
+                });
         self.status.set(self.status.get().max(status));
         Ok(first)
     }
@@ -148,13 +138,14 @@ impl Matcher for LineMatcher<'_> {
     type Error = LineMatchError;
 
     fn find_at(&self, haystack: &[u8], at: usize) -> Result<Option<Match>, Self::Error> {
-        if let Some(advanced) = self.advanced {
-            return self.find_advanced(advanced, haystack, at);
+        if self.matcher.is_advanced() {
+            return self.find_advanced(haystack, at);
         }
         if !self.handoff_metadata || at != 0 {
             self.replace_pending(None)?;
             return Ok(self
                 .matcher
+                .standard()
                 .find_span_at_with_diagnostics(haystack, at, &self.diagnostics)
                 .map(|span| Match::new(span.start, span.end)));
         }
@@ -176,14 +167,14 @@ impl Matcher for LineMatcher<'_> {
     }
 
     fn line_terminator(&self) -> Option<LineTerminator> {
-        Matcher::line_terminator(self.matcher)
+        Matcher::line_terminator(self.matcher.standard())
     }
 
     fn find_candidate_line(&self, haystack: &[u8]) -> Result<Option<LineMatchKind>, Self::Error> {
-        if self.advanced.is_some() {
+        if self.matcher.is_advanced() {
             return Ok((!haystack.is_empty()).then_some(LineMatchKind::Candidate(0)));
         }
-        Matcher::find_candidate_line(self.matcher, haystack)
+        Matcher::find_candidate_line(self.matcher.standard(), haystack)
             .map_err(|_| LineMatchError::UnderlyingMatcher)
     }
 }
@@ -203,11 +194,12 @@ impl Display for LineMatchError {
 
 #[cfg(test)]
 pub(super) fn collect_line_matches(
-    matcher: &MorphMatcher,
+    matcher: &SearchProgram,
     bytes: &[u8],
     limit: usize,
 ) -> Result<Vec<PhraseMatch>, InputSearchError> {
     matcher
+        .standard()
         .find_all_with_meta_limit(bytes, limit)
         .map_err(|error| InputSearchError::MatchLimitExceeded {
             limit: error.limit(),

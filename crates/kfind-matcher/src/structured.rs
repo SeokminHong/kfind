@@ -7,6 +7,7 @@ mod advanced_phrase;
 mod comments;
 mod markdown;
 mod policy;
+mod program;
 mod projection;
 mod scope;
 mod sentence;
@@ -15,9 +16,8 @@ use std::fmt;
 use std::ops::{ControlFlow, Range};
 use std::str::FromStr;
 
-#[cfg(feature = "robust")]
-pub use self::advanced::AdvancedSearch;
 pub use self::policy::{ComponentRequirement, SearchFeatures, SearchPolicyError};
+pub use self::program::SearchProgram;
 use self::projection::RegionBuilder;
 pub use self::projection::{AtomFragments, LogicalRegion, ProjectedMatch, SourceMapping};
 pub use self::scope::{InputScope, InputView};
