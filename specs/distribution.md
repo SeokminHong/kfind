@@ -172,8 +172,9 @@ WASM의 `robust` 빌드에는 `compileRobust`가 추가된다. 이 빌드는 복
 - 사람이 읽는 문서 본문은 route와 locale별 MDX source로 관리한다. Route metadata, navigation과
   SEO catalog는 typed index에서 관리하되 제목 아래의 개요, 절, 문단, 목록, 표와 code 예시는
   TypeScript object에 장문 문자열로 넣지 않는다. 한국어와 영어 MDX는 같은 절 계층과 stable heading
-  ID를 유지하며 build에서 route index와의 일치 여부를 검사한다. 서로 다른 canonical route가 같은
-  locale의 MDX 본문을 복제하지 않는다.
+  ID를 유지하며 build에서 route index의 절 링크를 검사한다. 절 제목을 고칠 때는 각 언어의
+  목차에서 같은 절을 알아볼 수 있도록 표시 이름도 함께 대조한다. 서로 다른 canonical route는
+  각각의 locale별 MDX 본문을 사용한다.
 - 기술 도해는 한국어와 영어에서 원문 예시와 도형을 공유하며 관련 절에서 설명한다.
   공개 벤치마크 차트는 저장된 보고서와 원시 관측에서 빌드 시 생성한다.
 - MDX에서 쓰는 callout, lead, step, code title과 표 wrapper는 공통 문서 component library로

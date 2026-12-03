@@ -73,9 +73,9 @@ export const agentsGroup: DocumentGroupIndex = {
           'JSON Lines, 종료 코드와 bounded output을 조합한 실행 패턴을 설명합니다.',
           'Compose JSON Lines, exit status, and bounded output into reliable automation.',
           [
-            ['jsonl-pipeline', 'JSON Lines pipeline', 'JSON Lines pipeline'],
+            ['jsonl-pipeline', 'JSON Lines 파이프라인', 'JSON Lines pipeline'],
             ['result-bounds', '결과 상한', 'Result bounds'],
-            ['fallback', 'fallback', 'Fallback'],
+            ['fallback', '오류 후 재실행', 'Fallback'],
           ],
         ),
         page(

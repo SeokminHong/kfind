@@ -49,7 +49,7 @@ export const cliGroup: DocumentGroupIndex = {
           '전역 품사, atom 태그와 자동 분석의 결합 및 충돌 규칙을 설명합니다.',
           'Combine global POS, atom tags, and automatic analysis without hiding conflicts.',
           [
-            ['coarse-pos', 'coarse POS', 'Coarse POS'],
+            ['coarse-pos', '품사 범주', 'Coarse POS'],
             ['selection-order', '선택 규칙', 'Selection rules'],
             ['ambiguity', '품사 중의성', 'POS ambiguity'],
           ],
