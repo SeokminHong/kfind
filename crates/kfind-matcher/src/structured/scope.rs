@@ -82,8 +82,35 @@ impl InputView {
     }
 
     #[cfg(feature = "robust")]
-    pub(super) fn identity(self, source: &str, offset: usize) -> LogicalRegion<'_> {
-        LogicalRegion::identity(source, self.offset + offset)
+    pub(super) fn visit_advanced_batches<B>(
+        self,
+        source: &str,
+        literal: bool,
+        mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        if !self.line_local || !self.uses_raw_source(literal) {
+            return self.visit(source, literal, visit);
+        }
+        const TARGET_BYTES: usize = 64 * 1024;
+        let mut start = 0;
+        let mut end = 0;
+        for line in source.split_inclusive('\n') {
+            end += line.len();
+            if end - start >= TARGET_BYTES {
+                visit(LogicalRegion::identity(
+                    &source[start..end],
+                    self.offset + start,
+                ))?;
+                start = end;
+            }
+        }
+        if start < end {
+            visit(LogicalRegion::identity(
+                &source[start..end],
+                self.offset + start,
+            ))?;
+        }
+        ControlFlow::Continue(())
     }
 
     pub(super) fn visit_independent_batches<B>(

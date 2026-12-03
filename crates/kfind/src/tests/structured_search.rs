@@ -525,6 +525,55 @@ fn optional_observation_does_not_change_precision_for_long_context() {
 }
 
 #[test]
+#[cfg(feature = "robust")]
+fn a_first_raw_atom_leaves_later_recovery_windows_unexamined() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile(
+            "v:읽다",
+            SearchQueryOptions {
+                fuzzy: true,
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    let first_word = "읽었다";
+    let late_word = "읽었다";
+    let preceding = format!("{first_word}.\r\n{}", "다른 문장입니다.\r\n".repeat(3_500));
+    let source = format!("{preceding}{late_word}.\n읽{}\n", "가".repeat(120));
+    let options = SourceOptions {
+        scope: InputScope::Raw,
+        ..SourceOptions::default()
+    };
+    let complete = matcher.search(&source, options);
+    assert_eq!(
+        complete
+            .matches
+            .iter()
+            .map(|hit| hit.routed.matched.span.clone())
+            .collect::<Vec<_>>(),
+        [
+            0..first_word.len(),
+            preceding.len()..preceding.len() + late_word.len()
+        ]
+    );
+    assert_eq!(
+        complete.progress.verification,
+        SearchStatus::VerificationLimit
+    );
+    let first = matcher.search_first(&source, options);
+    assert_eq!(first.matches, complete.matches[..1]);
+    assert_eq!(first.progress.enumeration, SearchEnumeration::Limited);
+    assert_eq!(first.progress.verification, SearchStatus::Complete);
+    let visited = matcher.visit_matches(&source, options, |hit| {
+        assert_eq!(hit, first.matches[0]);
+        false
+    });
+    assert_eq!(visited.enumeration, SearchEnumeration::Stopped);
+    assert_eq!(visited.verification, first.progress.verification);
+}
+
+#[test]
 fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
     let engine = Engine::new().unwrap();
     let source = "걸었다. 걸었다. **걸었다**";
