@@ -38,6 +38,8 @@ try {
 
 [Playground](/playground)는 이 검색 모델로 Auto·Raw·Text·Comments 범위를 실행합니다. 상세 근거를 선택하면 복구 편집과 해당 원문 좌표를 확인할 수 있습니다.
 
+지원하는 검색 옵션 조합에서 질의에 지정한 품사로 가능한 형태 분석이 없으면 검색을 완료하고 빈 일치 배열을 반환합니다.
+
 ## asset 직접 서빙 [#asset-self-hosting]
 
 `componentResourceFileUrl`은 설치된 패키지와 정확히 같은 버전의 형태 구성 요소 판정 asset을 가리킵니다. Vite 같은 브라우저 bundler는 이 파일을 SPA 배포물의 same-origin 정적 asset으로 출력합니다. Node.js 서버는 같은 export의 `file:` URL을 `createReadStream`에 전달할 수 있습니다.

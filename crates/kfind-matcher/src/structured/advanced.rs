@@ -33,12 +33,12 @@ impl AdvancedSearch {
         fuzzy: bool,
         precise: bool,
     ) -> Self {
-        let policy = if fuzzy {
+        let plan = matcher.plan();
+        let policy = if fuzzy && plan.atoms.iter().any(|atom| !atom.analyses.is_empty()) {
             RobustnessPolicy::Exploratory
         } else {
             RobustnessPolicy::Off
         };
-        let plan = matcher.plan();
         let matcher = if plan.atoms.len() > 1 || plan.graph.is_some() {
             AdvancedMatcher::Compound(CompoundSearch::new(matcher, component, policy))
         } else {

@@ -87,10 +87,12 @@ impl SearchFeatures {
 
     pub fn validate_plan(self, plan: &QueryPlan) -> Result<(), SearchPolicyError> {
         if self.is_advanced()
-            && !plan.atoms.iter().any(|atom| {
-                atom.analyses
-                    .iter()
-                    .any(|analysis| analysis.coarse_pos != CoarsePos::Literal)
+            && plan.atoms.iter().all(|atom| {
+                !atom.analyses.is_empty()
+                    && atom
+                        .analyses
+                        .iter()
+                        .all(|analysis| analysis.coarse_pos == CoarsePos::Literal)
             })
         {
             return Err(SearchPolicyError::RequiresMorphology);
@@ -102,7 +104,9 @@ impl SearchFeatures {
     pub fn component_requirement(self, plan: &QueryPlan) -> ComponentRequirement {
         if plan.requires_component_resource() {
             ComponentRequirement::Required
-        } else if self.is_advanced() || plan.has_optional_component_programs() {
+        } else if plan.has_optional_component_programs()
+            || self.is_advanced() && plan.atoms.iter().any(|atom| !atom.analyses.is_empty())
+        {
             ComponentRequirement::Optional
         } else {
             ComponentRequirement::Unused
