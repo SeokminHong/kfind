@@ -29,7 +29,7 @@ pub(super) fn visit_regions<B>(
             return ControlFlow::Continue(());
         }
         if let Some((chunks, definitions)) = chunks::blocks_with_references(source) {
-            let mut definitions = Parser::new_ext(definitions, OPTIONS);
+            let mut definitions = Parser::new_ext(&definitions, OPTIONS);
             if definitions.next().is_none() {
                 let definitions = definitions.reference_definitions();
                 for range in chunks {

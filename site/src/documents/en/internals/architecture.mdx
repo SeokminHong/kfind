@@ -67,7 +67,7 @@ For Markdown and line comments with confirmed independent sentence boundaries, A
 
 ## Parallel traversal and output [#parallel-output]
 
-Line-local Markdown searches group independent sentences into batches. When reference links close within a line and their definitions appear at the end of the document, the batches share those definitions and retain the original byte ranges.
+Line-local Markdown searches group independent sentences into batches. When links close within a line and blank lines separate simple reference definitions from prose, the batches share those definitions in document order and retain the original byte ranges.
 
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning.
 
