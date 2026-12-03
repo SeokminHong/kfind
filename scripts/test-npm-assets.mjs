@@ -38,6 +38,8 @@ try {
   for (const name of ["package.json", "node.js", "search.js", "assets.js", "node"]) {
     await cp(new URL(name, installed), join(isolated, name), { recursive: true });
   }
+  await mkdir(join(isolated, "generated"));
+  await cp(new URL("generated/kfind_bg.wasm", installed), join(isolated, "generated", "kfind_bg.wasm"));
   const assets = join(isolated, "assets");
   await mkdir(assets);
   await cp(enrichedPredicatesFileUrl, join(assets, "predicates.enriched.tsv"));

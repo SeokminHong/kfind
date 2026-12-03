@@ -44,7 +44,7 @@ npm pack --ignore-scripts --dry-run --json "$package_dir" | node -e '
     "assets.js",
     "bin/kfind.js",
     "node/kfind.js",
-    "node/kfind_bg.wasm",
+    "generated/kfind_bg.wasm",
     "node/package.json",
     "assets/MANIFEST.toml",
     "assets/full-pos.bin",
@@ -59,6 +59,9 @@ npm pack --ignore-scripts --dry-run --json "$package_dir" | node -e '
     if (!files.has(required)) {
       throw new Error("missing " + required);
     }
+  }
+  if (files.has("node/kfind_bg.wasm")) {
+    throw new Error("package contains a second copy of its WASM module");
   }
   const executable = report.files.find((file) => file.path === "bin/kfind.js");
   if (executable.mode !== 0o755) {
