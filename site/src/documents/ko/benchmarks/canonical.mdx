@@ -4,15 +4,13 @@
 
 ## 데이터셋 [#dataset]
 
-양성 500개에는 명사, 대명사, 수사, 동사, 형용사, 관형사와 부사의 목표 span이 있습니다. 음성 500개에는 같은 표면형이 다른 형태 기능으로 쓰이는 hard negative가 포함됩니다.
+양성 500개에는 명사, 대명사, 수사, 동사, 형용사, 관형사와 부사의 목표 범위가 있습니다. 음성 500개는 양성과 같은 표제어·품사 쌍이 주석에 없는 다른 문장으로 짝짓습니다. 두 집합의 고유 문장은 총 745개입니다. 동형 경쟁은 별도 hard-negative 평가에서 확인합니다.
 
-문장은 수동 검토한 표준문만 사용하고 오류 문장은 Robust로 분리합니다.
+UD Korean-Kaist에서 표준 표기를 검토해 문장을 선정합니다. 오류 문장의 복구 품질은 별도 Robust 평가에서 측정합니다.
 
 ## 지표 [#metrics]
 
-Backend별 raw confusion matrix와 precision, recall, F1을 기록합니다. Contract review가 없으므로 adjusted matrix는 raw와 같으며 reviewed cases는 0입니다.
-
-D3 차트에는 두 series를 모두 표시해 값이 같다는 사실을 드러냅니다.
+Backend별 원본과 계약 보정 confusion matrix, 정밀도, 재현율과 F1을 기록합니다. 표시된 평가의 계약 검토는 3건입니다. 정렬 오류가 있는 1건을 재분류하고 비표준 입력 2건을 보정 분모에서 제외합니다.
 
 ## 해석 한계 [#limits]
 

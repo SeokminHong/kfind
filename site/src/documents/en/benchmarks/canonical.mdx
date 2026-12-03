@@ -4,15 +4,13 @@
 
 ## Dataset [#dataset]
 
-Five hundred positives cover noun, pronoun, numeral, verb, adjective, determiner, and adverb target spans. Five hundred negatives include identical surface forms that serve other morphological functions.
+Five hundred positives cover noun, pronoun, numeral, verb, adjective, determiner, and adverb target spans. Each of the 500 negatives pairs a positive query with another sentence whose annotations lack that lemma and POS pair. Together the two sets contain 745 distinct sentences. A separate hard-negative suite evaluates competing analyses of identical surface forms.
 
-Only manually reviewed standard sentences are included; noisy sentences remain in Robust.
+Sentences are selected from UD Korean-Kaist after a standard-spelling review. The separate Robust evaluation measures recovery on noisy sentences.
 
 ## Metrics [#metrics]
 
-Each backend reports a raw confusion matrix plus precision, recall, and F1. No contract review applies, so the adjusted matrices equal raw and the reviewed-case count is zero.
-
-The D3 chart renders both series rather than hiding their equality.
+Each backend reports raw and contract-adjusted confusion matrices, precision, recall, and F1. Three cases have contract reviews in the displayed evaluation. One alignment error is reclassified, and two nonstandard inputs are excluded from the adjusted denominator.
 
 ## Interpretation limits [#limits]
 

@@ -224,6 +224,10 @@ negative 500개를 유지해 총 1,000개와 positive/negative 1:1 균형을 만
 순서가 아니라 case 식별자의 SHA-256 순서를 사용한다. 최종 positive는 한 문장에 최대 3개만
 선택하며 상한에 도달한 문장의 다음 후보는 건너뛴다.
 
+Canonical 음성은 짝을 이룬 양성과 다른 정렬 문장에서 선택한다. 명시 품사 질의는
+표제어·품사 쌍이, 무품사 질의는 표제어가 주석에 없는 문장을 고른다. 동형 경쟁은
+원문과 기대 분석을 별도로 검토한 hard-negative fixture에서 평가한다.
+
 비문·오타가 포함된 UD Korean-KSL은 core에서 제외하고 별도 `robustness` source set으로
 보존한다. Source 이름만으로 모든 문장을 오류 사례로 간주하지 않는다. Korean-KSL test split의
 `Typo=Yes`·`goeswith` source signal 문장과 품사 quota를 채우는 deterministic 보충 후보로

@@ -10,7 +10,7 @@ fixture는 Universal Dependencies 2.18의 Korean-Kaist와 Korean-KSL test/dev
 split에서 생성합니다. URL, SHA-256과 CC BY-SA 4.0 라이선스는 `sources.json`에
 고정합니다.
 
-- Canonical은 검토한 표준 맞춤법 문장으로 구성한 positive 500개와 negative 500개입니다.
+- Canonical은 검토한 표준문에서 뽑은 양성 500개와 짝지은 음성 500개입니다. 각 음성은 해당 표제어·품사가 주석에 없는 다른 문장입니다. 무품사 실행은 표제어 부재를 확인합니다.
 - Human untagged는 같은 규모에서 품사를 생략한 사람용 검색 질의를 평가합니다.
 - Query matrix는 canonical positive 문장마다 정렬된 존재 질의와 같은 품사의 부재 질의를 함께 적용합니다.
 - Robust는 검토한 Korean-KSL 실제 오류 문장의 positive 250개와 negative 250개입니다.

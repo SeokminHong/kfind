@@ -12,7 +12,7 @@ Query matrix는 한 문장에 여러 positive·negative 질의를 적용해 문�
 
 ## gold 판정 [#gold]
 
-Positive는 표제어·품사와 목표 span을 함께 선언합니다. Negative에는 같은 문장 안의 형태나 경계 경쟁자를 넣어 false positive를 관찰합니다.
+양성은 표제어·품사와 목표 범위를 선언합니다. Canonical의 음성 문장은 짝을 이룬 질의의 표제어·품사가 주석에 없는 경우를 사용합니다. 형태나 경계가 경쟁하는 위치는 별도의 hard-negative 자료에서 검토합니다.
 
 제품 실행 전 versioned contract registry를 고정합니다. 실행 결과를 본 뒤 편의상 gold를 바꾸지 않습니다.
 
