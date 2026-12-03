@@ -16,8 +16,12 @@ A positive declares lemma, POS, and target span. Negatives include morphology an
 
 A versioned contract registry is fixed before product execution. Gold is never changed for convenience after seeing predictions.
 
+Natural-text audits record the source revision, document, query, and expected source span. Holdouts are checked for document overlap with development data. Once a holdout informs a change, it becomes regression data. Audits check both missed targets and spans added, removed, or changed across the full document.
+
 ## Aggregation [#aggregation]
 
 Every backend runs the same fixture and query; TP, FP, TN, and FN are counted per case, and precision, recall, and F1 derive directly from the matrix.
 
 External products also report raw and adjusted matrices. A dataset without review explicitly records identical results and zero reviewed cases.
+
+In natural-text audits, Raw uses the frozen gold labels. Reviewed records decisions from reading the source again, including spans that remain unresolved. Contract-adjusted applies only documented search-contract adjustments. User Intent scores the intended target and readable source span separately. For documents without exhaustive annotation, audits report the spans reviewed and the total changes in returned spans.
