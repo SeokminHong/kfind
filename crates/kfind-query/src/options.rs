@@ -30,6 +30,41 @@ pub enum BoundaryPolicy {
     Any,
 }
 
+/// Selects the boundary and expansion behavior of a general search.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SearchMode {
+    #[default]
+    Smart,
+    Exact,
+    Broad,
+    Literal,
+}
+
+impl SearchMode {
+    #[must_use]
+    pub fn compile_options(self, derived: bool, max_gap: Option<usize>) -> CompileOptions {
+        let mut options = CompileOptions {
+            boundary: match self {
+                Self::Smart | Self::Literal => BoundaryPolicy::Smart,
+                Self::Exact => BoundaryPolicy::Token,
+                Self::Broad => BoundaryPolicy::Any,
+            },
+            expand: match (self, derived) {
+                (Self::Literal, _) => ExpandMode::Literal,
+                (_, true) => ExpandMode::Derivation,
+                (_, false) => ExpandMode::Inflection,
+            },
+            global_pos: (self == Self::Literal).then_some(CoarsePos::Literal),
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        };
+        if let Some(max_gap) = max_gap {
+            options.phrase.max_gap = max_gap;
+        }
+        options
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum NormalizationMode {
     #[default]

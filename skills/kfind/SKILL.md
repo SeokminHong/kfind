@@ -63,23 +63,21 @@ kfind --literal --json '검증했다' src
 
 ## 품사
 
-`--pos`에는 긴 값을 전달하고 atom에는 짧은 태그를 붙입니다.
+| Atom 태그 | 품사 |
+| --- | --- |
+| 없음 | 후보 품사 추론, 대화형 검색용 |
+| `n:` | 명사 |
+| `pro:` | 대명사 |
+| `num:` | 수사 |
+| `v:` | 동사 |
+| `adj:` | 형용사 |
+| `det:` | 관형사 |
+| `adv:` | 부사 |
+| `j:` | 조사 |
+| `intj:` | 감탄사 |
+| `lit:` | literal 표면형 |
 
-| `--pos` 값 | Atom 태그 | 품사 |
-| --- | --- | --- |
-| `auto` | 없음 | 후보 품사 추론, 대화형 검색용 |
-| `noun` | `n:` | 명사 |
-| `pronoun` | `pro:` | 대명사 |
-| `numeral` | `num:` | 수사 |
-| `verb` | `v:` | 동사 |
-| `adjective` | `adj:` | 형용사 |
-| `determiner` | `det:` | 관형사 |
-| `adverb` | `adv:` | 부사 |
-| `particle` | `j:` | 조사 |
-| `interjection` | `intj:` | 감탄사 |
-| `literal` | `lit:` | literal 표면형 |
-
-전역 `--pos`와 atom 태그에 모두 구체적인 품사를 지정하면 두 값이 같아야 합니다. 공백을 하나의 literal
+공백을 하나의 literal
 atom 안에 유지하려면 따옴표를 사용하고, 다음 문자를 escape하려면 백슬래시를
 사용합니다.
 
@@ -113,4 +111,4 @@ kfind --broad --json \
 
 종료 코드 0은 하나 이상의 일치, 1은 일치 없음, 2는 사용법·검색 질의·데이터·I/O
 또는 검색 오류를 뜻합니다. 검색 계획을 확인할 때는 `--json` 없이
-`--explain-query`를 사용합니다.
+`--explain query`를 사용합니다.

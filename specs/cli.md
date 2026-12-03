@@ -27,8 +27,6 @@
   독립 어절 경계에서 찾고, `--broad`는 어절 내부 후보까지 찾는다. 두 옵션은 배타적이다.
   `--derived`는 기본·엄격·넓은 형태 검색에 생산적 파생을 포함한다.
   `--exact`, `--broad`, `--derived`는 `--literal`과 함께 지정할 수 없다.
-- 기존 스크립트의 `--boundary`와 `--expand`는 호환 입력으로 처리한다.
-  같은 정책을 새 플래그와 함께 지정하면 인수 오류를 반환한다.
 - `smart` query plan에 source component 또는 인접 token 구조 근거가 필요한
   `CandidateProgram`이 하나라도 있으면 matcher 초기화 전에
   `morphology-component-compact.kfc`를 resolve하고 검증한다. resource 누락·손상·schema 또는
@@ -44,14 +42,13 @@
 - component 초기화가 실패하면 `--explain query`와 JSON match 출력도 생성하지 않는다. locale이
   적용된 오류를 stderr에 쓰되 파일 경로와 decoder 오류의 control character escape 정책을
   유지한다.
-- 품사 지정은 질의의 각 atom에 태그를 붙인다. 호환 입력 `--pos`와 atom 태그를 함께
-  사용하면 같은 품사일 때만 허용하고, 다르면 컴파일 오류를 낸다.
+- 품사 지정은 질의의 각 atom에 태그를 붙인다. 태그가 없는 atom은 품사를 추론한다.
 - 기본 사전에서 품사가 확정된 `자신`을 대명사로 지정한 형태 질의는 일치하지 않는다.
   `n:자신`은 조사와 복수 표지가 붙은 명사를 검색한다.
 - `--literal`은 질의 인수 하나를 그대로 디코딩된 원문의 부분 문자열에서 찾는다.
   공백, 괄호, 따옴표, 역슬래시, 세로줄 및 품사 접두사는 모두 검색할 문자로 취급한다.
   형태 확장, 경계 검사, Unicode 정규화 및 표현 형식 변환을 적용하지 않는다.
-  경계, 구 간격, 정규화 옵션과 함께 지정하면 인수 오류를 반환한다.
+  `--max-gap`과 함께 지정하면 인수 오류를 반환한다.
 - `--embedded`는 full POS lexicon과 enriched 용언 데이터를 resolve하거나 읽지 않는다. compact
   component resource의 로드 여부는 `CandidateProgram`이 선언한 resource capability로
   결정한다. `--explain query`는
@@ -101,12 +98,11 @@
 - 사람이 대화형으로 사용하는 기본 검색은 품사 자동 분석과 Smart 경계를 사용한다. 설치된
   full POS lexicon을 자동으로 사용하고, 없으면 core lexicon preview 상태로 계속 실행한다.
 - 에이전트 자동화는 모든 형태 atom에 품사를 명시하고 기본 사전 모드에서 `--broad --json`을
-  사용한다. 설치된 full POS lexicon을 자동으로 사용한다. 단일 품사 query는 `--pos`, 혼합
-  phrase는 atom 태그로 품사를 지정한다. CLI는 사람의 무품사 입력을 위해 `--pos` 생략을
-  허용하지만, 에이전트 통합 계약에서는 이를 잘못된 호출로 취급한다.
+  사용한다. 설치된 full POS lexicon을 자동으로 사용한다. 단일 질의와 복합 질의에서
+  모두 atom 태그로 품사를 지정한다.
 - 배포용 agent skill의 description은 한국어 표제어·활용형 검색을 선택 조건으로 선언하고
   정확한 표면형 검색은 고정 문자열 도구로 실행할 수 있음을 명시한다. 본문은 README나 `--help`를 별도로 읽지 않아도 에이전트가 검색을
-  실행할 수 있어야 한다. 단일·혼합 품사 query와 literal 검색, 전체 `--pos` 값과 atom 태그,
+  실행할 수 있어야 한다. 단일·혼합 품사 query와 literal 검색, 전체 atom 태그,
   phrase의 순서·거리, `full POS + any + JSON Lines` 권장 경로, path·glob 축소, JSON
   span·provenance와 종료 코드를 간결한 예시와 함께 설명한다.
 - man page와 한국어 README는 사람용 기본 경로와 에이전트 자동화 경로를 구분해 안내한다.
@@ -171,13 +167,13 @@ kfind --literal 걸어 .
 ### 4.2 품사 강제
 
 ```bash
-kfind --pos verb 걷다 .
-kfind --pos noun 새 .
-kfind --pos determiner 새 .
-kfind --pos literal 걸어 .
+kfind 'v:걷다' .
+kfind 'n:새' .
+kfind 'det:새' .
+kfind --literal 걸어 .
 ```
 
-짧은 태그 문법도 지원한다.
+구의 각 atom에 품사를 지정할 수 있다.
 
 ```bash
 kfind 'v:걷다' .
@@ -295,7 +291,6 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 
 | 옵션                      | 값                                         |              기본값 | 설명                              |
 | ------------------------- | ------------------------------------------ | ------------------: | --------------------------------- |
-| `--pos`                   | 품사                                       |              `auto` | 쿼리 전체 품사 강제               |
 | `--exact`                 | flag                                       |               false | 독립 어절 형태 검색               |
 | `--broad`                 | flag                                       |               false | 어절 내부까지 형태 검색           |
 | `--derived`               | flag                                       |               false | 파생 표제어의 형태 포함           |
@@ -304,9 +299,8 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--literal`               | flag                                       |               false | 원문 부분 문자열 검색            |
 | `--embedded`              | flag                                       |               false | full POS lexicon을 로드하지 않음  |
 | `--max-gap`               | 정수                                       |                `24` | phrase atom 사이 최대 거리        |
-| `--unicode-normalization` | `nfc`, `canonical`, `none`                 |         `canonical` | 호환용 정규화 설정                 |
 | `--encoding`              | 인코딩                                     |              `auto` | 원문 인코딩                       |
-| `--input-format`          | 원문·논리적 텍스트·주석 형식               |               `raw` | `auto`는 알려진 확장자로 선택     |
+| `--text`, `--comments`, `--raw` | flag                                  |                자동 | 문서, 주석 또는 원문 검색          |
 | `--glob`                  | glob                                       |                없음 | 파일 포함·제외 규칙               |
 | `--type`, `--type-add`    | 파일 유형                                  |                없음 | 파일 유형 필터                    |
 | `--hidden`                | flag                                       |               false | hidden 파일 포함                  |
@@ -327,11 +321,9 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 
 ### 14.3 context와 출력 호환 옵션
 
-논리적 형식은 `prose`, `markdown`, `c-comments`, `rust-comments`,
-`hash-comments`, `sql-comments`, `semicolon-comments`, `html-comments`다.
-`auto`는 Markdown, C/C++, Rust, Python, SQL, Lisp 계열 및 HTML에 대응하는
-확장자를 사용한다. 표준 입력에는 명시적 형식을 지정한다. 인용, `lit:`,
-`--pos literal`, `--literal`, `--expand literal` 질의는 원문에서 실행한다.
+`--text`는 Markdown 본문을 검색한다. `--comments`는 알려진 확장자의 주석 구문을
+사용하며 표준 입력과 알 수 없는 확장자에는 공통 구분자를 적용한다. 인용,
+`lit:`, `--literal` 질의는 물리 원문 문자열을 검색한다.
 C 계열, Rust, 해시, 세미콜론 및 HTML 주석의 Markdown은
 [표현 형식과 원문 좌표](matching.md#126-표현-형식과-원문-좌표)의 규칙을 따른다.
 

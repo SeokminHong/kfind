@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [baseline, candidate, sourceDirectory, mode = "quality"] =
@@ -20,6 +21,11 @@ if (
 }
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const posTags = { noun: "n", verb: "v", adjective: "adj", adverb: "adv", pronoun: "pro", determiner: "det", numeral: "num" };
+const commentExtensions = {
+  "c-comments": "c", "rust-comments": "rs", "hash-comments": "py",
+  "sql-comments": "sql", "semicolon-comments": "scm", "html-comments": "html",
+};
 const manifest = JSON.parse(
   readFileSync(new URL("sources.json", import.meta.url), "utf8"),
 );
@@ -36,14 +42,29 @@ for (const source of manifest.sources) {
   }
 }
 
+function searchInput(format, input, run) {
+  const extension = commentExtensions[format];
+  if (!extension) {
+    return run([format === "markdown" || format === "prose" ? "--text" : "--raw"], "-", input);
+  }
+  const directory = mkdtempSync(join(tmpdir(), "kfind-structured-corpus-"));
+  try {
+    const path = join(directory, `input.${extension}`);
+    writeFileSync(path, input);
+    return run(["--comments"], path, undefined);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 function search(binary, query, input, format, flags = []) {
-  const args = ["--embedded", "--threads", "1", ...flags];
-  if (format) args.push("--input-format", format);
-  args.push("--", query, "-");
-  const result = spawnSync(binary, args, { input, encoding: "utf8" });
+  const result = searchInput(format, input, (options, path, stdin) => {
+    const args = ["--embedded", "--threads", "1", ...flags, ...options, "--", query, path];
+    return spawnSync(binary, args, { input: stdin, encoding: "utf8" });
+  });
   if (![0, 1].includes(result.status)) {
     throw new Error(
-      `${binary} ${args.join(" ")}: ${result.error ?? result.stderr}`,
+      `${binary} ${query}: ${result.error ?? result.stderr}`,
     );
   }
   return result.stdout;
@@ -249,7 +270,7 @@ function quality() {
     query,
     text,
     gold: fragments(text, tokens),
-    flags: ["--max-gap", "1", "--unicode-normalization", "canonical"],
+    flags: ["--max-gap", "1"],
   }));
   const natural = readFileSync(new URL("cases.jsonl", import.meta.url), "utf8")
     .trim()
@@ -259,12 +280,12 @@ function quality() {
       id: entry.id,
       format:
         entry.artifact_type === "source-comment" ? "rust-comments" : "markdown",
-      query: entry.query,
+      query: `${posTags[entry.pos]}:${entry.query}`,
       text: entry.text,
       gold: entry.expected
         ? [[[entry.gold_byte_start, entry.gold_byte_end]]]
         : [],
-      flags: ["--pos", entry.pos],
+      flags: [],
       overlapGold: true,
     }));
   for (const [path, first, last, format, query, tokens, maxGap = "1"] of [
@@ -514,7 +535,7 @@ function quality() {
       query,
       text,
       gold: fragments(text, tokens),
-      flags: ["--unicode-normalization", "canonical"],
+      flags: [],
     }));
   }
   return Object.fromEntries(
@@ -622,14 +643,15 @@ function performance() {
           "--max-gap",
           "1",
         ];
-        if (selected) args.push("--input-format", selected);
-        const started = process.hrtime.bigint();
-        const result = spawnSync(
-          "/usr/bin/time",
-          [...timingArgs, binary, ...args, "--", query, "-"],
-          { input, encoding: "utf8" },
-        );
-        const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
+        const { result, elapsedMs } = searchInput(selected, input, (options, path, stdin) => {
+          const started = process.hrtime.bigint();
+          const result = spawnSync(
+            "/usr/bin/time",
+            [...timingArgs, binary, ...args, ...options, "--", query, path],
+            { input: stdin, encoding: "utf8" },
+          );
+          return { result, elapsedMs: Number(process.hrtime.bigint() - started) / 1e6 };
+        });
         if (![0, 1].includes(result.status))
           throw new Error(result.error ?? result.stderr);
         const rssBytes = darwin

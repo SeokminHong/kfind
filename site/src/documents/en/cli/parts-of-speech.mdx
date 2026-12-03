@@ -10,7 +10,7 @@ The public values are `noun`, `pronoun`, `numeral`, `verb`, `adjective`, `determ
 
 ## Selection rules [#selection-order]
 
-When an atom tag and global `--pos` are both concrete, they must agree. A mismatch is a compile error because the two constraints cannot both hold.
+Each atom in a phrase or alternative can carry a tag. `n:권한 v:검증하다` finds a noun followed by a verb.
 
 `--literal` abbreviates `expand=literal` and `pos=literal`. It conflicts with another expansion or a non-literal POS.
 

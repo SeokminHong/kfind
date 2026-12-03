@@ -19,7 +19,7 @@ pos-tag     = "n:" / "v:" / "adj:" / "lit:" / ...
 
 ## Atoms and tags [#atoms]
 
-`v:걷다` permits only verb analyses, while `n:걷기` permits only noun analyses. An untagged atom receives global `--pos` or `auto`.
+`v:걷다` selects verb analyses and `n:걷기` selects noun analyses. The engine infers the part of speech for an untagged atom.
 
 Each phrase atom has its own analysis and program set. A tag is never propagated implicitly across the phrase.
 

@@ -1,4 +1,5 @@
 use kfind_matcher::structured::{InputFormat, ProjectedMatch, SearchFeatures, SearchProgram};
+pub use kfind_query::SearchMode;
 use kfind_query::{QueryPlan, compile_literal_query, compile_query};
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -7,19 +8,9 @@ use std::sync::Arc;
 pub use kfind_matcher::structured::{ComponentRequirement, SearchPolicyError};
 
 use crate::{
-    BoundaryPolicy, CompileMatcherError, CompileOptions, Engine, ExpandMode, InputScope,
-    MatchLimitExceeded, Matcher, NormalizationMode, SearchDiagnostics, SearchStatus,
+    CompileMatcherError, Engine, InputScope, MatchLimitExceeded, Matcher, SearchDiagnostics,
+    SearchStatus,
 };
-
-/// Selects the boundary and expansion behavior of a search.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum SearchMode {
-    #[default]
-    Smart,
-    Exact,
-    Broad,
-    Literal,
-}
 
 /// Selects the search behavior shared by one-shot and prepared queries.
 #[derive(Clone, Copy, Debug, Default)]
@@ -109,36 +100,22 @@ impl Engine {
         query: &str,
         options: SearchQueryOptions,
     ) -> Result<PreparedSearchQuery, SearchCompileError> {
-        let boundary = match options.mode {
-            SearchMode::Smart => BoundaryPolicy::Smart,
-            SearchMode::Exact => BoundaryPolicy::Token,
-            SearchMode::Broad => BoundaryPolicy::Any,
-            SearchMode::Literal => {
-                if options.derived || options.max_gap.is_some() || options.fuzzy || options.precise
-                {
-                    return Err(SearchCompileError::LiteralSearchOptions);
-                }
-                let plan = compile_literal_query(query, &self.analyzer)
-                    .map_err(|error| SearchCompileError::Query(error.into()))?;
-                return Ok(PreparedSearchQuery {
-                    plan: Arc::new(plan),
-                    features: SearchFeatures::default(),
-                });
+        if options.mode == SearchMode::Literal {
+            if options.derived || options.max_gap.is_some() || options.fuzzy || options.precise {
+                return Err(SearchCompileError::LiteralSearchOptions);
             }
-        };
-        let mut compile = CompileOptions {
-            boundary,
-            normalization: NormalizationMode::Canonical,
-            ..CompileOptions::default()
-        };
-        if options.derived {
-            compile.expand = ExpandMode::Derivation;
+            let plan = compile_literal_query(query, &self.analyzer)
+                .map_err(|error| SearchCompileError::Query(error.into()))?;
+            return Ok(PreparedSearchQuery {
+                plan: Arc::new(plan),
+                features: SearchFeatures::default(),
+            });
         }
-        if let Some(max_gap) = options.max_gap {
-            compile.phrase.max_gap = max_gap;
-        }
+        let compile = options
+            .mode
+            .compile_options(options.derived, options.max_gap);
         let features = SearchFeatures::validate(
-            boundary,
+            compile.boundary,
             compile.normalization,
             options.fuzzy,
             options.precise,

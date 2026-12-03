@@ -2,10 +2,7 @@ use std::path::PathBuf;
 
 use clap::{ArgAction, ArgGroup, Parser, ValueEnum};
 use kfind_morph::CoarsePos;
-use kfind_query::{
-    BoundaryPolicy, CompileOptionError, CompileOptionOverrides, CompileOptions, ExpandMode,
-    NormalizationMode,
-};
+use kfind_query::{BoundaryPolicy, CompileOptions, ExpandMode, NormalizationMode, SearchMode};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum PosArg {
@@ -56,38 +53,6 @@ pub enum EncodingArg {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
-pub enum InputFormatArg {
-    Raw,
-    Auto,
-    Prose,
-    Markdown,
-    CComments,
-    RustComments,
-    HashComments,
-    SqlComments,
-    SemicolonComments,
-    HtmlComments,
-}
-
-impl From<InputFormatArg> for kfind_search::InputFormatSelection {
-    fn from(arg: InputFormatArg) -> Self {
-        use kfind_search::{InputFormat, InputFormatSelection};
-        InputFormatSelection::Explicit(match arg {
-            InputFormatArg::Raw => InputFormat::Raw,
-            InputFormatArg::Auto => return InputFormatSelection::Auto,
-            InputFormatArg::Prose => InputFormat::Prose,
-            InputFormatArg::Markdown => InputFormat::Markdown,
-            InputFormatArg::CComments => InputFormat::CComments,
-            InputFormatArg::RustComments => InputFormat::RustComments,
-            InputFormatArg::HashComments => InputFormat::HashComments,
-            InputFormatArg::SqlComments => InputFormat::SqlComments,
-            InputFormatArg::SemicolonComments => InputFormat::SemicolonComments,
-            InputFormatArg::HtmlComments => InputFormat::HtmlComments,
-        })
-    }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum ColorArg {
     Auto,
     Always,
@@ -122,8 +87,8 @@ pub enum AgentArg {
     disable_help_flag = true,
     disable_version_flag = true,
     args_conflicts_with_subcommands = true,
-    group(ArgGroup::new("boundary_mode").args(["exact", "broad", "boundary"])),
-    group(ArgGroup::new("source_scope").args(["text", "comments", "raw", "input_format"])),
+    group(ArgGroup::new("boundary_mode").args(["exact", "broad"])),
+    group(ArgGroup::new("source_scope").args(["text", "comments", "raw"])),
     group(ArgGroup::new("integration_mode").args(["init", "uninstall"]))
 )]
 pub struct Args {
@@ -135,18 +100,6 @@ pub struct Args {
     #[arg(value_name = "PATH", num_args = 0..)]
     pub paths: Vec<PathBuf>,
 
-    /// Force one part of speech. Defaults to auto inference.
-    #[arg(long, value_enum, hide = true)]
-    pub pos: Option<PosArg>,
-
-    /// Choose literal, inflection, or derivation expansion. Defaults to inflection.
-    #[arg(long, value_enum, hide = true)]
-    pub expand: Option<ExpandArg>,
-
-    /// Choose smart, token, or unrestricted boundaries. Defaults to smart.
-    #[arg(long, value_enum, hide = true)]
-    pub boundary: Option<BoundaryArg>,
-
     /// Match inflected forms and particles at independent word boundaries.
     #[arg(long, conflicts_with = "literal")]
     pub exact: bool,
@@ -156,7 +109,7 @@ pub struct Args {
     pub broad: bool,
 
     /// Include forms of related derived lemmas.
-    #[arg(long, conflicts_with_all = ["expand", "literal"])]
+    #[arg(long, conflicts_with = "literal")]
     pub derived: bool,
 
     /// Recover nonstandard spelling and keystroke errors.
@@ -168,7 +121,7 @@ pub struct Args {
     pub precise: bool,
 
     /// Search the exact characters of the query anywhere in the source.
-    #[arg(long, conflicts_with_all = ["boundary", "max_gap", "unicode_normalization"])]
+    #[arg(long, conflicts_with = "max_gap")]
     pub literal: bool,
 
     /// Use only the lexicon embedded in the binary.
@@ -179,16 +132,8 @@ pub struct Args {
     #[arg(long)]
     pub max_gap: Option<usize>,
 
-    /// Choose NFC, canonical NFC+NFD, or byte-exact matching. Defaults to canonical.
-    #[arg(long, value_enum, hide = true)]
-    pub unicode_normalization: Option<NormalizationArg>,
-
     #[arg(long, value_enum, default_value_t = EncodingArg::Auto)]
     pub encoding: EncodingArg,
-
-    /// Search the raw source, logical text, or source comments. Auto uses the path extension.
-    #[arg(long, value_enum, default_value_t = InputFormatArg::Raw, hide = true)]
-    pub input_format: InputFormatArg,
 
     /// Search document text through Markdown formatting.
     #[arg(long)]
@@ -260,17 +205,8 @@ pub struct Args {
     #[arg(long)]
     pub column: bool,
 
-    #[arg(long, value_enum, conflicts_with_all = ["explain_query", "explain_match", "explain_no_match"])]
+    #[arg(long, value_enum)]
     pub explain: Option<ExplainArg>,
-
-    #[arg(long, conflicts_with = "json", hide = true)]
-    pub explain_query: bool,
-
-    #[arg(long, hide = true)]
-    pub explain_match: bool,
-
-    #[arg(long, conflicts_with_all = ["json", "quiet"], hide = true)]
-    pub explain_no_match: bool,
 
     #[arg(long, value_enum)]
     pub sort: Option<SortArg>,
@@ -287,9 +223,6 @@ pub struct Args {
         conflicts_with_all = [
             "query",
             "paths",
-            "pos",
-            "expand",
-            "boundary",
             "exact",
             "broad",
             "derived",
@@ -298,9 +231,7 @@ pub struct Args {
             "literal",
             "embedded",
             "max_gap",
-            "unicode_normalization",
             "encoding",
-            "input_format",
             "source_scope",
             "glob",
             "file_type",
@@ -320,9 +251,6 @@ pub struct Args {
             "no_pager",
             "column",
             "explain",
-            "explain_query",
-            "explain_match",
-            "explain_no_match",
             "sort",
             "user_lexicon",
             "init",
@@ -338,9 +266,6 @@ pub struct Args {
         conflicts_with_all = [
             "query",
             "paths",
-            "pos",
-            "expand",
-            "boundary",
             "exact",
             "broad",
             "derived",
@@ -349,9 +274,7 @@ pub struct Args {
             "literal",
             "embedded",
             "max_gap",
-            "unicode_normalization",
             "encoding",
-            "input_format",
             "source_scope",
             "glob",
             "file_type",
@@ -373,9 +296,6 @@ pub struct Args {
             "no_pager",
             "column",
             "explain",
-            "explain_query",
-            "explain_match",
-            "explain_no_match",
             "sort",
             "data_dir",
             "user_lexicon",
@@ -390,9 +310,6 @@ pub struct Args {
         conflicts_with_all = [
             "query",
             "paths",
-            "pos",
-            "expand",
-            "boundary",
             "exact",
             "broad",
             "derived",
@@ -401,9 +318,7 @@ pub struct Args {
             "literal",
             "embedded",
             "max_gap",
-            "unicode_normalization",
             "encoding",
-            "input_format",
             "source_scope",
             "glob",
             "file_type",
@@ -425,9 +340,6 @@ pub struct Args {
             "no_pager",
             "column",
             "explain",
-            "explain_query",
-            "explain_match",
-            "explain_no_match",
             "sort",
             "data_dir",
             "user_lexicon",
@@ -464,41 +376,32 @@ impl Args {
 
     pub fn source_format(&self) -> kfind_search::InputFormatSelection {
         use kfind_search::{InputFormatSelection, InputScope};
-        if self.text {
-            InputFormatSelection::Scope(InputScope::Text)
+        let scope = if self.text {
+            InputScope::Text
         } else if self.comments {
-            InputFormatSelection::Scope(InputScope::Comments)
+            InputScope::Comments
+        } else if self.raw {
+            InputScope::Raw
         } else {
-            self.input_format.into()
-        }
+            InputScope::Auto
+        };
+        InputFormatSelection::Scope(scope)
     }
 
-    pub fn compile_options(&self) -> Result<CompileOptions, CompileOptionError> {
-        CompileOptions::resolve(CompileOptionOverrides {
-            expand: if self.derived {
-                Some(ExpandMode::Derivation)
-            } else {
-                self.expand.map(ExpandMode::from)
-            },
-            boundary: self.boundary_policy(),
-            pos: self.pos.and_then(PosArg::coarse),
-            normalization: Some(
-                self.unicode_normalization
-                    .map_or(NormalizationMode::Canonical, NormalizationMode::from),
-            ),
-            max_gap: self.max_gap,
-            literal: self.literal,
-            ..CompileOptionOverrides::default()
-        })
+    pub fn compile_options(&self) -> CompileOptions {
+        self.search_mode()
+            .compile_options(self.derived, self.max_gap)
     }
 
-    pub fn boundary_policy(&self) -> Option<BoundaryPolicy> {
-        if self.exact {
-            Some(BoundaryPolicy::Token)
+    fn search_mode(&self) -> SearchMode {
+        if self.literal {
+            SearchMode::Literal
+        } else if self.exact {
+            SearchMode::Exact
         } else if self.broad {
-            Some(BoundaryPolicy::Any)
+            SearchMode::Broad
         } else {
-            self.boundary.map(BoundaryPolicy::from)
+            SearchMode::Smart
         }
     }
 }
