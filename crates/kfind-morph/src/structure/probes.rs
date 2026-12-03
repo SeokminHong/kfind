@@ -2303,6 +2303,49 @@ impl ConstraintResolver {
         supported
     }
 
+    /// Checks whether an attested host crosses an internal predicate stem before a vowel auxiliary.
+    #[must_use]
+    pub fn has_crossing_vowel_auxiliary_host(
+        &self,
+        text: &str,
+        anchor: Range<usize>,
+        source_positions: PredicatePosSet,
+        node_limit: usize,
+    ) -> bool {
+        let Some(prefix) = text.get(..anchor.start) else {
+            return false;
+        };
+        if self.has_complete_connective_path(prefix)
+            || self.has_complete_nominal_surface(prefix)
+            || self.has_whole_modifier(prefix)
+            || self.has_source_nominal_prefix(prefix)
+        {
+            return false;
+        }
+        let Some(following) = text.get(anchor.end..) else {
+            return false;
+        };
+        following.char_indices().any(|(offset, _)| {
+            let (host, auxiliary) = text.split_at(anchor.end + offset);
+            ends_in_vowel_connective_surface(host)
+                && [PredicatePos::Verb, PredicatePos::Adjective]
+                    .into_iter()
+                    .any(|pos| {
+                        predicate_inflected_path(
+                            &self.resource,
+                            host,
+                            |head| structural_predicate_pos_matches(head, pos),
+                            |ending| ending == StructuralPos::EC,
+                        ) && self.has_vowel_auxiliary_inflection(auxiliary, pos)
+                    })
+        }) && self.source_aligned_compound_predicate_component(
+            text,
+            anchor,
+            source_positions,
+            node_limit,
+        ) == Ok(false)
+    }
+
     #[must_use]
     pub fn has_unambiguous_predicate_surface(
         &self,

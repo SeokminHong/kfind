@@ -2040,6 +2040,18 @@ fn has_conflicting_whole_predicate(
     ) {
         return false;
     }
+    if internal_core
+        && generated_auxiliary
+        && candidate.consumed.end == whole.end
+        && resolver.has_crossing_vowel_auxiliary_host(
+            &normalized_token,
+            normalized_core_start..normalized_core_end,
+            source_positions,
+            DEFAULT_LATTICE_NODE_LIMIT,
+        )
+    {
+        return true;
+    }
     let attached_auxiliary = internal_core
         && branch.structural_patterns().iter().any(|pattern| {
             pattern.fine_pos == kfind_data::DataFinePos::Vx && pattern.lexical_form.as_ref() == "지"
