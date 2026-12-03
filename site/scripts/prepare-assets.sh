@@ -63,6 +63,7 @@ install -m 0644 \
 
 install -m 0644 "$repo_root/docs/benchmarks/site-dubeolsik.json" "$benchmark_dir/site-dubeolsik.json"
 install -m 0644 "$repo_root/docs/benchmarks/site-natural-particle-survey.json" "$benchmark_dir/site-natural-particle-survey.json"
+install -m 0644 "$repo_root/docs/benchmarks/site-main-integration.json" "$benchmark_dir/site-main-integration.json"
 
 node "$site_dir/scripts/render-benchmark-charts.mjs" "$benchmark_dir"
 

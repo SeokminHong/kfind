@@ -5,17 +5,25 @@ import { init } from 'echarts';
 const [directory] = process.argv.slice(2);
 const chartDirectory = join(directory, 'charts');
 const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
-const [labels, morphology, search, workflows, dubeolsik, naturalParticles] =
-  await Promise.all([
-    readJson(
-      new URL('../src/components/mdx/benchmark-labels.json', import.meta.url),
-    ),
-    readJson(join(directory, 'site-morphology.json')),
-    readJson(join(directory, 'site-search-baseline.json')),
-    readJson(join(directory, 'site-search-workflows.json')),
-    readJson(join(directory, 'site-dubeolsik.json')),
-    readJson(join(directory, 'site-natural-particle-survey.json')),
-  ]);
+const [
+  labels,
+  morphology,
+  search,
+  workflows,
+  dubeolsik,
+  naturalParticles,
+  integration,
+] = await Promise.all([
+  readJson(
+    new URL('../src/components/mdx/benchmark-labels.json', import.meta.url),
+  ),
+  readJson(join(directory, 'site-morphology.json')),
+  readJson(join(directory, 'site-search-baseline.json')),
+  readJson(join(directory, 'site-search-workflows.json')),
+  readJson(join(directory, 'site-dubeolsik.json')),
+  readJson(join(directory, 'site-natural-particle-survey.json')),
+  readJson(join(directory, 'site-main-integration.json')),
+]);
 const themes = {
   light: {
     colors: ['#1f5fbf', '#18794e', '#303e53'],
@@ -46,6 +54,43 @@ for (const [theme, palette] of Object.entries(themes)) {
         ),
       );
     };
+
+    const publicComparators = [
+      'native-inflection-smart',
+      'native-exploratory',
+      'native-frame',
+      'kiwi-scan',
+      'mecab-ko-scan',
+      'komoran-scan',
+      'garu-scan',
+      'lindera-scan',
+    ];
+    const finalCanonical = publicComparators.map((adapter) =>
+      integration.workloads.canonical.find((row) => row.adapter === adapter),
+    );
+    save(
+      'integration-canonical',
+      70 + finalCanonical.length * 28,
+      bars(
+        finalCanonical.map(({ adapter }) => labels.integration[adapter]),
+        [
+          {
+            name: modes[0],
+            data: finalCanonical.map(
+              ({ raw }) => Math.round(raw.f1 * 10_000) / 100,
+            ),
+          },
+          {
+            name: modes[1],
+            data: finalCanonical.map(
+              ({ adjusted }) => Math.round(adjusted.f1 * 10_000) / 100,
+            ),
+          },
+        ],
+        '%',
+        100,
+      ),
+    );
 
     for (const [key, comparison] of Object.entries(
       morphology.profile_comparisons,

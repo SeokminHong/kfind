@@ -1,4 +1,26 @@
 {
+  "integration": {
+    "literal-scan": "Literal scan",
+    "kiwi-scan": "Kiwi",
+    "mecab-ko-scan": "MeCab-ko",
+    "komoran-scan": "KOMORAN",
+    "lindera-scan": "Lindera",
+    "garu-scan": "Garu",
+    "native-embedded-any": "kfind Broad · embedded",
+    "native-literal": "kfind Literal",
+    "native-inflection-any": "kfind Broad",
+    "native-inflection-token": "kfind Exact",
+    "native-inflection-smart": "kfind Smart",
+    "native-smart-untagged": "kfind Smart · Auto POS",
+    "native-derivation": "kfind Derived",
+    "native-exploratory": "kfind Fuzzy",
+    "native-syntax": "kfind Precise · Syntax",
+    "native-frame": "kfind Precise · Frames",
+    "native-frame-fuzzy": "kfind Fuzzy + Precise",
+    "native-exact-fuzzy": "kfind Exact + Fuzzy",
+    "native-exact-frame": "kfind Exact + Precise",
+    "native-broad-frame": "kfind Broad + Precise"
+  },
   "dubeolsik": {
     "en": ["Jamo edits", "With Dubeolsik"],
     "ko": ["자모 편집", "두벌식 포함"]

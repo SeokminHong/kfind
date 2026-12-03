@@ -1,116 +1,50 @@
-<Eyebrow>근거 · 품질과 성능</Eyebrow>
+<Eyebrow>품질과 성능</Eyebrow>
 
 # 벤치마크
 
 <Lead>
 
-형태 검색 품질과 실행 비용은 서로 다른 workload로 측정합니다. 모든 품질 비교에는 raw와 contract-adjusted 결과를 함께 표시합니다. 성능은 초기화·처리량·지연 시간·메모리를 별도 단위로 유지합니다.
+kfind 2.0의 검색 품질을 원문 범위로 평가합니다. 실행 비용에는 초기화, 질의 준비, 첫 검색, 반복 검색과 메모리를 포함합니다.
 
 </Lead>
 
-이 페이지의 각 표는 같은 입력과 판정 기준을 사용한 결과를 묶습니다. 실행 revision과 자원이 다른 평가는 표를 나누어 표시합니다.
-
 ## 평가 범위 [#evaluation-scope]
 
-Canonical은 표준 표기를 검토한 고유 문장 745개에서 질의와 문장을 조합해 양성 500건과 음성 500건을 평가합니다. kfind, Kiwi, Lindera, MeCab-ko, KOMORAN에 같은 질의와 문장 조합을 사용합니다.
-
-Robust는 실제 오류가 있는 문장에서 양성 250건과 음성 250건을 평가합니다. 결과에는 복구 설정, 오류 위치, 평가 건수를 함께 표시합니다.
-
-Query matrix는 같은 문장에 여러 양성·음성 질의를 적용해 부분 회수와 문장 안 오탐을 측정합니다. 제품 계약 검토 registry에서는 strict 말뭉치 gold와 다른 기대값을 선언할 수 있습니다.
+Canonical은 검토한 표준 표기의 양성 500건과 음성 500건입니다. Query Matrix는 같은 문장에 여러 양성·음성 질의를 적용한 2,604건입니다. Robust는 KSL 자연 오류의 양성 250건과 음성 250건입니다. 외부 분석기는 분석 토큰에서 표제어와 품사가 맞는 원문 범위를 찾습니다. 비교 조건과 구현별 반환 범위의 차이는 [통합 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)에 있습니다.
 
 ## Raw와 contract-adjusted 지표 [#quality-contract]
 
-원본 평가(Raw)는 예측을 말뭉치의 원래 정답과 비교해 TP·FP·TN·FN을 집계하고, 정밀도·재현율·F1을 계산합니다.
-
-계약 보정 평가(Contract-adjusted)는 실행 전에 확정한 사례별 판정을 같은 예측에 적용합니다. 보정 평가의 분모는 제품 입력 계약으로 정합니다. 재분류와 제외의 근거는 [품질 계약](/benchmarks/contract)에서 설명합니다.
-
-보정 혼동 행렬은 TPᶜ·FPᶜ·TNᶜ·FNᶜ로 표기합니다. 계약 검토가 0건인 평가에는 원래 정답을 적용하고 검토 건수를 함께 표시합니다.
+Raw는 원래 정답을, contract-adjusted는 실행 전에 확정한 [품질 계약](/benchmarks/contract)의 사례별 판정을 적용합니다. 표는 각 기준의 TP/FP/TN/FN과 정밀도·재현율·F1을 표시합니다. 계약 검토 0건의 보정 결과는 Raw와 같습니다.
 
 ## Canonical 품질 [#canonical-quality]
 
-모든 질의에 품사를 지정했습니다. 계약 검토는 3건입니다. 각 셀은 TP/FP/TN/FN과 정밀도·재현율·F1(%)을 차례로 표시합니다.
+<IntegrationQuality workload="canonical" />
 
-| 정책               | Raw                                | Contract-adjusted                  |
-| ------------------ | ---------------------------------- | ---------------------------------- |
-| Literal            | 309/3/497/191 · 99.04/61.80/76.11  | 308/4/497/189 · 98.72/61.97/76.14  |
-| Inflection · Token | 395/0/500/105 · 100.00/79.00/88.27 | 393/0/501/104 · 100.00/79.07/88.31 |
-| Inflection · Any   | 490/7/493/10 · 98.59/98.00/98.29   | 487/8/493/10 · 98.38/97.99/98.19   |
-| Inflection · Smart | 486/0/500/14 · 100.00/97.20/98.58  | 484/0/501/13 · 100.00/97.38/98.67  |
-| Derivation · Smart | 488/0/500/12 · 100.00/97.60/98.79  | 486/0/501/11 · 100.00/97.79/98.88  |
+## Query Matrix 품질 [#query-matrix-quality]
 
-<WorkflowQuality />
-
-## Query matrix 품질 [#query-matrix-quality]
-
-같은 문장에 짝지은 양·음성 질의 2,604건의 결과입니다. 계약 검토는 25건입니다.
-
-| 정책               | Raw                                | Contract-adjusted                  |
-| ------------------ | ---------------------------------- | ---------------------------------- |
-| Inflection · Smart | 1271/3/1299/31 · 99.76/97.62/98.68 | 1269/2/1302/27 · 99.84/97.92/98.87 |
-| Derivation · Smart | 1277/3/1299/25 · 99.77/98.08/98.92 | 1275/2/1302/21 · 99.84/98.38/99.11 |
+<IntegrationQuality workload="query-matrix" />
 
 ## Robust 품질 [#robust-quality]
 
-보강 용언을 읽지 않은 Native 후보의 KSL 자연 오류 500건 표적 겹침입니다. 계약 검토는 0건입니다.
-
-| 정책             | Raw                               | Contract-adjusted                 |
-| ---------------- | --------------------------------- | --------------------------------- |
-| Inflection · Any | 233/6/244/17 · 97.49/93.20/95.30  | 233/6/244/17 · 97.49/93.20/95.30  |
-| Off              | 197/0/250/53 · 100.00/78.80/88.14 | 197/0/250/53 · 100.00/78.80/88.14 |
-| Exploratory      | 211/1/249/39 · 99.53/84.40/91.34  | 211/1/249/39 · 99.53/84.40/91.34  |
-| Syntax           | 197/0/250/53 · 100.00/78.80/88.14 | 197/0/250/53 · 100.00/78.80/88.14 |
-| Frame            | 197/0/250/53 · 100.00/78.80/88.14 | 197/0/250/53 · 100.00/78.80/88.14 |
-
-별도의 보강 용언 포함 릴리스 감사에서 문서 적중은 해당 문서에서 어떤 일치라도 찾았는지, 겹침은 표적과 교차하는지, 정확 범위는 두 경계가 모두 같은지를 채점했습니다. 계약 검토는 0건입니다.
-
-| 정책                    | Raw                                | Contract-adjusted                  |
-| ----------------------- | ---------------------------------- | ---------------------------------- |
-| 문서 · Off              | 206/0/250/44 · 100.00/82.40/90.35  | 206/0/250/44 · 100.00/82.40/90.35  |
-| 문서 · Exploratory      | 219/1/249/31 · 99.55/87.60/93.19   | 219/1/249/31 · 99.55/87.60/93.19   |
-| 겹침 · Off              | 199/0/250/51 · 100.00/79.60/88.64  | 199/0/250/51 · 100.00/79.60/88.64  |
-| 겹침 · Exploratory      | 212/1/249/38 · 99.53/84.80/91.58   | 212/1/249/38 · 99.53/84.80/91.58   |
-| 정확 범위 · Off         | 134/0/250/116 · 100.00/53.60/69.79 | 134/0/250/116 · 100.00/53.60/69.79 |
-| 정확 범위 · Exploratory | 148/1/249/102 · 99.33/59.20/74.19  | 148/1/249/102 · 99.33/59.20/74.19  |
-
-[자원 구성과 원시 데이터](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-2.0.0.md#문맥-정밀과-자연-오류)
+<IntegrationQuality workload="robust" />
 
 ## 형태 질의와 정규식 검색 기준선 [#search-strategy-baseline]
 
-정규식 기준선의 고정 스냅숏에는 별도 측정 revision을 적용합니다. 명시적 품사를 붙인 full-POS 형태 질의 7개를 any와 smart로 각각 실행합니다. 사람이 활용형을 열거한 정규식, 짧은 어간만 열거한 정규식과 비교합니다. 각 질의는 positive 8개와 negative 8개로 구성되며 전체 112개 case입니다.
-
-이 평가 데이터는 같은 질의를 여러 방식으로 실행할 때 어떤 표적을 찾고 어느 경계에서 오탐이 생기는지 확인하기 위해 구성했습니다.
-
-표는 원본 지표와 보정 지표를 함께 제시하므로 Any와 Smart의 오탐 건수를 두 기준에서 비교할 수 있습니다.
+명시 품사 형태 질의 7개와 활용형을 열거한 정규식을 비교한 [별도 평가](/benchmarks/methodology)입니다. 질의마다 양성 8건과 음성 8건을 사용했습니다.
 
 <SearchBaselineEvidence />
 
-## 종합 검색 워크로드 [#comprehensive-workflows]
+## 통합 검색 워크로드 [#comprehensive-workflows]
 
-원문 스캔과 인덱스의 초기 구축, 반복 질의, 문서 갱신 비용을 비교합니다. 별도 평가에서는 kfind 검색 모드와 Robust·Precision, Garu 및 Lucene Nori의 원문 범위 결과를 확인합니다.
+최종 main의 [통합 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)에서 고정 revision, 리소스 해시, 실행 환경, 원본 관측과 재현 명령을 확인할 수 있습니다. 검색 정책과 플랫폼별 비용은 [성능](/benchmarks/performance)과 함께 확인할 수 있습니다.
 
-[종합 보고서와 원시 데이터](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-02-search-workflows.md)에서 버전, 입력 크기, 질의 의미, 실행 환경과 누적 비용을 확인할 수 있습니다.
+## 문맥 정밀도 [#release-2-0]
 
-## 문맥 정밀도 비교 [#release-2-0]
-
-문맥 정밀도는 실제로 논항 귀속이 경쟁하는 평가에서 비교합니다. 이 두 평가의 계약 검토는 0건입니다.
-
-| 정책                              | Raw                            | Contract-adjusted              |
-| --------------------------------- | ------------------------------ | ------------------------------ |
-| Smart · NSMC (167)                | 67/48/35/4 · 58.26/94.37/72.04 | 67/48/35/4 · 58.26/94.37/72.04 |
-| Syntax / Frame · NSMC (167)       | 67/43/40/4 · 60.91/94.37/74.03 | 67/43/40/4 · 60.91/94.37/74.03 |
-| Smart / Syntax · 자연 목적격 (18) | 12/6/6/0 · 66.67/100.00/80.00  | 12/6/6/0 · 66.67/100.00/80.00  |
-| Frame · 자연 목적격 (18)          | 12/3/9/0 · 80.00/100.00/88.89  | 12/3/9/0 · 80.00/100.00/88.89  |
-
-[성능·배포 크기](/benchmarks/performance) · [문맥 정밀 감사](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-contextual-release-audit.md)
+논항 귀속의 경쟁 분석은 [문맥 정밀 감사](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-contextual-release-audit.md)에서 별도의 문장과 고정 revision으로 평가했습니다. 최신 품질 표의 Precise는 통사, 문형, Fuzzy 결합을 각각 표시합니다.
 
 ## 원본 자료 [#source-evidence]
 
-이 페이지의 Native 표준문·질의 조합·KSL 겹침 측정 소스는 `55be7ba4`입니다. 반환 범위와 진단의 동등성 대조는 `1b91f98c`에서 수행했으며, 대조 대상 제품 트리는 `db4b40d3`입니다. [구조 검증 대조](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [스냅숏](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/report.json) · [원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/observations.jsonl.gz)
-
-[열거 인용형 원문 범위 검증](https://github.com/kfind-project/kfind/blob/d22c9746bbe05b21e118c722ece75d4905900b48/docs/benchmarks/2026-12-03-enumerative-quotative.md)은 기술 번역문에서 `-ㄴ다거나/-는다거나/-다거나`가 나타나는 표적 9곳을 별도 평가합니다. 각 표적의 줄, 핵심 범위와 어절 범위가 정답과 정확히 일치하는지 채점합니다.
-
-[지정사 앞 체언의 복구 검증](https://github.com/kfind-project/kfind/blob/886e2250108af4eee77beb42704f9af385c1edf8/docs/benchmarks/2026-12-03-nominal-copula-recovery.md)에서는 KoLLA 자모 편집의 원천과 KSL 중복을 기록하고, 별도 교정 기록에서 회수한 체언의 UTF-8 범위를 대조합니다.
-
-승인 snapshot에는 원본 보고서의 Git revision과 SHA-256을 보존합니다. 측정 환경, fixture checksum, 도구 버전과 개별 실패 사례도 원본 보고서에서 확인할 수 있습니다.
-
-정규식 기준선과 이전 morphology 차트의 스냅숏은 [기록](/benchmarks/reports)에 있습니다.
+- [평가 방법](/benchmarks/methodology)
+- [재현 절차](/benchmarks/reproducibility)
+- [통합 평가 원본과 revision](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)
+- [이전 벤치마크 기록](https://github.com/kfind-project/kfind/tree/main/docs/benchmarks)

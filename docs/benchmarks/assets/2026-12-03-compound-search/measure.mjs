@@ -4,16 +4,28 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [baseline, candidate, resources] = process.argv.slice(2).map((path) => resolve(path));
-assert(baseline && candidate && resources, "usage: node measure.mjs BASELINE_PACKAGE CANDIDATE_PACKAGE DATA_DIR");
+const publicOnly = process.argv[2] === "--public";
+const [baseline, candidate, resources] = process.argv.slice(publicOnly ? 3 : 2).map((path) => resolve(path));
+assert(publicOnly ? baseline && !candidate : baseline && candidate && resources,
+  "usage: node measure.mjs BASELINE_PACKAGE CANDIDATE_PACKAGE DATA_DIR | --public PACKAGE_DIR");
 const sha = (input) => createHash("sha256").update(input).digest("hex");
-const fullPos = readFileSync(resolve(resources, "lexicon.bin"));
-const component = readFileSync(resolve(resources, "morphology-component-compact.kfc"));
-const enriched = readFileSync(resolve(resources, "predicates.enriched.tsv"));
-const engines = await Promise.all([baseline, candidate].map(async (path) => {
-  const { Kfind } = await import(pathToFileURL(resolve(path, "node/kfind.js")));
-  return Kfind.withResources({ fullPos, component, enrichedPredicates: enriched.toString("utf8") });
-}));
+const load = (directory, module) => import(pathToFileURL(resolve(directory, module)));
+async function openEngines() {
+  if (publicOnly) {
+    const { createKfind } = await load(baseline, "node.js");
+    const engine = await createKfind();
+    return [{ compile: engine.compile.bind(engine), free: engine.free.bind(engine) }];
+  }
+  const fullPos = readFileSync(resolve(resources, "lexicon.bin"));
+  const component = readFileSync(resolve(resources, "morphology-component-compact.kfc"));
+  const enriched = readFileSync(resolve(resources, "predicates.enriched.tsv"));
+  return Promise.all([baseline, candidate].map(async (path) => {
+    const { Kfind } = await load(path, "node/kfind.js");
+    const engine = Kfind.withResources({ fullPos, component, enrichedPredicates: enriched.toString("utf8") });
+    return { compile: engine.compileSearch.bind(engine), free: engine.free.bind(engine) };
+  }));
+}
+const engines = await openEngines();
 const syntax = { precise: true };
 const recovery = { fuzzy: true };
 const both = { ...syntax, ...recovery };
@@ -39,27 +51,35 @@ const report = {};
 try {
   for (const [name, query, text, flags] of jobs) {
     const queryOptions = { ...flags, maxGap: 8 };
-    const matchers = engines.map((engine) => engine.compileSearch(query, queryOptions));
+    const matchers = engines.map((engine) => engine.compile(query, queryOptions));
     const source = { scope: "raw" };
     try {
       const before = matchers[0].search(text, source);
       assert(before.matches.length > 0, name);
-      assert.deepEqual(matchers[1].search(text, source), before, name);
+      if (publicOnly) {
+        assert.deepEqual(matchers[0].search(text, source), before, name);
+        assert.deepEqual(matchers[0].searchFirst(text, source), matchers[0].search(text, { ...source, limit: 1 }), name);
+      } else {
+        assert.deepEqual(matchers[1].search(text, source), before, name);
+      }
       for (const limit of [1, 16]) {
         const options = { ...source, limit };
-        assert.deepEqual(matchers[1].search(text, options), matchers[0].search(text, options), name);
+        const expected = matchers[0].search(text, options);
+        assert.deepEqual(expected.matches, before.matches.slice(0, limit), name);
+        if (!publicOnly) assert.deepEqual(matchers[1].search(text, options), expected, name);
       }
       const operations = {
-        compilation: (index) => engines[index].compileSearch(query, queryOptions).free(),
+        compilation: (index) => engines[index].compile(query, queryOptions).free(),
         first: (index) => matchers[index].search(text, { ...source, limit: 1 }),
         limited: (index) => matchers[index].search(text, { ...source, limit: 16 }),
         all: (index) => matchers[index].search(text, source),
       };
       const data = {};
       for (const [operation, run] of Object.entries(operations)) {
-        const values = [[], []];
+        const values = engines.map(() => []);
         for (let step = 0; step <= 5; step += 1) {
-          for (const index of step % 2 ? [1, 0] : [0, 1]) {
+          const indices = engines.map((_, index) => index);
+          for (const index of step % 2 ? indices.reverse() : indices) {
             const start = performance.now();
             run(index);
             if (step > 0) values[index].push(performance.now() - start);
@@ -67,7 +87,8 @@ try {
         }
         data[operation] = values;
       }
-      report[name] = { query, input: sha(text), bytes: Buffer.byteLength(text), matches: before.matches.length, data };
+      report[name] = { query, input: sha(text), bytes: Buffer.byteLength(text), matches: before.matches.length,
+        returned: sha(JSON.stringify(before.matches)), progress: before.progress, data };
     } finally {
       matchers.forEach((matcher) => matcher.free());
     }

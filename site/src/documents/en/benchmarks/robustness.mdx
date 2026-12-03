@@ -1,49 +1,21 @@
-<Eyebrow>BENCHMARKS · QUALITY</Eyebrow>
+<Eyebrow>Benchmarks · quality</Eyebrow>
 
-# Robustness quality
+# Search quality on noisy text
 
-## Noisy dataset [#dataset]
+## Noisy-text dataset [#dataset]
 
-The 500 cases contain 250 positives and 250 negatives. They preserve Hangul typos, spacing splits, nonstandard syntax, and foreign-text typos.
-
-It is a separate fixture and never contributes to Canonical scores.
+The [Robust quality table](/benchmarks#robust-quality) compares 500 cases of natural Korean-KSL errors. A separate correction audit checks all returned ranges across fixed documents and source comments.
 
 ## Error classes [#classes]
 
-Among the positives, 100 target-span cases place the error on the gold token. The other 150 context-only cases place it elsewhere. The 250 negatives join the context-only denominator.
+In Robust, 100 positive cases have an error in the target token. The other 150 positive cases and 250 negative cases have errors only around the target. Document edits include spacing, spelling confusions, and nonstandard inflections. An observed correction and a documented input mechanism are recorded separately.
 
-Separate recall reveals damage to the morphology core versus tolerance of surrounding noise.
+## Dubeolsik input [#dubeolsik]
 
-## Dubeolsik keystrokes [#dubeolsik]
-
-The controlled benchmark uses libhangul to compose a target word after one Dubeolsik
-keystroke edit and scores exact source spans. The report scores naturally occurring
-typos separately using corrections from document history.
-
-<DubeolsikQualityEvidence />
-
-[Dubeolsik quality and performance report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-dubeolsik-key-recovery.md)
-
-[Particle keystroke recovery](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-particle-tail-key-recovery.md) records 408 newly recovered full word spans in controlled inputs and compares all returned ranges in natural sources.
-
-The [independent KoLLA noun evaluation](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kolla-noun-holdout.md) found 23 of 47 naturally misspelled targets at their exact source ranges. It also checked each corrected target and every range returned in its sentence.
-
-[Recovery competition ablation](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-recovery-competition-audit.md) found 35 additional exact matches in the controlled Dubeolsik set and 81 additional false positives in the fixed morphology evaluation when source competition was disabled. The product retains that check.
-
-The [repeated keystrokes and predicate endings audit](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-repeated-ending-key-recovery.md) evaluates controlled syllable-boundary changes from repeated key sequences and naturally corrected text.
-
-[Extra and repeated keys in predicate endings](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-predicate-ending-key-repair.md) compares source ranges on 2,890 controlled Dubeolsik cases, 132 separately generated repeated-key cases, and 14 naturally misspelled predicates.
-
-[Key transpositions in two-syllable nouns](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-short-noun-key-transpositions.md) compares source ranges on separately generated cases where both syllables changed and on the fixed evaluation sets.
+Controlled tests edit the Dubeolsik keystrokes of corrected text with libhangul and compare exact target ranges. The [integration report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#자연-오류와-독립-원문) gives micro and macro results by edit type for 12 new lemmas and additional false positives on clean input. [Earlier Dubeolsik regression data](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-dubeolsik-key-recovery.md)
 
 ## Separate reporting [#reporting]
 
-The [independent spelling recovery evaluation](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-independent-orthography-pilot.md) scores every returned span in lines, full documents with published corrections, and new Dubeolsik inputs. It reports recovered misses and the extra false positives in corrected text.
+The evaluation records document hits, target overlap, exact ranges, and additional document-wide matches separately. The [integration report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#자연-오류와-독립-원문) includes the ranges for KoLLA nouns and predicates and for source comments.
 
-Every backend reports raw and adjusted matrices. With no contract review, the two are equal and the review count is zero.
-
-Robust settings are not full error correction. Source reports preserve exact input and options for every backend.
-
-The [repeated-particle study](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-repeated-particle-recovery.md) gives target spans from naturally occurring corrections, incremental recovery results, and standard-language controls.
-
-The [regional ending recovery report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-regional-polite-ending.md) evaluates token spans in a literary work and a National Institute of Korean Language study. Intentional regional forms have their own evaluation.
+Fuzzy returned exact spans for 23 of 47 KoLLA nouns and 5 of 14 predicates. Across three source-comment documents, targets found increased from 7 of 10 with Smart to 10 of 10 with Fuzzy, with one additional span outside the targets.

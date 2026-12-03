@@ -17,6 +17,10 @@ import {
   Steps,
 } from './components';
 import { GlossaryIndex } from './glossary-index';
+import {
+  IntegrationPerformance,
+  IntegrationQuality,
+} from './integration-evidence';
 import { SearchLanes, TechnicalArc, TechnicalList } from './technical-figure';
 import { WorkflowPerformance, WorkflowQuality } from './workflow-evidence';
 
@@ -27,6 +31,8 @@ export const mdxComponents = {
   DubeolsikQualityEvidence,
   Eyebrow,
   GlossaryIndex,
+  IntegrationPerformance,
+  IntegrationQuality,
   Lead,
   MorphologyEvidence,
   NaturalParticleSurveyEvidence,

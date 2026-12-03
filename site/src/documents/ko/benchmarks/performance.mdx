@@ -2,73 +2,28 @@
 
 # 성능 측정
 
-단발 CLI는 프로세스·리소스·컴파일·파일 검색·출력을 포함합니다. 준비된 매처의 반복 측정은 같은 질의를 재사용합니다. 새 질의 합계는 별도로 측정합니다.
-
-아래 표의 행은 서로 다른 workload입니다. Native 표준문 회차와 CLI는 `1b91f98c`, Chrome은 `55be7ba4`입니다. Native는 Apple M1 Max에서, Chrome은 같은 탭에서 매처를 반복해 측정했습니다.
-
-| 작업                                       | 관측                                            |
-| ------------------------------------------ | ----------------------------------------------- |
-| Native · Canonical 1,000건, Full POS Smart | 32,078 cases/s · p95 76.2 µs                    |
-| 단발 CLI · 100 MiB, 다빈도 Smart           | 3,755.60 ms                                     |
-| 단발 CLI · 1 GiB, Smart                    | 1,215.44 ms                                     |
-| Chrome · 1 MiB, Any · 메인                 | 첫 검색 32.4 ms · 반복 p50 / p95 11.8 / 12.3 ms |
-| Chrome · 1 MiB, Any · Worker               | 첫 검색 32.5 ms · 반복 p50 / p95 11.8 / 12.2 ms |
-
-Chrome Worker의 1 MiB 검색은 전체 UTF-16 범위 941개를 반환했습니다. 검색 후 선형 메모리는 5,177,344바이트였습니다.
-
-질의 컴파일 전용 시험에서 1,000개 Full POS Smart Derivation 질의의 준비 합계는 `55be7ba4`에서 217.86 ms였습니다. 4 KiB부터 1 GiB까지의 원문 규모·후보 밀도와 Native 초기화·RSS는 원본 보고서에서 확인할 수 있습니다.
-
-[Native 측정 기록](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [같은 조건의 대조와 원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-performance-20-final.md)
+단발 CLI는 프로세스 시작부터 결과 출력까지 측정합니다. 준비된 매처의 측정은 같은 질의를 재사용합니다. 관측과 재현 명령은 [통합 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)에 있습니다.
 
 ## 측정 작업 [#workloads]
 
-Morphology는 fresh process initialization, cases/s, p95와 RSS를 측정합니다. 질의 컴파일, matcher 검색, 1 GiB 파일 검색, npm startup과 TUI index는 별도 entrypoint를 사용합니다.
+### Native와 외부 분석기의 정책별 실행 비용 [#native-policies]
 
-정규식 기준선은 같은 단일 파일에 7개 질의를 각각 fresh process로 실행합니다. Batch wall time은 kfind, rg와 grep 조합별로 분리합니다.
+Canonical 1,000건을 대상으로 예열 1회 뒤 독립 프로세스 5회의 중앙값을 표시합니다. 분석기 경로는 원문을 분석한 뒤 일치 범위를 조회합니다. kfind는 질의를 컴파일한 뒤 원문에서 범위를 찾습니다. 반환 범위는 [품질 표](/benchmarks#canonical-quality)에서 확인할 수 있습니다.
 
-Lock 대기와 빌드 시간은 workload 시간에서 제외합니다. 실행 환경과 binary revision에는 포함해 기록합니다.
+<IntegrationPerformance />
 
-<WorkflowPerformance />
+### WASM의 첫 검색과 반복 검색 [#wasm-recovery]
 
-### Native의 정책별 실행 비용 [#native-policies]
+Node.js와 Chrome에서 새 엔진의 첫 컴파일, 첫 결과, 준비된 검색 지연 시간과 선형 메모리를 측정합니다. 반환 배열은 리소스 적재 순서와 재컴파일이 다른 경우에도 비교합니다. [플랫폼 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#플랫폼과-좌표)
 
-`55be7ba4`에서 자연 원문 약 2 MiB를 문서 단위로 검색했습니다. 독립 프로세스 다섯 개에서 한 번씩 측정하고 중앙값을 기록했습니다. 리소스를 읽는 시간과 초기화 시간을 각각 측정했습니다. 질의 지연 시간의 중앙값(p50)은 컴파일, 전체 문서 검색과 결과 수집을 포함합니다. Syntax와 Frame은 복합 질의 한 건을 실행할 수 없어 해당 질의를 집계에서 제외했습니다. 처리량은 같은 정책의 측정끼리 비교합니다.
+### 대형 Markdown과 코드 주석 [#structured-files]
 
-| 정책             | 초기화 (ms) | 질의 p50 (ms) | 질의/s | 최대 RSS (MiB) |
-| ---------------- | ----------: | ------------: | -----: | -------------: |
-| Smart Inflection |       35.96 |         42.77 |  15.83 |          65.61 |
-| Smart Derivation |       35.87 |         45.23 |  15.16 |          66.80 |
-| Exploratory      |       35.94 |         88.07 |   5.43 |          66.27 |
-| Syntax           |       35.87 |         36.32 |  16.15 |          65.91 |
-| Frame            |       47.11 |         47.73 |  12.49 |          87.34 |
-
-### WASM 반복 복구 [#wasm-recovery]
-
-별도의 `8e2fae3b` 관측은 95,744바이트 자연 원문에서 All의 Exploratory를 100회 반복했습니다. Node, Chrome 메인 스레드와 Worker에서 동일한 상세 반환 72개를 확인했습니다.
-
-| 런타임              | p50 (ms) | p95 (ms) |
-| ------------------- | -------: | -------: |
-| Node 26.11.1        |    5.360 |    6.665 |
-| Chrome 158 · 메인   |      5.6 |      6.6 |
-| Chrome 158 · Worker |      5.6 |      6.6 |
-
-자연 원문의 WASM 선형 메모리는 41,025,536바이트였습니다. Node 프로세스 최대 RSS 중앙값은 238,608 KiB였습니다. RSS에는 WASM 밖의 런타임과 반환 객체가 포함됩니다.
+17.0 MB Markdown Auto의 최대 RSS 중앙값은 90.66 MiB, 16.2 MB 연속 주석 검색은 88.58 MiB였습니다. 파일 4개를 병렬 검색한 경우는 193.19 MiB였습니다. [파일 원문과 측정 조건](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#파일-검색과-구조화-메모리)
 
 ## 배포 크기와 측정 통계 [#statistics]
 
-배포 크기는 `62de1ed0`을 재현 빌드해 바이트 단위로 기록했습니다. 표는 WASM 실행 파일의 크기입니다. KFPF1 문형은 1,681,104바이트의 별도 파일이며, 나머지 사전도 별도 리소스입니다. Core·Contextual npm tarball은 각각 15,151,890·1,947,010바이트입니다.
-
-| WASM       |      원본 |      gzip | Brotli q5 |
-| ---------- | --------: | --------: | --------: |
-| Core       | 2,556,651 |   890,445 |   766,749 |
-| Contextual | 2,742,207 |   968,635 |   834,450 |
-| Robust     | 2,643,637 |   929,339 |   798,977 |
-| All        | 2,781,141 | 1,000,524 |   865,764 |
-
-형태 백엔드는 예열 1회 뒤 5회 측정합니다. 정규식 기준선은 예열 2회 뒤 10회 측정합니다. 반복 관측의 중앙값, 최솟값, 최댓값과 p95를 보고합니다. 처리량, 지연 시간, 작업 소요 시간, 크기는 각각의 단위로 기록합니다.
+배포 자료에는 WASM, Full POS, 성분, 보강 용언과 문형을 포함합니다. [통합 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#배포-크기)는 바이트 단위 배포 크기와 실행 중 RSS·WASM 선형 메모리를 기록합니다.
 
 ## 회귀 판정 [#regression]
 
-기준선과 후보는 같은 도구 체인, 리소스, 입력 체크섬과 옵션을 사용합니다. 채택 여부를 판단할 때는 실행 비용과 함께 품질 평가에서 관측한 검색 결과의 변화를 확인합니다.
-
-불리한 증감과 noise 범위를 모두 보고합니다. 원인을 확인하지 못했다면 추정이라고 표시합니다.
+기준과 후보는 같은 도구 체인, 리소스, 입력 해시와 검색 정책을 사용합니다. 동일한 검색 정책의 실행 비용과 반환 범위의 변화를 함께 확인합니다.

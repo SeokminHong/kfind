@@ -1,41 +1,15 @@
 <Eyebrow>벤치마크 · 비교</Eyebrow>
 
-# 외부 제품 비교
+# 외부 분석기 비교
 
 ## 출력 정렬 [#alignment]
 
-Kiwi, Lindera, MeCab-ko와 KOMORAN의 token·morpheme 출력을 원문 span과 lemma·POS 조건에 맞춰 정렬합니다. Backend adapter에서 offset 좌표계와 normalization 차이를 변환합니다.
-
-Garu도 같은 표제어·품사 조건과 원문 범위로 측정합니다. Lucene Nori의 기본 분석기는 질의 토큰의 합집합을 조회하며, 별도의 검색 의미로 집계합니다. [비교 설정과 실측 결과](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-02-search-workflows.md)
-
-정렬 실패나 backend 오류를 검색 결과 없음으로 숨기지 않고 별도의 실행 오류로 기록합니다.
+Kiwi, Lindera, MeCab-ko, KOMORAN과 Garu의 형태 분석 결과에서 표제어와 품사가 질의에 맞는 토큰을 찾습니다. 평가 어댑터는 각 분석기의 원문 좌표와 정규화 차이를 변환합니다. [비교 설정과 원본 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)
 
 ## 품질 비교 [#quality]
 
-종합 워크로드의 Canonical 1,000건에서 분석기 버전을 고정하고 원문 표적과 겹치는 표제어·품사를 채점했습니다. 계약 검토는 3건입니다. 각 셀은 TP/FP/TN/FN과 precision/recall/F1(%) 순서입니다.
-
-| 분석기         | Raw                                | Contract-adjusted                  |
-| -------------- | ---------------------------------- | ---------------------------------- |
-| Garu 0.15.3    | 415/0/500/85 · 100.00/83.00/90.71  | 415/0/501/82 · 100.00/83.50/91.01  |
-| Kiwi 0.25.1    | 412/0/500/88 · 100.00/82.40/90.35  | 412/0/501/85 · 100.00/82.90/90.65  |
-| KOMORAN 3.3.9  | 394/0/500/106 · 100.00/78.80/88.14 | 394/0/501/103 · 100.00/79.28/88.44 |
-| MeCab-ko 1.0.3 | 391/0/500/109 · 100.00/78.20/87.77 | 391/0/501/106 · 100.00/78.67/88.06 |
-| Lindera 7.3.0  | 390/0/500/110 · 100.00/78.00/87.64 | 390/0/501/107 · 100.00/78.47/87.94 |
-
-[전체 비교 행렬과 원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-02-search-workflows.md#형태-검색-품질과-질의-비용)
+[Canonical 품질](/benchmarks#canonical-quality), [Query Matrix 품질](/benchmarks#query-matrix-quality), [Robust 품질](/benchmarks#robust-quality)에 같은 질의와 원문에서 비교한 혼동 행렬, 정밀도, 재현율과 F1이 있습니다. 원문의 표적과 반환 범위가 겹치는지 채점하고, 별도 의도 평가에서는 주석한 전체 범위가 일치하는지 확인합니다.
 
 ## 비용 비교 [#cost]
 
-같은 위키백과 원문 95,744바이트에 혼합 질의 12개를 실행했습니다. 독립 프로세스 5회의 중앙값이며 단위는 ms입니다. 준비 질의는 분석 또는 색인 이후에 실행합니다. 각 경로의 검색 의미와 반환 범위가 다릅니다.
-
-| 경로                    | 초기화 |   원문 분석 |             색인 준비 | 준비 질의 p50 | 프로세스 전체 |
-| ----------------------- | -----: | ----------: | --------------------: | ------------: | ------------: |
-| kfind Smart Inflection  |  35.89 |           — |                     — |             — |         62.66 |
-| Kiwi 분석 결과 스캔     | 947.87 |      179.77 |                     — |         0.543 |      1,260.73 |
-| Kiwi 메모리 posting     | 972.36 |      179.19 |                  2.58 |         0.001 |      1,281.04 |
-| MeCab-ko 분석 결과 스캔 |   7.79 |       19.31 |                     — |         0.620 |        137.47 |
-| Lucene Nori             |  86.48 | 색인에 포함 | 368.04 / 70.60 / 9.09 |         0.089 |        751.67 |
-
-Nori의 색인 준비는 삽입·커밋·리더 적재 순서입니다. 별도 Kaist 846문서에서 동일한 Kiwi 반환을 비교하면 메모리 posting은 반복 질의 1–5회 사이, SQLite posting은 10–50회 사이에 구축 비용을 회수했습니다. 공통 모델 초기화와 원문 분석 이후의 비교입니다. [반복 검색과 영구 색인](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-02-search-workflows.md#반복-검색과-영구-색인) · [외부 실행 원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/performance-20-external/observations.jsonl.gz)
-
-초기화, case 처리량, p95와 peak RSS를 같은 process model에서 측정합니다. Python·JVM backend의 runtime 시작 비용도 실제 작업 비용에 포함합니다.
+[성능 측정](/benchmarks/performance)은 프로세스 전체, 초기화, 준비와 첫 질의, 반복 지연 시간 및 메모리를 기록합니다. 외부 분석기의 원문 전처리와 반환 범위 투영은 [통합 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)의 별도 단계입니다.
