@@ -71,7 +71,7 @@ Line-local Markdown searches group independent sentences into batches. When refe
 
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning.
 
-Default output streams results by file. `--sort path` buffers results from all files to emit them in path order. The CLI exits normally when the reader closes the pipe.
+Default output streams results by file. `--sort path` collects and sorts paths before dispatch, then streams records in file order. The CLI exits normally when the reader closes the pipe.
 
 `--comments --quiet` searches consecutive line comments in batches that end at independent sentences. It can stop reading a file or stdin once it confirms a match. Block comments and multiline markup are processed in regions that preserve their context.
 

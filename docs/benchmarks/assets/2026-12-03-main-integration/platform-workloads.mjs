@@ -24,12 +24,24 @@ function equal(left, right, message) {
   if (JSON.stringify(left) !== JSON.stringify(right)) throw new Error(message);
 }
 
+function policyResult({ matches, progress }) {
+  return {
+    progress,
+    matches: matches.map(({ start, end, atoms, fragments, queryAtomIndices, recovered }) => ({
+      start, end, fragments, queryAtomIndices, recovered,
+      atoms: atoms?.map(({ core, token, coreFragments, tokenFragments }) => ({
+        core, token, coreFragments, tokenFragments,
+      })),
+    })),
+  };
+}
+
 async function largeWorkload(engine) {
   const line = "🙂 사용자의 새 입력을 검증했다. 다음 기록을 남겼다.\n";
   const encoder = new TextEncoder();
   const text = line.repeat(Math.floor(1024 ** 2 / encoder.encode(line).byteLength));
   const input = encoder.encode(text);
-  const matcher = engine.compile("n:사용자 v:검증하다", { fuzzy: true, precise: true });
+  const matcher = await engine.compile("n:사용자 v:검증하다", { fuzzy: true, precise: true });
   const scope = { scope: "raw" };
   try {
     const result = matcher.search(text, scope);
@@ -67,11 +79,11 @@ export async function exercise(createKfind) {
   const outcomes = {};
   let large;
   try {
-    warmed.search("매우 빠르다.", "adv:매우");
-    warmed.search(noisy, "adj:아니다", { fuzzy: true, precise: true, scope: "comments" });
+    await warmed.search("매우 빠르다.", "adv:매우");
+    await warmed.search(noisy, "adj:아니다", { fuzzy: true, precise: true, scope: "comments" });
     for (const [query, policy] of [["pro:우리", { mode: "broad", fuzzy: true }], ["다", { mode: "literal", precise: true }]]) {
       try {
-        warmed.compile(query, policy).free();
+        (await warmed.compile(query, policy)).free();
         throw new Error(`Unexpectedly compiled ${query}`);
       } catch (error) {
         equal(error.name, "UnsupportedSearchOptions", `Compile policy: ${query}`);
@@ -80,7 +92,7 @@ export async function exercise(createKfind) {
     for (const [name, text, query, policy, source, expectedVerification = "complete"] of workloads) {
       const engine = await createKfind();
       const planning = performance.now();
-      const matcher = engine.compile(query, policy);
+      const matcher = await engine.compile(query, policy);
       const firstCompile = performance.now() - planning;
       try {
         const first = performance.now();
@@ -89,9 +101,11 @@ export async function exercise(createKfind) {
         if (result.matches.length === 0) throw new Error(`No matches for ${name}`);
         equal(result.progress.verification, expectedVerification, `Verification: ${name}`);
         equal(matcher.search(text, source), result, `Prepared matcher: ${name}`);
-        equal(warmed.search(text, query, { ...policy, ...source }), result, `Warm engine: ${name}`);
+        equal(await warmed.search(text, query, { ...policy, ...source }), result, `Warm engine: ${name}`);
+        equal(policyResult(matcher.search(text, { ...source, details: !source.details })),
+          policyResult(result), `Details policy: ${name}`);
         const compiled = performance.now();
-        const recompiled = engine.compile(query, policy);
+        const recompiled = await engine.compile(query, policy);
         const compile = performance.now() - compiled;
         try {
           equal(recompiled.search(text, source), result, `Recompile: ${name}`);

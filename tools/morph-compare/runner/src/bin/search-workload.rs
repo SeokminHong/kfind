@@ -41,6 +41,7 @@ struct Sample {
     candidate_documents: usize,
     hits: Option<Vec<[usize; 3]>>,
     structural_verification_incomplete: bool,
+    verification: &'static str,
 }
 
 struct Configuration {
@@ -77,7 +78,11 @@ impl Configuration {
         Ok(engine.compile(&format!("{tagged}:{text}"), self.options)?)
     }
 
-    fn search(matcher: &SearchMatcher, text: &str, incomplete: &mut bool) -> Vec<PhraseMatch> {
+    fn search(
+        matcher: &SearchMatcher,
+        text: &str,
+        verification: &mut SearchStatus,
+    ) -> Vec<PhraseMatch> {
         let found = matcher.search(
             text,
             SourceOptions {
@@ -85,7 +90,7 @@ impl Configuration {
                 ..SourceOptions::default()
             },
         );
-        *incomplete |= found.progress.verification != SearchStatus::Complete;
+        *verification = (*verification).max(found.progress.verification);
         found
             .matches
             .into_iter()
@@ -184,11 +189,14 @@ fn main() -> Result<()> {
         let mut search_ns = 0;
         let mut result_ns = 0;
         let mut hits = Vec::new();
-        let mut incomplete = false;
+        let mut verification = SearchStatus::Complete;
         for document in documents {
             let started = Instant::now();
-            let found =
-                Configuration::search(matcher, &workload.documents[document].text, &mut incomplete);
+            let found = Configuration::search(
+                matcher,
+                &workload.documents[document].text,
+                &mut verification,
+            );
             search_ns += started.elapsed().as_nanos();
             let started = Instant::now();
             hits.extend(
@@ -210,7 +218,8 @@ fn main() -> Result<()> {
             total_ns,
             candidate_documents,
             hits: first.then_some(hits),
-            structural_verification_incomplete: incomplete,
+            structural_verification_incomplete: verification != SearchStatus::Complete,
+            verification: verification.as_str(),
         });
     }
     let mut output = io::stdout().lock();
