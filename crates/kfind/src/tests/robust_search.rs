@@ -991,6 +991,43 @@ fn dictionary_nominals_keep_their_verified_particle_chain() {
 }
 
 #[test]
+fn two_syllable_key_transpositions_preserve_whole_ranges_and_attested_competitors() {
+    let data = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[component_entry("보국", "NNG")],
+    )
+    .unwrap();
+    let engine = Engine::with_component_resource(data).unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, altered, original) in [
+        ("n:한국", "학눅", "한국"),
+        ("n:한국", "학눅", "한국"),
+        ("n:검증", "겆믕", "검증"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let text = format!("🙂 {altered} 그리고 {original}");
+        let (hits, _) = matcher.find_all(&text);
+        assert_eq!(hits.len(), 2, "{text}");
+        assert_eq!(&text[hits[0].matched.span.clone()], altered);
+        assert_eq!(
+            hits[0].recovery.as_ref().unwrap().rule,
+            RecoveryRule::DubeolsikTransposeKeys
+        );
+        assert_eq!(&text[hits[1].matched.span.clone()], original);
+        assert!(hits[1].recovery.is_none());
+    }
+    let matcher = engine
+        .compile_robust("n:복구", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    assert!(matcher.find_all("보국 작업.").0.is_empty());
+}
+
+#[test]
 fn recovers_extra_keys_and_repeated_blocks_in_predicate_endings() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     for (query, original, expected, rule) in [

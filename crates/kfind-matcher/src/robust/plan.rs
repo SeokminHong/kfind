@@ -25,6 +25,7 @@ pub(super) enum RecoveryBranch {
     BoundaryEdit,
     ParticleTail,
     Edit(ExactEdit),
+    WholeTransposition(Box<str>),
     Local(SurfaceBranch),
 }
 
@@ -40,6 +41,7 @@ pub(super) struct RobustPlan {
     pub(super) branches: Vec<BTreeSet<RecoveryBranch>>,
     pub(super) limited: bool,
     pub(super) predicate_ending_variants: bool,
+    pub(super) whole_transpositions: bool,
     pub(super) particle_keys: Vec<(usize, super::dubeolsik::Keys)>,
 }
 
@@ -78,6 +80,7 @@ impl RobustPlan {
             .any(|analysis| matches!(analysis.coarse_pos, CoarsePos::Verb | CoarsePos::Adjective));
         {
             let mut surfaces = BTreeSet::new();
+            let mut nominal_surfaces = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
                     continue;
@@ -88,10 +91,12 @@ impl RobustPlan {
                 if matches!(
                     program.consumption,
                     CandidateConsumption::NominalParticleChain { .. }
-                ) && !registry.add_surface(anchor, RecoveryBranch::ParticleTail)
-                {
-                    limited = true;
-                    break;
+                ) {
+                    nominal_surfaces.insert(anchor);
+                    if !registry.add_surface(anchor, RecoveryBranch::ParticleTail) {
+                        limited = true;
+                        break;
+                    }
                 }
                 if matches!(
                     program.consumption,
@@ -167,8 +172,28 @@ impl RobustPlan {
                     }
                 }
             }
+            if !limited {
+                for surface in nominal_surfaces {
+                    if !super::dubeolsik::transpositions_without_a_shared_edge(
+                        surface,
+                        |observed| {
+                            registry.add_surface(
+                                observed,
+                                RecoveryBranch::WholeTransposition(surface.into()),
+                            )
+                        },
+                    ) {
+                        limited = true;
+                        break;
+                    }
+                }
+            }
         }
         let (keys, branches): (Vec<_>, Vec<_>) = registry.entries.into_iter().unzip();
+        let whole_transpositions = branches
+            .iter()
+            .flatten()
+            .any(|branch| matches!(branch, RecoveryBranch::WholeTransposition(_)));
         if keys.is_empty() && !limited {
             return Ok(None);
         }
@@ -204,6 +229,7 @@ impl RobustPlan {
             branches,
             limited,
             predicate_ending_variants,
+            whole_transpositions,
             particle_keys,
         }))
     }

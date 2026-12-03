@@ -2,7 +2,6 @@ use kfind_morph::hangul::{Syllable, compose_syllable, decompose_syllable};
 use std::ops::Range;
 
 use super::RecoveryRule;
-use super::surface::final_cluster;
 
 // KS X 5002 letters in the order of the modern Unicode Hangul components.
 const ONSETS: &[u8; 19] = b"rRseEfaqQtTdwWczxvg";
@@ -10,7 +9,10 @@ const VOWELS: [&[u8]; 21] = [
     b"k", b"o", b"i", b"O", b"j", b"p", b"u", b"P", b"h", b"hk", b"ho", b"hl", b"y", b"n", b"nj",
     b"np", b"nl", b"b", b"m", b"ml", b"l",
 ];
-const FINALS: &[u8; 28] = b"\0rR\0s\0\0ef\0\0\0\0\0\0\0aq\0tTdwczxvg";
+const FINALS: [&[u8]; 28] = [
+    b"", b"r", b"R", b"rt", b"s", b"sw", b"sg", b"e", b"f", b"fr", b"fa", b"fq", b"ft", b"fx",
+    b"fv", b"fg", b"a", b"q", b"qt", b"t", b"T", b"d", b"w", b"c", b"z", b"x", b"v", b"g",
+];
 
 // A local window can cover three syllables after a boundary moves. Each can
 // contain one onset key, two vowel keys and two final keys.
@@ -30,12 +32,7 @@ impl Keys {
             let syllable = decompose_syllable(char)?;
             keys.extend(&[ONSETS[usize::from(syllable.choseong)]])?;
             keys.extend(VOWELS[usize::from(syllable.jungseong)])?;
-            let final_index = usize::from(syllable.jongseong);
-            if final_index == 0 {
-                continue;
-            }
-            let (finals, len) = final_keys(final_index)?;
-            keys.extend(&finals[..len])?;
+            keys.extend(FINALS[usize::from(syllable.jongseong)])?;
         }
         Some(keys)
     }
@@ -92,20 +89,6 @@ impl Keys {
     }
 }
 
-fn final_keys(index: usize) -> Option<([u8; 2], usize)> {
-    if let Some([left, right]) =
-        char::from_u32(0x11A7 + u32::try_from(index).ok()?).and_then(final_cluster)
-    {
-        let key = |coda| {
-            let index = usize::try_from(u32::from(coda).checked_sub(0x11A7)?).ok()?;
-            FINALS.get(index).copied()
-        };
-        Some(([key(left)?, key(right)?], 2))
-    } else {
-        Some(([*FINALS.get(index)?, 0], 1))
-    }
-}
-
 fn compose_keys(mut keys: &[u8]) -> Option<String> {
     let mut text = String::new();
     let starts_vowel = |tail: &[u8]| VOWELS.iter().any(|vowel| tail.starts_with(vowel));
@@ -117,12 +100,14 @@ fn compose_keys(mut keys: &[u8]) -> Option<String> {
             .filter(|(_, vowel)| rest.starts_with(vowel))
             .max_by_key(|(_, vowel)| vowel.len())?;
         let rest = &rest[vowel_keys.len()..];
-        let (coda, coda_len) = (1..FINALS.len())
-            .filter_map(|index| {
-                let (candidate, len) = final_keys(index)?;
-                let following = rest.strip_prefix(&candidate[..len])?;
+        let (coda, coda_len) = FINALS
+            .iter()
+            .enumerate()
+            .skip(1)
+            .filter_map(|(index, &candidate)| {
+                let following = rest.strip_prefix(candidate)?;
                 // The last consonant moves to the next onset before a vowel.
-                (!starts_vowel(following)).then_some((index, len))
+                (!starts_vowel(following)).then_some((index, candidate.len()))
             })
             .max_by_key(|(_, len)| *len)
             .unwrap_or((0, 0));
@@ -134,6 +119,35 @@ fn compose_keys(mut keys: &[u8]) -> Option<String> {
         keys = &rest[coda_len..];
     }
     Some(text)
+}
+
+pub(super) fn transpositions_without_a_shared_edge(
+    surface: &str,
+    mut emit: impl FnMut(&str) -> bool,
+) -> bool {
+    let mut syllables = surface.chars();
+    let (Some(first), Some(last), None) = (syllables.next(), syllables.next(), syllables.next())
+    else {
+        return true;
+    };
+    let Some(keys) = Keys::from_surface(surface) else {
+        return true;
+    };
+    for index in 1..keys.len {
+        if keys.bytes[index - 1] == keys.bytes[index] {
+            continue;
+        }
+        let mut observed = keys.bytes;
+        observed.swap(index - 1, index);
+        if let Some(text) = compose_keys(&observed[..keys.len])
+            && !text.starts_with(first)
+            && !text.ends_with(last)
+            && !emit(&text)
+        {
+            return false;
+        }
+    }
+    true
 }
 
 pub(super) fn extra_ending_keys(
