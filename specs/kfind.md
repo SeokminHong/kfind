@@ -109,7 +109,10 @@ flowchart TD
   Raw --> Match
   Project --> Match
   Match --> Phrase["질의 순서와 간격에 따른 구 결합"]
-  Match --> Advanced["단일 Smart 질의의 입력 복구 및 정밀 검증"]
+  Compile --> Advanced["단일 Smart 질의의 입력 복구 및 정밀 검증"]
+  Raw --> Advanced
+  Project --> Advanced
+  Match -. 표준 후보 .-> Advanced
   Phrase --> Result["원문 범위와 검색 완료 상태"]
   Advanced --> Result
   Result --> Output["CLI 행·열 또는 Rust UTF-8 · JavaScript UTF-16 범위"]
