@@ -23,7 +23,6 @@ enum Stage {
 enum Sample {
   Inflection = 'inflection',
   Boundary = 'boundary',
-  Normalization = 'normalization',
   Phrase = 'phrase',
 }
 
@@ -33,7 +32,6 @@ interface Span {
 }
 
 interface PipelineResult {
-  readonly anchorCount: number;
   readonly hits: ReadonlyArray<Span & { readonly text: string }>;
   readonly matches: ReadonlyArray<
     Span & {
@@ -121,7 +119,7 @@ export function SearchPipeline(): React.JSX.Element {
   const detail = useId();
   const [sample, setSample] = useState(Sample.Inflection);
   const [mode, setMode] = useState(Mode.Smart);
-  const [stage, setStage] = useState(Stage.Emit);
+  const [stage, setStage] = useState(Stage.Compile);
   const [matchIndex, setMatchIndex] = useState(0);
   const example = examples[sample];
   const maxGap = 'maxGap' in example ? example.maxGap : undefined;
@@ -141,11 +139,14 @@ export function SearchPipeline(): React.JSX.Element {
   const sampleLabels = {
     [Sample.Inflection]: t('pipeline.sample.inflection'),
     [Sample.Boundary]: t('pipeline.sample.boundary'),
-    [Sample.Normalization]: t('pipeline.sample.normalization'),
     [Sample.Phrase]: t('pipeline.sample.phrase'),
   };
   const selected = result.matches[matchIndex];
   const atoms = selected?.atoms ?? [];
+  const compileAnchors =
+    mode === Mode.Literal
+      ? [example.query]
+      : [...new Set(result.hits.map((hit) => hit.text))];
   const primary = {
     [Stage.Compile]: [],
     [Stage.Scan]: result.hits,
@@ -242,30 +243,38 @@ export function SearchPipeline(): React.JSX.Element {
         aria-atomic="true"
       >
         <div className={styles.annotation}>
-          {stage === Stage.Compile && (
-            <>
-              {t(
-                mode === Mode.Literal
-                  ? 'pipeline.compile.literal'
-                  : 'pipeline.compile.morphology',
-                { count: result.anchorCount },
-              )}
-              {maxGap !== undefined && mode !== Mode.Literal && (
-                <> {t('pipeline.compile.gap', { count: maxGap })}</>
-              )}
-            </>
-          )}
+          {stage === Stage.Compile &&
+            t(
+              mode === Mode.Literal
+                ? 'pipeline.compile.literal'
+                : 'pipeline.compile.morphology',
+            )}
           {stage === Stage.Scan &&
             t('pipeline.scan', { count: result.hits.length })}
           {stage === Stage.Verify && modeDescriptions[mode]}
           {stage === Stage.Emit &&
             t('pipeline.emit', { count: result.matches.length })}
         </div>
-        <Source
-          text={example.source}
-          primary={primary[stage]}
-          secondary={secondary[stage]}
-        />
+        {stage === Stage.Compile && compileAnchors.length > 0 && (
+          <div className={styles.items}>
+            <span className={styles.annotation}>
+              {t('pipeline.compile.anchors')}
+            </span>
+            {compileAnchors.map((anchor) => (
+              <code className={styles.code} key={anchor} lang="ko">
+                {anchor}
+              </code>
+            ))}
+          </div>
+        )}
+        <div>
+          <div className={styles.annotation}>{t('pipeline.source')}</div>
+          <Source
+            text={example.source}
+            primary={primary[stage]}
+            secondary={secondary[stage]}
+          />
+        </div>
         {stage === Stage.Scan && result.hits.length > 0 && (
           <div
             className={styles.items}
@@ -281,6 +290,13 @@ export function SearchPipeline(): React.JSX.Element {
         )}
         {(stage === Stage.Verify || stage === Stage.Emit) && (
           <>
+            {stage === Stage.Verify &&
+              maxGap !== undefined &&
+              mode !== Mode.Literal && (
+                <div className={styles.annotation}>
+                  {t('pipeline.verify.gap', { count: maxGap })}
+                </div>
+              )}
             {result.verification !== 'complete' && (
               <div className={styles.annotation}>
                 {t('pipeline.incomplete')}{' '}
@@ -317,45 +333,76 @@ export function SearchPipeline(): React.JSX.Element {
                 <div className={styles.annotation}>{t('pipeline.empty')}</div>
               ) : (
                 <div className={styles.evidence}>
-                  {atoms.map((atom) => (
-                    <div key={rangeLabel(atom.core)}>
-                      {t('pipeline.core')}{' '}
-                      <code
-                        className={`${styles.code} ${styles.highlight}`}
-                        lang="ko"
-                      >
-                        {example.source.slice(atom.core.start, atom.core.end)}
-                      </code>{' '}
-                      {t('pipeline.token')}{' '}
-                      <code
-                        className={`${styles.code} ${styles.context}`}
-                        lang="ko"
-                      >
-                        {example.source.slice(atom.token.start, atom.token.end)}
-                      </code>
-                      {atom.origins?.map((origin) => (
-                        <div
-                          className={styles.origin}
-                          key={origin.analysisIndex}
+                  {atoms.map((atom) => {
+                    const anchor = result.hits.find(
+                      (hit) =>
+                        hit.start === atom.core.start &&
+                        hit.end <= atom.token.end,
+                    );
+                    const continuation =
+                      anchor === undefined
+                        ? ''
+                        : example.source.slice(anchor.end, atom.token.end);
+                    return (
+                      <div key={rangeLabel(atom.core)}>
+                        {anchor !== undefined && continuation !== '' && (
+                          <div className={styles.items}>
+                            <span>{t('pipeline.verify.anchor')}</span>
+                            <code className={styles.code} lang="ko">
+                              {anchor.text}
+                            </code>
+                            <span>{t('pipeline.verify.continuation')}</span>
+                            <code className={styles.code} lang="ko">
+                              {continuation}
+                            </code>
+                          </div>
+                        )}
+                        {t('pipeline.core')}{' '}
+                        <code
+                          className={`${styles.code} ${styles.highlight}`}
+                          lang="ko"
                         >
-                          {origin.lemma !== undefined && (
-                            <b lang="ko">{origin.lemma} · </b>
+                          {example.source.slice(atom.core.start, atom.core.end)}
+                        </code>{' '}
+                        {t('pipeline.token')}{' '}
+                        <code
+                          className={`${styles.code} ${styles.context}`}
+                          lang="ko"
+                        >
+                          {example.source.slice(
+                            atom.token.start,
+                            atom.token.end,
                           )}
-                          <code className={styles.code}>
-                            {origin.pos} · {origin.source}
-                          </code>
-                          {origin.rulePath.length > 0 && (
-                            <>
-                              {' '}
-                              <code className={styles.code}>
-                                {origin.rulePath.join(' → ')}
-                              </code>
-                            </>
+                        </code>
+                        {atom.origins !== undefined &&
+                          atom.origins.length > 0 && (
+                            <details className={styles.origin}>
+                              <summary className={styles.summary}>
+                                {t('pipeline.verify.rules')}
+                              </summary>
+                              {atom.origins.map((origin) => (
+                                <div key={JSON.stringify(origin)}>
+                                  {origin.lemma !== undefined && (
+                                    <b lang="ko">{origin.lemma} · </b>
+                                  )}
+                                  <code className={styles.code}>
+                                    {origin.pos} · {origin.source}
+                                  </code>
+                                  {origin.rulePath.length > 0 && (
+                                    <>
+                                      {' '}
+                                      <code className={styles.code}>
+                                        {origin.rulePath.join(' → ')}
+                                      </code>
+                                    </>
+                                  )}
+                                </div>
+                              ))}
+                            </details>
                           )}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
               ))}
           </>

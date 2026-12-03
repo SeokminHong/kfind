@@ -201,3 +201,5 @@ export const origin = style({
   marginBlockStart: vars.space.xsmall,
   color: frame.muted,
 });
+
+export const summary = style([focusRing, { cursor: 'pointer' }]);

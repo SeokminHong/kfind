@@ -7,20 +7,16 @@ const readAsset = (name) => readFile(new URL(name, wasm));
 
 const samples = {
   inflection: {
-    query: 'v:걷다',
-    source: '매일 걷다 보면 어제 걸었던 길도 다시 걸어요.',
+    query: '걷다',
+    source: '어제 그 길을 걸었다. 매일 걷다 보면 익숙해진다.',
   },
   boundary: {
     query: '사과',
-    source: '사과를 먹었어요. 사과나무가 자랐어요. 청사과를 샀어요.',
-  },
-  normalization: {
-    query: '서울',
-    source: `NFC 서울 · NFD ${'서울'.normalize('NFD')}`,
+    source: '사과를 먹었어요. 청사과를 샀어요.',
   },
   phrase: {
-    query: 'n:책 (v:읽다|v:보다)',
-    source: '책을 읽었어요. 책을 봤어요. 책을 다시 읽었어요.',
+    query: '책 읽다',
+    source: '책을 읽었어요. 책을 다시 읽었어요.',
     maxGap: 1,
   },
 };
@@ -77,7 +73,6 @@ function runSample({ query, source, maxGap }, mode, boundary) {
       ...(boundary === undefined || maxGap === undefined ? {} : { maxGap }),
     });
     return {
-      anchorCount: anchors.length,
       hits,
       matches,
       verification: progress.verification,
