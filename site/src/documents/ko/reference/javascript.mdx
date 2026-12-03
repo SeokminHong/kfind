@@ -36,6 +36,8 @@ try {
 
 `createKfind()`는 확장 용언을 초기화합니다. Node.js는 Full POS 사전, 성분 리소스와 용언 문형을 각각 처음 사용하는 질의에서 읽습니다. 브라우저는 동기 컴파일에 쓸 바이트를 미리 받아 필요한 시점에 검증합니다. Precise 결과의 `progress.precisionProfile`에는 질의가 선택한 `syntax` 또는 `syntax-and-frames`가 표시됩니다.
 
+[Playground](/playground)는 이 검색 모델로 Auto·Raw·Text·Comments 범위를 실행합니다. 상세 근거를 선택하면 복구 편집과 해당 원문 좌표를 확인할 수 있습니다.
+
 ## asset 직접 서빙 [#asset-self-hosting]
 
 `componentResourceFileUrl`은 설치된 패키지와 정확히 같은 버전의 형태 구성 요소 판정 asset을 가리킵니다. Vite 같은 브라우저 bundler는 이 파일을 SPA 배포물의 same-origin 정적 asset으로 출력합니다. Node.js 서버는 같은 export의 `file:` URL을 `createReadStream`에 전달할 수 있습니다.

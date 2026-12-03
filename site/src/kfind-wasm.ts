@@ -1,5 +1,23 @@
+import type {
+  Kfind as KfindEngine,
+  ResourceBundle,
+} from './generated-wasm/kfind';
+
 import { siteAssetHref } from './app/site-build';
+import fullPosUrl from './generated-wasm/full-pos.bin?url';
 import kfindWasmUrl from './generated-wasm/kfind_bg.wasm?url';
+import enrichedUrl from './generated-wasm/predicates.enriched.tsv?url';
+
+export type { Kfind as KfindEngine } from './generated-wasm/kfind';
+export type {
+  Match,
+  SearchQueryOptions,
+  SourceOptions,
+} from './generated-wasm/kfind';
+type ComponentResourceEngine = Pick<
+  KfindEngine,
+  'loadComponentResource' | 'componentResourceLoaded'
+>;
 
 export enum ExpandMode {
   Literal = 'literal',
@@ -11,73 +29,6 @@ export enum BoundaryPolicy {
   Smart = 'smart',
   Token = 'token',
   Any = 'any',
-}
-
-export enum PartOfSpeech {
-  Auto = 'auto',
-  Noun = 'noun',
-  Pronoun = 'pronoun',
-  Numeral = 'numeral',
-  Verb = 'verb',
-  Adjective = 'adjective',
-  Determiner = 'determiner',
-  Adverb = 'adverb',
-  Particle = 'particle',
-  Interjection = 'interjection',
-  Literal = 'literal',
-}
-
-export enum NormalizationMode {
-  Nfc = 'nfc',
-  Canonical = 'canonical',
-  None = 'none',
-}
-
-export interface CompileOptions {
-  readonly expand: ExpandMode;
-  readonly boundary: BoundaryPolicy;
-  readonly pos: PartOfSpeech;
-  readonly normalization: NormalizationMode;
-  readonly maxGap: number;
-}
-
-export interface MatchOrigin {
-  readonly analysisIndex: number;
-  readonly lemma?: string;
-  readonly rulePath: readonly string[];
-}
-
-export interface MatchAtom {
-  readonly core: { readonly start: number; readonly end: number };
-  readonly token: { readonly start: number; readonly end: number };
-  readonly origins: readonly MatchOrigin[];
-}
-
-export interface Match {
-  readonly start: number;
-  readonly end: number;
-  readonly atoms: readonly MatchAtom[];
-}
-
-interface KfindMatcher {
-  findAll: (text: string) => readonly Match[];
-  findAllWithDiagnostics: (text: string) => {
-    readonly matches: readonly Match[];
-    readonly structuralVerificationIncomplete: boolean;
-  };
-  free: () => void;
-}
-
-export interface KfindEngine {
-  compile: (query: string, options: CompileOptions) => KfindMatcher;
-  free: () => void;
-  loadComponentResource: (componentResource: Uint8Array) => void;
-  readonly componentResourceLoaded: boolean;
-}
-
-interface KfindModule {
-  default: (input: { readonly module_or_path: string }) => Promise<unknown>;
-  Kfind: new () => KfindEngine;
 }
 
 export interface LoadedKfind {
@@ -99,7 +50,9 @@ declare const __KFIND_COMPONENT_RESOURCE_REVISION__: string;
 
 const COMPONENT_RESOURCE_CACHE = 'kfind-component-resource-v1';
 const COMPONENT_RESOURCE_URL = siteAssetHref('/api/component-resource');
-let kfindModulePromise: Promise<KfindModule> | undefined;
+let kfindModulePromise:
+  Promise<typeof import('./generated-wasm/kfind.js')> | undefined;
+let lexiconsPromise: Promise<ResourceBundle> | undefined;
 
 export const componentResourceRevision = __KFIND_COMPONENT_RESOURCE_REVISION__;
 
@@ -115,35 +68,40 @@ export async function loadKfind(): Promise<LoadedKfind> {
 export async function createKfindEngine(): Promise<KfindEngine> {
   kfindModulePromise ??= import('./generated-wasm/kfind.js').then(
     async (module) => {
-      const kfindModule = module as KfindModule;
-      await kfindModule.default({
+      await module.default({
         module_or_path: kfindWasmUrl,
       });
-      return kfindModule;
+      return module;
     },
   );
 
-  const module = await kfindModulePromise;
-  return new module.Kfind();
+  const [module, resources] = await Promise.all([
+    kfindModulePromise,
+    loadSearchLexicons(),
+  ]);
+  return module.Kfind.withResources(resources);
 }
 
-export function findMatches(
-  engine: KfindEngine,
-  query: string,
-  text: string,
-  options: CompileOptions,
-): readonly Match[] {
-  const matcher = engine.compile(query, options);
-
-  try {
-    return matcher.findAll(text);
-  } finally {
-    matcher.free();
-  }
+export async function loadSearchLexicons(): Promise<ResourceBundle> {
+  lexiconsPromise ??= Promise.all([fetch(fullPosUrl), fetch(enrichedUrl)])
+    .then(async ([fullPos, enriched]) => {
+      if (!fullPos.ok || !enriched.ok) {
+        throw new Error('Search lexicon download failed');
+      }
+      return {
+        fullPos: new Uint8Array(await fullPos.arrayBuffer()),
+        enrichedPredicates: await enriched.text(),
+      };
+    })
+    .catch((error: unknown) => {
+      lexiconsPromise = undefined;
+      throw error;
+    });
+  return lexiconsPromise;
 }
 
 export async function loadComponentResource(
-  engine: KfindEngine,
+  engine: ComponentResourceEngine,
   signal?: AbortSignal,
 ): Promise<LoadedComponentResource> {
   const request = componentResourceRequest();
@@ -166,7 +124,7 @@ export async function loadComponentResource(
 }
 
 export async function restoreComponentResource(
-  engine: KfindEngine,
+  engine: ComponentResourceEngine,
   signal?: AbortSignal,
 ): Promise<RestoredComponentResource | null> {
   if (!('caches' in globalThis)) {
@@ -195,7 +153,7 @@ interface RestoreComponentResourceCandidateOptions {
   readonly cache: Cache;
   readonly cachedRequests: readonly Request[];
   readonly currentRequest: Request;
-  readonly engine: KfindEngine;
+  readonly engine: ComponentResourceEngine;
   readonly index: number;
   readonly signal?: AbortSignal;
 }

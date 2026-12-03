@@ -1,22 +1,20 @@
 import type {
-  ContextualHit,
-  ContextualSummary,
   Match,
-  RobustMatch,
-  RobustSearchResult,
-} from './generated-wasm/advanced/kfind';
-import type { CompileOptions } from './kfind-wasm';
+  ScopedSearchResult,
+  SearchProgress,
+} from './generated-wasm/kfind';
+import type { SearchQueryOptions, SourceOptions } from './kfind-wasm';
 import type { SearchPolicies } from './playground-search-options';
 
-export type PlaygroundMatch = Match | ContextualHit | RobustMatch;
-export type RecoverySearchStatus = RobustSearchResult['recoveryStatus'];
+export type PlaygroundMatch = Match;
+export type RecoverySearchStatus = SearchProgress['verification'];
 
 export interface AdvancedSearchRequest extends SearchPolicies {
   readonly id: number;
   readonly query: string;
   readonly text: string;
-  readonly options: CompileOptions;
-  readonly componentEnabled: boolean;
+  readonly options: SearchQueryOptions;
+  readonly source: SourceOptions;
 }
 
 export enum SearchLoadingStep {
@@ -29,10 +27,7 @@ export type AdvancedSearchResponse =
   | { readonly id: number; readonly loading: SearchLoadingStep }
   | {
       readonly id: number;
-      readonly matches: readonly PlaygroundMatch[];
-      readonly evidence:
-        readonly ContextualSummary[] | RobustSearchResult | undefined;
-      readonly recoveryStatus?: RecoverySearchStatus;
+      readonly result: ScopedSearchResult;
       readonly elapsedMilliseconds: number;
     }
   | { readonly id: number; readonly error: string };

@@ -36,6 +36,8 @@ Static assets are exported through raw subpaths and the `@kfind/kfind/assets` mo
 
 `createKfind()` initializes enriched predicates. Node.js reads the full POS lexicon, component data, and predicate frames when the first query needs each resource. The browser fetches their bytes before exposing synchronous compilation and validates them on demand. Precise results include `progress.precisionProfile`, which identifies selection of `syntax` or `syntax-and-frames` for the query.
 
+The [Playground](/playground) runs Auto, Raw, Text, and Comments through the common search model. Detailed evidence shows the recovery edits and their source ranges.
+
 ## Asset self-hosting [#asset-self-hosting]
 
 `componentResourceFileUrl` points to the morphological-component verification asset from the exact installed package version. A browser bundler such as Vite emits it as a same-origin static asset in the SPA deployment. A Node.js server can pass the same export as a `file:` URL to `createReadStream`.

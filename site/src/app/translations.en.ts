@@ -147,7 +147,7 @@ export const englishTranslation: Readonly<
   'playground.precision.morphology': 'Morphology',
   'playground.precision.syntax': 'Syntax Precision',
   'playground.precision.syntaxDescription':
-    'Check the syntax of a single Smart atom.',
+    'Checks the syntax of morphology candidates.',
   'playground.precision.frame': 'Frame Precision',
   'playground.precision.frameDescription':
     'Check syntax together with Korean Basic Dictionary frames.',
@@ -163,11 +163,7 @@ export const englishTranslation: Readonly<
   'playground.detail.summaryDescription':
     'See decisions and reasons for incomplete analysis.',
   'playground.detail.evidenceDescription':
-    'See available morphology, syntax, frames, and recovery evidence in the results and Raw JSON.',
-  'playground.error.literal':
-    'Literal cannot be combined with contextual precision or input recovery.',
-  'playground.error.boundary':
-    'Select the Smart boundary to use contextual precision.',
+    'Shows morphological origins, recovery edits, and available syntax and frame evidence.',
   'playground.loading.engine': 'Loading the extended search engine…',
   'playground.loading.component':
     'Checking the component resource for syntax or recovery…',
@@ -175,5 +171,6 @@ export const englishTranslation: Readonly<
     'Downloading and verifying Korean Basic Dictionary frames…',
   'playground.result.repair': 'Repaired analysis',
   'playground.result.partial': 'Contextual analysis incomplete',
-  'playground.result.evidence': 'See decisions and evidence in Raw JSON.',
+  'playground.result.evidence':
+    'Returned ranges and verification status appear in Raw JSON.',
 };

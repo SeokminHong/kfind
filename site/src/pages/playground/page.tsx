@@ -113,6 +113,7 @@ const playgroundCopy = {
 } as const;
 
 function boundaryOptions(locale: DocumentLocale) {
+  const labels = ['Smart', 'Exact', 'Broad'];
   const descriptions =
     locale === DocumentLocale.Korean
       ? [
@@ -128,7 +129,7 @@ function boundaryOptions(locale: DocumentLocale) {
 
   return [BoundaryPolicy.Smart, BoundaryPolicy.Token, BoundaryPolicy.Any].map(
     (value, index) => ({
-      label: value,
+      label: labels[index] ?? value,
       value,
       description: descriptions[index] ?? '',
     }),
@@ -442,6 +443,12 @@ function PlaygroundSettings({
   const { t } = useDocumentTranslation();
   const localizedBoundaryOptions = boundaryOptions(locale);
   const localizedExpandOptions = expandOptions(locale);
+  const sourceOptions = [
+    { value: 'auto', label: 'Auto' },
+    { value: 'raw', label: 'Raw' },
+    { value: 'text', label: 'Text' },
+    { value: 'comments', label: 'Comments' },
+  ] satisfies ReadonlyArray<{ value: PlaygroundInput['scope']; label: string }>;
   const precisionOptions = [
     {
       value: PrecisionPolicy.Morphology,
@@ -563,6 +570,18 @@ function PlaygroundSettings({
             }}
             options={localizedExpandOptions}
             value={input.expand}
+          />
+          <SelectField<PlaygroundInput['scope']>
+            id={`${idPrefix}-scope-select`}
+            label={
+              locale === DocumentLocale.Korean ? '입력 범위' : 'Input scope'
+            }
+            name={`${idPrefix}-scope`}
+            onValueChange={(value) => {
+              onInputChange('scope', value);
+            }}
+            options={sourceOptions}
+            value={input.scope}
           />
           <Field.Root className="field" name={`${idPrefix}-max-gap`}>
             <Field.Label data-glossary-skip="">{copy.gapLabel}</Field.Label>
@@ -746,7 +765,13 @@ function selectedOptionDescription<Value extends string>(
 }
 
 function formatSettingsSummary(input: PlaygroundInput): string {
-  return `${input.boundary} · ${input.expand} · ${input.precision} · ${input.recovery}`;
+  const modes = {
+    [BoundaryPolicy.Smart]: 'Smart',
+    [BoundaryPolicy.Token]: 'Exact',
+    [BoundaryPolicy.Any]: 'Broad',
+  };
+  const mode = modes[input.boundary];
+  return `${input.expand === ExpandMode.Literal ? 'Literal' : mode} · ${input.scope} · ${input.precision} · ${input.recovery}`;
 }
 
 function isPlaygroundOutputTab(value: unknown): value is PlaygroundOutputTab {

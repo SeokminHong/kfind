@@ -51,7 +51,7 @@ Rust는 UTF-8 바이트, JavaScript는 UTF-16 코드 단위를 사용한다.
 형태 확장, 검색 경계, 문맥 정밀도, 입력 복구, 반환 상세 수준을 독립적으로 선택한다.
 기존 `CompileOptions`는 형태 확장과 경계를 지정한다. 선택형 매처와 반환 메서드에서
 정밀도·복구·상세 수준을 고른다. 기본값은 Inflection, Smart, NFC, 기본 형태 검색,
-복구 Off와 기본 반환이다. Playground는 원문 편집기에서 Canonical을 사용한다.
+복구 Off와 기본 반환이다. Playground는 공통 검색의 Auto 입력 범위로 시작한다.
 
 | 질의 또는 설정 | 문맥 정밀도 | Exploratory 복구 |
 | --- | --- | --- |

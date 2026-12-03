@@ -367,11 +367,13 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   활성화하면 `Matches` tab을 열고 아직 rendering되지 않은 row도 해당 index로 scroll하되 match row로
   keyboard focus를 옮기지 않는다. 입력 text가 바뀌면 새 검색 결과를 표시할 때 Match 목록의
   scroll을 처음으로 되돌린다.
-- Playground 입력은 browser 밖으로 보내지 않는다. Full POS와 35.4 MiB의 형태 구성 요소 판정
-  resource는 기본 demo에 포함하지 않는다. 이 compact index는 `smart` 경계 판정에서 원문 token
+- Playground 입력은 browser 밖으로 보내지 않는다. 기본 및 고급 검색은 공통 검색 API로
+  실행한다. Full POS와 보강 용언을 배포 자원으로 제공하며, 35.4 MiB의 형태 구성 요소 판정
+  리소스는 필요한 프로파일에서 적재한다. 이 compact index는 `smart` 경계 판정에서 원문 token
   내부의 같은 품사 component span과 인접 token 구조만 확인하며, full POS 사전처럼 문장 전체를
-  분석하거나 검색어를 확장하지 않는다. 사용자가 switch를 켤 때 같은 origin의 Pages Function에서
-  resource를 한 번 내려받아 기존 WASM engine에 load한다. 검증된 resource response는 browser
+  분석하거나 검색어를 확장하지 않는다. 기본 검색의 질의 계획에서 성분이 필요하거나 사용자가
+  켰을 때, 또는 고급 검색을 실행할 때 같은 origin의 Pages Function에서 리소스를 받아
+  WASM 엔진에 적재한다. 검증된 응답은 browser
   Cache Storage에 보관하고 호환되는 resource revision으로 playground에 다시 들어오면 network 요청
   없이 자동으로 복원해 사용을 켠다. Cache key는 생성한 component artifact의 고정 SHA-256을
   사용한다. Resource byte가 같으면 release tag, Git commit과 working tree 상태가 달라도 key를

@@ -136,7 +136,7 @@ export const koreanTranslation = {
   'playground.precision.morphology': '기본 형태 검색',
   'playground.precision.syntax': 'Syntax Precision',
   'playground.precision.syntaxDescription':
-    '단일 Smart atom의 통사 구조를 확인합니다.',
+    '형태 후보의 통사 구조를 확인합니다.',
   'playground.precision.frame': 'Frame Precision',
   'playground.precision.frameDescription':
     '통사 구조와 함께 한국어기초사전 문형을 확인합니다.',
@@ -152,10 +152,7 @@ export const koreanTranslation = {
   'playground.detail.summaryDescription':
     '판정 상태와 분석 유보 사유를 확인할 수 있습니다.',
   'playground.detail.evidenceDescription':
-    '사용 가능한 형태·통사·문형·복구 근거를 결과와 Raw JSON에서 확인할 수 있습니다.',
-  'playground.error.literal':
-    'Literal과 문맥 정밀도 또는 입력 복구를 함께 사용할 수 없습니다.',
-  'playground.error.boundary': '문맥 정밀도에는 Smart 경계를 선택해 주세요.',
+    '형태 출처와 복구 편집, 확인된 통사·문형 근거를 표시합니다.',
   'playground.loading.engine': '확장 검색 엔진을 불러오는 중…',
   'playground.loading.component':
     '통사·복구에 사용할 구성 요소 자원을 확인하는 중…',
@@ -163,7 +160,7 @@ export const koreanTranslation = {
   'playground.result.repair': '복구 분석',
   'playground.result.partial': '문맥 분석 유보',
   'playground.result.evidence':
-    '판정과 근거는 Raw JSON에서 확인할 수 있습니다.',
+    '반환 범위와 검증 상태는 Raw JSON에 표시됩니다.',
 } as const;
 
 export type DocumentTranslationKey = keyof typeof koreanTranslation;

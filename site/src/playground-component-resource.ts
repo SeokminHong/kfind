@@ -37,8 +37,8 @@ export const componentResourceMessages: Readonly<
 > = {
   [DocumentLocale.Korean]: {
     initialResource: `저장된 리소스 확인 중 · ${formatResourceRevision()}`,
-    resourceIdle: `꺼짐 · 켜면 약 36 MiB를 받습니다 · ${formatResourceRevision()}`,
-    resourceDisabled: `설치됨 · 꺼짐 · ${formatResourceRevision()}`,
+    resourceIdle: `필요한 질의에서 약 36 MiB를 받습니다 · ${formatResourceRevision()}`,
+    resourceDisabled: `꺼짐 · ${formatResourceRevision()}`,
     resourceDisableFailed: (error) =>
       `형태 구성 요소 판정을 끄지 못했습니다 · ${error}`,
     resourceDisabling: '형태 구성 요소 판정을 끄는 중…',
@@ -55,8 +55,8 @@ export const componentResourceMessages: Readonly<
   },
   [DocumentLocale.English]: {
     initialResource: `Checking stored resource · ${formatResourceRevision()}`,
-    resourceIdle: `Off · downloads about 36 MiB when enabled · ${formatResourceRevision()}`,
-    resourceDisabled: `Installed · off · ${formatResourceRevision()}`,
+    resourceIdle: `Queries that need components download about 36 MiB · ${formatResourceRevision()}`,
+    resourceDisabled: `Off · ${formatResourceRevision()}`,
     resourceDisableFailed: (error) =>
       `Could not turn off morphological component verification · ${error}`,
     resourceDisabling: 'Turning off morphological component verification…',

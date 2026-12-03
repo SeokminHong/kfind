@@ -1,3 +1,4 @@
+import type { SourceOptions } from './kfind-wasm';
 import type { SearchPolicies } from './playground-search-options';
 
 import walkHangStressText from '../../data/fixtures/walk_hang_stress.txt?raw';
@@ -18,6 +19,7 @@ export interface PlaygroundInput extends SearchPolicies {
   readonly boundary: BoundaryPolicy;
   readonly expand: ExpandMode;
   readonly maxGap: string;
+  readonly scope: NonNullable<SourceOptions['scope']>;
   readonly query: string;
   readonly text: string;
 }
@@ -66,7 +68,7 @@ const presets: Readonly<Record<PlaygroundPresetName, PresetDefinition>> = {
     maxGap: '24',
   },
   [PlaygroundPresetName.Literal]: {
-    query: 'lit:걸어',
+    query: '걸어',
     text: '길을 걸어 갔다.\n그는 걷다가 멈췄다.\n걸어라는 문자열만 그대로 찾는다.',
     boundary: BoundaryPolicy.Smart,
     expand: ExpandMode.Literal,
@@ -121,6 +123,7 @@ function createPresetInput(
     boundary: preset.boundary,
     expand: preset.expand,
     maxGap: preset.maxGap,
+    scope: 'auto',
     query: preset.query,
     text,
   };

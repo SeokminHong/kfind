@@ -162,8 +162,9 @@ function MatchItem({
 }): React.JSX.Element {
   const surface = text.slice(match.start, match.end);
   const { t } = useDocumentTranslation();
-  const recovery = 'recovery' in match ? match.recovery : undefined;
-  const alternatives = 'alternatives' in match ? match.alternatives : undefined;
+  const hasOrigins = match.atoms.some(
+    (atom) => (atom.origins?.length ?? 0) > 0,
+  );
 
   return (
     <li
@@ -187,7 +188,7 @@ function MatchItem({
         <code>
           [{match.start}, {match.end})
         </code>
-        {'atoms' in match ? (
+        {hasOrigins ? (
           <span className="match-description">
             <span className="match-analysis">
               {formatMorphologyAnalysis(match, locale)}
@@ -197,38 +198,22 @@ function MatchItem({
             </span>
           </span>
         ) : null}
-        {recovery === undefined ? null : (
-          <span className="match-description">
+        {match.recoveries?.map((recovery) => (
+          <span className="match-description" key={recovery.queryAtomIndex}>
             <span className="match-analysis">
-              {t('playground.result.repair')}{' '}
-              <code>
-                {recovery.analysisInput.slice(
-                  recovery.analysisMatch.start,
-                  recovery.analysisMatch.end,
-                )}
-              </code>
+              {t('playground.result.repair')} <code>{recovery.corrected}</code>
             </span>
             <span className="match-provenance">
-              [{recovery.rawEdit.start}, {recovery.rawEdit.end}) ·{' '}
-              {recovery.ruleId}
+              {recovery.sourceEdits
+                .map((span) => `[${span.start}, ${span.end})`)
+                .join(' ')}{' '}
+              · {recovery.rule}
             </span>
+            {recovery.contextualIncomplete
+              ? t('playground.result.partial')
+              : null}
           </span>
-        )}
-        {alternatives !== undefined && alternatives.length > 0 ? (
-          <span className="match-description">
-            {alternatives.map((alternative, alternativeIndex) => (
-              <span className="match-provenance" key={alternativeIndex}>
-                {alternative.predicate?.join(' · ')} · {alternative.role} ·{' '}
-                {alternative.frameSupport}
-              </span>
-            ))}
-          </span>
-        ) : null}
-        {'unavailable' in match && match.unavailable !== undefined ? (
-          <span className="match-description">
-            {t('playground.result.partial')}
-          </span>
-        ) : null}
+        ))}
       </button>
     </li>
   );

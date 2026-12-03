@@ -1,4 +1,9 @@
-import type { CompileOptions, KfindEngine, Match } from './kfind-wasm';
+import type {
+  KfindEngine,
+  Match,
+  SearchQueryOptions,
+  SourceOptions,
+} from './kfind-wasm';
 import type {
   PlaygroundMatch,
   RecoverySearchStatus,
@@ -14,11 +19,8 @@ import {
   BoundaryPolicy,
   createKfindEngine,
   ExpandMode,
-  findMatches,
   loadComponentResource,
   loadKfind,
-  NormalizationMode,
-  PartOfSpeech,
   restoreComponentResource,
 } from './kfind-wasm';
 import { SearchLoadingStep } from './playground-advanced-search';
@@ -29,6 +31,7 @@ import {
 } from './playground-component-resource';
 import {
   PrecisionPolicy,
+  RecoveryPolicy,
   ResultDetail,
   usesAdvancedSearch,
 } from './playground-search-options';
@@ -66,6 +69,7 @@ export interface PlaygroundStatus {
 }
 
 export interface PlaygroundResult {
+  readonly errorName?: string | undefined;
   readonly elapsedMilliseconds: number | null;
   readonly input: PlaygroundInput;
   readonly matches: readonly PlaygroundMatch[];
@@ -163,6 +167,7 @@ export function initializePlayground(
   let pendingRun: ReturnType<typeof globalThis.setTimeout> | undefined;
   let resourceStatus = initialResourceStatus;
   let resourceCheckComplete = false;
+  let automaticComponentLoad = true;
   let execution = 0;
   const advancedSearch = createSearchWorker();
   const translate = getDocumentTranslation(locale);
@@ -182,18 +187,18 @@ export function initializePlayground(
   };
 
   const inactiveResourceStatus = (): ComponentResourceStatus =>
-    resourceStatus.cached
+    automaticComponentLoad
       ? {
-          cached: true,
-          enabled: false,
-          state: ComponentResourceState.Disabled,
-          message: messages.resourceDisabled,
-        }
-      : {
-          cached: false,
+          cached: resourceStatus.cached,
           enabled: false,
           state: ComponentResourceState.Idle,
           message: messages.resourceIdle,
+        }
+      : {
+          cached: resourceStatus.cached,
+          enabled: false,
+          state: ComponentResourceState.Disabled,
+          message: messages.resourceDisabled,
         };
 
   const execute = (): void => {
@@ -206,25 +211,6 @@ export function initializePlayground(
     const run = execution;
     const query = input.query.trim();
     if (query !== '' && usesAdvancedSearch(input)) {
-      if (
-        input.expand === ExpandMode.Literal &&
-        input.precision !== PrecisionPolicy.Morphology
-      ) {
-        callbacks.onResult(
-          createErrorResult(input, translate('playground.error.literal')),
-        );
-        return;
-      }
-      if (
-        input.precision !== PrecisionPolicy.Morphology &&
-        input.boundary !== BoundaryPolicy.Smart
-      ) {
-        callbacks.onResult(
-          createErrorResult(input, translate('playground.error.boundary')),
-        );
-        return;
-      }
-      const componentEnabled = engine.componentResourceLoaded;
       try {
         advancedSearch.search(
           {
@@ -234,7 +220,7 @@ export function initializePlayground(
             recovery: input.recovery,
             detail: input.detail,
             options: readOptions(input),
-            componentEnabled,
+            source: sourceOptions(input),
           },
           (response) => {
             if (signal.aborted || latestInput !== input || run !== execution) {
@@ -254,14 +240,17 @@ export function initializePlayground(
               callbacks.onResult(
                 searchResult(
                   input,
-                  response.matches,
-                  response.evidence,
+                  response.result.matches,
+                  input.detail === ResultDetail.Basic
+                    ? undefined
+                    : response.result,
                   response.elapsedMilliseconds,
                   messages,
-                  response.recoveryStatus === undefined ||
-                    response.recoveryStatus === 'complete'
+                  response.result.progress.verification === 'complete'
                     ? undefined
-                    : messages.recoveryNotice[response.recoveryStatus],
+                    : messages.recoveryNotice[
+                        response.result.progress.verification
+                      ],
                 ),
               );
             }
@@ -276,8 +265,26 @@ export function initializePlayground(
     const result = executeSearch(engine, input, messages);
 
     if (
+      result.errorName === 'MissingSearchResource' &&
+      (resourceStatus.state === ComponentResourceState.Idle ||
+        resourceStatus.state === ComponentResourceState.Loading)
+    ) {
+      callbacks.onResult({
+        state: PlaygroundResultState.Loading,
+        matches: [],
+        elapsedMilliseconds: null,
+        input,
+        message: loadingMessages[SearchLoadingStep.Component],
+      });
+      if (resourceStatus.state === ComponentResourceState.Idle) {
+        void enableComponentResource();
+      }
+      return;
+    }
+
+    if (
       result.state === PlaygroundResultState.Error &&
-      result.message.toLowerCase().includes('component') &&
+      result.errorName === 'MissingSearchResource' &&
       (resourceStatus.state === ComponentResourceState.Idle ||
         resourceStatus.state === ComponentResourceState.Disabled)
     ) {
@@ -319,7 +326,7 @@ export function initializePlayground(
       engine = loaded.engine;
       callbacks.onStatusChange({
         state: PlaygroundState.Ready,
-        message: `WASM ready · embedded lexicon · ${loaded.loadMilliseconds.toFixed(0)} ms`,
+        message: `WASM · Full POS · ${loaded.loadMilliseconds.toFixed(0)} ms`,
       });
 
       try {
@@ -439,6 +446,7 @@ export function initializePlayground(
         state: ComponentResourceState.Error,
         message: readableError(error),
       });
+      execute();
     }
   };
 
@@ -503,6 +511,7 @@ export function initializePlayground(
       ) {
         return;
       }
+      automaticComponentLoad = enabled;
 
       void (enabled ? enableComponentResource() : disableComponentResource());
     },
@@ -515,9 +524,10 @@ export function mergeMatchSpans(
   textLength: number,
 ): ReadonlyArray<{ readonly start: number; readonly end: number }> {
   const sorted = matches
-    .map((match) => ({
-      start: Math.max(0, Math.min(textLength, match.start)),
-      end: Math.max(0, Math.min(textLength, match.end)),
+    .flatMap((match) => match.fragments ?? [match])
+    .map((span) => ({
+      start: Math.max(0, Math.min(textLength, span.start)),
+      end: Math.max(0, Math.min(textLength, span.end)),
     }))
     .filter((span) => span.end > span.start)
     .sort((left, right) => {
@@ -546,7 +556,7 @@ export function formatProvenance(
   const paths = new Set<string>();
 
   for (const atom of match.atoms) {
-    for (const origin of atom.origins) {
+    for (const origin of atom.origins ?? []) {
       paths.add(
         origin.rulePath.length === 0 ? 'direct' : origin.rulePath.join(' → '),
       );
@@ -599,7 +609,7 @@ export function formatMorphologyAnalysis(
   locale: DocumentLocale = DocumentLocale.Korean,
 ): string {
   const analyses = match.atoms.flatMap((atom) =>
-    atom.origins.map((origin) => {
+    (atom.origins ?? []).map((origin) => {
       const notations = [
         ...new Set(
           origin.rulePath
@@ -661,7 +671,8 @@ function executeSearch(
   input: PlaygroundInput,
   messages: PlaygroundMessages,
 ): PlaygroundResult {
-  const query = input.query.trim();
+  const query =
+    input.expand === ExpandMode.Literal ? input.query : input.query.trim();
 
   if (query.length === 0) {
     return {
@@ -674,37 +685,27 @@ function executeSearch(
   }
 
   try {
-    const options = readOptions(input);
     const startedAt = performance.now();
-    if (input.detail !== ResultDetail.Basic) {
-      const matcher = engine.compile(query, options);
-      try {
-        const evidence = matcher.findAllWithDiagnostics(input.text);
-        return searchResult(
-          input,
-          evidence.matches,
-          evidence,
-          performance.now() - startedAt,
-          messages,
-        );
-      } finally {
-        matcher.free();
-      }
-    }
-    const matches = findMatches(engine, query, input.text, options);
-    const elapsedMilliseconds = performance.now() - startedAt;
-
+    const found = engine.search(input.text, query, {
+      ...readOptions(input),
+      ...sourceOptions(input),
+    });
     return searchResult(
       input,
-      matches,
-      undefined,
-      elapsedMilliseconds,
+      found.matches,
+      input.detail === ResultDetail.Basic ? undefined : found,
+      performance.now() - startedAt,
       messages,
+      found.progress.verification === 'complete'
+        ? undefined
+        : messages.recoveryNotice[found.progress.verification],
     );
   } catch (error) {
-    const message = readableError(error);
-
-    return createErrorResult(input, message);
+    return createErrorResult(
+      input,
+      readableError(error),
+      error instanceof Error ? error.name : undefined,
+    );
   }
 }
 
@@ -733,9 +734,11 @@ function searchResult(
 function createErrorResult(
   input: PlaygroundInput,
   message: string,
+  errorName?: string,
 ): PlaygroundResult {
   return {
     state: PlaygroundResultState.Error,
+    errorName,
     input,
     matches: [],
     elapsedMilliseconds: null,
@@ -743,15 +746,31 @@ function createErrorResult(
   };
 }
 
-function readOptions(input: PlaygroundInput): CompileOptions {
+function readOptions(input: PlaygroundInput): SearchQueryOptions {
   const parsedMaxGap = Number.parseInt(input.maxGap, 10);
-
+  const fuzzy = input.recovery === RecoveryPolicy.Exploratory;
+  const precise = input.precision !== PrecisionPolicy.Morphology;
+  if (input.expand === ExpandMode.Literal) {
+    return { mode: 'literal', fuzzy, precise };
+  }
+  const modes = {
+    [BoundaryPolicy.Smart]: 'smart',
+    [BoundaryPolicy.Token]: 'exact',
+    [BoundaryPolicy.Any]: 'broad',
+  } satisfies Record<BoundaryPolicy, SearchQueryOptions['mode']>;
   return {
-    pos: PartOfSpeech.Auto,
-    boundary: input.boundary,
-    expand: input.expand,
-    normalization: NormalizationMode.Canonical,
+    mode: modes[input.boundary],
+    derived: input.expand === ExpandMode.Derivation,
     maxGap: Number.isNaN(parsedMaxGap) ? 0 : Math.max(0, parsedMaxGap),
+    fuzzy,
+    precise,
+  };
+}
+
+function sourceOptions(input: PlaygroundInput): SourceOptions {
+  return {
+    scope: input.scope,
+    details: input.detail === ResultDetail.Evidence,
   };
 }
 

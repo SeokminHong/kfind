@@ -46,6 +46,14 @@ if [[ "$(sha256_file "$frame")" != "$expected" ]]; then
 fi
 install -m 0644 "$frame" "$advanced_wasm_dir/krdict.kfpf"
 
+full_pos_dir="${KFIND_FULL_POS_RESOURCE_DIR:-$repo_root/target/full-pos-resource}"
+if [[ ! -f "$full_pos_dir/lexicon.bin" ]]; then
+  "$repo_root/scripts/build-full-pos.sh" "$full_pos_dir"
+fi
+test "$(sha256_file "$full_pos_dir/lexicon.bin")" = "$(<"$repo_root/data/generated/full-pos.sha256")"
+install -m 0644 "$full_pos_dir/lexicon.bin" "$wasm_dir/full-pos.bin"
+install -m 0644 "$repo_root/data/enriched/predicates.tsv" "$wasm_dir/predicates.enriched.tsv"
+
 install -m 0644 \
   "$benchmark_snapshot" \
   "$benchmark_dir/site-morphology.json"
