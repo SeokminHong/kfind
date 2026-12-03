@@ -5,6 +5,8 @@ use kfind_data::ComponentResource;
 use kfind_query::RoutedMatch;
 
 use super::advanced_phrase::CompoundSearch;
+#[cfg(feature = "contextual-evidence")]
+use super::advanced_phrase::Verification;
 use super::{InputView, ProjectedMatch};
 use crate::robust::{RobustMatcher, RobustnessPolicy};
 use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
@@ -98,9 +100,12 @@ impl AdvancedSearch {
                     source,
                     view,
                     diagnostics,
-                    self.precise,
                     #[cfg(feature = "contextual-evidence")]
-                    self.frames.as_deref(),
+                    if self.precise {
+                        Verification::Precise(self.frames.as_deref())
+                    } else {
+                        Verification::Morphology
+                    },
                     details,
                     emit,
                 );

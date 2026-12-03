@@ -33,6 +33,12 @@ enum AtomSearch {
     Failed,
 }
 
+#[cfg(feature = "contextual-evidence")]
+pub(super) enum Verification<'a> {
+    Morphology,
+    Precise(Option<&'a PredicateFrames>),
+}
+
 impl CompoundSearch {
     pub(super) fn new(
         matcher: Arc<MorphMatcher>,
@@ -89,8 +95,7 @@ impl CompoundSearch {
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
-        #[cfg_attr(not(feature = "contextual-evidence"), allow(unused_variables))] precise: bool,
-        #[cfg(feature = "contextual-evidence")] frames: Option<&PredicateFrames>,
+        #[cfg(feature = "contextual-evidence")] verification: Verification<'_>,
         details: bool,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
@@ -120,10 +125,11 @@ impl CompoundSearch {
                     continue;
                 };
                 #[cfg(feature = "contextual-evidence")]
-                let evaluated = if precise {
-                    matcher.precision_for_atom_candidates(text, frames, Some(canonical))
-                } else {
-                    Ok(matcher.search_atom_candidates(text, canonical))
+                let evaluated = match verification {
+                    Verification::Precise(frames) => {
+                        matcher.precision_for_atom_candidates(text, frames, Some(canonical))
+                    }
+                    Verification::Morphology => Ok(matcher.search_atom_candidates(text, canonical)),
                 };
                 #[cfg(not(feature = "contextual-evidence"))]
                 let evaluated = Ok::<_, ()>(matcher.search_atom_candidates(text, canonical));
