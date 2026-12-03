@@ -1,23 +1,13 @@
 #!/usr/bin/env node
 
-import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
-const require = createRequire(import.meta.url);
-const { Kfind } = require("../node/kfind.js");
+import { createKfind, Kfind } from "../node.js";
+import { createSearchEngine } from "../search.js";
 
 const packageRoot = new URL("../", import.meta.url);
-const componentResourceUrl = new URL(
-  "assets/morphology-component-compact.kfc",
-  packageRoot,
-);
-const enrichedPredicatesUrl = new URL(
-  "assets/predicates.enriched.tsv",
-  packageRoot,
-);
 const packageMetadataUrl = new URL("package.json", packageRoot);
 const excludedDirectoryNames = new Set([".git", "node_modules", "target"]);
 const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
@@ -296,12 +286,10 @@ function writeMatches(path, text, matches, json) {
 
 async function compileMatcher(query, options) {
   const engine = options.mode === "literal"
-    ? new Kfind()
-    : Kfind.withResources({
-        enrichedPredicates: await readFile(enrichedPredicatesUrl, "utf8"),
-      });
+    ? createSearchEngine(new Kfind())
+    : await createKfind();
   try {
-    const matcher = engine.compileSearch(query, options, () => readFileSync(componentResourceUrl));
+    const matcher = engine.compile(query, options);
     return { engine, matcher };
   } catch (error) {
     engine.free();

@@ -123,9 +123,12 @@ pub fn serialize_projected_matches(
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ProgressOutput {
     enumeration: &'static str,
     verification: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    precision_profile: Option<&'static str>,
 }
 
 impl From<SearchProgress> for ProgressOutput {
@@ -133,6 +136,9 @@ impl From<SearchProgress> for ProgressOutput {
         Self {
             enumeration: progress.enumeration.as_str(),
             verification: progress.verification.as_str(),
+            precision_profile: progress
+                .precision_profile
+                .map(kfind::PrecisionProfile::as_str),
         }
     }
 }

@@ -49,6 +49,8 @@ npm pack --ignore-scripts --dry-run --json "$package_dir" | node -e '
     "assets/MANIFEST.toml",
     "assets/full-pos.bin",
     "assets/full-pos.MANIFEST.toml",
+    "assets/krdict.kfpf",
+    "assets/LICENSES/KRDict-frames-NOTICE.md",
     "assets/LICENSES/mecab-ko-dic-COPYING",
     "assets/predicates.enriched.MANIFEST.toml",
     "assets/LICENSES/NIKL-derived-data-NOTICE.md",

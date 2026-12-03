@@ -17,7 +17,7 @@ use std::ops::{ControlFlow, Range};
 use std::str::FromStr;
 
 pub use self::policy::{ComponentRequirement, SearchFeatures, SearchPolicyError};
-pub use self::program::SearchProgram;
+pub use self::program::{PrecisionProfile, SearchProgram};
 use self::projection::RegionBuilder;
 pub use self::projection::{AtomFragments, LogicalRegion, ProjectedMatch, SourceMapping};
 pub use self::scope::{InputScope, InputView};

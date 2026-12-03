@@ -7,9 +7,10 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 npm install @kfind/kfind@1.1.0
 ```
 
-`createKfind()`는 패키지 리소스로 검색 엔진을 준비합니다. Node.js는 성분 리소스를
-처음 사용하는 질의가 들어올 때 읽습니다. 생성한 엔진을
-재사용해 바로 검색하거나 같은 질의를 여러 원문에 실행합니다.
+`createKfind()`는 확장 용언을 준비합니다. Full POS 사전, 성분 자료와 용언 문형은 각각
+처음 사용하는 질의에서 검증합니다. Node.js는 검증할 때 해당 자료를 읽고, 브라우저는
+동기 컴파일에 사용할 바이너리를 엔진 초기화에서 받아 둡니다.
+엔진을 재사용해 바로 검색하거나 같은 질의를 여러 원문에 실행합니다.
 
 ```js
 import { createKfind } from "@kfind/kfind";
@@ -55,7 +56,7 @@ const matcher = engine.compile("v:걷다|n:사용자|n:검증");
 
 Match offset은 UTF-16 code unit 기준이므로 `String.prototype.slice`에 직접
 사용할 수 있습니다. CLI의 사전 profile이 필요하면
-`Kfind.withResources({ fullPos?, enrichedPredicates?, component? })`에 resource
+`Kfind.withResources({ fullPos?, enrichedPredicates?, component?, predicateFrames? })`에 resource
 bytes를 전달합니다.
 
 패키지는 Node.js 20 이상에서 `kfind` 실행 파일도 제공합니다.

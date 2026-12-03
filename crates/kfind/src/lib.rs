@@ -18,17 +18,16 @@ use kfind_data::{COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, decode_com
 use kfind_matcher::MorphMatcher;
 use kfind_query::{LexiconQueryAnalyzer, QueryPlan, compile_literal_query, compile_query};
 
-#[cfg(feature = "contextual-evidence")]
-pub use kfind_data::PredicateFrames;
 pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
+pub use kfind_data::{PredicateFrameError, PredicateFrames};
 #[cfg(feature = "robust")]
 pub use kfind_matcher::robust::{
     RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RecoverySearchReport,
     RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, RobustnessPolicy,
 };
 pub use kfind_matcher::structured::{
-    AtomFragments, InputFormat, InputScope, LogicalRegion, ProjectedMatch, SourceMapping,
-    UnknownInputFormat,
+    AtomFragments, InputFormat, InputScope, LogicalRegion, PrecisionProfile, ProjectedMatch,
+    SourceMapping, UnknownInputFormat,
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
@@ -65,6 +64,7 @@ pub struct ResourceBundle<'a> {
 pub struct Engine {
     analyzer: LexiconQueryAnalyzer,
     component_resource: Option<Arc<ComponentResource>>,
+    predicate_frames: Option<Arc<PredicateFrames>>,
 }
 
 impl Engine {
@@ -122,6 +122,7 @@ impl Engine {
         Self {
             analyzer: LexiconQueryAnalyzer::new(Arc::new(lexicons)),
             component_resource: None,
+            predicate_frames: None,
         }
     }
 
@@ -133,6 +134,7 @@ impl Engine {
         Ok(Self {
             analyzer: LexiconQueryAnalyzer::new(Arc::new(lexicons)),
             component_resource: Some(decode_component(component_resource)?),
+            predicate_frames: None,
         })
     }
 
@@ -146,10 +148,27 @@ impl Engine {
         Ok(())
     }
 
+    /// Validates and installs predicate frames for subsequently compiled Precise searches.
+    pub fn load_predicate_frames(&mut self, bytes: &[u8]) -> Result<(), PredicateFrameError> {
+        self.predicate_frames = Some(Arc::new(PredicateFrames::decode(bytes)?));
+        Ok(())
+    }
+
+    /// Reports whether newly compiled Precise searches can use predicate frames.
+    #[must_use]
+    pub fn predicate_frames_loaded(&self) -> bool {
+        self.predicate_frames.is_some()
+    }
+
     /// Reports whether this engine includes the optional full POS lexicon.
     #[must_use]
     pub fn full_pos_loaded(&self) -> bool {
         self.analyzer.lexicons().full_pos_loaded()
+    }
+
+    /// Validates and installs Full POS data for subsequently compiled queries.
+    pub fn load_full_pos(&mut self, bytes: &[u8]) -> Result<(), DataError> {
+        self.analyzer.load_full_pos(bytes)
     }
 
     /// Reports whether this engine includes enriched predicate metadata.

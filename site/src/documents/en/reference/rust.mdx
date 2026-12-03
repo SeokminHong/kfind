@@ -2,6 +2,8 @@
 
 # Rust API
 
+For a custom resource profile, load predicate frames with `Engine::load_predicate_frames` before compiling a Precise search. Its `SearchProgress.precision_profile` identifies syntax verification with or without frames.
+
 ## Stable facade [#facade]
 
 `Engine::search(source, query, SearchQueryOptions::default(), SourceOptions::default())` runs a query once. Use `Engine::compile_search` to prepare a `SearchMatcher` for repeated use. Morphological search finds both NFC and NFD forms by default. `SearchMode::Literal` searches for the query as a source substring.

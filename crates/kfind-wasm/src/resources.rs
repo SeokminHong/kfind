@@ -2,7 +2,12 @@ use js_sys::{Object, Reflect, Uint8Array};
 use kfind::{Engine, ResourceBundle};
 use wasm_bindgen::{JsCast, JsError, JsValue};
 
-const RESOURCE_FIELDS: [&str; 3] = ["component", "enrichedPredicates", "fullPos"];
+const RESOURCE_FIELDS: [&str; 4] = [
+    "component",
+    "enrichedPredicates",
+    "fullPos",
+    "predicateFrames",
+];
 
 pub fn engine_from_resources(value: JsValue) -> Result<Engine, JsError> {
     let object = value
@@ -14,12 +19,18 @@ pub fn engine_from_resources(value: JsValue) -> Result<Engine, JsError> {
     let enriched_predicates = optional_string(object, "enrichedPredicates")?;
     let component = optional_bytes(object, "component")?;
 
-    Engine::with_resources(ResourceBundle {
+    let mut engine = Engine::with_resources(ResourceBundle {
         full_pos: full_pos.as_deref(),
         enriched_predicates: enriched_predicates.as_deref(),
         component,
     })
-    .map_err(super::initialization_error)
+    .map_err(super::initialization_error)?;
+    if let Some(frames) = optional_bytes(object, "predicateFrames")? {
+        engine
+            .load_predicate_frames(&frames)
+            .map_err(super::initialization_error)?;
+    }
+    Ok(engine)
 }
 
 fn validate_resource_fields(object: &Object) -> Result<(), JsError> {

@@ -117,6 +117,10 @@ impl LexiconQueryAnalyzer {
         &self.lexicons
     }
 
+    pub fn load_full_pos(&mut self, input: &[u8]) -> Result<(), kfind_data::DataError> {
+        Arc::make_mut(&mut self.lexicons).load_full_pos(input)
+    }
+
     pub(crate) fn particle_rules(&self) -> &ParticleCompileRules {
         &self.particle_rules
     }

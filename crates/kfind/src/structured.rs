@@ -1,6 +1,6 @@
 use kfind_matcher::structured::{InputFormat, ProjectedMatch, SearchFeatures, SearchProgram};
 pub use kfind_query::SearchMode;
-use kfind_query::{QueryPlan, compile_literal_query, compile_query};
+use kfind_query::{CompileOptions, QueryPlan, compile_literal_query, compile_query};
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
@@ -20,6 +20,31 @@ pub struct SearchQueryOptions {
     pub max_gap: Option<usize>,
     pub fuzzy: bool,
     pub precise: bool,
+}
+
+impl SearchQueryOptions {
+    /// Validates input-independent policy and identifies queries that use the lexicon.
+    pub fn requires_lexicon(self) -> Result<bool, SearchCompileError> {
+        self.features().map(|(_, compile)| compile.is_some())
+    }
+
+    fn features(self) -> Result<(SearchFeatures, Option<CompileOptions>), SearchCompileError> {
+        if self.mode == SearchMode::Literal {
+            if self.derived || self.max_gap.is_some() || self.fuzzy || self.precise {
+                return Err(SearchCompileError::LiteralSearchOptions);
+            }
+            return Ok((SearchFeatures::default(), None));
+        }
+        let compile = self.mode.compile_options(self.derived, self.max_gap);
+        SearchFeatures::validate(
+            compile.boundary,
+            compile.normalization,
+            self.fuzzy,
+            self.precise,
+        )
+        .map(|features| (features, Some(compile)))
+        .map_err(SearchCompileError::Policy)
+    }
 }
 
 /// Invalid settings or query compilation failure in the scoped search API.
@@ -65,6 +90,12 @@ impl PreparedSearchQuery {
         self.features.component_requirement(&self.plan)
     }
 
+    /// Indicates whether a profile supplying predicate frames must load them for this query.
+    #[must_use]
+    pub fn uses_predicate_frames(&self) -> bool {
+        self.features.precise()
+    }
+
     /// Compiles with the component resource installed in the supplied engine.
     pub fn compile(self, engine: &Engine) -> Result<SearchMatcher, SearchCompileError> {
         if engine.component_resource.is_none()
@@ -74,11 +105,16 @@ impl PreparedSearchQuery {
                 CompileMatcherError::ComponentResourceRequired,
             ));
         }
+        let frames = if self.uses_predicate_frames() {
+            engine.predicate_frames.clone()
+        } else {
+            None
+        };
         let program = SearchProgram::compile(
             self.plan,
             engine.component_resource.clone(),
             self.features,
-            None,
+            frames,
         )
         .map_err(|error| SearchCompileError::Query(error.into()))?;
         Ok(SearchMatcher { program })
@@ -100,27 +136,15 @@ impl Engine {
         query: &str,
         options: SearchQueryOptions,
     ) -> Result<PreparedSearchQuery, SearchCompileError> {
-        if options.mode == SearchMode::Literal {
-            if options.derived || options.max_gap.is_some() || options.fuzzy || options.precise {
-                return Err(SearchCompileError::LiteralSearchOptions);
-            }
+        let (features, compile) = options.features()?;
+        let Some(compile) = compile else {
             let plan = compile_literal_query(query, &self.analyzer)
                 .map_err(|error| SearchCompileError::Query(error.into()))?;
             return Ok(PreparedSearchQuery {
                 plan: Arc::new(plan),
-                features: SearchFeatures::default(),
+                features,
             });
-        }
-        let compile = options
-            .mode
-            .compile_options(options.derived, options.max_gap);
-        let features = SearchFeatures::validate(
-            compile.boundary,
-            compile.normalization,
-            options.fuzzy,
-            options.precise,
-        )
-        .map_err(SearchCompileError::Policy)?;
+        };
         let plan = compile_query(query, &compile, &self.analyzer)
             .map_err(|error| SearchCompileError::Query(error.into()))?;
         features
@@ -187,6 +211,7 @@ impl SearchEnumeration {
 pub struct SearchProgress {
     pub enumeration: SearchEnumeration,
     pub verification: SearchStatus,
+    pub precision_profile: Option<crate::PrecisionProfile>,
 }
 
 /// A reusable search whose input handling, recovery and precision share one policy.
@@ -236,6 +261,7 @@ impl SearchMatcher {
             return SearchProgress {
                 enumeration: SearchEnumeration::Limited,
                 verification: self.program.initial_status(),
+                precision_profile: self.program.precision_profile(),
             };
         }
         let view = options.scope.for_extension(options.extension);
@@ -258,6 +284,7 @@ impl SearchMatcher {
             });
         SearchProgress {
             enumeration,
+            precision_profile: self.program.precision_profile(),
             verification: if diagnostics.structural_verification_incomplete() {
                 status.max(SearchStatus::Partial)
             } else {

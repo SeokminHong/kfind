@@ -8,3 +8,4 @@ export const enrichedPredicatesFileUrl = new URL(
   import.meta.url,
 );
 export const fullPosFileUrl = new URL("./assets/full-pos.bin", import.meta.url);
+export const predicateFramesFileUrl = new URL("./assets/krdict.kfpf", import.meta.url);

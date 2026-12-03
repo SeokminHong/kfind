@@ -15,7 +15,7 @@ pub(super) struct AdvancedSearch {
     matcher: AdvancedMatcher,
     precise: bool,
     #[cfg(feature = "contextual-evidence")]
-    frames: Option<kfind_data::PredicateFrames>,
+    frames: Option<Arc<kfind_data::PredicateFrames>>,
 }
 
 #[derive(Debug)]
@@ -57,9 +57,19 @@ impl AdvancedSearch {
 
     #[cfg(feature = "contextual-evidence")]
     #[must_use]
-    pub fn with_frames(mut self, frames: kfind_data::PredicateFrames) -> Self {
+    pub fn with_frames(mut self, frames: Arc<kfind_data::PredicateFrames>) -> Self {
         self.frames = Some(frames);
         self
+    }
+
+    #[cfg(feature = "contextual-evidence")]
+    pub fn precision_profile(&self) -> Option<super::PrecisionProfile> {
+        use super::PrecisionProfile;
+        self.precise.then_some(if self.frames.is_some() {
+            PrecisionProfile::SyntaxAndFrames
+        } else {
+            PrecisionProfile::Syntax
+        })
     }
 
     /// Returns the prepared search's status before any source lines are read.
@@ -94,7 +104,7 @@ impl AdvancedSearch {
                     diagnostics,
                     self.precise,
                     #[cfg(feature = "contextual-evidence")]
-                    self.frames.as_ref(),
+                    self.frames.as_deref(),
                     emit,
                 );
             }
@@ -103,7 +113,7 @@ impl AdvancedSearch {
         let complete = view.visit(source, matcher.plan().explicit_literal, |region| {
             #[cfg(feature = "contextual-evidence")]
             let evaluated = if self.precise {
-                matcher.find_all_precision_with_report(region.text(), self.frames.as_ref())
+                matcher.find_all_precision_with_report(region.text(), self.frames.as_deref())
             } else {
                 Ok(matcher.find_all_with_structural_diagnostics(region.text(), diagnostics))
             };

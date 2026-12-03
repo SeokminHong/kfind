@@ -485,19 +485,17 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 - npm CLI query는 native CLI와 같은 [6절](query-language.md) 문법을 사용한다. 도움말은 공백 phrase와 `|`
   disjunction을 구분하고, shell이 `|`를 pipe로 해석하지 않도록 query 전체를 따옴표로 묶는
   예시를 제공한다.
-- npm CLI는 package의 enriched predicate를 초기화한다. 질의 계획이 성분 검증을 사용하면
-  package의 compact component asset을 적재한다. 복구와 정밀 검증에 쓰는 성분 분석도
-  이 요구를 발생시킨다. full POS는
-  npm CLI에서 자동으로 로딩하지 않는다. full 사전 profile을 설정하는 CLI는 Homebrew 또는
-  source build로 설치한 native CLI를 사용한다. npm binding API는 호출자가 지정한
-  리소스를 로딩한다. Node.js의 `createKfind()`는 보강 용언을 먼저 읽고, 성분 리소스는
-  필수 또는 선택 성분 검증을 수행하는 첫 질의에서 읽어 재사용한다. 브라우저 번들러의
-  `createKfind()`는 질의 컴파일을 동기로 제공하도록 초기화에서 두 리소스의 응답을 받는다.
+- npm CLI와 `createKfind()`는 같은 패키지의 Full POS, 확장 용언, compact 성분
+  자료와 용언 문형을 사용한다. Node.js는 성분 자료와 문형을 각각 처음 사용하는 질의에서
+  읽고 검증한다. 브라우저는 동기 컴파일을 위해 초기화에서 자료를 받아 두고
+  디코딩은 질의 계획에 따라 수행한다. 사용자 지정 리소스 프로필에서 문형을 생략하면
+  Precise는 통사 근거를 사용한다.
 - 기본 text 출력은 `path:line:column:surface`이며 line과 column은 1부터 시작하는 UTF-16 좌표다.
   `--json`은 match마다 path, line, column, start, end, surface와 provenance를 담은 JSON object 한
   줄을 출력한다. match가 있으면 0, 없으면 1, 사용법·초기화·I/O 오류면 2로 종료한다.
 - compact component artifact는 `assets/morphology-component-compact.kfc`, enriched predicate TSV는
-  `assets/predicates.enriched.tsv`, full POS는 `assets/full-pos.bin`으로 WASM 산출물과
+  `assets/predicates.enriched.tsv`, Full POS는 `assets/full-pos.bin`, 용언 문형은
+  `assets/krdict.kfpf`로 WASM 산출물과
   분리해 게시한다. 각 외부 데이터의
   license notice도 package에 포함한다. 사용자는 필요한 파일을 배포물에 복사하거나 별도 호스트에
   올릴 수 있으며 npm binding은 특정 호스팅 URL을 고정하지 않는다. `@kfind/kfind/assets` export는
