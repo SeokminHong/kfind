@@ -15,6 +15,8 @@ calls still work when a scan selects between whole-source and comment search by 
 Use `--explain query`, `--explain match`, or `--explain no-match` for the corresponding
 `--explain-query`, `--explain-match`, and `--explain-no-match` options.
 
+Replace `--pos verb 걷다` with `v:걷다`. In a phrase, add the tag to each term whose part of speech should be fixed. An untagged term uses automatic inference.
+
 Default CLI search uses Inflection and Smart and finds both NFC and NFD forms. Scripts targeting NFC sources can use `--unicode-normalization nfc` on the native CLI or `--normalization nfc` on npm. POS tags, phrase search, CLI exit codes 0, 1, and 2, and the existing text and JSON output contracts still apply. Existing calls to Rust’s `Engine::compile` or JavaScript’s `Kfind.compile` and `Matcher.findAll` work as before. Updated morphology rules and dictionary entries can change the spans returned for some inputs.
 
 The native CLI and Rust report byte offsets. JavaScript and the npm CLI report UTF-16 code-unit offsets. JavaScript’s new `candidatePlan()` returns candidate conditions in `version: 1` format. Use your source index to find candidates and verify them against the same source text.
@@ -22,7 +24,7 @@ The native CLI and Rust report byte offsets. JavaScript and the npm CLI report U
 Unquoted parentheses group phrases and alternatives in a regular query. To find a parenthesis character, use `--literal '('`. If an earlier `--literal` call used phrase or alternative syntax, tag its literal atoms, as in `lit:사과 | lit:배`.
 
 ```bash
-printf '길을 걸었다.\n' | kfind --pos verb 걷다
+printf '길을 걸었다.\n' | kfind v:걷다
 printf '(괄호)\n' | kfind --literal '('
 ```
 

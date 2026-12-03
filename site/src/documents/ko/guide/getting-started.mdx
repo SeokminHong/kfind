@@ -15,10 +15,10 @@ kfind --check-data
 
 ## 첫 검색 [#first-search]
 
-`걷다`는 찾을 표제어이고 `--pos verb`는 동사 지정을 뜻합니다. 파일을 만들지 않고 표준 입력으로 확인할 수 있습니다.
+`걷다`는 찾을 표제어이고 `v:`는 동사 태그입니다. 파일을 만들지 않고 표준 입력으로 확인할 수 있습니다.
 
 ```bash
-printf '길을 걸었다.\n' | kfind --pos verb 걷다
+printf '길을 걸었다.\n' | kfind v:걷다
 ```
 
 결과에는 원문의 `길을 걸었다.`가 표시됩니다. 검색어와 표기가 달라도 활용형 `걸었다`를 찾은 것입니다. 검색 결과가 있으면 종료 코드 0, 없으면 1, 오류면 2입니다.
@@ -36,7 +36,7 @@ kfind -n 걷다 src docs
 Node.js 20 이상에서는 다음 명령으로 같은 표제어를 검색할 수 있습니다. npm CLI는 일치한 부분 문자열을 출력하며 네이티브의 줄 출력과 다릅니다.
 
 ```bash
-printf '길을 걸었다.\n' | npx @kfind/kfind --pos verb 걷다
+printf '길을 걸었다.\n' | npx @kfind/kfind v:걷다
 ```
 
 [JavaScript API](/reference/javascript)는 파일을 읽는 CLI와 별도로 문자열 검색을 제공합니다.

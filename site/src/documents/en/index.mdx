@@ -13,7 +13,7 @@ kfind searches Korean text by [lemma](/reference/glossary#lemma) and part of spe
 A verb query for `걷다` covers forms such as `걷고`, `걸어`, and `걸었다`. This command finds `걸었다` in standard input and prints the matching line.
 
 ```bash
-printf '길을 걸었다.\n' | kfind --pos verb 걷다
+printf '길을 걸었다.\n' | kfind v:걷다
 ```
 
 [Installation and first search](/guide/getting-started) · [Playground](/playground)

@@ -136,7 +136,7 @@ pub struct Args {
     pub paths: Vec<PathBuf>,
 
     /// Force one part of speech. Defaults to auto inference.
-    #[arg(long, value_enum)]
+    #[arg(long, value_enum, hide = true)]
     pub pos: Option<PosArg>,
 
     /// Choose literal, inflection, or derivation expansion. Defaults to inflection.
@@ -172,7 +172,7 @@ pub struct Args {
     pub literal: bool,
 
     /// Use only the lexicon embedded in the binary.
-    #[arg(long)]
+    #[arg(long, hide = true)]
     pub embedded: bool,
 
     /// Maximum Unicode scalar gap between phrase atoms. Defaults to 24.

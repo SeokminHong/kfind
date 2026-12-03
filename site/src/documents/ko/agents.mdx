@@ -77,7 +77,7 @@ Homebrew 설치본의 skill은 버전별 Cellar 경로 대신 안정적인 `opt`
 금지 표현 검사는 `--quiet`의 종료 코드로 결과 존재 여부를 판정할 수 있습니다. 리팩터링 후보를 수집할 때는 JSON Lines를 유지하고 경로와 span을 기준으로 중복을 제거합니다. 여러 표제어의 순서가 중요하면 별도 명령을 합치지 말고 [구 검색](/reference/glossary#phrase) [질의](/reference/glossary#query)와 `--max-gap`을 사용합니다.
 
 ```bash
-kfind --pos verb --quiet 사용하다 docs && exit 1
+kfind --quiet v:사용하다 docs && exit 1
 kfind --broad --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
 ```
 

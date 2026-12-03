@@ -10,7 +10,7 @@
 
 ```bash
 rg '걷다|걷고|걸어|걸었다' docs src
-kfind --pos verb 걷다 docs src
+kfind v:걷다 docs src
 ```
 
 ## 동사 활용형 일괄 검색 [#verb-inflections]
@@ -23,8 +23,8 @@ kfind --pos verb 걷다 docs src
 - [WebAssembly 플레이그라운드](/playground)
 
 ```bash
-kfind --pos verb 걷다 docs src
-kfind --pos verb --broad --json 걷다 docs src
+kfind v:걷다 docs src
+kfind --broad --json v:걷다 docs src
 ```
 
 ## 형태소 분석기와 형태 검색 엔진 [#analyzer-and-search-engine]
@@ -39,8 +39,8 @@ kfind --pos verb --broad --json 걷다 docs src
 함수명 주변의 한국어 주석과 문서를 탐색할 때는 넓은 `any`로 후보를 모은 뒤 `smart`로 다시 검증합니다. 정확한 identifier에는 literal mode를 사용합니다.
 
 ```bash
-kfind --pos verb --broad 변경하다 src
-kfind --pos verb 변경하다 src
+kfind --broad v:변경하다 src
+kfind v:변경하다 src
 kfind --literal parse_query crates
 ```
 
@@ -49,7 +49,7 @@ kfind --literal parse_query crates
 표제어와 활용형이 섞인 문서에서는 기본 inflection을 사용합니다. 특정 용어의 표기만 검사할 때는 각 literal 질의를 따로 실행합니다.
 
 ```bash
-kfind --pos noun 계약 docs README.md
+kfind n:계약 docs README.md
 kfind --literal contract-adjust docs site/src
 ```
 
@@ -58,6 +58,6 @@ kfind --literal contract-adjust docs site/src
 다음 명령은 네이티브 CLI의 일치 레코드에서 경로, 줄 번호, 원문과 일치 범위를 추출합니다. `spans`에는 표면형과 형태 근거가 함께 들어 있습니다.
 
 ```bash
-kfind --pos verb --broad --json 검증하다 crates/kfind-query |
+kfind --broad --json v:검증하다 crates/kfind-query |
   jq -c 'select(.type == "match") | {path, line, text, spans, offset_unit}'
 ```

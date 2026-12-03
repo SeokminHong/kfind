@@ -283,8 +283,8 @@ fn write_no_match_hints(
     }
     if suggest_pos {
         writer.write_all(language.select(
-            "  - Specify the intended part of speech with --pos or a query tag such as n: or v:.\n",
-            "  - 의도한 품사를 --pos나 n:, v: 같은 쿼리 태그로 지정해 보세요.\n",
+            "  - Specify the intended part of speech with a query tag such as n: or v:.\n",
+            "  - 의도한 품사를 n:, v: 같은 질의 태그로 지정해 보세요.\n",
         ).as_bytes()).map_err(CliError::Stderr)?;
     }
     if args.embedded {

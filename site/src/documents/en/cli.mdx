@@ -44,7 +44,7 @@ When `n:요리` searches `중국요리`, Smart accepts `요리` as a verified no
 
 ## Part-of-speech system [#pos]
 
-`--pos auto` collects analyses from the core [lexicon](/reference/glossary#lexicon), enriched predicate metadata, user lexicon, productive suffix patterns, and full-POS lexicon. Explicit coarse POS values are:
+An untagged query collects analyses from the core [lexicon](/reference/glossary#lexicon), enriched predicates, user lexicon, productive suffix patterns, and full-POS lexicon. Use query tags to narrow the part of speech.
 
 ```text
 noun (n:)          pronoun (pro:)     numeral (num:)
@@ -59,7 +59,7 @@ Verbs and adjectives use different final, connective, and [adnominal ending](/re
 
 Morphological search finds equivalent Hangul written in NFC or NFD. Returned ranges address the original text.
 
-Phrase atoms are matched independently and joined in source order. `--max-gap` limits the Unicode scalars between adjacent token spans and defaults to 24. A single-[atom](/reference/glossary#atom) query can use global `--pos`; multi-atom queries require per-atom POS tags.
+Phrase atoms are matched independently and joined in source order. `--max-gap` limits the Unicode scalars between adjacent token spans and defaults to 24. Add a POS tag to any atom whose part of speech you want to narrow.
 
 An unquoted, unescaped `|` finds any one of multiple atoms. Whitespace around it is optional. In a shell, quote the entire query to pass the operator to kfind. Alternatives may be phrases (`A B | C D`) or grouped (`(A | B) C`). Escape or quote literal operators. `--max-gap` applies between ordered atoms.
 

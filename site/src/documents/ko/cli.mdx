@@ -44,7 +44,7 @@ max-gap=24
 
 ## 품사 체계 [#pos]
 
-`--pos auto`는 core [형태 사전](/reference/glossary#lexicon), enriched 용언 metadata, user lexicon, 생산적 접미 패턴과 full [POS](/reference/glossary#part-of-speech) lexicon의 분석을 정해진 우선순위로 모읍니다. 다음 coarse POS 중 하나를 명시할 수도 있습니다.
+품사 태그를 생략하면 core [형태 사전](/reference/glossary#lexicon), 보강 용언, 사용자 사전, 생산적 접미 패턴과 full [POS](/reference/glossary#part-of-speech) 사전의 분석을 모읍니다. 찾을 품사는 질의 태그로 좁힐 수 있습니다.
 
 ```text
 noun (n:)          pronoun (pro:)     numeral (num:)
@@ -59,7 +59,7 @@ literal (lit:)
 
 형태 검색은 NFC와 NFD로 쓰인 같은 한글을 함께 찾습니다. 반환 범위는 원문의 위치를 가리킵니다.
 
-[구 검색](/reference/glossary#phrase)은 각 atom을 독립적으로 찾은 뒤 원문 순서대로 결합합니다. `--max-gap`은 앞 atom의 token 끝과 다음 atom의 token 시작 사이에 허용할 Unicode scalar 수이며, 기본값은 24입니다. atom이 하나면 전역 `--pos`를 사용할 수 있습니다. 여러 atom에는 각각 품사 태그를 지정해야 합니다.
+[구 검색](/reference/glossary#phrase)은 각 atom을 독립적으로 찾은 뒤 원문 순서대로 결합합니다. `--max-gap`은 앞 atom의 token 끝과 다음 atom의 token 시작 사이에 허용할 Unicode scalar 수이며, 기본값은 24입니다. 품사를 좁힐 atom에 태그를 붙입니다.
 
 따옴표나 이스케이프의 영향을 받지 않는 `|`는 여러 atom 중 하나를 찾습니다. 연산자 앞뒤 공백은 선택 사항입니다. CLI에서는 `|`를 질의의 일부로 전달하기 위해 질의 전체를 따옴표로 묶습니다. `A B | C D`처럼 구를 대안으로 쓰거나 `(A | B) C`처럼 괄호로 묶을 수 있습니다. 연산자 자체를 찾으려면 이스케이프하거나 따옴표로 묶습니다. `--max-gap`은 이어지는 atom 사이에 적용됩니다.
 

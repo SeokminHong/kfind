@@ -168,6 +168,8 @@ try {
   assert.equal(help.status, 0, help.stderr);
   assert.match(help.stdout, /kfind \[옵션\]/);
   assert.match(help.stdout, /kfind '걷다\|사용자' src/);
+  assert.match(help.stdout, /n:사용자 v:검증하다/);
+  assert.doesNotMatch(help.stdout, /--pos/);
 
   const version = execute(["--version"]);
   assert.equal(version.status, 0, version.stderr);

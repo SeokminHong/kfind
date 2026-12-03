@@ -591,23 +591,20 @@ mod tests {
         assert!(!korean.contains("[default:"));
         assert!(!korean.contains("[possible values:"));
         for token in [
-            "--pos",
             "--derived",
             "--exact",
             "--broad",
-            "--embedded",
             "--comments",
             "--text",
             "--raw",
             "--no-pager",
             "auto",
-            "verb",
             "--help",
         ] {
             assert!(english.contains(token));
             assert!(korean.contains(token));
         }
-        for token in ["--expand", "--boundary"] {
+        for token in ["--expand", "--boundary", "--pos", "--embedded"] {
             assert!(!english.contains(token));
             assert!(!korean.contains(token));
         }
