@@ -28,6 +28,8 @@ Syntax와 Frame은 Inflection·Derivation의 단일 Smart atom에 적용합니�
 
 Exploratory도 단일 Smart 형태 atom에 적용합니다. Literal·Token·Any·복합 구나 None에서는 기본 검색을 실행합니다. 정밀도와 함께 쓰면 표준 결과와 복구 결과에 같은 정밀 정책을 적용합니다. [Playground](/playground)에서 `아니다`와 `답이 아니다면 고칩니다.`를 입력하고 Exploratory와 Evidence를 선택하면 편집 근거를 확인할 수 있습니다. [실행 예제](/guide/migration-2#contextual) · [판정 원리](/internals/structural-verification)
 
+성분 자원을 제공하면 `n:포맷`으로 `포멧이라고`의 `포멧`을 찾을 수 있습니다. 복구기는 뒤의 지정사 활용까지 확인하고, 검색한 체언의 원문 범위와 자모 편집 근거를 반환합니다. 원래 체언과 지정사로도 분석되는 표면은 유보합니다.
+
 ## 자동화 [#automation]
 
 에이전트와 script는 `--json` 또는 native CLI의 JSON Lines 출력을 사용합니다. 검색 결과가 없는 정상 종료와 실행 오류를 종료 코드로 구분하고, stdout만 파서에 전달합니다.
