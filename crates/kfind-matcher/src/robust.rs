@@ -57,6 +57,7 @@ pub enum RecoveryRule {
     DubeolsikExtraKey,
     DubeolsikSubstituteKey,
     DubeolsikTransposeKeys,
+    RegionalPoliteEnding,
 }
 
 impl RecoveryRule {
@@ -81,6 +82,7 @@ impl RecoveryRule {
             Self::DubeolsikExtraKey => "dubeolsik.extra-key",
             Self::DubeolsikSubstituteKey => "dubeolsik.substitute-key",
             Self::DubeolsikTransposeKeys => "dubeolsik.transpose-keys",
+            Self::RegionalPoliteEnding => "regional-morphology.polite-ending",
         }
     }
 }
@@ -214,6 +216,7 @@ impl RobustMatcher {
         };
         let mut recovered = BTreeMap::new();
         let mut trailing_jamo_window_start = None;
+        let mut regional_polite_window_start = None;
         if let Some(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors
         {
@@ -298,6 +301,25 @@ impl RobustMatcher {
                     match branch {
                         RecoveryBranch::BoundaryEdit => {
                             let text = window.normalized();
+                            if plan.predicate_ending_variants
+                                && anchor.start == 0
+                                && regional_polite_window_start != Some(hit.span.start)
+                                && let Some(host) = text.strip_suffix('유')
+                                && anchor.end <= host.len()
+                            {
+                                regional_polite_window_start = Some(hit.span.start);
+                                let edit = host.len()..text.len();
+                                if has_source_competitor() {
+                                    site.record_window(
+                                        RecoveryTraceStage::AttestedSourceCompetition,
+                                        RecoveryRule::RegionalPoliteEnding,
+                                        &window,
+                                        edit,
+                                    );
+                                } else {
+                                    verify(edit, "요", RecoveryRule::RegionalPoliteEnding, None);
+                                }
+                            }
                             if anchor.start == 0
                                 && trailing_jamo_window_start != Some(hit.span.start)
                                 && let Some(edit) = surface::trailing_compatibility_jamo(text)
@@ -549,6 +571,21 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             | RecoveryRule::PredicateEndingHarmony
             | RecoveryRule::OeAdnominalVowelConfusion => {
                 span.start <= edit.start && edit.end <= span.end
+            }
+            RecoveryRule::RegionalPoliteEnding => {
+                span.start == 0
+                    && span.end == repair.analysis().len()
+                    && analysis_match.atoms.iter().any(|atom| {
+                        atom.core.end <= edit.start
+                            && atom.origins.iter().any(|origin| {
+                                let analysis = &matcher.plan().atoms[0].analyses
+                                    [usize::from(origin.analysis_index)];
+                                matches!(
+                                    analysis.coarse_pos,
+                                    CoarsePos::Verb | CoarsePos::Adjective
+                                )
+                            })
+                    })
             }
             RecoveryRule::ReplaceJamo
             | RecoveryRule::InsertJamo

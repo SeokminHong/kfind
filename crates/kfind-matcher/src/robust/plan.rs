@@ -39,6 +39,7 @@ pub(super) struct RobustPlan {
     pub(super) anchors: Option<AnchorEngine>,
     pub(super) branches: Vec<BTreeSet<RecoveryBranch>>,
     pub(super) limited: bool,
+    pub(super) predicate_ending_variants: bool,
 }
 
 struct BranchRegistry {
@@ -60,6 +61,7 @@ impl RobustPlan {
             include_nfd: plan.normalization == NormalizationMode::Canonical,
         };
         let mut limited = false;
+        let mut predicate_ending_variants = false;
         if policy == RobustnessPolicy::Exploratory
             && plan.graph.is_none()
             && plan.normalization != NormalizationMode::None
@@ -70,6 +72,9 @@ impl RobustPlan {
                 .iter()
                 .all(|analysis| analysis.coarse_pos == CoarsePos::Literal)
         {
+            predicate_ending_variants = atom.analyses.iter().any(|analysis| {
+                matches!(analysis.coarse_pos, CoarsePos::Verb | CoarsePos::Adjective)
+            });
             let mut surfaces = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
@@ -178,6 +183,7 @@ impl RobustPlan {
             anchors,
             branches,
             limited,
+            predicate_ending_variants,
         })
     }
 }
