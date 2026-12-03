@@ -7,31 +7,30 @@ use super::{InputFormat, LogicalRegion, RegionBuilder, markdown};
 pub(super) fn independent_prefix(source: &str) -> usize {
     let mut end = 0;
     let mut cut = 0;
-    for line in source.split_inclusive('\n') {
-        let Some(line_body) = line.strip_suffix('\n') else {
-            break;
-        };
-        let line_body = line_body.strip_suffix('\r').unwrap_or(line_body);
-        end += line.len();
-        if line_body.trim_matches([' ', '\t']).is_empty() {
-            cut = end;
-            continue;
-        }
-        let Some(body) = line_body.trim_start_matches([' ', '\t']).strip_prefix("//") else {
-            break;
-        };
-        let body = body
-            .strip_prefix('!')
-            .unwrap_or_else(|| body.trim_start_matches('/'))
-            .trim_start_matches([' ', '\t']);
-        if !markdown::is_independent_line(body) {
-            break;
-        }
-        if markdown::ends_independent_sentence(body) {
+    for (bytes, ends_sentence) in independent_lines(source) {
+        end += bytes;
+        if ends_sentence {
             cut = end;
         }
     }
     cut
+}
+
+fn independent_lines(source: &str) -> impl Iterator<Item = (usize, bool)> + '_ {
+    source.split_inclusive('\n').map_while(|line| {
+        let body = line.strip_suffix('\n')?;
+        let body = body.strip_suffix('\r').unwrap_or(body);
+        if body.trim_matches([' ', '\t']).is_empty() {
+            return Some((line.len(), true));
+        }
+        let body = body.trim_start_matches([' ', '\t']).strip_prefix("//")?;
+        let body = body
+            .strip_prefix('!')
+            .unwrap_or_else(|| body.trim_start_matches('/'))
+            .trim_start_matches([' ', '\t']);
+        markdown::is_independent_line(body)
+            .then(|| (line.len(), markdown::ends_independent_sentence(body)))
+    })
 }
 
 pub(super) fn visit_physical<B>(
@@ -63,6 +62,46 @@ pub(super) fn visit_physical<B>(
 }
 
 pub(super) fn visit<B>(
+    source: &str,
+    format: InputFormat,
+    complete_source: bool,
+    line_local: bool,
+    mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    const BATCH_BYTES: usize = 64 * 1024;
+    if complete_source
+        && line_local
+        && source.len() > BATCH_BYTES
+        && matches!(
+            format,
+            InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments
+        )
+        && independent_prefix(source) == source.len()
+    {
+        let mut start = 0;
+        let mut end = 0;
+        for (length, ends_sentence) in independent_lines(source) {
+            end += length;
+            if ends_sentence && (end - start >= BATCH_BYTES || end == source.len()) {
+                visit_regions(
+                    &source[start..end],
+                    format,
+                    true,
+                    line_local,
+                    |mut region| {
+                        region.shift_source(start);
+                        visit(region)
+                    },
+                )?;
+                start = end;
+            }
+        }
+        return ControlFlow::Continue(());
+    }
+    visit_regions(source, format, complete_source, line_local, visit)
+}
+
+fn visit_regions<B>(
     source: &str,
     format: InputFormat,
     complete_source: bool,

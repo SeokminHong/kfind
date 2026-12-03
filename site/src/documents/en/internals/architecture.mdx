@@ -71,6 +71,8 @@ Default output streams results by file. `--sort path` buffers results from all f
 
 `--comments --quiet` searches consecutive line comments in batches that end at independent sentences. It can stop reading a file or stdin once it confirms a match. Block comments and multiline markup are processed in regions that preserve their context.
 
+Full enumeration also builds the logical text and offset map per batch when consecutive line comments can be split at independent sentences.
+
 ## Execution-surface responsibilities [#execution-surfaces]
 
 <TechnicalList
