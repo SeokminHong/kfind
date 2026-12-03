@@ -569,8 +569,11 @@ fn run_kfind(
             || !matches!(recovery.precision, RecoveryPrecision::Morphology)
             || recovery.shadow
         {
-            let matcher =
-                kfind::RobustMatcher::new(matcher, recovery.policy, component_resource.clone());
+            let matcher = kfind::expert::RobustMatcher::new(
+                matcher,
+                recovery.policy,
+                component_resource.clone(),
+            );
             let (matches, diagnostics, trace) = if recovery.trace {
                 let (matches, diagnostics, trace) = matcher.find_all_traced(&case.text);
                 (matches, diagnostics, Some(trace))
