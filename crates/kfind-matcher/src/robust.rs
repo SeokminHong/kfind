@@ -315,7 +315,9 @@ impl RobustMatcher {
         {
             let standard = StandardSpans::new(&canonical);
             let source_resolver = if CHECK_SOURCE
-                && (!plan.particle_keys.is_empty() || plan.predicate_ending_variants)
+                && (!plan.particle_keys.is_empty()
+                    || plan.predicate_ending_variants
+                    || plan.whole_transpositions)
             {
                 self.component
                     .as_ref()
@@ -464,12 +466,13 @@ impl RobustMatcher {
                                         |edit, replacement, rule| {
                                             if has_source_competitor()
                                                 || *source_ending.get_or_insert_with(|| {
-                                                    source_resolver.as_ref().is_some_and(|resolver| {
-                                                        resolver.has_attested_predicate_ending_path(text)
-                                                            || resolver.has_nominal_with_optional_particles(text)
-                                                            || resolver.has_explicit_copula_after_nominal(text)
-                                                            || resolver.has_reduced_copula_after_nominal(text)
-                                                    })
+                                                    source_resolver.as_ref().is_some_and(
+                                                        |resolver| {
+                                                            surface::has_standard_source_form(
+                                                                resolver, text,
+                                                            )
+                                                        },
+                                                    )
                                                 })
                                             {
                                                 site.record_window(
@@ -563,6 +566,31 @@ impl RobustMatcher {
                                 None,
                                 EditTarget::Match,
                             );
+                        }
+                        RecoveryBranch::WholeTransposition(replacement) => {
+                            if anchor.start != 0 {
+                                continue;
+                            }
+                            if self.component.is_none() {
+                                status = status.max(RecoverySearchStatus::MissingResource);
+                                continue;
+                            }
+                            let text = window.normalized();
+                            let rule = RecoveryRule::DubeolsikTransposeKeys;
+                            if has_source_competitor()
+                                || source_resolver.as_ref().is_some_and(|resolver| {
+                                    surface::has_standard_source_form(resolver, text)
+                                })
+                            {
+                                site.record_window(
+                                    RecoveryTraceStage::AttestedSourceCompetition,
+                                    rule,
+                                    &window,
+                                    anchor.clone(),
+                                );
+                            } else {
+                                verify(anchor.clone(), replacement, rule, None, EditTarget::Match);
+                            }
                         }
                         RecoveryBranch::ParticleTail => {
                             if standard.contains_span(&window.raw_span()) {
