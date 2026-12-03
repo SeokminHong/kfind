@@ -153,9 +153,6 @@ export const englishTranslation: Readonly<
     'Check syntax together with Korean Basic Dictionary frames.',
   'playground.recovery.label': 'Input recovery',
   'playground.recovery.off': 'Off',
-  'playground.recovery.conservative': 'Conservative',
-  'playground.recovery.conservativeDescription':
-    'Returns the same spans as Off while no recovery rule meets the acceptance criteria.',
   'playground.recovery.exploratory': 'Exploratory · experimental',
   'playground.recovery.exploratoryDescription':
     'Try repairs for typos, spacing, and inflection variants.',

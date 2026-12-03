@@ -42,11 +42,11 @@ fn recovery_status_distinguishes_unsupported_and_incomplete_searches() {
         assert_eq!(report.status, RecoverySearchStatus::Unsupported);
     }
 
-    for policy in [RobustnessPolicy::Off, RobustnessPolicy::Conservative] {
-        let matcher = engine.compile_robust("v:읽다", &options, policy).unwrap();
-        let (_, report) = matcher.find_all_with_report(&long_token);
-        assert_eq!(report.status, RecoverySearchStatus::Complete);
-    }
+    let matcher = engine
+        .compile_robust("v:읽다", &options, RobustnessPolicy::Off)
+        .unwrap();
+    let (_, report) = matcher.find_all_with_report(&long_token);
+    assert_eq!(report.status, RecoverySearchStatus::Complete);
 
     let limited = CompileOptions {
         limits: kfind_query::PlanLimits {
@@ -81,14 +81,14 @@ fn recovers_at_a_separate_location_and_preserves_standard_provenance() {
         .unwrap()
         .find_all(text.as_bytes());
 
-    for policy in [RobustnessPolicy::Off, RobustnessPolicy::Conservative] {
-        let matcher = engine.compile_robust("학교", &options, policy).unwrap();
-        let (matches, diagnostics) = matcher.find_all(text);
-        assert_eq!(matches.len(), canonical.len());
-        assert_eq!(matches[0].matched, canonical[0]);
-        assert!(matches[0].recovery.is_none());
-        assert_eq!(diagnostics.anchor_hits, 0);
-    }
+    let matcher = engine
+        .compile_robust("학교", &options, RobustnessPolicy::Off)
+        .unwrap();
+    let (matches, diagnostics) = matcher.find_all(text);
+    assert_eq!(matches.len(), canonical.len());
+    assert_eq!(matches[0].matched, canonical[0]);
+    assert!(matches[0].recovery.is_none());
+    assert_eq!(diagnostics.anchor_hits, 0);
 
     let matcher = engine
         .compile_robust("학교", &options, RobustnessPolicy::Exploratory)

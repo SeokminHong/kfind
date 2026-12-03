@@ -18,7 +18,7 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument(
-        "--mode", choices=["off", "conservative", "exploratory"], default="exploratory"
+        "--mode", choices=["off", "exploratory"], default="exploratory"
     )
     parser.add_argument("--bytes", type=int, default=100 * 1024)
     parser.add_argument("--repeat", type=int, default=500)
