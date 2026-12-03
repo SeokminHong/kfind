@@ -1051,6 +1051,33 @@ fn generated_auxiliary_does_not_reclassify_a_different_whole_predicate() {
 }
 
 #[test]
+fn generated_resultative_keeps_the_attested_host_boundary() {
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let source = [9; 32];
+    let entries = [
+        component_entry("기울", "VV", 0),
+        component_entry("울", "VV", 0),
+        component_entry("어", "EC", 0),
+        component_entry("졌다", "VX+EP+EF", 0),
+    ];
+    let bytes = encode_component_resource(source, &entries).unwrap();
+    let resource = Arc::new(decode_component_resource("fixture", bytes, &source).unwrap());
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let text = "달이 기울어졌다. 누군가는 울어졌다.";
+    for (query, expected) in [("v:울다", "울어졌다"), ("v:기울다", "기울어졌다")] {
+        let plan = Arc::new(compile_query(query, &CompileOptions::default(), &analyzer).unwrap());
+        let matcher = MorphMatcher::with_component_resource(plan, Arc::clone(&resource)).unwrap();
+        let actual = matcher
+            .find_all_with_meta(text.as_bytes())
+            .into_iter()
+            .map(|matched| &text[matched.span])
+            .collect::<Vec<_>>();
+        assert_eq!(actual, [expected], "{query}");
+    }
+}
+
+#[test]
 fn source_connective_supports_a_contracted_resultative_with_a_whole_analysis() {
     for (lemma, anchor, surface) in [
         ("이루다", "이뤄", "이뤄지고"),
