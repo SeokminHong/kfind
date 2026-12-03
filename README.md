@@ -233,7 +233,7 @@ Smart 단일 질의는 선택적 `robust` 빌드에서 국소 띄어쓰기, 일�
 복구할 수 있습니다. `exploratory`는 복구 위치의 원문 범위와 적용 규칙을 반환합니다.
 두벌식 키 하나의 오류로 음절 경계가 바뀐 `아낸소`도 `n:안내소`로 찾을 수 있습니다.
 연속 키가 중복된 `집어넣음으면`은 `v:집어넣다`로 어절 전체를 찾을 수 있습니다.
-`off`와 현재 `conservative`는 기존 검색을 실행합니다.
+`off`는 표준 검색을 실행합니다.
 
 ```sh
 cargo build --release -p kfind-cli --features robust --bin kfind-robust

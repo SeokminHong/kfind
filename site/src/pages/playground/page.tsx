@@ -461,11 +461,6 @@ function PlaygroundSettings({
   const recoveryOptions = [
     { value: RecoveryPolicy.Off, label: t('playground.recovery.off') },
     {
-      value: RecoveryPolicy.Conservative,
-      label: t('playground.recovery.conservative'),
-      description: t('playground.recovery.conservativeDescription'),
-    },
-    {
       value: RecoveryPolicy.Exploratory,
       label: t('playground.recovery.exploratory'),
       description: t('playground.recovery.exploratoryDescription'),

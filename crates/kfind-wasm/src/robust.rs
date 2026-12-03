@@ -10,7 +10,7 @@ use crate::{Kfind, parse_compile_options};
 
 #[wasm_bindgen(typescript_custom_section)]
 const ROBUST_TYPES: &str = r#"
-export type RobustnessPolicy = "off" | "conservative" | "exploratory";
+export type RobustnessPolicy = "off" | "exploratory";
 export interface RecoveryEvidence {
   readonly ruleId: string;
   readonly supportingRuleIds: readonly string[];
@@ -61,7 +61,6 @@ impl Kfind {
     ) -> Result<RobustMatcher, JsError> {
         let policy = match policy {
             "off" => RobustnessPolicy::Off,
-            "conservative" => RobustnessPolicy::Conservative,
             "exploratory" => RobustnessPolicy::Exploratory,
             _ => return Err(JsError::new("invalid robustness policy")),
         };

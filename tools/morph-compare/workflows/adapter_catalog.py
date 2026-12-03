@@ -118,26 +118,9 @@ def adapters(args, resources):
         ("smart-untagged", "inflection", "smart", "untagged", "off", "off"),
         ("derivation", "derivation", "smart", "explicit", "off", "off"),
         ("robust-off", "inflection", "smart", "explicit", "compiled-off", "off"),
-        ("conservative", "inflection", "smart", "explicit", "conservative", "off"),
         ("exploratory", "inflection", "smart", "explicit", "exploratory", "off"),
         ("syntax", "inflection", "smart", "explicit", "off", "syntax"),
         ("frame", "inflection", "smart", "explicit", "off", "frame"),
-        (
-            "conservative-syntax",
-            "inflection",
-            "smart",
-            "explicit",
-            "conservative",
-            "syntax",
-        ),
-        (
-            "conservative-frame",
-            "inflection",
-            "smart",
-            "explicit",
-            "conservative",
-            "frame",
-        ),
     ]:
         required = "KFIND_COMPONENT_RESOURCE" in resources or boundary != "smart"
         if (

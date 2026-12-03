@@ -33,7 +33,6 @@ use crate::{AnalysisWindowError, AnchorBuildError, DEFAULT_ANALYSIS_WINDOW_LIMIT
 pub enum RobustnessPolicy {
     #[default]
     Off,
-    Conservative,
     Exploratory,
 }
 

@@ -346,7 +346,6 @@ fn main() -> Result<()> {
         }
         let policy = match arguments[2].as_str() {
             "off" => RobustnessPolicy::Off,
-            "conservative" => RobustnessPolicy::Conservative,
             "exploratory" => RobustnessPolicy::Exploratory,
             value => bail!("unknown robustness policy {value:?}"),
         };

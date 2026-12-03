@@ -6,7 +6,6 @@ export enum PrecisionPolicy {
 
 export enum RecoveryPolicy {
   Off = 'off',
-  Conservative = 'conservative',
   Exploratory = 'exploratory',
 }
 

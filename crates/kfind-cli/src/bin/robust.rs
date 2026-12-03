@@ -17,7 +17,6 @@ const SEARCH_BLOCK_BYTES: usize = 128 * 1024;
 #[derive(Clone, Copy, ValueEnum)]
 enum Policy {
     Off,
-    Conservative,
     Exploratory,
 }
 
@@ -109,7 +108,6 @@ fn search(args: Args) -> Result<bool, Box<dyn std::error::Error>> {
     };
     let policy = match args.policy {
         Policy::Off => RobustnessPolicy::Off,
-        Policy::Conservative => RobustnessPolicy::Conservative,
         Policy::Exploratory => RobustnessPolicy::Exploratory,
     };
     let matcher = RobustMatcher::new(matcher, policy, component);

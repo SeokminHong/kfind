@@ -201,7 +201,6 @@ fn main() -> Result<()> {
         robustness: match robust.as_str() {
             "off" => None,
             "compiled-off" => Some(RobustnessPolicy::Off),
-            "conservative" => Some(RobustnessPolicy::Conservative),
             "exploratory" => Some(RobustnessPolicy::Exploratory),
             _ => bail!("unknown recovery {robust}"),
         },

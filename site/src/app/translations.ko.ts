@@ -142,9 +142,6 @@ export const koreanTranslation = {
     '통사 구조와 함께 한국어기초사전 문형을 확인합니다.',
   'playground.recovery.label': '입력 복구',
   'playground.recovery.off': 'Off',
-  'playground.recovery.conservative': 'Conservative',
-  'playground.recovery.conservativeDescription':
-    '현재 검증을 통과한 복구 규칙이 없어 Off와 같은 범위를 반환합니다.',
   'playground.recovery.exploratory': 'Exploratory · 실험',
   'playground.recovery.exploratoryDescription':
     '오타·띄어쓰기·활용 변형의 복구 후보를 확인합니다.',
