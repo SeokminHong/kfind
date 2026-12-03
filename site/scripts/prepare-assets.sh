@@ -54,6 +54,13 @@ test "$(sha256_file "$full_pos_dir/lexicon.bin")" = "$(<"$repo_root/data/generat
 install -m 0644 "$full_pos_dir/lexicon.bin" "$wasm_dir/full-pos.bin"
 install -m 0644 "$repo_root/data/enriched/predicates.tsv" "$wasm_dir/predicates.enriched.tsv"
 
+component_dir="$repo_root/target/component-resource"
+component="$component_dir/morphology-component-compact.kfc"
+if [[ ! -f "$component" ]] || [[ "$(sha256_file "$component")" != "$(<"$repo_root/data/generated/morphology-component-compact.sha256")" ]]; then
+  "$repo_root/scripts/build-component-resource.sh" "$component_dir"
+fi
+node "$site_dir/scripts/export-search-pipeline.mjs" "$component"
+
 install -m 0644 \
   "$benchmark_snapshot" \
   "$benchmark_dir/site-morphology.json"

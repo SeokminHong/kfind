@@ -143,6 +143,42 @@ export const englishTranslation: Readonly<
   'navigation.section.overview.product_purpose': 'Product purpose',
   'navigation.section.overview.search_model': 'Search-directed morphology',
   'navigation.section.overview.usage_profiles': 'Usage profiles',
+  'pipeline.anchors': 'Source anchors',
+  'pipeline.caption':
+    'Anchor highlights show occurrences of fixed strings compiled by the engine. Verification and output show the WASM raw search results. Ranges use UTF-16 indices with exclusive ends.',
+  'pipeline.compile.gap':
+    'The phrase permits up to {{count}} Unicode scalar values between atoms.',
+  'pipeline.compile.literal':
+    'The entire query becomes the source search anchor.',
+  'pipeline.compile.morphology':
+    'Part-of-speech and inflection rules compile the query into candidate programs with {{count}} NFC and NFD anchors.',
+  'pipeline.core': 'Core span',
+  'pipeline.emit': 'Source matches: {{count}}',
+  'pipeline.empty': 'No ranges were returned.',
+  'pipeline.incomplete': 'Verification status',
+  'pipeline.matches': 'Source match ranges',
+  'pipeline.mode': 'Search mode',
+  'pipeline.mode.broad':
+    'Check particles and endings, and allow matches inside words.',
+  'pipeline.mode.exact':
+    'Verify morphology and require word boundaries on both sides.',
+  'pipeline.mode.literal':
+    'Compare the exact sequence of input characters with the source.',
+  'pipeline.mode.smart':
+    'Check particles, endings, word boundaries, and component structure where required.',
+  'pipeline.query': 'Query',
+  'pipeline.sample': 'Example',
+  'pipeline.sample.boundary': 'Particles and word boundaries',
+  'pipeline.sample.inflection': 'Irregular ㄷ inflection',
+  'pipeline.sample.normalization': 'NFC and NFD spelling',
+  'pipeline.sample.phrase': 'Phrases and alternatives',
+  'pipeline.scan': 'Anchor occurrences in the source: {{count}}.',
+  'pipeline.stage.compile': 'Compile',
+  'pipeline.stage.emit': 'Output',
+  'pipeline.stage.scan': 'Scan',
+  'pipeline.stage.verify': 'Verify',
+  'pipeline.stages': 'Search stages',
+  'pipeline.token': 'Token span',
   'playground.precision.label': 'Contextual precision',
   'playground.precision.morphology': 'Morphology',
   'playground.precision.syntax': 'Syntax Precision',

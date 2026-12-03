@@ -1,6 +1,12 @@
+import { SearchPipeline } from '../../../components/mdx/search-pipeline';
+
 <Eyebrow>INTERNALS · EXECUTION</Eyebrow>
 
 # Execution pipeline
+
+## Search diagram [#search-diagram]
+
+<SearchPipeline />
 
 ## Compilation [#compile]
 
@@ -32,17 +38,6 @@ A fixed anchor locates a candidate in `길을 걸었다.`. The search uses a sin
 An anchor hit executes only its linked programs. The verifier checks core, particle or ending states, boundaries, and optional structural constraints in order.
 
 Here the verifier consumes the past prefinal ending and the final ending to confirm a predicate path for `걸었다`. Smart builds a component lattice and prepares neighboring tokens when the program requires structural evidence. See [structural verification](/internals/structural-verification) for competing paths and unavailable decisions.
-
-<TechnicalList
-  kind="pipeline"
-  labels={[
-    'Compile the ㄷ-irregular program',
-    'Find the 걸었 anchor at source byte 7',
-    'Validate ending continuation and the right boundary',
-    'Return the source UTF-8 byte range',
-  ]}
-  legend="Data passed through the search for one query atom in ‘길을 걸었다.’"
-/>
 
 ## Emission [#emit]
 
