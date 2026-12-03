@@ -23,20 +23,16 @@ pub(super) fn has_nominal_copula_boundary(
     boundary: usize,
 ) -> bool {
     let (nominal, suffix) = text.split_at(boundary);
-    if !nominal
-        .chars()
-        .next_back()
-        .is_some_and(|last| verify_copula_surface_after_nominal(last, suffix))
-    {
+    let Some(last) = nominal.chars().next_back() else {
         return false;
-    }
+    };
     let mut attested = false;
     resource.common_prefix_positions(nominal.as_bytes(), |length, positions| {
         if length == nominal.len() {
             attested = matches!(positions, [position] if position.is_nominal_tag());
         }
     });
-    attested
+    attested && verify_copula_surface_after_nominal(last, suffix)
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]

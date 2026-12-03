@@ -28,6 +28,8 @@ Syntax and Frame apply to a single Smart atom with Inflection or Derivation. Sam
 
 Exploratory also applies to a single Smart morphology atom. Literal, Token, Any, compound phrases, and normalization set to None use basic search. When combined with precision, standard and recovered hits follow the same precision policy. In the [Playground](/playground), enter `아니다` and `답이 아니다면 고칩니다.`, then select Exploratory and Evidence to inspect the edit. [Runnable examples](/guide/migration-2#contextual) · [Verification design](/internals/structural-verification)
 
+With the component resource, `n:포맷` can find `포멧` in `포멧이라고`. Recovery verifies the following copula and returns the original nominal span with the jamo edit. It defers recovery when the original spelling has a verified nominal and copula analysis.
+
 ## Automation [#automation]
 
 Agents and scripts use `--json` or the native JSON Lines output. Use the exit status to distinguish a normal no-match result from an execution failure, and feed only stdout into the parser.

@@ -15,6 +15,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use kfind_data::ComponentResource;
+use kfind_morph::CoarsePos;
 use kfind_query::{PhraseMatch, VerifiedSpan};
 
 use self::coordinates::RecoveredWindow;
@@ -211,6 +212,7 @@ impl RobustMatcher {
                 let site = RecoverySite {
                     anchor: &hit.span,
                     trace,
+                    component: self.component.as_deref(),
                 };
                 site.record_anchor(RecoveryTraceStage::Anchor);
                 let branches = &plan.branches[hit.anchor_index];
@@ -268,7 +270,7 @@ impl RobustMatcher {
                             edit,
                         );
                     }
-                    verify_repair(
+                    verify_repair::<CHECK_SOURCE>(
                         matcher,
                         &canonical,
                         &site,
@@ -444,9 +446,41 @@ impl RobustMatcher {
 struct RecoverySite<'a, T> {
     anchor: &'a Range<usize>,
     trace: &'a T,
+    component: Option<&'a ComponentResource>,
 }
 
 impl<T: RecoveryTrace> RecoverySite<'_, T> {
+    fn supports_nominal_copula_edit<const CHECK_SOURCE: bool>(
+        &self,
+        matcher: &MorphMatcher,
+        repair: &RecoveredWindow<'_>,
+        matched: &PhraseMatch,
+        edit: &Range<usize>,
+    ) -> bool {
+        let Some(resource) = self.component else {
+            return false;
+        };
+        let span = &matched.span;
+        // A syllable-to-syllable edit preserves the byte boundary before the copula.
+        span.start == 0
+            && edit.end <= span.end
+            && repair.source().get(span.end..) == repair.analysis().get(span.end..)
+            && matched.atoms.iter().any(|atom| {
+                atom.core == *span
+                    && atom.origins.iter().any(|origin| {
+                        let analysis =
+                            &matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)];
+                        matches!(
+                            analysis.coarse_pos,
+                            CoarsePos::Noun | CoarsePos::Pronoun | CoarsePos::Numeral
+                        )
+                    })
+            })
+            && surface::has_nominal_copula_boundary(resource, repair.analysis(), span.end)
+            && (!CHECK_SOURCE
+                || !surface::has_nominal_copula_boundary(resource, repair.source(), span.end))
+    }
+
     fn record_anchor(&self, stage: RecoveryTraceStage) {
         self.trace
             .record(|| RecoveryTraceEvent::new(self.anchor, stage));
@@ -468,7 +502,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
     }
 }
 
-fn verify_repair(
+fn verify_repair<const CHECK_SOURCE: bool>(
     matcher: &MorphMatcher,
     canonical: &[PhraseMatch],
     site: &RecoverySite<'_, impl RecoveryTrace>,
@@ -504,6 +538,16 @@ fn verify_repair(
             | RecoveryRule::PredicateEndingHarmony
             | RecoveryRule::OeAdnominalVowelConfusion => {
                 span.start <= edit.start && edit.end <= span.end
+            }
+            RecoveryRule::ReplaceJamo | RecoveryRule::InsertJamo | RecoveryRule::RemoveJamo
+                if span.end < repair.analysis().len() =>
+            {
+                site.supports_nominal_copula_edit::<CHECK_SOURCE>(
+                    matcher,
+                    repair,
+                    analysis_match,
+                    &edit,
+                )
             }
             _ => span.start == 0 && span.end == repair.analysis().len(),
         };

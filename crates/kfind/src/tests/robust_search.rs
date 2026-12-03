@@ -459,6 +459,51 @@ fn exact_variants_report_the_full_raw_edit() {
 }
 
 #[test]
+fn recovers_the_edited_nominal_before_an_intact_copula() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("포맷", "NNG"),
+                component_entry("때문", "NNB"),
+                component_entry("대문", "NNG"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    let matcher = engine
+        .compile_robust("포맷", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    for (text, nominal, typo) in [
+        ("🙂 포멧이라고 부른다.", "포멧", "멧"),
+        ("🙂 포멧이라고 부른다.", "포멧", "멧"),
+    ] {
+        let (matches, _) = matcher.find_all(text);
+        let [found] = matches.as_slice() else {
+            panic!("expected one nominal recovery, got {matches:?}");
+        };
+        assert_eq!(found.matched.span, "🙂 ".len().."🙂 ".len() + nominal.len());
+        let evidence = found.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::ReplaceJamo);
+        assert_eq!(&text[evidence.raw_edit.clone()], typo);
+        assert_eq!(evidence.analysis_input, "포맷이라고");
+    }
+    assert!(matcher.find_all("포멧이라고부").0.is_empty());
+
+    let matcher = engine
+        .compile_robust("때문", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    assert!(matcher.find_all("온전한 대문이에요.").0.is_empty());
+}
+
+#[test]
 fn dictionary_nominals_keep_their_verified_particle_chain() {
     let engine = Engine::with_component_resource(
         encode_component_resource(
