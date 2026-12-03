@@ -53,7 +53,9 @@ Query Matrix의 판정 단위는 질의·문서 쌍입니다. 정확 범위의 �
 같았습니다. 동일 입력을 Node.js에서 다시 실행하면 26건 모두 Precise 단독에서
 `verification-limit`이고 Fuzzy 단독에서는 완료로 나옵니다. 미완료 26건에서
 상세 설정에 따른 검증 상태 차이는 0건입니다. 검색 상태에는 문맥 창 또는
-격자 노드의 한도 도달이 같은 사유로 기록됩니다.
+격자 노드의 한도 도달이 같은 사유로 기록됩니다. Native의 정책 판정 직전에
+사유를 기록한 별도 진단 빌드에서 이 26개 질의의 후보 28개는 모두 정규화 문맥 창
+64 Unicode scalar 한도에 도달했습니다. [개별 후보의 사유](assets/2026-12-04-search-integration/native-limit-causes.json)
 
 ## 독립 품질 평가
 
@@ -176,3 +178,13 @@ node "$shared/platform-node.mjs" PACKAGE NATIVE RESOURCE_DIR BROWSER_REPORT
 디코딩된 자원 바이트와 개별 장기 작업을 담았습니다.
 WASM 함수별 관측은 Binaryen 117의
 `wasm-opt WASM_BINARY --all-features --metrics --func-metrics`로 수집했습니다.
+
+미완료 원인을 다시 확인하려면 진단 빌드의 `contextual_precision_with_status`
+정책 콜백에서 `VerificationLimit` 관측의 `ContextualUnavailable` 값을
+`kfind-audit-limit ` 접두어와 Rust `Debug` 형식으로 stderr에 기록합니다.
+계측은 측정용 릴리스 빌드와 분리했습니다.
+
+```sh
+node "$audit/native-limit-causes.mjs" DIAGNOSTIC_RUNNER canonical.jsonl \
+  verification-causes-final.json RESOURCE_DIR
+```
