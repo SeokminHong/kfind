@@ -167,6 +167,40 @@ fn shared_search_combines_recovered_atoms_along_the_original_query_paths() {
 }
 
 #[test]
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+fn compound_search_preserves_a_recovered_atom_with_incomplete_precision() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let source = format!("/// 🙂 답이 아니**다면** {}.\n", "x".repeat(70));
+    let output = engine
+        .search(
+            &source,
+            "n:답 adj:아니다",
+            SearchQueryOptions {
+                fuzzy: true,
+                precise: true,
+                ..SearchQueryOptions::default()
+            },
+            SourceOptions {
+                scope: InputScope::Comments,
+                extension: "rs",
+                ..SourceOptions::default()
+            },
+        )
+        .unwrap();
+
+    let [hit] = output.matches.as_slice() else {
+        panic!("expected the compound occurrence: {:?}", output.matches);
+    };
+    assert_eq!(
+        surfaces(&source, &hit.routed.matched.span, &hit.fragments),
+        "답이 아니다면"
+    );
+    assert_eq!(hit.routed.query_atom_indices, [0, 1]);
+    assert!(hit.recovered);
+    assert_eq!(output.status, SearchStatus::VerificationLimit);
+}
+
+#[test]
 fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
     let engine = Engine::new().unwrap();
     let source = "걸었다. 걸었다. **걸었다**";

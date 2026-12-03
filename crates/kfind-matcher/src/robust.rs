@@ -389,7 +389,7 @@ impl RobustMatcher {
                                   rule,
                                   word_break: Option<WordBreak>,
                                   target| {
-                    let Some(repair) =
+                    let Ok(repair) =
                         RecoveredWindow::for_rule(&window, edit.clone(), replacement, rule)
                     else {
                         diagnostics.window_rejections += 1;
