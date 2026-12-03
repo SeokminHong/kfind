@@ -75,14 +75,14 @@ npm pack ./packages/kfind
 npm install /path/to/kfind/kfind-kfind-2.0.0.tgz
 ```
 
-`createKfind()`는 패키지의 사전 리소스로 재사용할 검색 엔진을 준비합니다.
-같은 질의를 여러 원문에 실행할 때는 `compile`로 매처를 준비합니다.
+`createKfind()`는 재사용할 검색 엔진을 만듭니다. 비동기 `compile`은 질의와
+필요한 자료를 준비합니다. 같은 질의의 매처는 여러 원문을 동기로 검색합니다.
 
 ```js
 import { createKfind } from "@kfind/kfind";
 
 const engine = await createKfind();
-const matcher = engine.compile("걷다");
+const matcher = await engine.compile("걷다");
 try {
   const text = "길을 걸어 갔다.";
   for (const match of matcher.search(text).matches) {

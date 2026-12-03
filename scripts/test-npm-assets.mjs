@@ -40,54 +40,54 @@ try {
   }
   const assets = join(isolated, "assets");
   await mkdir(assets);
-  await cp(enrichedPredicatesFileUrl, join(assets, "predicates.enriched.tsv"));
   const { createKfind: createIsolatedEngine } = await import(pathToFileURL(join(isolated, "node.js")));
   const lazy = await createIsolatedEngine();
   try {
-    const literal = lazy.search("🙂 **사용자**", "**사용자**", { mode: "literal" });
+    const literal = await lazy.search("🙂 **사용자**", "**사용자**", { mode: "literal" });
     assert.equal(literal.matches.length, 1);
-    assert.throws(() => lazy.compile("v:걷다", { mode: "exact" }), { code: "ENOENT" });
+    await assert.rejects(lazy.compile("v:걷다", { mode: "exact" }), { code: "ENOENT" });
     await cp(fullPosFileUrl, join(assets, "full-pos.bin"));
-    assert.equal(lazy.search("길을 걸었다.", "v:걷다", { mode: "exact" }).matches.length, 1);
-    assert.throws(() => lazy.compile("adv:매우"), { code: "ENOENT" });
-    assert.equal(lazy.search("config=npm", "lit:npm", { mode: "broad" }).matches.length, 1);
+    await cp(enrichedPredicatesFileUrl, join(assets, "predicates.enriched.tsv"));
+    assert.equal((await lazy.search("길을 걸었다.", "v:걷다", { mode: "exact" })).matches.length, 1);
+    await assert.rejects(lazy.compile("adv:매우"), { code: "ENOENT" });
+    assert.equal((await lazy.search("config=npm", "lit:npm", { mode: "broad" })).matches.length, 1);
     const broad = { mode: "broad" };
     const optionalQuery = "pro:우리";
     const optionalSource = "울 아이가 먼저 나왔어요. 울 것 같다. 울타리를 고쳤다.";
-    assert.throws(() => lazy.compile(optionalQuery, broad), { code: "ENOENT" });
-    assert.throws(() => lazy.compile("안내소", { fuzzy: true }), { code: "ENOENT" });
-    assert.throws(
-      () => lazy.compile("v:걷다", { mode: "broad", fuzzy: true }),
+    await assert.rejects(lazy.compile(optionalQuery, broad), { code: "ENOENT" });
+    await assert.rejects(lazy.compile("안내소", { fuzzy: true }), { code: "ENOENT" });
+    await assert.rejects(
+      lazy.compile("v:걷다", { mode: "broad", fuzzy: true }),
       { name: "UnsupportedSearchOptions" },
     );
     const component = join(assets, "morphology-component-compact.kfc");
     await cp(componentResourceFileUrl, component);
-    const cold = lazy.search(optionalSource, optionalQuery, broad);
+    const cold = await lazy.search(optionalSource, optionalQuery, broad);
     assert.deepEqual(cold.matches.map(({ start, end }) => optionalSource.slice(start, end)), ["울"]);
     const afterAnotherQuery = await createIsolatedEngine();
     try {
-      assert.equal(afterAnotherQuery.search("매우 빠르다.", "adv:매우").matches.length, 1);
-      const prepared = afterAnotherQuery.compile(optionalQuery, broad);
+      assert.equal((await afterAnotherQuery.search("매우 빠르다.", "adv:매우")).matches.length, 1);
+      const prepared = await afterAnotherQuery.compile(optionalQuery, broad);
       try {
         assert.deepEqual(prepared.search(optionalSource), cold);
         assert.deepEqual(prepared.search(optionalSource), cold);
       } finally {
         prepared.free();
       }
-      assert.deepEqual(afterAnotherQuery.search(optionalSource, optionalQuery, broad), cold);
+      assert.deepEqual(await afterAnotherQuery.search(optionalSource, optionalQuery, broad), cold);
     } finally {
       afterAnotherQuery.free();
     }
     const precise = { precise: true };
-    assert.throws(() => lazy.compile("v:검증하다", precise), { code: "ENOENT" });
+    await assert.rejects(lazy.compile("v:검증하다", precise), { code: "ENOENT" });
     const frames = join(assets, "krdict.kfpf");
     await cp(predicateFramesFileUrl, frames);
-    const checked = lazy.search("검증했다.", "v:검증하다", precise);
+    const checked = await lazy.search("검증했다.", "v:검증하다", precise);
     assert.equal(checked.matches.length, 1);
     assert.equal(checked.progress.precisionProfile, "syntax-and-frames");
     await rm(component);
     await rm(frames);
-    assert.deepEqual(lazy.search("검증했다.", "v:검증하다", precise), checked);
+    assert.deepEqual(await lazy.search("검증했다.", "v:검증하다", precise), checked);
   } finally {
     lazy.free();
   }
@@ -99,9 +99,9 @@ const engine = await createKfind();
 try {
   const source = "🙂 사용자의 입력을 검증했다.";
   const query = "n:사용자 v:검증하다";
-  const matcher = engine.compile(query);
+  const matcher = await engine.compile(query);
   try {
-    const result = engine.search(source, query, { limit: 1 });
+    const result = await engine.search(source, query, { limit: 1 });
     assert.deepEqual(result, matcher.search(source, { limit: 1 }));
     assert.equal(source.slice(result.matches[0].start, result.matches[0].end), "사용자의 입력을 검증했다");
     assert.deepEqual(result.progress, { enumeration: "limited", verification: "complete" });
@@ -113,20 +113,20 @@ try {
   } finally {
     matcher.free();
   }
-  assert.throws(() => engine.compile("검증", { mode: "literal", derived: true }), /literal search/);
-  assert.throws(() => engine.compile("검증", { scope: "comments" }), /scope/);
-  assert.throws(() => engine.search(source, query, { unknown: true }), /unknown/);
+  await assert.rejects(engine.compile("검증", { mode: "literal", derived: true }), /literal search/);
+  await assert.rejects(engine.compile("검증", { scope: "comments" }), /scope/);
+  await assert.rejects(engine.search(source, query, { unknown: true }), /unknown/);
   assert.deepEqual(
-    engine.search(source, query, {
+    await engine.search(source, query, {
       mode: undefined, derived: undefined, fuzzy: undefined, precise: undefined,
       scope: undefined, extension: undefined, maxGap: undefined, limit: undefined,
     }),
-    engine.search(source, query),
+    await engine.search(source, query),
   );
   const nfd = "걸었다".normalize("NFD");
-  assert.equal(engine.search(nfd, "v:걷다", { mode: "exact" }).matches[0].end, nfd.length);
+  assert.equal((await engine.search(nfd, "v:걷다", { mode: "exact" })).matches[0].end, nfd.length);
   const recoverySource = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";
-  const recovered = engine.search(recoverySource, "adj:아니다", { fuzzy: true, precise: true, scope: "comments", extension: "rs" });
+  const recovered = await engine.search(recoverySource, "adj:아니다", { fuzzy: true, precise: true, scope: "comments", extension: "rs" });
   assert.deepEqual(recovered.progress, {
     enumeration: "complete", verification: "complete", precisionProfile: "syntax-and-frames",
   });
@@ -134,9 +134,9 @@ try {
   assert.equal(recovered.matches[0].recovered, undefined);
   assert.equal(recovered.matches[1].recovered, true);
   assert.equal(recovered.matches[1].fragments.map(({ start, end }) => recoverySource.slice(start, end)).join(""), "아니다면");
-  const recoveredDetails = engine.search(recoverySource, "adj:아니다 (v:고치다 | v:걷다)", {
+  const recoveredDetails = (await engine.search(recoverySource, "adj:아니다 (v:고치다 | v:걷다)", {
     fuzzy: true, precise: true, scope: "comments", extension: "rs", details: true,
-  }).matches[1];
+  })).matches[1];
   assert.equal(recovered.matches[1].recoveries, undefined);
   assert.equal(recovered.matches[1].atoms[0].origins, undefined);
   assert.equal(recoveredDetails.recoveries.length, 1);
@@ -146,7 +146,7 @@ try {
   assert.equal(detail.corrected, "아니라면");
   assert.equal(detail.sourceEdits.map(({ start, end }) => recoverySource.slice(start, end)).join(""), "다");
   assert.equal(recoveredDetails.atoms[0].origins[0].pos, "adjective");
-  const recoveryMatcher = engine.compile("adj:아니다", { fuzzy: true, precise: true });
+  const recoveryMatcher = await engine.compile("adj:아니다", { fuzzy: true, precise: true });
   try {
     const options = { scope: "comments", extension: "rs" };
     assert.deepEqual(recoveryMatcher.search(recoverySource, options), recovered);

@@ -18,7 +18,6 @@ declare const __KFIND_PREDICATE_FRAMES_SHA256__: string;
 
 let wasmPromise: ReturnType<typeof init> | undefined;
 let loadedEngine: { engine: Promise<Kfind>; useFrames: boolean } | undefined;
-let framesPromise: Promise<Uint8Array> | undefined;
 
 function reply(response: AdvancedSearchResponse): void {
   self.postMessage(response);
@@ -40,7 +39,7 @@ async function loadFrames(): Promise<Uint8Array> {
   return new Uint8Array(bytes);
 }
 
-async function createEngine(id: number): Promise<Kfind> {
+async function createEngine(id: number, useFrames: boolean): Promise<Kfind> {
   if (wasmPromise === undefined) {
     reply({ id, loading: SearchLoadingStep.Engine });
     wasmPromise = init({ module_or_path: wasmUrl }).catch((error: unknown) => {
@@ -54,6 +53,10 @@ async function createEngine(id: number): Promise<Kfind> {
     reply({ id, loading: SearchLoadingStep.Component });
     if ((await restoreComponentResource(engine)) === null) {
       await loadComponentResource(engine);
+    }
+    if (useFrames) {
+      reply({ id, loading: SearchLoadingStep.Frame });
+      engine.installSearchResource('predicateFrames', await loadFrames());
     }
     return engine;
   } catch (error) {
@@ -70,7 +73,7 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
     const pending = (async () => {
       const priorEngine = await previous;
       priorEngine?.free();
-      return createEngine(id);
+      return createEngine(id, useFrames);
     })().catch((error: unknown) => {
       if (loadedEngine?.engine === pending) {
         loadedEngine = undefined;
@@ -79,31 +82,12 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
     });
     loadedEngine = { engine: pending, useFrames };
   }
-  const engine = await loadedEngine.engine;
-
-  let frames: Uint8Array | undefined;
-  if (useFrames) {
-    if (framesPromise === undefined) {
-      reply({ id, loading: SearchLoadingStep.Frame });
-      framesPromise = loadFrames().catch((error: unknown) => {
-        framesPromise = undefined;
-        throw error;
-      });
-    }
-    frames = await framesPromise;
-  }
+  const pending = loadedEngine.engine;
+  const engine = await pending;
+  if (loadedEngine?.engine !== pending) return;
 
   const startedAt = performance.now();
-  const load =
-    frames === undefined
-      ? undefined
-      : (resource: string) => {
-          if (resource !== 'predicateFrames') {
-            throw new Error(`Search resource unavailable: ${resource}`);
-          }
-          return frames;
-        };
-  const matcher = engine.compileSearch(query, options, load);
+  const matcher = engine.compileSearch(query, options);
   try {
     reply({
       id,
