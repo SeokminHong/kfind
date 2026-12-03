@@ -1,6 +1,6 @@
 use kfind::{
     BoundaryPolicy, CoarsePos, CompileOptionOverrides, CompileOptions, ExpandMode, InputScope,
-    NormalizationMode, SourceOptions,
+    NormalizationMode, SearchMode, SearchQueryOptions, SourceOptions,
 };
 use serde::Deserialize;
 use wasm_bindgen::{JsCast, JsError, JsValue};
@@ -14,12 +14,61 @@ const OPTION_FIELDS: [&str; 6] = [
     "pos",
 ];
 
+const PUBLIC_QUERY_FIELDS: &[&str] = &["mode", "derived", "maxGap"];
+const SOURCE_FIELDS: &[&str] = &["extension", "limit", "scope"];
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct JsSourceOptions {
     extension: String,
     limit: Option<usize>,
     scope: JsInputScope,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct JsSearchOptions {
+    mode: JsSearchMode,
+    derived: bool,
+    max_gap: Option<usize>,
+    #[serde(flatten)]
+    pub source: JsSourceOptions,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum JsSearchMode {
+    #[default]
+    Smart,
+    Exact,
+    Broad,
+    Literal,
+}
+
+impl JsSearchOptions {
+    pub fn parse(value: JsValue, include_source: bool) -> Result<Self, JsError> {
+        if value.is_undefined() || value.is_null() {
+            Ok(Self::default())
+        } else {
+            let source_fields = if include_source { SOURCE_FIELDS } else { &[] };
+            validate_option_fields(&value, &[PUBLIC_QUERY_FIELDS, source_fields])?;
+            serde_wasm_bindgen::from_value(value)
+                .map_err(|error| JsError::new(&format!("invalid search options: {error}")))
+        }
+    }
+
+    pub fn query_options(&self) -> SearchQueryOptions {
+        SearchQueryOptions {
+            mode: match self.mode {
+                JsSearchMode::Smart => SearchMode::Smart,
+                JsSearchMode::Exact => SearchMode::Exact,
+                JsSearchMode::Broad => SearchMode::Broad,
+                JsSearchMode::Literal => SearchMode::Literal,
+            },
+            derived: self.derived,
+            max_gap: self.max_gap,
+        }
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -37,6 +86,7 @@ impl JsSourceOptions {
         if value.is_undefined() || value.is_null() {
             Ok(Self::default())
         } else {
+            validate_option_fields(&value, &[SOURCE_FIELDS])?;
             serde_wasm_bindgen::from_value(value)
                 .map_err(|error| JsError::new(&format!("invalid source options: {error}")))
         }
@@ -111,7 +161,7 @@ pub fn parse_compile_options(value: JsValue) -> Result<CompileOptions, JsError> 
     let options = if value.is_undefined() || value.is_null() {
         JsCompileOptions::default()
     } else {
-        validate_option_fields(&value)?;
+        validate_option_fields(&value, &[&OPTION_FIELDS])?;
         serde_wasm_bindgen::from_value(value)
             .map_err(|error| JsError::new(&format!("invalid compile options: {error}")))?
     };
@@ -128,16 +178,16 @@ pub fn parse_compile_options(value: JsValue) -> Result<CompileOptions, JsError> 
     .map_err(|error| JsError::new(&format!("invalid compile options: {error}")))
 }
 
-fn validate_option_fields(value: &JsValue) -> Result<(), JsError> {
-    let object: &js_sys::Object = value.unchecked_ref();
+fn validate_option_fields(value: &JsValue, allowed: &[&[&str]]) -> Result<(), JsError> {
+    let object = value
+        .dyn_ref::<js_sys::Object>()
+        .ok_or_else(|| JsError::new("search options must be an object"))?;
     for key in js_sys::Object::keys(object).iter() {
         let key = key
             .as_string()
-            .ok_or_else(|| JsError::new("invalid compile options: option keys must be strings"))?;
-        if OPTION_FIELDS.binary_search(&key.as_str()).is_err() {
-            return Err(JsError::new(&format!(
-                "invalid compile options: unknown field `{key}`"
-            )));
+            .ok_or_else(|| JsError::new("search option keys must be strings"))?;
+        if !allowed.iter().any(|fields| fields.contains(&key.as_str())) {
+            return Err(JsError::new(&format!("unknown field `{key}`")));
         }
     }
     Ok(())
