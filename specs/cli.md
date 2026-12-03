@@ -313,7 +313,7 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 -q, --quiet
 ```
 
-정규식 호환을 의미하지 않으며, 출력과 파일 검색 UX만 비슷하게 제공한다.
+위 옵션은 파일 검색과 출력 방식을 제어한다. 질의는 kfind의 형태 검색 문법으로 해석한다.
 
 ### 14.4 종료 코드
 
@@ -396,7 +396,8 @@ printf 'codex\ngemini\n' | kfind --uninstall
 제거는 kfind 관리 표식이 있는 skill 또는 kfind가 만든 Homebrew link와
 `kfind --agent-hook` handler들만 대상으로 한다. 다른 설정이 없는 kfind 전용 JSON 파일은
 제거하고, 설정이 함께 있으면 kfind handler만 뺀 JSON을 보존한다. 이미 제거된 대상을 다시
-지정해도 성공한다. `custom`은 파일을 설치하지 않으므로 제거 대상이 아니다.
+지정해도 성공한다. `custom` 통합은 사용자가 직접 구성하며, 제거 명령은 설치기가 관리하는
+파일과 handler에 적용한다.
 
 Agent는 session을 시작할 때 한국어 형태 검색에 설치된 skill과 `kfind`를 사용하라는
 지침을 받는다. 정확한 표면형 검색은 `rg -F`, `grep -F`, `git grep -F`, `fgrep`도 허용한다. 그래도 다음 shell tool call을 만들면 실행 전에 거부하고

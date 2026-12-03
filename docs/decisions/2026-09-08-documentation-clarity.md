@@ -3,8 +3,8 @@
 ## 판단 근거
 
 검토 기준은 bb44a8db6495781b23dff454a3574df102ac7ec8이다. Native CLI와 npm CLI는
-질의 엔진을 공유하지만 파일 순회·리소스·입력 적재·출력 단위·좌표계가 다르다.
-설치 안내에서 이를 구분하지 않으면 같은 명령 이름을 출력 호환성으로 오해할 수 있다.
+질의 엔진을 공유한다. 설치 안내는 독자가 자기 환경에 맞는 CLI를 선택할 수 있도록
+각 CLI의 파일 순회, 리소스, 입력 적재, 출력 단위와 좌표계를 제시한다.
 
 `crates/kfind-matcher/src/morph/context.rs`는 window 추출과 context 준비 실패를
 `Option`으로 전달한다. `morph.rs`는 context가 없으면 후보를 거부한다.

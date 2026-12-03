@@ -83,10 +83,9 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 
 ## Asset 자체 서빙
 
-형태 구성 요소 판정 asset은 `smart` 검색이 원문 token 내부의 같은 품사
-component span과 인접 token 구조를 검증하는 35.4 MiB compact index입니다. 전체 문장을
-분석하거나 query를 확장하는 full POS 사전이 아닙니다. Enriched predicate TSV는
-검증된 용언 alternation과 derivation을 query 분석에 추가합니다.
+형태 구성 요소 리소스는 `smart`가 원문 어절 내부의 같은 품사 성분 범위와 인접 어절의
+구조를 검증할 때 사용하는 35.4 MiB 색인입니다. Full POS 사전은 질의에 적용할 수 있는
+표제어와 품사 분석을 제공하고, 보강 용언 TSV는 확인된 어간 교체와 파생 정보를 제공합니다.
 
 ### Browser SPA
 
@@ -147,15 +146,13 @@ createServer((request, response) => {
 - Package upgrade에서는 JavaScript, WASM과 resource를 함께 배포합니다. Component
   header의 package version이 engine과 다르면 초기화를 거부합니다.
 
-Resolver 자체는 browser fetch나 서버 route를 정하지 않습니다. Browser에서는
-애플리케이션이 bundler가 출력한 URL에서 bytes를 읽어 binding에 전달합니다. 세 asset은
-WASM binary에 포함되지 않습니다. 기본 constructor, `Kfind.withFullPos`와
+Resolver는 별도로 배포하는 세 리소스 파일의 위치를 반환합니다. 브라우저에서는 애플리케이션이
+번들러가 만든 URL에서 데이터를 읽어 바인딩에 전달합니다. 기본 생성자, `Kfind.withFullPos`와
 `loadComponentResource`도 사용할 수 있습니다.
 
 각 패키지 버전의 component resource header에는 같은 버전이 들어 있습니다. 다른
-버전의 asset을 읽으면 명시적인 오류가 발생합니다. npm `prepack`은 게시 전에
-WASM과 리소스를 다시 만들고 검증합니다. package는 background update를 수행하지
-않습니다.
+버전의 리소스를 읽으면 초기화 오류가 발생합니다. npm `prepack`은 게시 전에 WASM과
+리소스를 다시 만들고 검증합니다. 애플리케이션은 배포한 패키지와 리소스의 버전을 함께 갱신합니다.
 
 코드와 배포 asset의 라이선스는 `LICENSES.md`에 정리되어 있습니다. 패키지는
 browser bundler와 Node.js ESM 환경에서 사용합니다.

@@ -22,9 +22,9 @@
 
 ### 0.0 제품 목적과 우선순위
 
-- `kfind`의 주 목적은 에이전트와 사람이 한국어 표제어·활용형을 파일 또는 메모리 text에서
-  빠르게 찾아 후속 판단에 사용할 후보 span과 생성 근거를 얻는 것이다. 형태 지식은 query를
-  유한한 검색 계획으로 만드는 데 사용하며 corpus 전체를 분석하는 제품으로 확장하지 않는다.
+- `kfind`는 파일 또는 메모리 문자열에서 한국어 표제어와 활용형을 찾고 원문 범위와 생성
+  근거를 반환한다. 큰 원문에서 검증 비용을 줄이기 위해 짧은 질의를 유한한 검색 계획으로
+  만들고, 앵커를 찾은 위치의 후보를 검증한다.
 - 에이전트 workflow는 명시적 품사, 넓은 경계, 구조화된 출력으로 recall과 scan 처리량을
   우선하고 caller가 문맥으로 false positive를 제거한다. 사람 workflow는 자동 품사와 `smart`
   경계로 precision과 사용성을 우선한다. CLI와 Rust·JavaScript library는 두 workflow에서 같은
@@ -33,20 +33,18 @@
   줄인다. 고정 development fixture에서 FN을 먼저 최소화하고, 같은 FN이면 FP가 적은 후보를
   선택한다. precision 99.00% 하한과 version-controlled hard-negative의 신규 FP 0은 유지한다.
   문법 근거가 부족한 후보 배제의 제거에는 [별도 평가 기준](verification.md)을 적용한다.
-- 무품사 검색은 query 의도를 하나의 품사로 확정할 수 없는 한계를 결과에 포함한다. 이 한계를
-  감추기 위해 fixture, gold, negative 선택이나 지표 정의를 현재 구현 결과에 맞춰 바꾸지 않는다.
+- 품사를 생략한 검색은 질의에 적용할 수 있는 품사 분석을 함께 사용한다. 품질 평가에는
+  실행 전에 확정한 평가 데이터, 원래 정답, 음성 선정 조건과 지표 정의를 적용한다.
 - 제품 goal은 짧은 query의 bounded compile, 대규모 text의 빠른 scan, 지원하는 형태 범위의
   검증된 recall·precision, 재현 가능한 결과와 offline 실행이다.
-- 일반 목적 문장 형태소 분석·tokenization, 형태소 분석기 자체의 최고 처리량 경쟁, 문맥 의미
-  판별, 동음이의어·동형이의어 해소, semantic search와 임의 표면형의 완전한 역분석은
-  non-goal이다. 외부 형태소 분석기 비교는
-  제품 workflow의 품질·비용을 보정하는 근거이며 동일한 tokenizer backend 순위를 뜻하지 않는다.
-- `걸음을 걷다`, `팔을 걷다`, `발을 걸다`의 각 표제어 query는 형태·표면 규칙이
-  허용하면 모두 `걸었고`에 match할 수 있다. corpus 문맥으로 어느 의미인지
-  고르지 않으며, 의미적 중의성은 false positive로 계산하지 않는다.
-- `smart`는 corpus 전체를 분석하지 않지만, compact component resource가 증명하는
-  바로 인접한 어절의 형태 구조를 bounded evidence로 사용할 수 있다. 이 근거는
-  품사·component·continuation 가능성을 검증하지 의미를 판별하지 않는다.
+- 일치 판정의 근거는 질의 표제어에서 생성한 형태와 원문에서 확인한 문법 구조다. 검색
+  품질·비용 비교는 이 검색 작업의 입력과 반환 범위를 기준으로 한다. 외부 형태소 분석기의
+  출력은 같은 질의와 원문 범위에 맞춰 채점한다.
+- `걸음을 걷다`, `팔을 걷다`, `발을 걸다`의 표제어 질의는 형태 규칙에 따라 모두
+  `걸었고`와 일치할 수 있다. 같은 범위에서 문법적으로 성립하는 해석을 제품 계약상 유효한
+  후보로 판정하고, 원본 정답과 계약 보정 지표를 각각 집계한다.
+- `smart`는 후보가 있는 어절과 그 바로 옆 어절의 제한된 범위에서 compact component
+  리소스를 사용한다. 이 근거로 품사, 성분 범위와 뒤따르는 형태의 연결을 검증한다.
 
 ### 0.1 규칙 데이터와 품질 기준
 
@@ -729,8 +727,7 @@ crates/
 - 메모리에 일괄 적재하는 full POS와 component resource는 각각 128 MiB, enriched predicate와
   user lexicon text는 각각 16 MiB로 제한한다. Native CLI는 metadata의 크기를 먼저 거부하고
   metadata가 없거나 읽는 중 파일이 바뀌는 경우에도 `limit + 1` byte까지만 읽어 상한을 다시
-  검사한다. 검색 대상 파일은 이 일괄 적재 상한의 적용 대상이 아니며 streaming search 계약을
-  따른다.
+  검사한다. 검색 대상 파일은 스트리밍 검색 계약에 따라 읽는다.
 - candidate program 수에 상한을 둔다.
 - phrase matcher의 DP 상태는 검증된 atom span 수의 합에 비례하며, 전체 조합용 API의 중간
   partial 수에는 명시적 상한을 둔다.

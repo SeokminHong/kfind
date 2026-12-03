@@ -3,8 +3,7 @@
 Smart의 사전 보완에서 `-겠- + -았/-였-` 뒤 어말 어미까지 품사가
 확인되면 앞의 짧은 활용을 반환할 수 있었다. `겠`의 모음은 `ㅔ`이며
 `-였-`의 결합 조건에도 해당하지 않는다. 사전으로 어미 경로를 보완할 때
-이 두 결합을 제외한다. `-겠었-`에 보고된 과거 추측 용법은 이 제약의
-대상이 아니다.
+이 두 결합을 제외한다. `-겠었-`은 과거 추측 용법이 보고돼 기존 경로를 유지한다.
 [한국어기초사전 -았-](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=66954) ·
 [국립국어원 -었-과 -였-](https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=216&qna_seq=304131) ·
 [이병기, 「‘-겠-’과 ‘-었-’의 통합에 대하여」](https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART001183911)

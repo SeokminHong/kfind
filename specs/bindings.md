@@ -49,8 +49,9 @@ Off와 현재 Conservative는 복구를 수행하지 않는다. 복구와 정밀
 - caller-configured `Lexicons`, `QueryPlan`과 matcher의 plan 접근은 `kfind::expert` 아래에만 둔다.
   expert API는 계획 IR과 사전 조립 실험을 위한 것으로 1.x 안정 facade 계약에 포함하지 않는다.
   root의 engine 생성·검색 경로는 expert 타입을 인자나 반환값으로 노출하지 않는다.
-- `kfind-data`, `kfind-morph`, `kfind-query`, `kfind-matcher`, `kfind-search`, `kfind-testkit`은 workspace
-  내부 crate이며 crates.io 배포 대상이 아니다. 공개 Rust 소비자는 `kfind` facade만 사용한다.
+- 공개 Rust API는 `kfind` facade를 crates.io에 배포해 제공한다. `kfind-data`, `kfind-morph`,
+  `kfind-query`, `kfind-matcher`, `kfind-search`, `kfind-testkit`은 facade와 검증 도구를
+  구성하는 workspace 내부 crate다.
 - component resource는 생성 이후 first-use에 자동 fetch·load하지 않는다. 검증된 resource는 engine이
   소유하고 여러 matcher에서 재사용하며 query compile마다 다시 decode하지 않는다. resource가 없는
   engine에서 source 또는 runtime component capability가 필요한 smart plan을
