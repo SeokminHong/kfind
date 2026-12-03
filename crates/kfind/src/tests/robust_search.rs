@@ -462,6 +462,51 @@ fn robust_recovery_preserves_attested_nominals_with_a_copula() {
 }
 
 #[test]
+fn recovers_a_regional_polite_ending_on_a_verified_predicate() {
+    let mut engine = test_engine();
+    engine
+        .load_component_resource(component_resource())
+        .unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Verb),
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (lemma, raw, corrected, ending) in [
+        ("자라다", "자라지유", "자라지요", "유"),
+        ("가다", "갔대유", "갔대요", "유"),
+        ("쓰다", "써유", "써요", "유"),
+    ] {
+        let matcher = engine
+            .compile_robust(lemma, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let input = format!("🙂 {raw}.");
+        let (matches, _) = matcher.find_all(&input);
+        let [found] = matches.as_slice() else {
+            panic!("expected one regional ending recovery for {raw}, got {matches:?}");
+        };
+        assert_eq!(&input[found.matched.span.clone()], raw);
+        let evidence = found.recovery.as_ref().expect("regional ending recovery");
+        assert_eq!(evidence.rule, RecoveryRule::RegionalPoliteEnding);
+        assert_eq!(evidence.analysis_input, corrected);
+        assert_eq!(&input[evidence.raw_edit.clone()], ending);
+        assert!(found.matched.atoms[0].core.end <= evidence.raw_edit.start);
+    }
+
+    let matcher = engine
+        .compile_robust("읽다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let text = "책을 읽어요. 밖에 나갔대유. 병에는 식용유가 들었다.";
+    let (matches, _) = matcher.find_all(text);
+    let [found] = matches.as_slice() else {
+        panic!("expected a single standard match");
+    };
+    assert_eq!(&text[found.matched.span.clone()], "읽어요");
+    assert!(found.recovery.is_none());
+}
+
+#[test]
 fn collapses_an_adjacent_repeated_particle_and_projects_the_whole_token() {
     let engine = Engine::with_component_resource(
         encode_component_resource(
