@@ -49,7 +49,8 @@ for target in "${targets[@]}"; do
   fi
 
   echo "running fuzz target $target for ${seconds}s"
-  cargo +"$toolchain" fuzz run "$target" "$corpus_dir" -- \
+  # Optimized code generation can exhaust the CI job budget before fuzzing starts.
+  cargo +"$toolchain" fuzz run --dev "$target" "$corpus_dir" -- \
     -max_total_time="$seconds" \
     -timeout="$timeout" \
     -rss_limit_mb="$rss_limit_mb" \
