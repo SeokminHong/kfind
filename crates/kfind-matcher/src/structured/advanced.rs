@@ -160,7 +160,6 @@ impl AdvancedSearch {
                 physical.recoveries.extend(recovery);
                 #[cfg(feature = "contextual-evidence")]
                 if let Some(decision) = decision {
-                    status = status.max(decision.verification);
                     physical.precision.push(decision);
                 }
                 if !emit(physical) {

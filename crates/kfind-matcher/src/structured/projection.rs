@@ -24,7 +24,7 @@ pub struct ProjectedMatch {
     pub precision: Vec<ProjectedPrecision>,
 }
 
-/// Local verification observed for one query atom, in physical UTF-8 coordinates.
+/// Optional local observations for one query atom, in physical UTF-8 coordinates.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProjectedPrecision {
     pub query_atom_index: usize,

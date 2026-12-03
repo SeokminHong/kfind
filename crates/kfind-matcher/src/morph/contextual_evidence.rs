@@ -1,3 +1,4 @@
+use std::borrow::Borrow;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -198,8 +199,21 @@ struct CachedDecision {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ContextualOutput {
     Evidence,
+    #[cfg(feature = "robust")]
+    Projection,
     Summary,
     Matches,
+}
+
+impl ContextualOutput {
+    fn includes_construction(self) -> bool {
+        match self {
+            Self::Evidence => true,
+            #[cfg(feature = "robust")]
+            Self::Projection => true,
+            Self::Summary | Self::Matches => false,
+        }
+    }
 }
 
 impl MorphMatcher {
@@ -210,7 +224,13 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualMatch>, ContextualQueryError> {
-        self.contextual_details(text, resolver, frames, |hit, _| hit)
+        self.contextual_details(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Evidence,
+            |hit, _| hit,
+        )
     }
 
     /// Returns detailed evidence together with the witness of a structural decision.
@@ -220,9 +240,29 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
     ) -> Result<Vec<ContextualConstructionMatch>, ContextualQueryError> {
-        self.contextual_details(text, resolver, frames, |hit, construction| {
-            ContextualConstructionMatch { hit, construction }
-        })
+        self.contextual_details(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Evidence,
+            |hit, construction| ContextualConstructionMatch { hit, construction },
+        )
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn contextual_recovery(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<Vec<ContextualConstructionMatch>, ContextualQueryError> {
+        self.contextual_details(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Projection,
+            |hit, construction| ContextualConstructionMatch { hit, construction },
+        )
     }
 
     fn contextual_details<T>(
@@ -230,14 +270,15 @@ impl MorphMatcher {
         text: &str,
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
+        output: ContextualOutput,
         mut project: impl FnMut(ContextualMatch, Option<ContextualConstructionEvidence>) -> T,
     ) -> Result<Vec<T>, ContextualQueryError> {
         self.contextual_search(
             text,
             resolver,
             frames,
-            ContextualOutput::Evidence,
-            None,
+            output,
+            || self.find_all_with_meta(text.as_bytes()),
             |matched, observation| {
                 let DetailedObservation {
                     alternatives,
@@ -269,7 +310,7 @@ impl MorphMatcher {
             resolver,
             frames,
             ContextualOutput::Summary,
-            None,
+            || self.find_all_with_meta(text.as_bytes()),
             |matched, observation| {
                 let DetailedObservation {
                     alternatives,
@@ -315,7 +356,7 @@ impl MorphMatcher {
             resolver,
             frames,
             ContextualOutput::Matches,
-            None,
+            || self.find_all_with_meta(text.as_bytes()),
             |matched, observation| {
                 let disposition =
                     observation.map_or(ContextualDisposition::Retain, |value| value.1);
@@ -331,72 +372,76 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
         candidates: Option<Vec<PhraseMatch>>,
-        mut details: Option<&mut crate::robust::PrecisionObservations>,
+        details: Option<&mut crate::robust::PrecisionObservations>,
     ) -> Result<(Vec<PhraseMatch>, crate::robust::RecoverySearchStatus), ContextualQueryError> {
         use crate::robust::RecoverySearchStatus;
         let mut status = RecoverySearchStatus::Complete;
-        let matches = self.contextual_search(
+        let matches: Vec<_> = self.contextual_search(
             text,
             resolver,
             frames,
-            if details.is_some() {
-                ContextualOutput::Evidence
-            } else {
-                ContextualOutput::Matches
-            },
-            candidates,
+            ContextualOutput::Matches,
+            || candidates.unwrap_or_else(|| self.find_all_with_meta(text.as_bytes())),
             |matched, observation| {
-                let observed = match &observation {
-                    Err(reason) => reason.search_status(),
-                    Ok((_, _, Some(_), _)) => RecoverySearchStatus::Partial,
-                    _ => RecoverySearchStatus::Complete,
-                };
-                status = status.max(observed);
-                if observation
-                    .as_ref()
-                    .is_ok_and(|value| value.1 != ContextualDisposition::Retain)
-                {
-                    return None;
-                }
-                if let Some(details) = &mut details {
-                    let evidence = unpack_observation(observation);
-                    let observation = crate::robust::PrecisionObservation::project(
-                        evidence.alternatives,
-                        observed,
-                        Some,
-                    );
-                    details.insert((matched.span.start, matched.span.end), observation);
-                }
-                Some(matched)
+                status = status.max(observation_status(&observation));
+                let disposition =
+                    observation.map_or(ContextualDisposition::Retain, |value| value.1);
+                (disposition == ContextualDisposition::Retain).then_some(matched)
             },
         )?;
+        if let Some(details) = details {
+            *details = self.contextual_search(
+                text,
+                resolver,
+                frames,
+                ContextualOutput::Projection,
+                || &matches,
+                |matched: &PhraseMatch, observation| {
+                    let observed = observation_status(&observation);
+                    let evidence = unpack_observation(observation);
+                    Some((
+                        (matched.span.start, matched.span.end),
+                        crate::robust::PrecisionObservation::project(
+                            evidence.alternatives,
+                            observed,
+                            Some,
+                        ),
+                    ))
+                },
+            )?;
+        }
         Ok((matches, status))
     }
 
-    fn contextual_search<T>(
+    fn contextual_search<
+        M: Borrow<PhraseMatch>,
+        I: IntoIterator<Item = M>,
+        T: FromIterator<U>,
+        U,
+    >(
         &self,
         text: &str,
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
         output: ContextualOutput,
-        candidates: Option<Vec<PhraseMatch>>,
-        mut project: impl FnMut(PhraseMatch, Observation) -> Option<T>,
-    ) -> Result<Vec<T>, ContextualQueryError> {
+        candidates: impl FnOnce() -> I,
+        mut project: impl FnMut(M, Observation) -> Option<U>,
+    ) -> Result<T, ContextualQueryError> {
         if self.plan.atoms.len() != 1 || self.plan.graph.is_some() {
             return Err(ContextualQueryError);
         }
         let mut cached: Option<(Range<usize>, Result<ContextualSentence<'_, '_>, _>)> = None;
         let mut structural_exclusions = HashMap::new();
         let query_analyses = &self.plan.atoms[0].analyses;
-        let full_evidence = output == ContextualOutput::Evidence;
+        let full_observation = output.includes_construction();
         let matches_only = output == ContextualOutput::Matches;
         let is_predicate =
             |analysis: &Analysis| matches!(analysis.fine_pos, FinePos::Verb | FinePos::Adjective);
         let check_predicate_origin = matches_only && !query_analyses.iter().all(is_predicate);
-        Ok(candidates
-            .unwrap_or_else(|| self.find_all_with_meta(text.as_bytes()))
+        Ok(candidates()
             .into_iter()
-            .filter_map(|matched| {
+            .filter_map(|candidate| {
+                let matched = candidate.borrow();
                 let origins = &matched.atoms[0].origins;
                 let demand = LocalPrecisionDemand {
                     nominalization: !origins.is_empty()
@@ -434,7 +479,7 @@ impl MorphMatcher {
                             }))
                 {
                     return project(
-                        matched,
+                        candidate,
                         Ok((Vec::new(), ContextualDisposition::Retain, None, None)),
                     );
                 }
@@ -475,7 +520,7 @@ impl MorphMatcher {
                                             && text[previous.clone()] == text[span.clone()] =>
                                     {
                                         sentence.window.relocate_identical_span(span.clone());
-                                        if !full_evidence {
+                                        if !full_observation {
                                             sentence
                                                 .repeated_decisions
                                                 .get_or_insert_with(Vec::new);
@@ -622,7 +667,7 @@ impl MorphMatcher {
                                 &normalized,
                                 query_analyses,
                                 frames,
-                                full_evidence,
+                                output,
                                 demand,
                             );
                         if matches_only
@@ -642,7 +687,7 @@ impl MorphMatcher {
                                 &normalized,
                                 query_analyses,
                                 frames,
-                                false,
+                                output,
                                 demand,
                             );
                         }
@@ -678,7 +723,7 @@ impl MorphMatcher {
                         let partial_span = sentence.partial.then(|| sentence.window.raw_span());
                         Ok((alternatives, disposition, partial_span, construction))
                     });
-                project(matched, alternatives)
+                project(candidate, alternatives)
             })
             .collect())
     }
@@ -693,6 +738,15 @@ type Observation = Result<
     ),
     ContextualUnavailable,
 >;
+
+#[cfg(feature = "robust")]
+fn observation_status(observation: &Observation) -> crate::SearchStatus {
+    match observation {
+        Err(reason) => reason.search_status(),
+        Ok((_, _, Some(_), _)) => crate::SearchStatus::Partial,
+        _ => crate::SearchStatus::Complete,
+    }
+}
 
 struct DetailedObservation {
     alternatives: Result<Vec<ContextualAlternative>, ContextualUnavailable>,
@@ -803,7 +857,7 @@ fn collect_alternatives(
     normalized: &Range<usize>,
     query_analyses: &[Analysis],
     frames: Option<&PredicateFrames>,
-    full_evidence: bool,
+    output: ContextualOutput,
     demand: LocalPrecisionDemand,
 ) -> (
     Vec<ContextualAlternative>,
@@ -816,8 +870,10 @@ fn collect_alternatives(
         relative,
         ..
     } = sentence;
+    let full_observation = output.includes_construction();
+    let full_evidence = output == ContextualOutput::Evidence;
     let structural = selection::structural_preference(sentence, matched, normalized, demand);
-    let construction = if full_evidence {
+    let construction = if full_observation {
         structural.as_ref().and_then(|proof| {
             Some(ContextualConstructionEvidence {
                 requirement: proof.requirement,
@@ -833,7 +889,7 @@ fn collect_alternatives(
     let covers_target = |path: &LocalSyntaxPath<'_>| {
         path.token.start <= normalized.start && normalized.end <= path.token.end
     };
-    if !full_evidence
+    if !full_observation
         && (frames.is_none()
             || structural.is_some()
             || sentence.partial
@@ -877,7 +933,7 @@ fn collect_alternatives(
         if !covers_target(path) {
             continue;
         }
-        if !full_evidence && path.role != LocalSyntaxRole::Final {
+        if !full_observation && path.role != LocalSyntaxRole::Final {
             nonfinal_path_at_target = true;
             continue;
         }
@@ -1016,7 +1072,7 @@ fn collect_alternatives(
                 alternatives.push(supported);
             }
         };
-        if full_evidence && let Some(frames) = frames {
+        if full_observation && let Some(frames) = frames {
             for (stem, pos) in path.fused_adnominal_stems(window.normalized()) {
                 let Some(pos) = frame_predicate_pos(pos) else {
                     continue;
@@ -1086,7 +1142,7 @@ fn collect_alternatives(
     let (disposition, construction) = if let Some((disposition, object)) = frame_decision {
         (
             disposition,
-            full_evidence.then(|| ContextualConstructionEvidence {
+            full_observation.then(|| ContextualConstructionEvidence {
                 requirement: ContextualConstructionRequirement::ObservedObjectAttribution,
                 support: ContextualConstructionSupport::FrameAccusativePredicate,
                 anchor: object.clone(),

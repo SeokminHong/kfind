@@ -157,7 +157,6 @@ impl CompoundSearch {
                         #[cfg(feature = "contextual-evidence")]
                         if let Some(observation) = decision.take() {
                             let projected = region.project_precision(index, observation);
-                            status = status.max(projected.verification);
                             precision
                                 .insert((index, span.token.clone(), span.core.clone()), projected);
                         }
