@@ -1,4 +1,6 @@
 use kfind_matcher::structured::{InputFormat, ProjectedMatch};
+use std::error::Error;
+use std::fmt::{self, Display, Formatter};
 #[cfg(feature = "robust")]
 use std::sync::Arc;
 
@@ -30,13 +32,45 @@ pub struct SearchQueryOptions {
     pub precise: bool,
 }
 
+/// Invalid settings or query compilation failure in the scoped search API.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum SearchCompileError {
+    Query(CompileMatcherError),
+    LiteralSearchOptions,
+    SearchFeatureUnavailable(&'static str),
+}
+
+impl Display for SearchCompileError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Query(error) => Display::fmt(error, formatter),
+            Self::LiteralSearchOptions => {
+                formatter.write_str("literal search cannot use morphology options")
+            }
+            Self::SearchFeatureUnavailable(feature) => {
+                write!(formatter, "{feature} search is unavailable in this build")
+            }
+        }
+    }
+}
+
+impl Error for SearchCompileError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Query(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
 impl Engine {
     /// Prepares a search query for reuse.
     pub fn compile_search(
         &self,
         query: &str,
         options: SearchQueryOptions,
-    ) -> Result<Matcher, CompileMatcherError> {
+    ) -> Result<Matcher, SearchCompileError> {
         let boundary = match options.mode {
             SearchMode::Smart => BoundaryPolicy::Smart,
             SearchMode::Exact => BoundaryPolicy::Token,
@@ -44,9 +78,11 @@ impl Engine {
             SearchMode::Literal => {
                 if options.derived || options.max_gap.is_some() || options.fuzzy || options.precise
                 {
-                    return Err(CompileMatcherError::LiteralSearchOptions);
+                    return Err(SearchCompileError::LiteralSearchOptions);
                 }
-                return self.compile_literal(query);
+                return self
+                    .compile_literal(query)
+                    .map_err(SearchCompileError::Query);
             }
         };
         let mut compile = CompileOptions {
@@ -60,7 +96,9 @@ impl Engine {
         if let Some(max_gap) = options.max_gap {
             compile.phrase.max_gap = max_gap;
         }
-        let matcher = self.compile(query, &compile)?;
+        let matcher = self
+            .compile(query, &compile)
+            .map_err(SearchCompileError::Query)?;
         if !options.fuzzy && !options.precise {
             return Ok(matcher);
         }
@@ -71,11 +109,11 @@ impl Engine {
         &self,
         matcher: Matcher,
         options: SearchQueryOptions,
-    ) -> Result<Matcher, CompileMatcherError> {
+    ) -> Result<Matcher, SearchCompileError> {
         #[cfg(feature = "robust")]
         {
             if options.precise && !cfg!(feature = "contextual-evidence") {
-                return Err(CompileMatcherError::SearchFeatureUnavailable("precise"));
+                return Err(SearchCompileError::SearchFeatureUnavailable("precise"));
             }
             let advanced = AdvancedSearch::new(
                 Arc::clone(&matcher.inner),
@@ -92,7 +130,7 @@ impl Engine {
         {
             drop(matcher);
             let feature = if options.precise { "precise" } else { "fuzzy" };
-            Err(CompileMatcherError::SearchFeatureUnavailable(feature))
+            Err(SearchCompileError::SearchFeatureUnavailable(feature))
         }
     }
 
@@ -103,7 +141,7 @@ impl Engine {
         query: &str,
         query_options: SearchQueryOptions,
         source_options: SourceOptions<'_>,
-    ) -> Result<ScopedSearchResult, CompileMatcherError> {
+    ) -> Result<ScopedSearchResult, SearchCompileError> {
         Ok(self
             .compile_search(query, query_options)?
             .search(source, source_options))

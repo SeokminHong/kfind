@@ -93,7 +93,7 @@ fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
                 ..literal
             }
         ),
-        Err(CompileMatcherError::LiteralSearchOptions)
+        Err(SearchCompileError::LiteralSearchOptions)
     ));
 }
 
