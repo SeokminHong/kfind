@@ -1,0 +1,110 @@
+diff --git a/crates/kfind-matcher/src/morph/streaming_phrase.rs b/crates/kfind-matcher/src/morph/streaming_phrase.rs
+index ed442472..80afb228 100644
+--- a/crates/kfind-matcher/src/morph/streaming_phrase.rs
++++ b/crates/kfind-matcher/src/morph/streaming_phrase.rs
+@@ -94,6 +94,13 @@ fn select_groups(
+             selector.push(candidate, end);
+         }
+         selector.finish_group(text, group_start, start);
++        use std::sync::atomic::{AtomicUsize, Ordering};
++        static CANDIDATES: AtomicUsize = AtomicUsize::new(0);
++        let entries = group.capacity() * size_of::<IndexedCandidate>()
++            + selector.history.capacity() * size_of::<HistoryCandidate>();
++        if entries > CANDIDATES.fetch_max(entries, Ordering::Relaxed) {
++            eprintln!("kfind-alloc candidate-group-history capacity={entries}");
++        }
+         if !selector.settle(true, &mut emit) {
+             return false;
+         }
+@@ -352,6 +359,12 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
+                 candidate.span.core.end,
+             )
+         });
++        use std::sync::atomic::{AtomicUsize, Ordering};
++        static CANDIDATES: AtomicUsize = AtomicUsize::new(0);
++        let entries = (self.pending.capacity() + self.group.capacity()) * size_of::<PendingCandidate>();
++        if entries > CANDIDATES.fetch_max(entries, Ordering::Relaxed) {
++            eprintln!("kfind-alloc candidate-pending capacity={entries}");
++        }
+ 
+         for candidate in self.group.drain(..) {
+             if let Some(previous) = candidates.last_mut().filter(|previous| {
+diff --git a/crates/kfind-matcher/src/structured/comments.rs b/crates/kfind-matcher/src/structured/comments.rs
+index 850033e5..54652204 100644
+--- a/crates/kfind-matcher/src/structured/comments.rs
++++ b/crates/kfind-matcher/src/structured/comments.rs
+@@ -238,6 +238,12 @@ impl<'a> CommentRegion<'a> {
+         &mut self,
+         visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+     ) -> ControlFlow<B> {
++        use std::sync::atomic::{AtomicUsize, Ordering};
++        static RANGES: AtomicUsize = AtomicUsize::new(0);
++        let range_bytes = self.ranges.capacity() * size_of::<Range<usize>>();
++        if range_bytes > RANGES.fetch_max(range_bytes, Ordering::Relaxed) {
++            eprintln!("kfind-alloc comment-ranges capacity={range_bytes}");
++        }
+         if std::mem::take(&mut self.has_markdown) {
+             for range in self.ranges.drain(..) {
+                 let text = self
+diff --git a/crates/kfind-matcher/src/structured/markdown.rs b/crates/kfind-matcher/src/structured/markdown.rs
+index 19a8016b..05811a6a 100644
+--- a/crates/kfind-matcher/src/structured/markdown.rs
++++ b/crates/kfind-matcher/src/structured/markdown.rs
+@@ -37,7 +37,22 @@ pub(super) fn visit<B>(
+     let mut code_block = false;
+     let options =
+         Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
+-    for (event, range) in Parser::new_ext(source, options).into_offset_iter() {
++    use std::sync::atomic::{AtomicUsize, Ordering};
++    static PARSED: AtomicUsize = AtomicUsize::new(0);
++    let sample = source.len() > PARSED.fetch_max(source.len(), Ordering::Relaxed);
++    let rss = || {
++        let output = std::process::Command::new("/bin/ps")
++            .args(["-o", "rss=", "-p", &std::process::id().to_string()])
++            .output().unwrap();
++        String::from_utf8(output.stdout).unwrap().trim().parse::<usize>().unwrap()
++    };
++    let before = sample.then(rss);
++    let parser = Parser::new_ext(source, options);
++    if let Some(before) = before {
++        let after = rss();
++        eprintln!("kfind-alloc markdown parser source={} before-kib={before} after-kib={after}", source.len());
++    }
++    for (event, range) in parser.into_offset_iter() {
+         match event {
+             Event::Start(Tag::CodeBlock(_)) => {
+                 region.flush(&mut visit)?;
+diff --git a/crates/kfind-matcher/src/structured/projection.rs b/crates/kfind-matcher/src/structured/projection.rs
+index d10ae93c..f8023804 100644
+--- a/crates/kfind-matcher/src/structured/projection.rs
++++ b/crates/kfind-matcher/src/structured/projection.rs
+@@ -381,6 +381,17 @@ impl<'a> RegionBuilder<'a> {
+         if self.runs.is_empty() {
+             return ControlFlow::Continue(());
+         }
++        use std::sync::atomic::{AtomicUsize, Ordering};
++        static LOGICAL: AtomicUsize = AtomicUsize::new(0);
++        static MAP: AtomicUsize = AtomicUsize::new(0);
++        let logical = self.text.capacity();
++        let map = self.runs.capacity() * size_of::<SourceMapping>();
++        if logical > LOGICAL.fetch_max(logical, Ordering::Relaxed) {
++            eprintln!("kfind-alloc logical capacity={logical}");
++        }
++        if map > MAP.fetch_max(map, Ordering::Relaxed) {
++            eprintln!("kfind-alloc coordinate-map capacity={map}");
++        }
+         visit(LogicalRegion {
+             text: Cow::Owned(std::mem::take(&mut self.text)),
+             runs: std::mem::take(&mut self.runs),
+diff --git a/crates/kfind-search/src/input/structured.rs b/crates/kfind-search/src/input/structured.rs
+index 0986620a..51c04401 100644
+--- a/crates/kfind-search/src/input/structured.rs
++++ b/crates/kfind-search/src/input/structured.rs
+@@ -100,6 +100,7 @@ impl StructuredSearcher {
+         };
+         self.decoder
+             .search_reader(NeverMatch, reader, &mut decoded)?;
++        eprintln!("kfind-alloc decode length={} capacity={}", decoded.bytes.len(), decoded.bytes.capacity());
+         let source = std::str::from_utf8(&decoded.bytes)
+             .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
+         let diagnostics = SearchDiagnostics::default();

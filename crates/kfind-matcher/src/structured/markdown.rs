@@ -1,6 +1,6 @@
-use std::ops::ControlFlow;
+use std::ops::{ControlFlow, Range};
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{BrokenLink, Event, Options, Parser, Tag, TagEnd};
 
 use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
@@ -8,36 +8,75 @@ use super::{LogicalRegion, RegionBuilder};
 mod chunks;
 pub(super) use chunks::{ends_independent_sentence, is_independent_line};
 
+const OPTIONS: Options = Options::ENABLE_TABLES
+    .union(Options::ENABLE_STRIKETHROUGH)
+    .union(Options::ENABLE_TASKLISTS);
+
 pub(super) fn visit_regions<B>(
     source: &str,
     line_local: bool,
     mut emit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    let Some(chunks) = line_local
-        .then(|| chunks::independent_blocks(source))
-        .flatten()
-    else {
-        return visit(source, emit);
-    };
-    for range in chunks {
-        visit(&source[range.clone()], |mut region| {
-            region.shift_source(range.start);
-            emit(region)
-        })?;
+    if line_local {
+        if let Some(chunks) = chunks::independent_blocks(source) {
+            for range in chunks {
+                visit(&source[range.clone()], |mut region| {
+                    region.shift_source(range.start);
+                    emit(region)
+                })?;
+            }
+            return ControlFlow::Continue(());
+        }
+        if let Some((chunks, definitions)) = chunks::blocks_with_references(source) {
+            let mut definitions = Parser::new_ext(definitions, OPTIONS);
+            if definitions.next().is_none() {
+                let definitions = definitions.reference_definitions();
+                for range in chunks {
+                    let block = &source[range.clone()];
+                    let parser = Parser::new_with_broken_link_callback(
+                        block,
+                        OPTIONS,
+                        Some(|link: BrokenLink<'_>| {
+                            definitions.get(&link.reference).map(|definition| {
+                                (
+                                    definition.dest.clone(),
+                                    definition.title.clone().unwrap_or_else(|| "".into()),
+                                )
+                            })
+                        }),
+                    );
+                    visit_events(block, parser.into_offset_iter(), |mut region| {
+                        region.shift_source(range.start);
+                        emit(region)
+                    })?;
+                }
+                return ControlFlow::Continue(());
+            }
+        }
     }
-    ControlFlow::Continue(())
+    visit(source, emit)
 }
 
 pub(super) fn visit<B>(
     source: &str,
-    mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    visit_events(
+        source,
+        Parser::new_ext(source, OPTIONS).into_offset_iter(),
+        visit,
+    )
+}
+
+fn visit_events<'source, B>(
+    source: &'source str,
+    events: impl IntoIterator<Item = (Event<'source>, Range<usize>)>,
+    mut visit: impl FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut region = RegionBuilder::new(source);
     let mut sentence = SentenceText::default();
     let mut code_block = false;
-    let options =
-        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
-    for (event, range) in Parser::new_ext(source, options).into_offset_iter() {
+    for (event, range) in events {
         match event {
             Event::Start(Tag::CodeBlock(_)) => {
                 region.flush(&mut visit)?;

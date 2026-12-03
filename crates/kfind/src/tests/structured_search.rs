@@ -83,6 +83,10 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
         "{}**사용자**의 [입력을][entry]\n검증**했다**.\n\n[entry]: /검증\n",
         line.repeat(1_500)
     );
+    let with_references = format!(
+        "{}**사용자**의 [입력을][missing] 검증**했다**.\n\n[entry]: /input\n",
+        "**사용자**의 [입력][ENTRY]을 검증**했다**.\n".repeat(1_500)
+    );
     let comments = plain
         .lines()
         .map(|line| format!("/// {line}\n"))
@@ -91,6 +95,7 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
     for (source, format, scope) in [
         (plain, InputFormat::Markdown, InputScope::Text),
         (rich, InputFormat::Markdown, InputScope::Text),
+        (with_references, InputFormat::Markdown, InputScope::Text),
         (comments, InputFormat::RustComments, InputScope::Comments),
     ] {
         let reference = whole
