@@ -180,8 +180,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "explain",
-        "Print the query plan, match evidence, or suggestions when nothing matches.",
-        "질의 계획, 일치 근거 또는 결과가 없을 때 재검색 방법을 출력합니다.",
+        "Print query plans, match evidence, or retry tips (values: query, match, no-match).",
+        "질의 계획, 일치 근거 또는 재검색 방법을 출력합니다(값: query, match, no-match).",
     ),
     (
         "sort",
@@ -277,6 +277,7 @@ pub(crate) fn localized_command(language: Language) -> Command {
         "unicode_normalization",
         "encoding",
         "input_format",
+        "explain",
         "color",
         "sort",
         "agent",
