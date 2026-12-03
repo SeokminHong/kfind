@@ -20,6 +20,8 @@ Verification shares fine-grained POS sequences from the resource. It computes re
 
 The resolver first evaluates complete source paths and grammatical constraints. It groups structures with the same POS, ranges, and transitions, then compares them with the query pattern. `Supported` indicates a supported structure, `Ambiguous` indicates multiple structures, `Violated` records an observed grammatical violation, and `Contradicted` marks a structure ruled out by the competition.
 
+When the dictionary attests the complete token as an adjectival adnominal, a competing verbal adnominal inside it needs evidence from an aligned dictionary component or a whole-token verbal analysis. `v:울다` matches the standalone verbal adnominal in `운 아이`.
+
 ### Local syntax and argument attribution [#local-syntax]
 
 Syntax Precision checks relations near a single Smart atom, including adnominal modifiers and heads, nominalized clauses, subjects and objects, and predicates with auxiliaries. Where the text marks an argument, Syntax compares the predicates that could govern it. In `화가가 그린 아름다운 그림을 전시했다.`, for example, the adnominal path reaches `그림을` through `아름다운`. Where another structure remains viable, the evidence stays partial.

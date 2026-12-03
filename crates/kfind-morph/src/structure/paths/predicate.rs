@@ -50,7 +50,6 @@ pub(in crate::structure) fn compound_predicate_components(
     terminal_ending_positions: &[usize],
 ) -> Box<[PredicateComponent]> {
     let edges = graph.edges();
-
     let mut suffix = vec![[false; COMPOUND_TAIL_STATE_COUNT]; text_len + 1];
     suffix[text_len] = [true; COMPOUND_TAIL_STATE_COUNT];
     suffix[text_len][CompoundTailState::Prefinal as usize] = false;
@@ -69,8 +68,24 @@ pub(in crate::structure) fn compound_predicate_components(
     }
 
     let mut components = Vec::new();
+    let mut whole_adjectival_adnominal = false;
+    let mut whole_action_predicate = false;
     for edge in graph.starting_at(0) {
-        let Some((pos, state)) = compound_tail_inside_analysis(graph.positions(edge)) else {
+        let positions = graph.positions(edge);
+        if edge.span.end == text_len {
+            match positions {
+                [StructuralPos::VA, prefinals @ .., StructuralPos::ETM]
+                    if prefinals
+                        .iter()
+                        .all(|&position| position == StructuralPos::EP) =>
+                {
+                    whole_adjectival_adnominal = true;
+                }
+                [StructuralPos::VV | StructuralPos::VX, ..] => whole_action_predicate = true,
+                _ => {}
+            }
+        }
+        let Some((pos, state)) = compound_tail_inside_analysis(positions) else {
             continue;
         };
         if !suffix[edge.span.end][state as usize] {
@@ -88,6 +103,7 @@ pub(in crate::structure) fn compound_predicate_components(
                 }),
         );
     }
+    let requires_declared_verb_tail = whole_adjectival_adnominal && !whole_action_predicate;
     for edge in edges
         .iter()
         .filter(|edge| predicate_boundaries[edge.span.start] != PredicateBoundary::None)
@@ -103,6 +119,14 @@ pub(in crate::structure) fn compound_predicate_components(
         let Some(pos) = first.fine_pos().filter(|pos| pos.is_predicate()) else {
             continue;
         };
+        if requires_declared_verb_tail
+            && first == StructuralPos::VV
+            && edge.span.end == text_len
+            && matches!(suffix_positions, [prefinals @ .., StructuralPos::ETM]
+                if prefinals.iter().all(|&position| position == StructuralPos::EP))
+        {
+            continue;
+        }
         // A vowel connective before a free predicate cannot by itself explain
         // the spelling inside a verified ending. Require a lexical compound.
         if matches!(first, StructuralPos::VV | StructuralPos::VA)
