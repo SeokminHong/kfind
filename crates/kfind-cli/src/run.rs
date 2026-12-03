@@ -12,17 +12,15 @@ use kfind_data::{
     MAX_POS_LEXICON_BYTES, PredicateFrameError, PredicateFrames, decode_component_resource,
     decode_pos_lexicon, parse_user_lexicon_toml,
 };
-use kfind_matcher::structured::{
-    AdvancedSearch, ComponentRequirement, SearchFeatures, SearchPolicyError,
-};
-use kfind_matcher::{MorphMatcher, MorphMatcherBuildError, SearchStatus};
+use kfind_matcher::structured::{ComponentRequirement, SearchFeatures, SearchPolicyError};
+use kfind_matcher::{MorphMatcherBuildError, SearchStatus};
 use kfind_query::{
     CompileError, CompileOptionError, ExpandMode, LexiconQueryAnalyzer, Lexicons,
     compile_literal_query, compile_query, parse_query,
 };
 use kfind_search::{
     ExecutionOptions, InputEncoding, InputOptions, ResultOrder, SearchConfig, SearchEvent,
-    SearchMatcher, SearchRunError, SearchSummary, WalkOptions, execute_search_with_stdin,
+    SearchProgram, SearchRunError, SearchSummary, WalkOptions, execute_search_with_stdin,
     resolve_search_paths,
 };
 use serde::Serialize;
@@ -166,35 +164,19 @@ where
         .map(load_component_resource)
         .transpose()?
         .map(Arc::new);
-    let matcher = if let Some(resource) = &component {
-        MorphMatcher::with_component_resource(Arc::clone(&plan), Arc::clone(resource))
+    let frames = if features.precise()
+        && let Some(path) = resolve_predicate_frames(args)
+    {
+        let bytes = fs::read(&path).map_err(|source| CliError::Read {
+            path: path.clone(),
+            source,
+        })?;
+        Some(PredicateFrames::decode(&bytes).map_err(|source| CliError::Frames { path, source })?)
     } else {
-        MorphMatcher::new(Arc::clone(&plan))
-    }
-    .map(Arc::new)
-    .map_err(CliError::Matcher)?;
-    let matcher = if features.is_advanced() {
-        let mut advanced = AdvancedSearch::new(
-            Arc::clone(&matcher),
-            component,
-            features.fuzzy(),
-            features.precise(),
-        );
-        if features.precise()
-            && let Some(path) = resolve_predicate_frames(args)
-        {
-            let bytes = fs::read(&path).map_err(|source| CliError::Read {
-                path: path.clone(),
-                source,
-            })?;
-            let frames = PredicateFrames::decode(&bytes)
-                .map_err(|source| CliError::Frames { path, source })?;
-            advanced = advanced.with_frames(frames);
-        }
-        SearchMatcher::with_advanced(matcher, advanced)
-    } else {
-        SearchMatcher::from(matcher)
+        None
     };
+    let matcher = SearchProgram::compile(Arc::clone(&plan), component, features, frames)
+        .map_err(CliError::Matcher)?;
     let paths = resolve_search_paths(&args.paths, stdin_is_terminal);
     let output_options = OutputOptions::from_args_with_language(
         args,

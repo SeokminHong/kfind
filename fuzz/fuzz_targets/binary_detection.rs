@@ -1,10 +1,9 @@
 #![no_main]
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
-use kfind_matcher::MorphMatcher;
-use kfind_search::{InputEncoding, InputOptions, SearchRecord, search_reader};
+use kfind_search::{InputEncoding, InputOptions, SearchProgram, SearchRecord, search_reader};
 use libfuzzer_sys::fuzz_target;
 
 mod support;
@@ -76,12 +75,12 @@ fuzz_target!(|data: &[u8]| {
     assert_eq!(binary_result.binary_byte_offset, Some(nul_offset as u64));
 });
 
-fn matchers() -> &'static [MorphMatcher; 2] {
-    static MATCHERS: OnceLock<[MorphMatcher; 2]> = OnceLock::new();
+fn matchers() -> &'static [SearchProgram; 2] {
+    static MATCHERS: OnceLock<[SearchProgram; 2]> = OnceLock::new();
     MATCHERS.get_or_init(|| {
         [
-            support::build_match_fixture().1,
-            support::build_phrase_fixture(),
+            Arc::new(support::build_match_fixture().1).into(),
+            Arc::new(support::build_phrase_fixture()).into(),
         ]
     })
 }

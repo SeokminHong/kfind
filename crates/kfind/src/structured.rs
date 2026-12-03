@@ -1,12 +1,9 @@
-use kfind_matcher::MorphMatcher;
-use kfind_matcher::structured::{InputFormat, ProjectedMatch, SearchFeatures};
+use kfind_matcher::structured::{InputFormat, ProjectedMatch, SearchFeatures, SearchProgram};
 use kfind_query::{QueryPlan, compile_literal_query, compile_query};
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
-#[cfg(feature = "robust")]
-use kfind_matcher::structured::AdvancedSearch;
 pub use kfind_matcher::structured::{ComponentRequirement, SearchPolicyError};
 
 use crate::{
@@ -79,25 +76,22 @@ impl PreparedSearchQuery {
 
     /// Compiles with the component resource installed in the supplied engine.
     pub fn compile(self, engine: &Engine) -> Result<SearchMatcher, SearchCompileError> {
-        let inner = Arc::new(
-            engine
-                .compile_plan(self.plan)
-                .map_err(SearchCompileError::Query)?,
-        );
-        #[cfg(feature = "robust")]
-        if self.features.is_advanced() {
-            let advanced = AdvancedSearch::new(
-                Arc::clone(&inner),
-                engine.component_resource.clone(),
-                self.features.fuzzy(),
-                self.features.precise(),
-            );
-            return Ok(SearchMatcher {
-                inner,
-                advanced: Some(advanced),
-            });
+        if engine.component_resource.is_none()
+            && self.component_requirement() == ComponentRequirement::Required
+        {
+            return Err(SearchCompileError::Query(
+                CompileMatcherError::ComponentResourceRequired,
+            ));
         }
-        Ok(SearchMatcher::standard(inner))
+        let program = SearchProgram::compile(
+            self.plan,
+            engine.component_resource.clone(),
+            self.features,
+            #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+            None,
+        )
+        .map_err(|error| SearchCompileError::Query(error.into()))?;
+        Ok(SearchMatcher { program })
     }
 }
 
@@ -205,20 +199,10 @@ pub struct SearchVisitResult {
 /// A reusable search whose input handling, recovery and precision share one policy.
 #[derive(Debug)]
 pub struct SearchMatcher {
-    pub(crate) inner: Arc<MorphMatcher>,
-    #[cfg(feature = "robust")]
-    advanced: Option<AdvancedSearch>,
+    pub(crate) program: SearchProgram,
 }
 
 impl SearchMatcher {
-    fn standard(inner: Arc<MorphMatcher>) -> Self {
-        Self {
-            inner,
-            #[cfg(feature = "robust")]
-            advanced: None,
-        }
-    }
-
     /// Searches the selected source regions and returns original UTF-8 ranges.
     #[must_use]
     pub fn search(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
@@ -249,27 +233,15 @@ impl SearchMatcher {
     ) -> SearchVisitResult {
         let view = scope.for_extension(extension);
         let diagnostics = SearchDiagnostics::default();
-        #[cfg(feature = "robust")]
-        if let Some(search) = &self.advanced {
-            let (completed, status) = search.visit(source, view, &diagnostics, emit);
-            return SearchVisitResult {
-                completed,
-                structural_verification_incomplete: diagnostics
-                    .structural_verification_incomplete(),
-                status,
-            };
-        }
-        let completed = self
-            .inner
-            .visit_structured_matches(source, view, &diagnostics, emit);
+        let (completed, status) = self.program.visit_matches(source, view, &diagnostics, emit);
         let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
         SearchVisitResult {
             completed,
             structural_verification_incomplete,
             status: if structural_verification_incomplete {
-                SearchStatus::Partial
+                status.max(SearchStatus::Partial)
             } else {
-                SearchStatus::Complete
+                status
             },
         }
     }
@@ -279,7 +251,10 @@ impl Matcher {
     /// Runs a scoped search with the low-level morphology configuration.
     #[must_use]
     pub fn search(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
-        SearchMatcher::standard(Arc::clone(&self.inner)).search(source, options)
+        SearchMatcher {
+            program: SearchProgram::from(Arc::clone(&self.inner)),
+        }
+        .search(source, options)
     }
 
     /// Searches independent logical regions and returns physical UTF-8 coordinates.

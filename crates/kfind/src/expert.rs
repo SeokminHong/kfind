@@ -61,7 +61,7 @@ impl MatcherExt for Matcher {
 
 impl MatcherExt for crate::SearchMatcher {
     fn plan(&self) -> &QueryPlan {
-        self.inner.plan()
+        self.program.standard().plan()
     }
 }
 

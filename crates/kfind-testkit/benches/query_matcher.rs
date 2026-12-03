@@ -18,7 +18,7 @@ use kfind_query::{
     BoundaryPolicy, CompileOptions, ExpandMode, LexiconQueryAnalyzer, Lexicons, PhrasePolicy,
     compile_query,
 };
-use kfind_search::{InputOptions, InputSearcher};
+use kfind_search::{InputOptions, InputSearcher, SearchProgram};
 
 const MATCHING_LINE: &str = "길을 걸어 갔다. 권한을 검증했습니다.\n";
 const NON_MATCHING_LINE: &str = "사용자는 새 문서를 읽고 접근 정책을 확인했습니다.\n";
@@ -215,8 +215,10 @@ fn matcher_scan(criterion: &mut Criterion) {
         &analyzer,
     )
     .expect("input searcher phrase benchmark query must compile");
-    let input_searcher_matcher = MorphMatcher::new(Arc::new(input_searcher_plan))
-        .expect("input searcher phrase benchmark matcher must build");
+    let input_searcher_matcher = SearchProgram::from(Arc::new(
+        MorphMatcher::new(Arc::new(input_searcher_plan))
+            .expect("input searcher phrase benchmark matcher must build"),
+    ));
     let input_searcher_line =
         format!("{}\n", "가나".repeat(INPUT_SEARCHER_PHRASE_REPETITIONS)).into_bytes();
     let mut input_searcher =

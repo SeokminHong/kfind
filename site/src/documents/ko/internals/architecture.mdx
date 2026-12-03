@@ -12,6 +12,8 @@ kfind는 형태 분석을 [검색 질의](/reference/glossary#query)와 실제 �
 
 질의를 구문 분석하고 정규화한 뒤, 사전과 형태 규칙을 적용해 [후보 프로그램](/reference/glossary#candidate-program)을 만듭니다. 프로그램은 고정 앵커, 핵심 범위의 원문 좌표를 구하는 방법, 뒤따르는 조사·어미 전이와 판정 조건을 담습니다. 여러 파일에 같은 검색 계획을 재사용합니다.
 
+원문 검색 API와 파일 검색은 준비된 검색 프로그램을 공통으로 사용합니다. 프로그램은 기본 형태 매처와 요청한 복구·정밀 검증을 함께 소유합니다. 파일 검색기는 프로그램의 경계 조건에 따라 입력을 읽고, 개수 집계와 quiet 검색에서는 결과 범위만 소비합니다.
+
 파일 검색은 경로를 병렬로 순회하면서 앵커 바이트열을 찾습니다. 앵커가 일치한 위치에서 UTF-8 경계, [조사](/reference/glossary#particle)와 [어미](/reference/glossary#ending), 어절 [경계](/reference/glossary#boundary), 필요한 성분 조건을 차례로 검사합니다.
 
 <SearchLanes

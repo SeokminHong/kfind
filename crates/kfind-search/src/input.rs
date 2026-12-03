@@ -1,19 +1,15 @@
-use std::error::Error;
-use std::fmt::{self, Display, Formatter};
-use std::io::{self, Read};
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-
 use grep_matcher::{LineTerminator, Matcher};
 use grep_searcher::{
     BinaryDetection, Encoding, Searcher, SearcherBuilder, Sink, SinkContext, SinkContextKind,
     SinkError, SinkMatch,
 };
-use kfind_matcher::structured::{
-    AdvancedSearch, AtomFragments, InputFormat, InputScope, InputView,
-};
-use kfind_matcher::{MorphMatcher, SearchStatus};
+use kfind_matcher::SearchStatus;
+use kfind_matcher::structured::{AtomFragments, InputFormat, InputScope, InputView, SearchProgram};
 use kfind_query::PhraseMatch;
+use std::error::Error;
+use std::fmt::{self, Display, Formatter};
+use std::io::{self, Read};
+use std::path::{Path, PathBuf};
 
 use self::line_matcher::LineMatcher;
 
@@ -131,29 +127,20 @@ pub struct InputSearcher {
     searcher: Searcher,
     structured: Option<structured::StructuredSearcher>,
     options: InputOptions,
-    advanced: Option<Arc<AdvancedSearch>>,
 }
 
 impl InputSearcher {
     pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
-        Self::with_advanced(options, None)
-    }
-
-    pub(crate) fn with_advanced(
-        options: InputOptions,
-        advanced: Option<Arc<AdvancedSearch>>,
-    ) -> Result<Self, InputSearchError> {
         Ok(Self {
             searcher: build_searcher(options)?,
             structured: None,
             options,
-            advanced,
         })
     }
 
     pub fn search_path(
         &mut self,
-        matcher: &MorphMatcher,
+        matcher: &SearchProgram,
         path: &Path,
     ) -> Result<FileSearchResult, InputSearchError> {
         let mut records = Vec::new();
@@ -167,7 +154,7 @@ impl InputSearcher {
 
     pub fn search_reader(
         &mut self,
-        matcher: &MorphMatcher,
+        matcher: &SearchProgram,
         display_path: PathBuf,
         reader: impl Read,
     ) -> Result<FileSearchResult, InputSearchError> {
@@ -182,7 +169,7 @@ impl InputSearcher {
 
     pub(crate) fn search_path_stream<F>(
         &mut self,
-        matcher: &MorphMatcher,
+        matcher: &SearchProgram,
         path: &Path,
         emit: F,
     ) -> Result<FileSearchResult, InputSearchError>
@@ -190,30 +177,24 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(path);
-        if let Some(advanced) = self.raw_count(matcher, format) {
+        if self.raw_count(matcher, format) {
             return raw_count::search(
                 self.options.encoding,
-                advanced,
+                matcher,
                 path.to_path_buf(),
                 std::fs::File::open(path)?,
             );
         }
         if self.requires_buffering(matcher, format) {
-            let advanced = self.advanced.clone();
             return self.structured()?.search(
                 matcher,
-                advanced.as_deref(),
                 path.to_path_buf(),
                 std::fs::File::open(path)?,
                 format,
                 emit,
             );
         }
-        let line_matcher = LineMatcher::new(
-            matcher,
-            self.advanced.as_deref(),
-            self.options.capture_records,
-        );
+        let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
         let mut sink = MatchSink::new(
             path.to_path_buf(),
             &line_matcher,
@@ -226,7 +207,7 @@ impl InputSearcher {
 
     pub(crate) fn search_reader_stream<F>(
         &mut self,
-        matcher: &MorphMatcher,
+        matcher: &SearchProgram,
         display_path: PathBuf,
         reader: impl Read,
         emit: F,
@@ -235,25 +216,15 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
-        if let Some(advanced) = self.raw_count(matcher, format) {
-            return raw_count::search(self.options.encoding, advanced, display_path, reader);
+        if self.raw_count(matcher, format) {
+            return raw_count::search(self.options.encoding, matcher, display_path, reader);
         }
         if self.requires_buffering(matcher, format) {
-            let advanced = self.advanced.clone();
-            return self.structured()?.search(
-                matcher,
-                advanced.as_deref(),
-                display_path,
-                reader,
-                format,
-                emit,
-            );
+            return self
+                .structured()?
+                .search(matcher, display_path, reader, format, emit);
         }
-        let line_matcher = LineMatcher::new(
-            matcher,
-            self.advanced.as_deref(),
-            self.options.capture_records,
-        );
+        let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
         let mut sink = MatchSink::new(
             display_path,
             &line_matcher,
@@ -265,24 +236,21 @@ impl InputSearcher {
         Ok(sink.finish())
     }
 
-    fn requires_buffering(&self, matcher: &MorphMatcher, format: InputView) -> bool {
-        !format.uses_raw_source(matcher.plan().explicit_literal)
-            || self.advanced.is_some()
+    fn requires_buffering(&self, matcher: &SearchProgram, format: InputView) -> bool {
+        !format.uses_raw_source(matcher.standard().plan().explicit_literal)
+            || matcher.is_advanced()
                 && (self.options.capture_records
                     || !self.options.stop_after_first_match
-                    || Matcher::line_terminator(matcher) != Some(LineTerminator::byte(b'\n')))
+                    || Matcher::line_terminator(matcher.standard())
+                        != Some(LineTerminator::byte(b'\n')))
     }
 
-    fn raw_count(&self, matcher: &MorphMatcher, format: InputView) -> Option<&AdvancedSearch> {
-        if !self.options.capture_records
+    fn raw_count(&self, matcher: &SearchProgram, format: InputView) -> bool {
+        matcher.is_advanced()
+            && !self.options.capture_records
             && !self.options.stop_after_first_match
-            && format.uses_raw_source(matcher.plan().explicit_literal)
-            && Matcher::line_terminator(matcher) == Some(LineTerminator::byte(b'\n'))
-        {
-            self.advanced.as_deref()
-        } else {
-            None
-        }
+            && format.uses_raw_source(matcher.standard().plan().explicit_literal)
+            && Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
     }
 
     fn structured(&mut self) -> Result<&mut structured::StructuredSearcher, InputSearchError> {
@@ -297,7 +265,7 @@ impl InputSearcher {
 }
 
 pub fn search_path(
-    matcher: &MorphMatcher,
+    matcher: &SearchProgram,
     path: &Path,
     options: InputOptions,
 ) -> Result<FileSearchResult, InputSearchError> {
@@ -305,7 +273,7 @@ pub fn search_path(
 }
 
 pub fn search_reader(
-    matcher: &MorphMatcher,
+    matcher: &SearchProgram,
     display_path: PathBuf,
     reader: impl Read,
     options: InputOptions,
@@ -511,6 +479,7 @@ impl From<io::Error> for InputSearchError {
 mod tests {
     use std::sync::Arc;
 
+    use kfind_matcher::{MorphMatcher, structured::SearchFeatures};
     use kfind_query::{
         BoundaryPolicy, CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query,
     };
@@ -529,7 +498,7 @@ mod tests {
         }
     }
 
-    fn matcher(query: &str) -> MorphMatcher {
+    fn matcher(query: &str) -> SearchProgram {
         let lexicons = Arc::new(Lexicons::embedded().unwrap());
         let analyzer = LexiconQueryAnalyzer::new(lexicons);
         let options = CompileOptions {
@@ -537,7 +506,16 @@ mod tests {
             ..CompileOptions::default()
         };
         let plan = compile_query(query, &options, &analyzer).unwrap();
-        MorphMatcher::new(Arc::new(plan)).unwrap()
+        Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()).into()
+    }
+
+    fn recovery_matcher() -> SearchProgram {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let options = CompileOptions::default();
+        let plan = compile_query("adj:아니다", &options, &analyzer).unwrap();
+        let features =
+            SearchFeatures::validate(options.boundary, options.normalization, true, false).unwrap();
+        SearchProgram::compile(Arc::new(plan), None, features, None).unwrap()
     }
 
     #[test]
@@ -561,20 +539,14 @@ mod tests {
 
     #[test]
     fn raw_recovery_stops_reading_after_the_first_match_for_quiet_search() {
-        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
-        let plan = compile_query("adj:아니다", &CompileOptions::default(), &analyzer).unwrap();
-        let matcher = Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap());
-        let advanced = Arc::new(AdvancedSearch::new(Arc::clone(&matcher), None, true, false));
+        let matcher = recovery_matcher();
         let input = "답이 아니다면 고친다.\n".repeat(8_192).into_bytes();
         for quiet in [true, false] {
-            let mut searcher = InputSearcher::with_advanced(
-                InputOptions {
-                    capture_records: false,
-                    stop_after_first_match: quiet,
-                    ..InputOptions::default()
-                },
-                Some(Arc::clone(&advanced)),
-            )
+            let mut searcher = InputSearcher::new(InputOptions {
+                capture_records: false,
+                stop_after_first_match: quiet,
+                ..InputOptions::default()
+            })
             .unwrap();
             let result = searcher.search_reader(
                 &matcher,
@@ -625,10 +597,7 @@ mod tests {
 
     #[test]
     fn raw_advanced_count_matches_the_record_path_across_decode_batches() {
-        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
-        let plan = compile_query("adj:아니다", &CompileOptions::default(), &analyzer).unwrap();
-        let matcher = Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap());
-        let advanced = Arc::new(AdvancedSearch::new(Arc::clone(&matcher), None, true, false));
+        let matcher = recovery_matcher();
         let text = format!(
             "{}답이 아니다면 고친다. 답이 아니라면 고친다.\r\n{}답이 아니라면 고친다.",
             "alphabetic filler without matches.\r\n".repeat(28_342),
@@ -637,13 +606,10 @@ mod tests {
         let mut bytes = vec![0xff, 0xfe];
         bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
         let run = |capture_records| {
-            InputSearcher::with_advanced(
-                InputOptions {
-                    capture_records,
-                    ..InputOptions::default()
-                },
-                Some(Arc::clone(&advanced)),
-            )
+            InputSearcher::new(InputOptions {
+                capture_records,
+                ..InputOptions::default()
+            })
             .unwrap()
             .search_reader(&matcher, PathBuf::from("<memory>"), bytes.as_slice())
             .unwrap()
@@ -778,7 +744,7 @@ mod tests {
     #[test]
     fn line_match_metadata_handoff_is_one_shot_without_panicking() {
         let matcher = matcher("권한");
-        let line_matcher = LineMatcher::new(&matcher, None, true);
+        let line_matcher = LineMatcher::new(&matcher, true);
         let found = grep_matcher::Matcher::find_at(&line_matcher, "권한".as_bytes(), 0)
             .expect("line evaluation must succeed");
         assert_eq!(

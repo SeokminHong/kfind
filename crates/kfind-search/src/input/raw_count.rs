@@ -2,7 +2,7 @@ use std::io::Read;
 use std::path::PathBuf;
 
 use grep_searcher::{Searcher, Sink, SinkContext, SinkMatch};
-use kfind_matcher::structured::{AdvancedSearch, InputFormat};
+use kfind_matcher::structured::{InputFormat, SearchProgram};
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
 use super::structured::NeverMatch;
@@ -12,17 +12,17 @@ const BATCH_BYTES: usize = 1024 * 1024;
 
 pub(super) fn search(
     encoding: InputEncoding,
-    advanced: &AdvancedSearch,
+    matcher: &SearchProgram,
     path: PathBuf,
     reader: impl Read,
 ) -> Result<FileSearchResult, InputSearchError> {
     let mut counter = RawCount {
-        advanced,
+        matcher,
         bytes: Vec::new(),
         diagnostics: SearchDiagnostics::default(),
         matching_lines: 0,
         binary_offset: None,
-        status: advanced.initial_status(),
+        status: matcher.initial_status(),
     };
     decoding_searcher(encoding)?
         .passthru(true)
@@ -43,7 +43,7 @@ pub(super) fn search(
 }
 
 struct RawCount<'a> {
-    advanced: &'a AdvancedSearch,
+    matcher: &'a SearchProgram,
     bytes: Vec<u8>,
     diagnostics: SearchDiagnostics,
     matching_lines: u64,
@@ -60,9 +60,8 @@ impl RawCount<'_> {
             .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
         let mut matched_line_end = 0;
         let (_, status) =
-            self.advanced
-                .visit(text, InputFormat::Raw.into(), &self.diagnostics, |hit| {
-                    let span = hit.routed.matched.span;
+            self.matcher
+                .visit_spans(text, InputFormat::Raw.into(), &self.diagnostics, |span| {
                     if span.start >= matched_line_end {
                         self.matching_lines += 1;
                         matched_line_end = self.bytes[span.end - 1..]

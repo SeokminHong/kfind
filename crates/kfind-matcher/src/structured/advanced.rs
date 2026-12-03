@@ -11,7 +11,7 @@ use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
 
 /// A reusable recovery and precision policy over a morphology matcher.
 #[derive(Debug)]
-pub struct AdvancedSearch {
+pub(super) struct AdvancedSearch {
     matcher: AdvancedMatcher,
     precise: bool,
     #[cfg(feature = "contextual-evidence")]
