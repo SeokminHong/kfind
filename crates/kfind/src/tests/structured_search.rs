@@ -87,6 +87,36 @@ fn shared_search_projects_recovered_and_standard_comments() {
         surfaces(text, &recovered.routed.matched.span, &recovered.fragments),
         "아니다면"
     );
+
+    let matcher = engine.compile_search("adj:아니다", query_options).unwrap();
+    assert_eq!(matcher.search(text, source_options).matches, result.matches);
+    // A source where the first match itself requires recovery catches policy bypasses.
+    let recovered_only = "/// 🙂 답이 아니**다면** 고친다.\n";
+    let full = matcher.search(recovered_only, source_options);
+    assert_eq!(full.matches.len(), 1);
+    assert!(full.matches[0].recovered);
+    let limited = matcher.search(
+        recovered_only,
+        SourceOptions {
+            limit: Some(1),
+            ..source_options
+        },
+    );
+    assert_eq!(limited.matches, full.matches);
+
+    let mut visited = Vec::new();
+    let progress = matcher.visit_matches(
+        recovered_only,
+        source_options.scope,
+        source_options.extension,
+        |hit| {
+            visited.push(hit);
+            false
+        },
+    );
+    assert_eq!(visited, full.matches);
+    assert!(!progress.completed);
+    assert_eq!(progress.status, full.status);
 }
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
@@ -192,7 +222,7 @@ fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
 fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine
-        .compile("v:검증하다", &CompileOptions::default())
+        .compile_search("v:검증하다", SearchQueryOptions::default())
         .unwrap();
     let source = "const code = `// 검증했다`;\n// 🙂 검증**했다**.\n검증했다.\n";
     let by_scope = |scope| {

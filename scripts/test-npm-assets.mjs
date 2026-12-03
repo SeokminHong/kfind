@@ -88,6 +88,18 @@ try {
   assert.equal(recovered.matches[0].recovered, undefined);
   assert.equal(recovered.matches[1].recovered, true);
   assert.equal(recovered.matches[1].fragments.map(({ start, end }) => recoverySource.slice(start, end)).join(""), "아니다면");
+  const recoveryMatcher = engine.compile("adj:아니다", { fuzzy: true, precise: true });
+  try {
+    const options = { scope: "comments", extension: "rs" };
+    assert.deepEqual(recoveryMatcher.search(recoverySource, options), recovered);
+    const limited = recoveryMatcher.search(recoverySource, { ...options, limit: 1 });
+    assert.deepEqual(limited.matches, recovered.matches.slice(0, 1));
+    assert.equal(limited.limitReached, true);
+    assert.equal(typeof recoveryMatcher.findAll, "undefined");
+    assert.equal(typeof recoveryMatcher.findAllStructured, "undefined");
+  } finally {
+    recoveryMatcher.free();
+  }
 } finally {
   engine.free();
 }

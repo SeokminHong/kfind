@@ -4,7 +4,7 @@
 
 ## Stable facade [#facade]
 
-`Engine::search(source, query, SearchQueryOptions::default(), SourceOptions::default())` runs a query once. Use `Engine::compile_search` to prepare it for repeated use. Morphological search finds both NFC and NFD forms by default. `SearchMode::Literal` searches for the query as a source substring.
+`Engine::search(source, query, SearchQueryOptions::default(), SourceOptions::default())` runs a query once. Use `Engine::compile_search` to prepare a `SearchMatcher` for repeated use. Morphological search finds both NFC and NFD forms by default. `SearchMode::Literal` searches for the query as a source substring.
 
 The crate root exports `Engine`, `Matcher`, `ResourceBundle`, compile options, errors, and match-provenance types.
 
@@ -16,7 +16,7 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 `find_all_with_routes` and its offset, limit, and diagnostic variants return a `RoutedMatch` with the original query atom index chosen for each matched atom. Use it to inspect the selected path in a grouped query.
 
-`Matcher::search(source, SourceOptions { scope: InputScope::Text, ..Default::default() })` returns `ProjectedMatch` values with physical ranges and discontinuous UTF-8 fragments. `InputScope::Comments` searches comments and accepts `extension` as a format hint. `limit_reached` indicates that another match exists beyond the limit. [Input formats](/reference/cli#input-formats)
+`SearchMatcher::search(source, SourceOptions { scope: InputScope::Text, ..Default::default() })` returns `ProjectedMatch` values with physical ranges and discontinuous UTF-8 fragments. `InputScope::Comments` searches comments and accepts `extension` as a format hint. `limit_reached` indicates that another match exists beyond the limit. `visit_matches` uses the same search policy and stops enumeration when the callback returns `false`. [Input formats](/reference/cli#input-formats)
 
 ## Candidate retrieval [#candidate-plan]
 
@@ -39,12 +39,13 @@ For search box input, use `CompileOptions::default()`. Load full-POS, enriched-p
 `load_component_resource` applies a replacement only after full validation and preserves the old resource on failure.
 
 ```rust
-use kfind::{CompileOptions, Engine};
+use kfind::{Engine, SearchQueryOptions, SourceOptions};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let engine = Engine::new()?;
-    let matcher = engine.compile("v:걷다", &CompileOptions::default())?;
-    assert_eq!(matcher.find_all("길을 걸었다.".as_bytes()).len(), 1);
+    let matcher = engine.compile_search("v:걷다", SearchQueryOptions::default())?;
+    let result = matcher.search("길을 걸었다.", SourceOptions::default());
+    assert_eq!(result.matches.len(), 1);
     Ok(())
 }
 ```
