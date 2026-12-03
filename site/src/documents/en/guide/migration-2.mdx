@@ -12,6 +12,9 @@ Use `--raw` for `--input-format raw`, `--text` for `--input-format markdown`,
 and `--comments` for language-specific comment formats. Existing `--input-format auto`
 calls still work when a scan selects between whole-source and comment search by extension.
 
+Use `--explain query`, `--explain match`, or `--explain no-match` for the corresponding
+`--explain-query`, `--explain-match`, and `--explain-no-match` options.
+
 Default CLI search uses Inflection and Smart and finds both NFC and NFD forms. Scripts targeting NFC sources can use `--unicode-normalization nfc` on the native CLI or `--normalization nfc` on npm. POS tags, phrase search, CLI exit codes 0, 1, and 2, and the existing text and JSON output contracts still apply. Existing calls to Rust’s `Engine::compile` or JavaScript’s `Kfind.compile` and `Matcher.findAll` work as before. Updated morphology rules and dictionary entries can change the spans returned for some inputs.
 
 The native CLI and Rust report byte offsets. JavaScript and the npm CLI report UTF-16 code-unit offsets. JavaScript’s new `candidatePlan()` returns candidate conditions in `version: 1` format. Use your source index to find candidates and verify them against the same source text.

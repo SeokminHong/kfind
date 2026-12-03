@@ -158,7 +158,7 @@ kfind --broad --json v:걷다 src docs
 일반 text 결과가 화면을 넘으면 POSIX TTY와 Windows Terminal의 PowerShell에서 내장
 TUI를 사용합니다. 화살표 또는 `j`/`k`로 이동하고 `q` 또는 `Esc`로 종료합니다.
 `--no-pager`는 결과를 stdout stream으로 직접 출력합니다.
-검색 결과가 0건이면 `--explain-no-match`는 현재 질의와 옵션을 바탕으로
+검색 결과가 0건이면 `--explain no-match`는 현재 질의와 옵션을 바탕으로
 경계·품사·사전 설정을 확인할 재검색 옵션을 stderr에 제안합니다.
 
 ## 검색 질의

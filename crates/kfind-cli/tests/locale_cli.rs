@@ -67,6 +67,34 @@ fn runtime_errors_are_localized_after_parsing() {
 }
 
 #[test]
+fn explain_modes_preserve_diagnostics_and_streams() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), "길을 걸었다.\n").unwrap();
+    let path = file.path().to_str().unwrap();
+    for (mode, legacy, query, code) in [
+        ("query", "--explain-query", "v:걷다", 0),
+        ("match", "--explain-match", "v:걷다", 0),
+        ("no-match", "--explain-no-match", "달리다", 1),
+    ] {
+        let old = run(&[("LC_ALL", "C")], &["--embedded", legacy, query, path]);
+        let new = run(
+            &[("LC_ALL", "C")],
+            &["--embedded", "--explain", mode, query, path],
+        );
+        assert_eq!(new.status.code(), Some(code), "{mode}");
+        assert_eq!(new.stdout, old.stdout, "{mode}");
+        assert_eq!(new.stderr, old.stderr, "{mode}");
+    }
+    let incompatible = run(
+        &[("LC_ALL", "C")],
+        &["--explain", "query", "--json", "걷다"],
+    );
+    assert_eq!(incompatible.status.code(), Some(2));
+    let diagnostic = String::from_utf8(incompatible.stderr).unwrap();
+    assert!(diagnostic.contains("'--explain' cannot be used with '--json'"));
+}
+
+#[test]
 fn initialization_errors_escape_terminal_control_characters() {
     let output = run(
         &[("LC_ALL", "C")],

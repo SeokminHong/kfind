@@ -71,7 +71,7 @@ Filesystem traversal respects ignore rules. Use `--hidden`, `--no-ignore`, `--gl
 kfind --glob '*.md' --hidden 검증 .
 kfind --encoding euc-kr 걷다 legacy.txt
 kfind --json --sort path 걷다 src
-kfind --explain-query --pos verb 걷다
+kfind --explain query v:걷다
 ```
 
-Default output is a bounded stream. `--sort path` buffers all file results for deterministic path ordering. `--json` emits JSON Lines with source spans and [provenance](/reference/glossary#provenance). `--explain-query` prints the compiled plan without scanning a corpus.
+Default output is a bounded stream. `--sort path` buffers all file results for deterministic path ordering. `--json` emits JSON Lines with source spans and [provenance](/reference/glossary#provenance). `--explain query` prints the compiled plan before search results.
