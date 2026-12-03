@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::ops::ControlFlow;
 
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
@@ -55,7 +54,7 @@ pub(super) fn visit<B>(
                 } else if raw.strip_prefix('\\') == Some(text.as_ref()) {
                     region.source(range.start + 1..range.end);
                 } else {
-                    region.replacement(range, Cow::Owned(text.into_string()));
+                    region.replacement(range, text.as_ref());
                 }
             }
             Event::Code(_) => {
