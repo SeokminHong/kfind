@@ -261,6 +261,9 @@ Robust 품질은 canonical과 분리한 같은 500-case explicit-POS fixture에�
 비교한다. 전체와 오류 class·scope·품사별 TP·FP·TN·FN, precision, recall, F1과 실패 case를
 기록한다. Micro 전체는 동일한 자연 오류 fixture 안에서만 비교하며 natural·synthetic,
 explicit-POS·untagged 또는 서로 다른 오류 class를 합쳐 단일 제품 점수나 순위를 만들지 않는다.
+문서의 전체 정답 범위를 검토한 복구 비교는 각 모드의 전체 반환 정밀도와 Off에 없던
+신규 복구의 정밀도를 함께 기록한다. 표적 하나만 주석된 fixture의 나머지 반환 범위에는
+별도 검토가 필요하다. 표적 일치와 다른 위치의 오반환은 같은 실행에서도 성립할 수 있다.
 현재 제품 robustness가 구현되기 전의 첫 기준선은 kfind `off`와 각 외부 분석기의 고정 default
 설정을 비교한다. Native robustness 기능이 있는 backend의 feature-matched 행은 같은 class,
 candidate budget과 원문 span 역매핑 계약을 고정한 뒤 별도 표로 추가하며 default 행과 합치지
