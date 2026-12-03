@@ -16,12 +16,12 @@ const OPTIONS: Options = Options::ENABLE_TABLES
 pub(super) fn visit_regions<B>(
     source: &str,
     line_local: bool,
-    mut emit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     if line_local {
         if let Some(chunks) = chunks::independent_blocks(source) {
             for range in chunks {
-                visit(&source[range.clone()], |mut region| {
+                visit(&source[range.clone()], &mut |mut region| {
                     region.shift_source(range.start);
                     emit(region)
                 })?;
@@ -58,9 +58,9 @@ pub(super) fn visit_regions<B>(
     visit(source, emit)
 }
 
-pub(super) fn visit<B>(
+fn visit<B>(
     source: &str,
-    visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    visit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     visit_events(
         source,
