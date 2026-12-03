@@ -12,7 +12,7 @@ The morphology-query and regex baseline is a constructed diagnostic with eight p
 
 ## Gold labels [#gold]
 
-A positive declares lemma, POS, and target span. Negatives include morphology and boundary competitors in the same sentence to expose false positives.
+A positive declares lemma, POS, and target span. Canonical negatives use sentences whose annotations lack the paired query's lemma and POS. A separate hard-negative suite covers competing analyses and boundaries.
 
 A versioned contract registry is fixed before product execution. Gold is never changed for convenience after seeing predictions.
 
