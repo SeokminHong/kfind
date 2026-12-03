@@ -8,7 +8,7 @@ Both CLIs provide the `kfind` command. The native CLI supports file traversal an
 
 Homebrew installs the native CLI with the Full POS lexicon, enriched predicates, and the component resource. When building from source with Cargo, obtain the external resources separately and point the CLI to them.
 
-The `@kfind/kfind` package exposes the browser API and a Node.js CLI. The package includes full POS, enriched predicates, and the compact component resource. The JavaScript API uses resources supplied by the caller. The npm CLI uses its normal embedded lexicon without automatically loading full POS.
+The `@kfind/kfind` package provides a browser API and a Node.js CLI. It ships a full-POS lexicon, enriched predicates, and the compact component resource. For the JavaScript API, the caller chooses and supplies the resources. The npm CLI uses its embedded lexicon.
 
 `@kfind/contextual` provides basic search, Syntax Precision, and Frame Precision. The application supplies the component resource and adds the predicate frame file for Frame Precision. [JavaScript API](/reference/javascript#contextual-api)
 
@@ -22,7 +22,7 @@ The `@kfind/kfind` package exposes the browser API and a Node.js CLI. The packag
 | Offsets             | Bytes; check the encoding field     | UTF-16 code units                             |
 | Additional features | TUI, counts, agent installation     | Search options only                           |
 
-The npm CLI excludes `.git`, `node_modules`, `target`, and `site/build` relative to the traversal root, and does not follow symlinks. Other hidden directories and files listed in ignore files may be searched. Use the native CLI for large files because npm loads each input entirely into memory.
+The npm CLI walks regular files and skips symlinks, `.git`, `node_modules`, `target`, and `site/build` relative to the traversal root. Other hidden directories and files listed in ignore files may be searched. Use the native CLI to stream large files, since the npm CLI loads each input entirely into memory.
 
 Scripts use the [JSON records and coordinates](/reference/jsonl) produced by the installed CLI. The native CLI provides `--check-data`, `--embedded`, and `--init`.
 

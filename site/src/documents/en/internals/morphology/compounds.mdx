@@ -6,7 +6,7 @@
 
 If the source declares `물/NNG+줄기/NNG+는/JX` as the whole host analysis of `물줄기는`, the `물` component is searchable. The exact host spans and particle consumption must agree.
 
-When an independent whole analysis competes with an alternative split of `산길`, `길` found only in the alternative is not accepted by default.
+When `산길` has both a whole-noun analysis and a `산/NNG+길/NNG` split, the matcher accepts `길` as a component if it verifies the split and the following particle.
 
 With the component resource and `--boundary smart`, `n:물` returns `물` in `물줄기는`, and `n:길` returns `길을` in `산길을`. Both matches start at a resource-backed nominal component.
 
@@ -14,10 +14,10 @@ With the component resource and `--boundary smart`, `n:물` returns `물` in `�
 
 When a preceding predicate, connective ending, and following predicate form one token, as in `들어가다`, the internal cores and continuations become structural constraints.
 
-A surface analyzed only as one predicate is not arbitrarily split into two predicates.
+Splitting a surface into two predicates requires spans for both predicates and a path connecting them in the source analysis.
 
 ## Auxiliaries [#auxiliaries]
 
 Forms such as `빼놓을`, `생겨났던`, and `극심해지겠지만` require either a completed predicate+EC+VX+E path or the result-change `-아/어지다` family.
 
-Neither an out-of-core connective nor a short ambiguous surface alone can establish an auxiliary path.
+An auxiliary analysis requires a complete path from the connective through the auxiliary predicate and its ending.

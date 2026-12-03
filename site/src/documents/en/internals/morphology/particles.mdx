@@ -18,4 +18,4 @@ Subject `이/가`, object `을/를`, and topic `은/는` inspect the host coda. 
 
 A plural marker may continue to a case or auxiliary particle. A case particle may continue only to auxiliaries declared by its `next` field, such as topic, additive, exclusive, limit, or even. `만` may continue to topic or additive, while `까지` has its own topic, additive, exclusive, and even continuations. Rules with an empty `next`, including `도`, `이면/면`, and `이나/나`, terminate the chain.
 
-For example, `n:학교` under `--boundary smart` matches `학교에서는` through `에서/JKB+는/JX`. It does not match `학교에서가`: no transition permits subject `가/JKS` after `에서`, so the remaining suffix prevents token closure.
+With `--boundary smart`, `n:학교` matches `학교에서는` through the particle sequence `에서/JKB+는/JX`. The particle rules reject `학교에서가` because it would require nominative `가/JKS` after `에서`.

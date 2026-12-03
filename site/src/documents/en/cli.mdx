@@ -20,7 +20,7 @@ unicode-normalization=nfc
 max-gap=24
 ```
 
-Automatic analysis preserves the union of valid POS analyses for an ambiguous [lemma](/reference/glossary#lemma). An explicit POS narrows that set; surface spelling alone never forces an unknown input into verb or adjective rules.
+Automatic analysis uses all applicable POS analyses for the same [lemma](/reference/glossary#lemma). An explicit POS selects analyses in that category.
 
 ## Morphological expansion [#expansion]
 
@@ -40,7 +40,7 @@ Automatic analysis preserves the union of valid POS analyses for an ambiguous [l
 | `token` | Requires Unicode boundaries around the completed token                                                                                | Independent tokens                                          |
 | `any`   | Preserves morphological substring spans without side boundaries                                                                       | [Recall](/reference/glossary#recall)-oriented automation    |
 
-For `n:요리` in `중국요리`, smart mode can admit `요리` as a verified noun component while rejecting `국요`, which crosses component boundaries.
+When `n:요리` searches `중국요리`, Smart accepts `요리` as a verified noun component. A substring such as `국요` fails the Smart check because it crosses a component boundary. Any returns morphological candidates that occur inside a token.
 
 ## Part-of-speech system [#pos]
 
@@ -61,7 +61,7 @@ Verbs and adjectives use different final, connective, and [adnominal ending](/re
 
 Phrase atoms are matched independently and joined in source order. `--max-gap` limits the Unicode scalars between adjacent token spans and defaults to 24. A single-[atom](/reference/glossary#atom) query can use global `--pos`; multi-atom queries require per-atom POS tags.
 
-An unquoted, unescaped `|` finds any one of multiple atoms. Whitespace around it is optional, but CLI queries should be quoted so the shell does not interpret the operator as a pipe. Alternatives may be phrases (`A B | C D`) or grouped (`(A | B) C`). Escape or quote literal operators. `--max-gap` applies between ordered atoms.
+An unquoted, unescaped `|` finds any one of multiple atoms. Whitespace around it is optional. In a shell, quote the entire query to pass the operator to kfind. Alternatives may be phrases (`A B | C D`) or grouped (`(A | B) C`). Escape or quote literal operators. `--max-gap` applies between ordered atoms.
 
 ## Input and output [#input-and-output]
 
