@@ -223,14 +223,11 @@ impl<'a> LogicalRegion<'a> {
     }
 }
 
-struct Piece<'a> {
-    source: Range<usize>,
-    replacement: Option<Cow<'a, str>>,
-}
-
 pub(super) struct RegionBuilder<'a> {
     source: &'a str,
-    pieces: Vec<Piece<'a>>,
+    borrowed: Option<Range<usize>>,
+    text: String,
+    runs: Vec<SourceMapping>,
     space: Option<Range<usize>>,
 }
 
@@ -238,7 +235,9 @@ impl<'a> RegionBuilder<'a> {
     pub(super) fn new(source: &'a str) -> Self {
         Self {
             source,
-            pieces: Vec::new(),
+            borrowed: None,
+            text: String::new(),
+            runs: Vec::new(),
             space: None,
         }
     }
@@ -273,12 +272,12 @@ impl<'a> RegionBuilder<'a> {
             if space.end == range.start {
                 space.end = range.end;
             }
-        } else if !self.pieces.is_empty() {
+        } else if self.borrowed.is_some() || !self.runs.is_empty() {
             self.space = Some(range);
         }
     }
 
-    pub(super) fn replacement(&mut self, range: Range<usize>, text: Cow<'a, str>) {
+    pub(super) fn replacement(&mut self, range: Range<usize>, text: &str) {
         if text.chars().all(char::is_whitespace) {
             self.space(range);
         } else {
@@ -297,25 +296,52 @@ impl<'a> RegionBuilder<'a> {
         }
     }
 
-    fn push(&mut self, range: Range<usize>, replacement: Option<Cow<'a, str>>) {
+    fn push(&mut self, range: Range<usize>, replacement: Option<&str>) {
         if let Some(space) = self.space.take() {
-            let replacement = (self.source[space.clone()] != *" ").then_some(Cow::Borrowed(" "));
+            let replacement = (self.source[space.clone()] != *" ").then_some(" ");
             self.append(space, replacement);
         }
         self.append(range, replacement);
     }
 
-    fn append(&mut self, range: Range<usize>, replacement: Option<Cow<'a, str>>) {
-        if replacement.is_none()
-            && let Some(last) = self.pieces.last_mut()
-            && last.replacement.is_none()
+    fn append(&mut self, range: Range<usize>, replacement: Option<&str>) {
+        if replacement.is_none() && self.runs.is_empty() {
+            match &mut self.borrowed {
+                Some(previous) if previous.end == range.start => {
+                    previous.end = range.end;
+                    return;
+                }
+                None => {
+                    self.borrowed = Some(range);
+                    return;
+                }
+                _ => {}
+            }
+        }
+        if let Some(borrowed) = self.borrowed.take() {
+            self.append_mapped(borrowed, None);
+        }
+        self.append_mapped(range, replacement);
+    }
+
+    fn append_mapped(&mut self, range: Range<usize>, replacement: Option<&str>) {
+        let verbatim = replacement.is_none();
+        let start = self.text.len();
+        self.text
+            .push_str(replacement.unwrap_or(&self.source[range.clone()]));
+        let end = self.text.len();
+        if verbatim
+            && let Some(last) = self.runs.last_mut()
+            && last.verbatim
             && last.source.end == range.start
         {
             last.source.end = range.end;
+            last.logical.end = end;
         } else {
-            self.pieces.push(Piece {
+            self.runs.push(SourceMapping {
+                logical: start..end,
                 source: range,
-                replacement,
+                verbatim,
             });
         }
     }
@@ -325,40 +351,19 @@ impl<'a> RegionBuilder<'a> {
         visit: &mut impl FnMut(LogicalRegion<'a>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         self.space = None;
-        match self.pieces.as_slice() {
-            [] => ControlFlow::Continue(()),
-            [piece] if piece.replacement.is_none() => {
-                let range = piece.source.clone();
-                self.pieces.clear();
-                visit(LogicalRegion::identity(
-                    &self.source[range.clone()],
-                    range.start,
-                ))
-            }
-            _ => {
-                let mut text = String::new();
-                let mut runs = Vec::with_capacity(self.pieces.len());
-                for piece in self.pieces.drain(..) {
-                    let start = text.len();
-                    let verbatim = piece.replacement.is_none();
-                    text.push_str(
-                        piece
-                            .replacement
-                            .as_deref()
-                            .unwrap_or(&self.source[piece.source.clone()]),
-                    );
-                    runs.push(SourceMapping {
-                        logical: start..text.len(),
-                        source: piece.source,
-                        verbatim,
-                    });
-                }
-                visit(LogicalRegion {
-                    text: Cow::Owned(text),
-                    runs,
-                    identity_start: 0,
-                })
-            }
+        if let Some(range) = self.borrowed.take() {
+            return visit(LogicalRegion::identity(
+                &self.source[range.clone()],
+                range.start,
+            ));
         }
+        if self.runs.is_empty() {
+            return ControlFlow::Continue(());
+        }
+        visit(LogicalRegion {
+            text: Cow::Owned(std::mem::take(&mut self.text)),
+            runs: std::mem::take(&mut self.runs),
+            identity_start: 0,
+        })
     }
 }

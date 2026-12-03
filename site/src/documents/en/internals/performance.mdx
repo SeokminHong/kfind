@@ -60,6 +60,8 @@ Resource bytes must pass schema, release version, source SHA-256, section digest
 The native CLI buffers decoded source for document and comment searches. `--count` counts
 physical lines from match ranges. `--quiet` and `--files-with-matches` stop checking ranges
 at the first match. These output modes use neither a line-offset table nor detailed match records.
+A contiguous region uses a slice of the source. For transformed or discontinuous regions,
+the builder records source coordinates while assembling the logical text.
 
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |
