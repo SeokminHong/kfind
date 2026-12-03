@@ -13,6 +13,8 @@ struct MatchOutput<'a> {
     query_atom_indices: Option<&'a [usize]>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     fragments: Vec<SpanOutput>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recovered: Option<bool>,
 }
 
 pub fn serialize_matches(
@@ -105,6 +107,7 @@ pub fn serialize_projected_matches(
     plan: &QueryPlan,
     structural_verification_incomplete: bool,
     limit_reached: Option<bool>,
+    status: Option<&str>,
 ) -> Result<JsValue, JsError> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -113,6 +116,8 @@ pub fn serialize_projected_matches(
         structural_verification_incomplete: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         limit_reached: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        status: Option<&'a str>,
     }
     let entries = matches.iter().map(|matched| {
         (
@@ -126,6 +131,7 @@ pub fn serialize_projected_matches(
             .map_err(|message| JsError::new(&message))?,
         structural_verification_incomplete,
         limit_reached,
+        status,
     };
     serde_wasm_bindgen::to_value(&output)
         .map_err(|error| JsError::new(&format!("failed to serialize matches: {error}")))
@@ -233,6 +239,7 @@ fn convert_matches_with_routes<'a>(
                 end: offsets.get(matched.span.end)?,
                 query_atom_indices: if plan.graph.is_some() { route } else { None },
                 fragments: fragments(projection.map_or(&[], |matched| matched.fragments.as_slice()))?,
+                recovered: projection.is_some_and(|matched| matched.recovered).then_some(true),
                 atoms: matched
                     .atoms
                     .iter()

@@ -103,6 +103,15 @@ try {
   assert.equal(physicalComment.status, 0, physicalComment.stderr);
   assert.equal(physicalComment.stdout, "<stdin>:2:4:**했다**\n");
 
+  const recovered = execute(["--fuzzy", "--precise", "--comments", "--json", "adj:아니다"], {
+    input: "// 🙂 답이 아니**다면** 고친다.\n",
+  });
+  assert.equal(recovered.status, 0, recovered.stderr);
+  assert.equal(JSON.parse(recovered.stdout.trim()).recovered, true);
+  const unsupportedPrecision = execute(["--precise", "입력 검증하다"], { input: "입력을 검증한다.\n" });
+  assert.equal(unsupportedPrecision.status, 2);
+  assert.match(unsupportedPrecision.stderr, /unsupported/);
+
   const nfd = "걸었다".normalize("NFD");
   const variants = { input: `걸었다.\n${nfd}.\n` };
   const canonical = execute(["--json", "v:걷다"], variants);

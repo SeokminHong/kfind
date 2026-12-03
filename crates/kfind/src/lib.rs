@@ -5,7 +5,9 @@
 
 pub mod expert;
 mod structured;
-pub use structured::{ScopedSearchResult, SearchMode, SearchQueryOptions, SourceOptions};
+pub use structured::{
+    ScopedSearchResult, SearchCompileError, SearchMode, SearchQueryOptions, SourceOptions,
+};
 
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -29,7 +31,7 @@ pub use kfind_matcher::structured::{
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
-    SearchDiagnostics,
+    SearchDiagnostics, SearchStatus,
 };
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_matcher::{
@@ -289,7 +291,9 @@ impl ContextualMatcher {
 /// A compiled query that searches UTF-8 byte slices.
 #[derive(Debug)]
 pub struct Matcher {
-    inner: MorphMatcher,
+    inner: Arc<MorphMatcher>,
+    #[cfg(feature = "robust")]
+    advanced: Option<structured::AdvancedSearch>,
 }
 
 impl Matcher {
@@ -390,7 +394,11 @@ impl Matcher {
 
 impl From<MorphMatcher> for Matcher {
     fn from(inner: MorphMatcher) -> Self {
-        Self { inner }
+        Self {
+            inner: Arc::new(inner),
+            #[cfg(feature = "robust")]
+            advanced: None,
+        }
     }
 }
 
@@ -399,7 +407,6 @@ impl From<MorphMatcher> for Matcher {
 pub enum CompileMatcherError {
     Compile(CompileError),
     ComponentResourceRequired,
-    LiteralSearchOptions,
     Matcher(MorphMatcherBuildError),
 }
 
@@ -410,9 +417,6 @@ impl Display for CompileMatcherError {
             Self::ComponentResourceRequired => {
                 formatter.write_str("component resource is required for this smart query")
             }
-            Self::LiteralSearchOptions => {
-                formatter.write_str("literal search cannot use derived forms or a phrase gap")
-            }
             Self::Matcher(error) => Display::fmt(error, formatter),
         }
     }
@@ -422,7 +426,7 @@ impl Error for CompileMatcherError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Compile(error) => Some(error),
-            Self::ComponentResourceRequired | Self::LiteralSearchOptions => None,
+            Self::ComponentResourceRequired => None,
             Self::Matcher(error) => Some(error),
         }
     }

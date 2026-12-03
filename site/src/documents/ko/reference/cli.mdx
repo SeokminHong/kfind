@@ -36,6 +36,8 @@ printf '답이 아니다면 고칩니다.\n' |
 
 Node.js 20 이상에서 `@kfind/kfind`의 `kfind` 명령을 사용합니다. `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, `--json`을 지원합니다.
 
+`--fuzzy`는 비표준 표기를 복구하고 `--precise`는 원문 통사 근거를 검증합니다. 두 옵션은 단일 Smart 질의에서 함께 사용할 수 있습니다. JSON 출력의 복구 일치에는 `recovered: true`가 들어갑니다. 선택한 분석을 수행할 수 없거나 검증이 불완전하면 코드 2로 종료하며 상태를 stderr에 출력합니다.
+
 `npx`, `pnpm dlx`, Yarn 2 이상의 `yarn dlx`는 설치 없이 같은 명령을 실행합니다.
 
 ```bash

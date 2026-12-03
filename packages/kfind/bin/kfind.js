@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
+import { createKfind } from "../node.js";
 
 const require = createRequire(import.meta.url);
 const { Kfind, inputFormatForExtension } = require("../node/kfind.js");
@@ -45,6 +46,8 @@ function usage() {
   --exact                   독립 어절의 활용형과 조사 결합 검색
   --broad                   어절 내부까지 형태 검색
   --derived                 관련 파생 표제어의 활용형 포함
+  --fuzzy                   비표준 표기와 키 입력 오류 복구
+  --precise                 원문의 통사 근거로 후보 검증
   --pos <auto|noun|pronoun|numeral|verb|adjective|determiner|adverb|particle|interjection|literal>
   --max-gap <정수>
   --text                    Markdown 표현을 걷어낸 문서 본문 검색
@@ -79,6 +82,8 @@ function parseArguments(arguments_) {
   let optionsEnabled = true;
   let boundaryFlag;
   let derived = false;
+  let fuzzy = false;
+  let precise = false;
 
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
@@ -111,6 +116,14 @@ function parseArguments(arguments_) {
     }
     if (argument === "--derived") {
       derived = true;
+      continue;
+    }
+    if (argument === "--fuzzy") {
+      fuzzy = true;
+      continue;
+    }
+    if (argument === "--precise") {
+      precise = true;
       continue;
     }
     if (["--comments", "--text", "--raw"].includes(argument)) {
@@ -202,7 +215,16 @@ function parseArguments(arguments_) {
   ) {
     throw new UsageError("--literal과 함께 사용할 수 없는 검색 옵션입니다.");
   }
-  return { kind: "search", compileOptions, inputFormat, scope, json, paths, query };
+  let advancedOptions;
+  if (fuzzy || precise) {
+    const { literal, boundary = "smart", expand = "inflection", pos, normalization, maxGap } = compileOptions;
+    const modes = new Map([["smart", "smart"], ["token", "exact"], ["any", "broad"]]);
+    if (literal || !modes.has(boundary) || !["inflection", "derivation"].includes(expand) || pos !== undefined || normalization !== undefined || inputFormat !== undefined) {
+      throw new UsageError("복구와 정밀 검색에는 품사 태그와 공개 검색 옵션을 사용하세요.");
+    }
+    advancedOptions = { fuzzy, precise, mode: modes.get(boundary), derived: expand === "derivation", maxGap };
+  }
+  return { kind: "search", compileOptions, advancedOptions, inputFormat, scope, json, paths, query };
 }
 
 function isExcludedDirectory(root, directory) {
@@ -332,6 +354,7 @@ function writeMatches(path, text, matches, json) {
           surface,
           atoms: match.atoms,
           fragments: match.fragments,
+          recovered: match.recovered,
         })}\n`,
       );
     } else {
@@ -344,7 +367,16 @@ function writeMatches(path, text, matches, json) {
   return matches.length;
 }
 
-async function compileMatcher(query, options) {
+async function compileMatcher(query, options, advancedOptions) {
+  if (advancedOptions) {
+    const engine = await createKfind();
+    try {
+      return { engine, matcher: engine.compile(query, advancedOptions) };
+    } catch (error) {
+      engine.free();
+      throw error;
+    }
+  }
   if (options.literal) {
     const engine = new Kfind();
     try {
@@ -388,6 +420,7 @@ async function runSearch(command) {
   const { engine, matcher } = await compileMatcher(
     command.query,
     command.compileOptions,
+    command.advancedOptions,
   );
   let matchCount = 0;
   let incomplete = false;
@@ -400,9 +433,12 @@ async function runSearch(command) {
     const result = !format || format === "raw"
       ? matcher.search(text, { scope: command.scope ?? "auto", extension })
       : matcher.findAllStructured(text, format);
-    if (result.structuralVerificationIncomplete) {
+    const diagnostic = command.advancedOptions && result.status !== "complete"
+      ? result.status
+      : result.structuralVerificationIncomplete && "structural_verification_incomplete";
+    if (diagnostic) {
       incomplete = true;
-      process.stderr.write(`kfind: ${file || "<stdin>"}: structural_verification_incomplete\n`);
+      process.stderr.write(`kfind: ${file || "<stdin>"}: ${diagnostic}\n`);
     }
     return result.matches;
   }

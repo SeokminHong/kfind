@@ -41,6 +41,10 @@ const matcher = engine.compile("v:걷다|n:사용자|n:검증");
 `compile`은 `mode`(`smart`, `exact`, `broad`, `literal`), `derived`와 `maxGap`을
 받습니다. `search`에서는 여기에 입력 범위와 결과 제한도 함께 지정할 수 있습니다.
 반복 검색을 끝내면 `matcher.free()`를 호출합니다.
+
+단일 Smart 질의에는 입력 복구 `fuzzy: true`와 통사 정밀도 `precise: true`를 함께
+지정할 수 있습니다. 복구한 결과의 `recovered`는 `true`입니다. 입력 범위와 검증 상태는
+공통 `search` 결과에서 확인합니다.
 괄호 대안의 match에는 선택된 원본 쿼리 atom 번호가 `queryAtomIndices`에 들어갑니다.
 
 `matcher.search(source, { scope: "text" })`는 Markdown 표시 텍스트를 검색하고
@@ -68,7 +72,7 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
 `--exact`, `--broad`, `--derived`, `--max-gap`,
-`--literal`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
+`--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
 순회하며 full POS가 필요한 검색은 native CLI를 사용해야 합니다.
 형태 검색은 같은 한글의 NFC와 NFD 표기를 함께 찾습니다.
 

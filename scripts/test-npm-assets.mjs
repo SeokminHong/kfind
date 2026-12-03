@@ -48,6 +48,13 @@ try {
   assert.throws(() => engine.search(source, query, { unknown: true }), /unknown/);
   const nfd = "걸었다".normalize("NFD");
   assert.equal(engine.search(nfd, "v:걷다", { mode: "exact" }).matches[0].end, nfd.length);
+  const recoverySource = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";
+  const recovered = engine.search(recoverySource, "adj:아니다", { fuzzy: true, precise: true, scope: "comments", extension: "rs" });
+  assert.equal(recovered.status, "complete");
+  assert.equal(recovered.matches.length, 2);
+  assert.equal(recovered.matches[0].recovered, undefined);
+  assert.equal(recovered.matches[1].recovered, true);
+  assert.equal(recovered.matches[1].fragments.map(({ start, end }) => recoverySource.slice(start, end)).join(""), "아니다면");
 } finally {
   engine.free();
 }

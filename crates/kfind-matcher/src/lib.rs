@@ -11,7 +11,7 @@ mod window;
 
 pub use anchor::{AnchorBuildError, AnchorBuildLimits, AnchorEngine, AnchorHit, AnchorHits};
 pub use boundary::{BoundaryVerifier, is_token_character};
-pub use diagnostics::SearchDiagnostics;
+pub use diagnostics::{SearchDiagnostics, SearchStatus};
 pub use morph::{
     CandidateExpr, CandidatePlan, LocalAnalysisCandidate, MatchLimitExceeded, MorphMatcher,
     MorphMatcherBuildError, VerificationCounters,

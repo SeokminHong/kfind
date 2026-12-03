@@ -33,18 +33,12 @@ impl RobustMatcher {
             .component
             .as_ref()
             .map(|resource| ConstraintResolver::new(resource.clone()));
-        let precision = |text: &str| match frames {
-            Some(frames) => {
-                self.matcher
-                    .find_all_with_contextual_precision(text, resolver.as_ref(), frames)
-            }
-            None => self
-                .matcher
-                .find_all_with_syntax_precision(text, resolver.as_ref()),
-        };
-        let canonical = precision(input)?;
+        let (canonical, precision_status) =
+            self.matcher
+                .contextual_precision_with_status(input, resolver.as_ref(), frames)?;
         let (candidates, mut report) =
             self.find_with_canonical::<true, true>(input, canonical, &());
+        report.status = report.status.max(precision_status);
         let diagnostics = &mut report.diagnostics;
         let mut verified = Vec::with_capacity(candidates.len());
         for mut candidate in candidates {

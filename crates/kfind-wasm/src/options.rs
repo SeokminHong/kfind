@@ -14,7 +14,7 @@ const OPTION_FIELDS: [&str; 6] = [
     "pos",
 ];
 
-const PUBLIC_QUERY_FIELDS: &[&str] = &["mode", "derived", "maxGap"];
+const PUBLIC_QUERY_FIELDS: &[&str] = &["mode", "derived", "maxGap", "fuzzy", "precise"];
 const SOURCE_FIELDS: &[&str] = &["extension", "limit", "scope"];
 
 #[derive(Debug, Default, Deserialize)]
@@ -31,6 +31,8 @@ pub struct JsSearchOptions {
     mode: JsSearchMode,
     derived: bool,
     max_gap: Option<usize>,
+    fuzzy: bool,
+    precise: bool,
     #[serde(flatten)]
     pub source: JsSourceOptions,
 }
@@ -67,6 +69,8 @@ impl JsSearchOptions {
             },
             derived: self.derived,
             max_gap: self.max_gap,
+            fuzzy: self.fuzzy,
+            precise: self.precise,
         }
     }
 }

@@ -20,6 +20,8 @@ try {
 
 `engine.compile(query, options)` prepares a matcher for repeated searches. The query options are `mode`, `derived`, and `maxGap`. The default `smart` mode finds both NFC and NFD forms, while `literal` looks for the supplied substring. Initialization reads the packaged compact component and enriched predicates.
 
+For a single Smart query atom, use `fuzzy: true` for spelling recovery and `precise: true` for local syntax checks. `status` reports verification completion and `limitReached` indicates additional matches beyond the limit. Recovered matches have `recovered: true`. Use the [Contextual API](#contextual-api) to apply predicate frame data.
+
 `@kfind/kfind` provides Core and the lightweight CLI. The separate `@kfind/contextual` package provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.
 
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
