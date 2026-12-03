@@ -792,6 +792,65 @@ fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
 }
 
 #[test]
+fn detailed_search_retains_completed_query_routes_with_one_physical_cover() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let source = "🙂 길을 걸었다.\n길도 걸었다.";
+    let query = "(n:길 v:걷다) | (lit:길을 v:걷다)";
+    for policy in [
+        SearchQueryOptions::default(),
+        SearchQueryOptions {
+            fuzzy: cfg!(feature = "robust"),
+            precise: cfg!(all(feature = "robust", feature = "contextual-evidence")),
+            ..SearchQueryOptions::default()
+        },
+    ] {
+        let matcher = engine.compile(query, policy).unwrap();
+        let options = SourceOptions {
+            scope: InputScope::Raw,
+            details: true,
+            ..SourceOptions::default()
+        };
+        let result = matcher.search(source, options);
+        let basic = matcher.search(
+            source,
+            SourceOptions {
+                details: false,
+                ..options
+            },
+        );
+        assert_eq!(result.progress, basic.progress);
+        let [first, second] = result.matches.as_slice() else {
+            panic!("{result:?}");
+        };
+        let [alternate] = first.alternatives.as_slice() else {
+            panic!("{first:?}");
+        };
+        assert_eq!(&source[first.routed.matched.span.clone()], "길을 걸었다");
+        assert_eq!(alternate.routed.matched.span, first.routed.matched.span);
+        assert_ne!(
+            alternate.routed.query_atom_indices,
+            first.routed.query_atom_indices
+        );
+        assert_ne!(
+            alternate.routed.matched.atoms[0].core,
+            first.routed.matched.atoms[0].core
+        );
+        assert!(second.alternatives.is_empty());
+        for (detailed, basic) in result.matches.iter().zip(basic.matches) {
+            assert_eq!(
+                detailed.routed.query_atom_indices,
+                basic.routed.query_atom_indices
+            );
+            assert_eq!(detailed.routed.matched.span, basic.routed.matched.span);
+        }
+        assert_eq!(
+            matcher.search_first(source, options).matches,
+            result.matches[..1]
+        );
+    }
+}
+
+#[test]
 fn auto_preserves_the_two_analyses_of_one_physical_phrase() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine
