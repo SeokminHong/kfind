@@ -1,0 +1,8 @@
+id	query	pos	before	surface	after	keys
+read-condition	읽다	verb	이번 주에 	읽으면	 확인해 주세요.	dlfrdmaus
+eat-condition	먹다	verb	아침을 	먹으면	 출발합시다.	ajrdmaus
+small-condition	작다	adjective	상자가 	작으면	 다른 상자를 찾아요.	wkrdmaus
+put-condition	집어넣다	verb	아래로 	집어넣으면	 됩니다.	wlqdjsjgdmaus
+solve-condition	풀다	verb	먼저 이 문제를 	풀면	 다음으로 넘어갑니다.	vnfaus
+prepare-future	준비하다	verb	오늘 저녁을 	준비하려면	 장을 봐야 합니다.	wnsqlgkfuaus
+good-concessive	좋다	adjective	아무리 맛이 	좋아도	 너무 많이 먹지 맙시다.	whgdkeh

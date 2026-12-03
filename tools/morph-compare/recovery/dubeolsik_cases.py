@@ -78,14 +78,21 @@ def one_key_edits(keys):
                 yield kind, keys[:index] + key + keys[index:]
 
 
-def cases(seeds, composer):
+def repeated_block_edits(keys):
+    for start in range(len(keys)):
+        for size in range(2, min(5, len(keys) - start) + 1):
+            end = start + size
+            yield f"repeat-{size}-keys", keys[:start] + keys[start:end] + keys[start:]
+
+
+def cases(seeds, composer, edits=one_key_edits):
     for seed in seeds:
         standard = seed["surface"]
         keys = seed["keys"]
         if composer.compose(keys) != standard:
             raise ValueError(f"incorrect keys for {seed['id']}")
         seen = set()
-        for kind, observed_keys in one_key_edits(keys):
+        for kind, observed_keys in edits(keys):
             observed = composer.compose(observed_keys)
             if observed == standard or not observed or not all("가" <= c <= "힣" for c in observed):
                 continue
@@ -109,12 +116,14 @@ def main():
     parser.add_argument("--libhangul", type=Path, required=True)
     parser.add_argument("--seeds", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--repeated-blocks", action="store_true")
     args = parser.parse_args()
     composer = Composer(args.libhangul)
+    edits = repeated_block_edits if args.repeated_blocks else one_key_edits
     try:
         with args.seeds.open(encoding="utf-8", newline="") as seeds:
             with args.output.open("w", encoding="utf-8", newline="\n") as output:
-                for row in cases(csv.DictReader(seeds, delimiter="\t"), composer):
+                for row in cases(csv.DictReader(seeds, delimiter="\t"), composer, edits):
                     output.write(json.dumps(row, ensure_ascii=False) + "\n")
     finally:
         composer.close()

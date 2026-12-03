@@ -1,0 +1,12 @@
+revision	path	observed	corrected	query	pos
+bd057686a0f58d8ebc874bdd52ee2fb699de395e	src/ch03-05-control-flow.md	크리스마시	크리스마스	크리스마스	noun
+40a4c89cbd7c927a752d844b803c4c8447a10dc8	src/ch09-02-recoverable-errors-with-result.md	동작려면	동작하려면	동작하다	verb
+e8240cb5053723dedcbd25f6e0016fbc69c30ee4	src/ch06-01-defining-an-enum.md	입니다	있습니다	있다	adjective
+3e21a84ceec770e413928a939f1792a722327ba2	src/foreword.md	찬화적으로	친화적으로	친화적	noun
+e3abc6fc407f763088da9a18f23b26c09ba5126d	src/ch17-03-oo-design-patterns.md	지행	지향	지향	noun
+4cc3fb1e28f7056fbc88589b8d3533a7c8df8514	src/ch16-02-message-passing.md	송신자가	수신자가	수신자	noun
+4cc3fb1e28f7056fbc88589b8d3533a7c8df8514	src/ch16-03-shared-state.md	벗어내고	벗어나고	벗어나다	verb
+235eb15df3d61802b3fda314a9b847cb3e6dacb5	src/ch14-02-publishing-to-crates-io.md	서용하면	허용하면	허용하다	verb
+6fae08f481cf1e56822e6229a56e3e2bd726b061	src/ch03-01-variables-and-mutability.md	번수를	변수를	변수	noun
+a32d0ec01dafe9f46cbabf2ada461faa92df8f3d	src/ch10-02-traits.md	강재할	강제할	강제하다	verb
+4cc2811add61731136920ab875d077c8bf6ecc35	src/ch08-02-strings.md	집어넣음으면	집어넣으면	집어넣다	verb

@@ -526,6 +526,44 @@ fn robust_recovery_preserves_attested_nominals_with_a_copula() {
 }
 
 #[test]
+fn repeated_ending_keys_keep_the_predicate_and_original_coordinates() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (query, raw, decomposed, canonical) in [
+        ("v:먹다", "먹음으면", "먹음으면", "먹으면"),
+        ("v:읽다", "읽음으면", "읽음으면", "읽으면"),
+        ("adj:작다", "작음으면", "작음으면", "작으면"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        for (observed, raw_edit) in [(raw, "음"), (decomposed, "음")] {
+            let text = format!("🙂 {observed}.");
+            let (matches, _) = matcher.find_all(&text);
+            let found = matches
+                .iter()
+                .find(|matched| {
+                    matched.recovery.as_ref().is_some_and(|evidence| {
+                        evidence.rule == RecoveryRule::DubeolsikRepeatedEndingKeys
+                    })
+                })
+                .unwrap_or_else(|| panic!("{query} {text}: {matches:?}"));
+            let evidence = found.recovery.as_ref().unwrap();
+            assert_eq!(&text[found.matched.span.clone()], observed);
+            assert_eq!(&text[evidence.raw_edit.clone()], raw_edit);
+            assert_eq!(evidence.analysis_input, canonical);
+        }
+        let (matches, _) = matcher.find_all(canonical);
+        assert_eq!(matches.len(), 1);
+        assert!(matches[0].recovery.is_none());
+    }
+}
+
+#[test]
 fn recovers_a_regional_polite_ending_on_a_verified_predicate() {
     let mut engine = test_engine();
     engine
