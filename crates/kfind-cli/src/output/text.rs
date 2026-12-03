@@ -448,7 +448,7 @@ mod tests {
             matches,
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
-            recovered_match_indices: Vec::new(),
+            recovered_matches: Vec::new(),
         };
         let options = OutputOptions {
             filename: FilenameMode::Always,

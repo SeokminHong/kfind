@@ -176,6 +176,7 @@ pub struct SourceOptions<'a> {
     pub scope: InputScope,
     pub extension: &'a str,
     pub limit: Option<usize>,
+    pub details: bool,
 }
 
 #[derive(Debug)]
@@ -221,6 +222,22 @@ pub struct SearchMatcher {
 }
 
 impl SearchMatcher {
+    /// Looks up the query analysis referenced by a detailed match origin.
+    #[must_use]
+    pub fn analysis(
+        &self,
+        query_atom_index: usize,
+        analysis_index: u16,
+    ) -> Option<&crate::Analysis> {
+        self.program
+            .standard()
+            .plan()
+            .atoms
+            .get(query_atom_index)?
+            .analyses
+            .get(usize::from(analysis_index))
+    }
+
     /// Searches the selected source regions and returns original UTF-8 ranges.
     #[must_use]
     pub fn search(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
@@ -234,18 +251,12 @@ impl SearchMatcher {
 
     /// Searches just far enough to return the first match, when one exists.
     #[must_use]
-    pub fn search_first(
-        &self,
-        source: &str,
-        scope: InputScope,
-        extension: &str,
-    ) -> ScopedSearchResult {
+    pub fn search_first(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
         self.search(
             source,
             SourceOptions {
-                scope,
-                extension,
                 limit: Some(1),
+                ..options
             },
         )
     }
@@ -268,20 +279,20 @@ impl SearchMatcher {
         let diagnostics = SearchDiagnostics::default();
         let mut emitted = 0;
         let mut enumeration = SearchEnumeration::Complete;
-        let (_, status) = self
-            .program
-            .visit_matches(source, view, &diagnostics, |hit| {
-                emitted += 1;
-                if !emit(hit) {
-                    enumeration = SearchEnumeration::Stopped;
-                    return false;
-                }
-                if options.limit == Some(emitted) {
-                    enumeration = SearchEnumeration::Limited;
-                    return false;
-                }
-                true
-            });
+        let (_, status) =
+            self.program
+                .visit_source_matches(source, view, &diagnostics, options.details, |hit| {
+                    emitted += 1;
+                    if !emit(hit) {
+                        enumeration = SearchEnumeration::Stopped;
+                        return false;
+                    }
+                    if options.limit == Some(emitted) {
+                        enumeration = SearchEnumeration::Limited;
+                        return false;
+                    }
+                    true
+                });
         SearchProgress {
             enumeration,
             precision_profile: self.program.precision_profile(),

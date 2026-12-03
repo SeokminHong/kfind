@@ -103,6 +103,16 @@ pub enum ContextualConstructionRequirement {
     ObservedObjectAttribution,
 }
 
+impl ContextualConstructionRequirement {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::AdnominalHead => "adnominal-head",
+            Self::NominalizedClause => "nominalized-clause",
+            Self::ObservedObjectAttribution => "observed-object-attribution",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ContextualConstructionSupport {
     AdnominalHead,
@@ -111,6 +121,19 @@ pub enum ContextualConstructionSupport {
     NominativePredicate,
     AccusativePredicate,
     FrameAccusativePredicate,
+}
+
+impl ContextualConstructionSupport {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::AdnominalHead => "adnominal-head",
+            Self::DeterminerHead => "determiner-head",
+            Self::LexicalAdverb => "lexical-adverb",
+            Self::NominativePredicate => "nominative-predicate",
+            Self::AccusativePredicate => "accusative-predicate",
+            Self::FrameAccusativePredicate => "frame-accusative-predicate",
+        }
+    }
 }
 
 /// Source coordinates and the local structure used by a precision decision.

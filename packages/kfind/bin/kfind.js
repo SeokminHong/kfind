@@ -273,6 +273,7 @@ function writeMatches(path, text, matches, json) {
           atoms: match.atoms,
           fragments: match.fragments,
           recovered: match.recovered,
+          recoveries: match.recoveries,
         })}\n`,
       );
     } else {
@@ -315,7 +316,7 @@ async function runSearch(command) {
   let incomplete = false;
   function findMatches(text, file = "") {
     const extension = extname(file).slice(1);
-    const result = matcher.search(text, { scope: command.scope ?? "auto", extension });
+    const result = matcher.search(text, { scope: command.scope ?? "auto", extension, details: command.json });
     const verification = result.progress.verification;
     const diagnostic = (command.searchOptions.fuzzy || command.searchOptions.precise) || verification !== "partial"
       ? verification

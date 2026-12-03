@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use kfind_cli::{OutputMode, OutputOptions, OutputWriter};
 use kfind_matcher::{MorphMatcher, SearchStatus};
 use kfind_query::QueryPlan;
-use kfind_search::{FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
+use kfind_search::{FileRecovery, FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
 use libfuzzer_sys::fuzz_target;
 
 mod support;
@@ -15,8 +15,12 @@ fuzz_target!(|data: &[u8]| {
     let fixture = fixture();
     let matches = fixture.matcher.find_all_with_meta(data);
     let matched_spans = matches.len() as u64;
-    let recovered_match_indices = if !matches.is_empty() && data.len().is_multiple_of(2) {
-        vec![0]
+    let recovered_matches = if !matches.is_empty() && data.len().is_multiple_of(2) {
+        // Exercise serialization for recovery without requested edit details.
+        vec![FileRecovery {
+            match_index: 0,
+            edits: Vec::new(),
+        }]
     } else {
         Vec::new()
     };
@@ -31,7 +35,7 @@ fuzz_target!(|data: &[u8]| {
                 matches,
                 query_atom_indices: Vec::new(),
                 atom_fragments: Vec::new(),
-                recovered_match_indices,
+                recovered_matches,
             }),
             SearchRecord::ContextBreak,
         ],

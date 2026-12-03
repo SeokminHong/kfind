@@ -15,11 +15,12 @@ const OPTION_FIELDS: [&str; 6] = [
 ];
 
 const PUBLIC_QUERY_FIELDS: &[&str] = &["mode", "derived", "maxGap", "fuzzy", "precise"];
-const SOURCE_FIELDS: &[&str] = &["extension", "limit", "scope"];
+const SOURCE_FIELDS: &[&str] = &["details", "extension", "limit", "scope"];
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct JsSourceOptions {
+    details: Option<bool>,
     extension: Option<String>,
     limit: Option<usize>,
     scope: Option<JsInputScope>,
@@ -91,7 +92,7 @@ impl JsSourceOptions {
     }
 
     pub fn parse_first(value: JsValue) -> Result<Self, JsError> {
-        Self::parse_with_fields(value, &["extension", "scope"])
+        Self::parse_with_fields(value, &["details", "extension", "scope"])
     }
 
     fn parse_with_fields(value: JsValue, fields: &[&str]) -> Result<Self, JsError> {
@@ -106,6 +107,7 @@ impl JsSourceOptions {
 
     pub fn source_options(&self) -> SourceOptions<'_> {
         SourceOptions {
+            details: self.details.unwrap_or_default(),
             extension: self.extension.as_deref().unwrap_or_default(),
             limit: self.limit,
             scope: match self.scope.as_ref().unwrap_or(&JsInputScope::Auto) {

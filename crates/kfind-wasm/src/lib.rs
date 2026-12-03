@@ -46,6 +46,7 @@ export type NormalizationMode = "nfc" | "canonical" | "none";
 export type InputFormat = "raw" | "prose" | "markdown" | "c-comments" | "rust-comments"
   | "hash-comments" | "sql-comments" | "semicolon-comments" | "html-comments" | "generic-comments";
 export interface SourceOptions {
+  details?: boolean;
   scope?: "auto" | "raw" | "text" | "comments";
   extension?: string;
   limit?: number;
@@ -92,13 +93,15 @@ export interface Span {
 export interface MatchOrigin {
   readonly analysisIndex: number;
   readonly lemma?: string;
+  readonly pos: Exclude<PartOfSpeech, "auto">;
+  readonly source: "builtin-lexicon" | "enriched-lexicon" | "full-pos-lexicon" | "user-lexicon" | "productive-suffix" | "heuristic" | "forced";
   readonly rulePath: readonly string[];
 }
 
 export interface MatchAtom {
   readonly core: Span;
   readonly token: Span;
-  readonly origins: readonly MatchOrigin[];
+  readonly origins?: readonly MatchOrigin[];
   readonly coreFragments?: readonly Span[];
   readonly tokenFragments?: readonly Span[];
 }
@@ -110,6 +113,26 @@ export interface Match {
   readonly queryAtomIndices?: readonly number[];
   readonly fragments?: readonly Span[];
   readonly recovered?: true;
+  readonly recoveries?: readonly MatchRecovery[];
+}
+
+export interface MatchRecovery {
+  readonly queryAtomIndex: number;
+  readonly rule: string;
+  readonly supportingRules: readonly string[];
+  readonly cost: number;
+  readonly observed: string;
+  readonly corrected: string;
+  readonly sourceEdits: readonly Span[];
+  readonly verification: "morphology" | "syntax" | "syntax-and-frames";
+  readonly contextualIncomplete: boolean;
+  readonly contextualRanges?: readonly Span[];
+  readonly construction?: {
+    readonly requirement: "adnominal-head" | "nominalized-clause" | "observed-object-attribution";
+    readonly support: "adnominal-head" | "determiner-head" | "lexical-adverb" | "nominative-predicate" | "accusative-predicate" | "frame-accusative-predicate";
+    readonly anchor: readonly Span[];
+    readonly analyzed: readonly Span[];
+  };
 }
 
 export interface SearchResult {
@@ -324,10 +347,7 @@ impl SearchMatcher {
     #[wasm_bindgen(js_name = searchFirst, skip_typescript)]
     pub fn search_first(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
         let options = JsSourceOptions::parse_first(options)?;
-        let source = options.source_options();
-        let result = self
-            .inner
-            .search_first(text, source.scope, source.extension);
+        let result = self.inner.search_first(text, options.source_options());
         serialize_scoped_result(text, &result, self.inner.plan())
     }
 

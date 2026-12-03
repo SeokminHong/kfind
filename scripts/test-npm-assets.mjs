@@ -134,6 +134,18 @@ try {
   assert.equal(recovered.matches[0].recovered, undefined);
   assert.equal(recovered.matches[1].recovered, true);
   assert.equal(recovered.matches[1].fragments.map(({ start, end }) => recoverySource.slice(start, end)).join(""), "아니다면");
+  const recoveredDetails = engine.search(recoverySource, "adj:아니다 (v:고치다 | v:걷다)", {
+    fuzzy: true, precise: true, scope: "comments", extension: "rs", details: true,
+  }).matches[1];
+  assert.equal(recovered.matches[1].recoveries, undefined);
+  assert.equal(recovered.matches[1].atoms[0].origins, undefined);
+  assert.equal(recoveredDetails.recoveries.length, 1);
+  const [detail] = recoveredDetails.recoveries;
+  assert.equal(detail.queryAtomIndex, 0);
+  assert.equal(detail.observed, "아니다면");
+  assert.equal(detail.corrected, "아니라면");
+  assert.equal(detail.sourceEdits.map(({ start, end }) => recoverySource.slice(start, end)).join(""), "다");
+  assert.equal(recoveredDetails.atoms[0].origins[0].pos, "adjective");
   const recoveryMatcher = engine.compile("adj:아니다", { fuzzy: true, precise: true });
   try {
     const options = { scope: "comments", extension: "rs" };

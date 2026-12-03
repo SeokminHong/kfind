@@ -163,7 +163,11 @@ impl StructuredSearcher {
                 false
             }
         };
-        let (finished, status) = matcher.visit_matches(source, format, &diagnostics, emit);
+        let (finished, status) = if self.options.capture_details {
+            matcher.visit_source_matches(source, format, &diagnostics, true, emit)
+        } else {
+            matcher.visit_matches(source, format, &diagnostics, emit)
+        };
         records.result.status = status;
         if let Some(error) = failed {
             return Err(error);
@@ -319,7 +323,10 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
         for mut matched in pending.matches {
             if matched.recovered {
-                record.recovered_match_indices.push(record.matches.len());
+                record.recovered_matches.push(super::FileRecovery {
+                    match_index: record.matches.len(),
+                    edits: matched.recoveries,
+                });
             }
             relative(&mut matched.routed.matched.span, start);
             for atom in &mut matched.routed.matched.atoms {
@@ -375,7 +382,7 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
-            recovered_match_indices: Vec::new(),
+            recovered_matches: Vec::new(),
         }
     }
 }

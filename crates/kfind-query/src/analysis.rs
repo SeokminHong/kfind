@@ -27,6 +27,21 @@ pub enum AnalysisSource {
     Forced,
 }
 
+impl AnalysisSource {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::BuiltinLexicon => "builtin-lexicon",
+            Self::EnrichedLexicon => "enriched-lexicon",
+            Self::FullPosLexicon => "full-pos-lexicon",
+            Self::UserLexicon => "user-lexicon",
+            Self::ProductiveSuffix => "productive-suffix",
+            Self::Heuristic => "heuristic",
+            Self::Forced => "forced",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NominalOverride {
     pub rule_id: RuleId,

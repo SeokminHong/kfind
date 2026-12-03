@@ -5,6 +5,8 @@ use kfind_data::ComponentResource;
 use kfind_query::RoutedMatch;
 
 use super::advanced_phrase::CompoundSearch;
+#[cfg(feature = "contextual-evidence")]
+use super::advanced_phrase::Verification;
 use super::{InputView, ProjectedMatch};
 use crate::robust::{RobustMatcher, RobustnessPolicy};
 use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
@@ -85,6 +87,7 @@ impl AdvancedSearch {
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
+        details: bool,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         if self.precise && !cfg!(feature = "contextual-evidence") {
@@ -97,9 +100,13 @@ impl AdvancedSearch {
                     source,
                     view,
                     diagnostics,
-                    self.precise,
                     #[cfg(feature = "contextual-evidence")]
-                    self.frames.as_deref(),
+                    if self.precise {
+                        Verification::Precise(self.frames.as_deref())
+                    } else {
+                        Verification::Morphology
+                    },
+                    details,
                     emit,
                 );
             }
@@ -123,11 +130,19 @@ impl AdvancedSearch {
             };
             status = status.max(report.status);
             for hit in hits {
+                let recovery = details
+                    .then(|| {
+                        hit.recovery.as_ref().map(|evidence| {
+                            region.project_recovery(0, hit.matched.span.clone(), evidence)
+                        })
+                    })
+                    .flatten();
                 let mut physical = region.project_match(RoutedMatch {
                     query_atom_indices: (0..hit.matched.atoms.len()).collect(),
                     matched: hit.matched,
                 });
                 physical.recovered = hit.recovery.is_some();
+                physical.recoveries.extend(recovery);
                 if !emit(physical) {
                     return ControlFlow::Break(());
                 }

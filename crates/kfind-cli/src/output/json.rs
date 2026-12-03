@@ -4,7 +4,8 @@ use std::path::Path;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use kfind_matcher::structured::AtomFragments;
+use kfind_matcher::structured::{AtomFragments, ProjectedRecovery};
+use kfind_morph::CoarsePos;
 use kfind_query::{QueryPlan, VerifiedSpan};
 use kfind_search::{FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
 use serde::Serialize;
@@ -177,6 +178,8 @@ struct JsonSpan {
     origins: Vec<JsonOrigin>,
     #[serde(skip_serializing_if = "Option::is_none")]
     recovered: Option<bool>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    recoveries: Vec<JsonRecovery>,
 }
 
 impl JsonSpan {
@@ -186,7 +189,7 @@ impl JsonSpan {
         fragments: Option<&AtomFragments>,
         bytes: &[u8],
         plan: &QueryPlan,
-        recovered: bool,
+        recovery: Option<&[ProjectedRecovery]>,
     ) -> Self {
         let surface_bytes = bytes.get(span.token.clone()).unwrap_or_default();
         let (surface, surface_base64, surface_encoding) = match std::str::from_utf8(surface_bytes) {
@@ -203,8 +206,11 @@ impl JsonSpan {
                     .and_then(|atom| atom.analyses.get(usize::from(origin.analysis_index)));
                 JsonOrigin {
                     analysis_index: origin.analysis_index,
-                    lemma: analysis.map(|analysis| analysis.lemma.to_string()),
+                    lemma: analysis
+                        .filter(|analysis| analysis.coarse_pos != CoarsePos::Literal)
+                        .map(|analysis| analysis.lemma.to_string()),
                     pos: analysis.map(|analysis| pos_label(analysis.coarse_pos)),
+                    source: analysis.map(|analysis| analysis.source.as_str()),
                     rules: origin
                         .rule_path
                         .iter()
@@ -217,7 +223,13 @@ impl JsonSpan {
             atom: atom_index,
             core: JsonRange::from(span.core.clone()),
             token: JsonRange::from(span.token.clone()),
-            recovered: recovered.then_some(true),
+            recovered: recovery.is_some().then_some(true),
+            recoveries: recovery
+                .into_iter()
+                .flatten()
+                .filter(|edit| edit.query_atom_index == atom_index)
+                .map(JsonRecovery::from)
+                .collect(),
             core_fragments: fragments.map_or_else(Vec::new, |parts| {
                 parts.core.iter().cloned().map(JsonRange::from).collect()
             }),
@@ -237,10 +249,11 @@ fn json_spans(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonSpan> {
         .iter()
         .enumerate()
         .flat_map(|(match_index, matched)| {
-            let recovered = line
-                .recovered_match_indices
-                .binary_search(&match_index)
-                .is_ok();
+            let recovery = line
+                .recovered_matches
+                .binary_search_by_key(&match_index, |recovery| recovery.match_index)
+                .ok()
+                .map(|index| line.recovered_matches[index].edits.as_slice());
             matched
                 .atoms
                 .iter()
@@ -256,14 +269,67 @@ fn json_spans(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonSpan> {
                         line.atom_fragments
                             .get(match_index)
                             .and_then(|atoms| atoms.get(position)),
-                        recovered,
+                        recovery,
                     )
                 })
         })
-        .map(|(atom_index, span, fragments, recovered)| {
-            JsonSpan::new(atom_index, span, fragments, &line.bytes, plan, recovered)
+        .map(|(atom_index, span, fragments, recovery)| {
+            JsonSpan::new(atom_index, span, fragments, &line.bytes, plan, recovery)
         })
         .collect()
+}
+
+#[derive(Serialize)]
+struct JsonRecovery {
+    rule: &'static str,
+    supporting_rules: Vec<&'static str>,
+    cost: u8,
+    observed: String,
+    corrected: String,
+    absolute_source_edits: Vec<JsonRange>,
+    verification: &'static str,
+    contextual_incomplete: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    absolute_contextual_ranges: Vec<JsonRange>,
+    #[cfg(feature = "contextual-evidence")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    construction: Option<JsonConstruction>,
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[derive(Serialize)]
+struct JsonConstruction {
+    requirement: &'static str,
+    support: &'static str,
+    absolute_anchor: Vec<JsonRange>,
+    absolute_analyzed: Vec<JsonRange>,
+}
+
+impl From<&ProjectedRecovery> for JsonRecovery {
+    fn from(recovery: &ProjectedRecovery) -> Self {
+        let spans = |ranges: &[Range<usize>]| ranges.iter().cloned().map(JsonRange::from).collect();
+        Self {
+            rule: recovery.rule,
+            supporting_rules: recovery.supporting_rules.clone(),
+            cost: recovery.cost,
+            observed: recovery.observed.clone(),
+            corrected: recovery.corrected.clone(),
+            absolute_source_edits: spans(&recovery.source_edits),
+            verification: recovery.verification,
+            contextual_incomplete: recovery.contextual_incomplete,
+            absolute_contextual_ranges: spans(&recovery.contextual_ranges),
+            #[cfg(feature = "contextual-evidence")]
+            construction: recovery
+                .construction
+                .as_ref()
+                .map(|construction| JsonConstruction {
+                    requirement: construction.requirement.as_str(),
+                    support: construction.support.as_str(),
+                    absolute_anchor: spans(&construction.anchor),
+                    absolute_analyzed: spans(&construction.analyzed),
+                }),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -286,6 +352,7 @@ struct JsonOrigin {
     analysis_index: u16,
     lemma: Option<String>,
     pos: Option<&'static str>,
+    source: Option<&'static str>,
     rules: Vec<String>,
 }
 

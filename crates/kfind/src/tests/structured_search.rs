@@ -41,7 +41,7 @@ fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
                 SourceOptions {
                     scope,
                     extension: "rs",
-                    limit: None,
+                    ..SourceOptions::default()
                 },
             )
             .unwrap();
@@ -101,7 +101,8 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
             SourceOptions {
                 scope,
                 extension: "rs",
-                limit: None,
+                details: true,
+                ..SourceOptions::default()
             },
         );
         assert_eq!(result.matches, reference);
@@ -162,13 +163,44 @@ fn shared_search_projects_recovered_and_standard_comments() {
     assert_eq!(visited, full.matches);
     assert_eq!(progress.enumeration, SearchEnumeration::Stopped);
     assert_eq!(progress.verification, full.progress.verification);
-    let first = matcher.search_first(
-        recovered_only,
-        source_options.scope,
-        source_options.extension,
-    );
+    let first = matcher.search_first(recovered_only, source_options);
     assert_eq!(first.matches, full.matches);
     assert_eq!(first.progress.enumeration, SearchEnumeration::Limited);
+
+    let detailed = matcher.search_first(
+        recovered_only,
+        SourceOptions {
+            details: true,
+            ..source_options
+        },
+    );
+    let [hit] = detailed.matches.as_slice() else {
+        panic!("{detailed:?}")
+    };
+    let [detail] = hit.recoveries.as_slice() else {
+        panic!("{hit:?}")
+    };
+    assert_eq!(detail.observed, "아니다면");
+    assert_eq!(detail.corrected, "아니라면");
+    assert_eq!(detail.cost, 1);
+    assert_eq!(detail.query_atom_index, 0);
+    assert_eq!(&recovered_only[detail.source_edits[0].clone()], "다");
+    assert!(
+        hit.routed
+            .matched
+            .atoms
+            .iter()
+            .all(|atom| !atom.origins.is_empty())
+    );
+    assert!(full.matches[0].recoveries.is_empty());
+    assert!(
+        full.matches[0]
+            .routed
+            .matched
+            .atoms
+            .iter()
+            .all(|atom| atom.origins.is_empty())
+    );
 }
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
@@ -375,7 +407,7 @@ fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
             SourceOptions {
                 scope,
                 extension: "ts",
-                limit: None,
+                ..SourceOptions::default()
             },
         )
     };
@@ -405,6 +437,7 @@ fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
                 scope: InputScope::Comments,
                 extension: "ts",
                 limit: Some(limit),
+                ..SourceOptions::default()
             },
         );
         assert_eq!(result.matches.len(), count);

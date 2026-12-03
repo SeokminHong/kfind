@@ -18,8 +18,12 @@ use std::str::FromStr;
 
 pub use self::policy::{ComponentRequirement, SearchFeatures, SearchPolicyError};
 pub use self::program::{PrecisionProfile, SearchProgram};
+#[cfg(feature = "contextual-evidence")]
+pub use self::projection::ProjectedConstruction;
 use self::projection::RegionBuilder;
-pub use self::projection::{AtomFragments, LogicalRegion, ProjectedMatch, SourceMapping};
+pub use self::projection::{
+    AtomFragments, LogicalRegion, ProjectedMatch, ProjectedRecovery, SourceMapping,
+};
 pub use self::scope::{InputScope, InputView};
 use kfind_query::RoutedMatch;
 
@@ -195,29 +199,45 @@ impl MorphMatcher {
         source: &str,
         view: impl Into<InputView>,
         diagnostics: &SearchDiagnostics,
+        emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> bool {
+        self.visit_projected(
+            source,
+            view.into(),
+            diagnostics,
+            MatchMetadata::Provenance,
+            emit,
+        )
+    }
+
+    fn visit_projected(
+        &self,
+        source: &str,
+        view: InputView,
+        diagnostics: &SearchDiagnostics,
+        metadata: MatchMetadata,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> bool {
-        view.into()
-            .visit(source, self.plan().explicit_literal, |region| {
-                if self.visit_matches(
-                    region.text().as_bytes(),
-                    MatchMetadata::Provenance,
-                    diagnostics,
-                    |matched, mut route| {
-                        if route.is_empty() {
-                            route.extend(0..matched.atoms.len());
-                        }
-                        emit(region.project_match(RoutedMatch {
-                            matched,
-                            query_atom_indices: route,
-                        }))
-                    },
-                ) {
-                    ControlFlow::Continue(())
-                } else {
-                    ControlFlow::Break(())
-                }
-            })
-            .is_continue()
+        view.visit(source, self.plan().explicit_literal, |region| {
+            if self.visit_matches(
+                region.text().as_bytes(),
+                metadata,
+                diagnostics,
+                |matched, mut route| {
+                    if route.is_empty() {
+                        route.extend(0..matched.atoms.len());
+                    }
+                    emit(region.project_match(RoutedMatch {
+                        matched,
+                        query_atom_indices: route,
+                    }))
+                },
+            ) {
+                ControlFlow::Continue(())
+            } else {
+                ControlFlow::Break(())
+            }
+        })
+        .is_continue()
     }
 }

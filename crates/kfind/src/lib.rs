@@ -25,9 +25,11 @@ pub use kfind_matcher::robust::{
     RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RecoverySearchReport,
     RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, RobustnessPolicy,
 };
+#[cfg(feature = "contextual-evidence")]
+pub use kfind_matcher::structured::ProjectedConstruction;
 pub use kfind_matcher::structured::{
     AtomFragments, InputFormat, InputScope, LogicalRegion, PrecisionProfile, ProjectedMatch,
-    SourceMapping, UnknownInputFormat,
+    ProjectedRecovery, SourceMapping, UnknownInputFormat,
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
@@ -43,9 +45,10 @@ pub use kfind_matcher::{
 pub use kfind_morph::{CoarsePos, GenerateError, LexicalAlternation, RuleId};
 use kfind_query::Lexicons;
 pub use kfind_query::{
-    AnalyzeError, BoundaryPolicy, CompileError, CompileErrorKind, CompileOptionError,
-    CompileOptionOverrides, CompileOptions, ExpandMode, NormalizationMode, Origin, PhraseMatch,
-    PhrasePolicy, PlanLimits, QueryError, QueryErrorKind, RoutedMatch, SourceSpan, VerifiedSpan,
+    Analysis, AnalysisSource, AnalyzeError, BoundaryPolicy, CompileError, CompileErrorKind,
+    CompileOptionError, CompileOptionOverrides, CompileOptions, ExpandMode, NormalizationMode,
+    Origin, PhraseMatch, PhrasePolicy, PlanLimits, QueryError, QueryErrorKind, RoutedMatch,
+    SourceSpan, VerifiedSpan,
 };
 
 /// Optional dictionary resources that define an engine's analysis profile.

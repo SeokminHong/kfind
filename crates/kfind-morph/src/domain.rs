@@ -21,6 +21,24 @@ pub enum CoarsePos {
     Literal,
 }
 
+impl CoarsePos {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Noun => "noun",
+            Self::Pronoun => "pronoun",
+            Self::Numeral => "numeral",
+            Self::Verb => "verb",
+            Self::Adjective => "adjective",
+            Self::Determiner => "determiner",
+            Self::Adverb => "adverb",
+            Self::Particle => "particle",
+            Self::Interjection => "interjection",
+            Self::Literal => "literal",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum FinePos {
     CommonNoun,

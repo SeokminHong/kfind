@@ -29,6 +29,8 @@ Recovered JSON results include `recovered: true`. When verification is unavailab
 
 ## npm CLI [#npm]
 
+Native `--json` includes observed spelling, corrected spelling, rule and cost in `spans[].recoveries`. The `absolute_source_edits` and `absolute_contextual_ranges` byte offsets start at the beginning of the decoded UTF-8 source.
+
 On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`. Use a query tag such as `v:걷다` to specify a part of speech.
 
 Advanced options follow the native CLI's search policies. Recovered JSON results have `recovered: true`. Incomplete verification is reported on stderr with exit code 2.
