@@ -36,7 +36,7 @@ mod exact_token_graphs;
 mod fused_copula;
 mod line_candidate;
 mod phrase;
-mod streaming_phrase;
+pub(crate) mod streaming_phrase;
 mod trailing;
 
 pub use candidate_retrieval::{CandidateExpr, CandidatePlan};

@@ -24,7 +24,7 @@ When the dictionary attests the complete token as an adjectival adnominal, a com
 
 ### Local syntax and argument attribution [#local-syntax]
 
-Syntax Precision checks relations near a single Smart atom, including adnominal modifiers and heads, nominalized clauses, subjects and objects, and predicates with auxiliaries. Where the text marks an argument, Syntax compares the predicates that could govern it. In `화가가 그린 아름다운 그림을 전시했다.`, for example, the adnominal path reaches `그림을` through `아름다운`. Where another structure remains viable, the evidence stays partial.
+Syntax Precision checks relations near each Smart query atom, including adnominal modifiers and heads, nominalized clauses, subjects and objects, and predicates with auxiliaries. Where the text marks an argument, Syntax compares the predicates that could govern it. In `화가가 그린 아름다운 그림을 전시했다.`, for example, the adnominal path reaches `그림을` through `아름다운`. Where another structure remains viable, the evidence stays partial.
 
 Frame Precision adds [Korean Basic Dictionary patterns](/internals/resources#resource-layers). It looks up sense-level patterns by each NFC lemma and fine-grained POS supported by the same morphological path. It compares observed particles and clause markers with pattern slots and looks for stronger source evidence when predicates compete for the same object. It defers judgment when no pattern is recorded or no marker is observed. Detailed output exposes possible lemmas and POS tags, relations, and frame support.
 

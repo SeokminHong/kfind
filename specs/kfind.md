@@ -109,7 +109,7 @@ flowchart TD
   Raw --> Match
   Project --> Match
   Match --> Phrase["질의 순서와 간격에 따른 구 결합"]
-  Compile --> Advanced["단일 Smart 질의의 입력 복구 및 정밀 검증"]
+  Compile --> Advanced["Smart 질의 단위의 입력 복구 · 정밀 검증과 구 결합"]
   Raw --> Advanced
   Project --> Advanced
   Match -. 표준 후보 .-> Advanced

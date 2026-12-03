@@ -287,6 +287,14 @@ impl RobustMatcher {
         self.matcher.verification_counters(input.as_bytes())
     }
 
+    pub(crate) fn search_atom_candidates(
+        &self,
+        input: &str,
+        candidates: Vec<PhraseMatch>,
+    ) -> (Vec<RobustMatch>, RecoverySearchReport) {
+        self.find_with_canonical::<true, true>(input, candidates, &())
+    }
+
     fn find_with_canonical<const CHECK_SOURCE: bool, const CHECK_LOCAL: bool>(
         &self,
         input: &str,
@@ -305,6 +313,7 @@ impl RobustMatcher {
         if let RecoveryPlanState::Ready(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors
         {
+            let standard = StandardSpans::new(&canonical);
             let particle_resolver = if CHECK_SOURCE && !plan.particle_keys.is_empty() {
                 self.component
                     .as_ref()
@@ -323,7 +332,7 @@ impl RobustMatcher {
                 };
                 site.record_anchor(RecoveryTraceStage::Anchor);
                 let branches = &plan.branches[hit.anchor_index];
-                let whole_standard = standard_token_contains(&canonical, input, &hit.span);
+                let whole_standard = standard.token_contains(input, &hit.span);
                 if whole_standard
                     && !branches
                         .iter()
@@ -390,7 +399,7 @@ impl RobustMatcher {
                     }
                     verify_repair::<CHECK_SOURCE>(
                         matcher,
-                        &canonical,
+                        &standard,
                         &site,
                         (&repair, matches),
                         rule,
@@ -446,7 +455,7 @@ impl RobustMatcher {
                                 trailing_jamo_window_start = Some(hit.span.start);
                                 verify(edit, "", RecoveryRule::RemoveJamo, None);
                             }
-                            if overlaps_standard(&canonical, &hit.span) {
+                            if standard.overlaps(&hit.span) {
                                 site.record_anchor(RecoveryTraceStage::StandardOverlap);
                                 continue;
                             }
@@ -509,7 +518,7 @@ impl RobustMatcher {
                             );
                         }
                         RecoveryBranch::ParticleTail => {
-                            if has_same_standard_span(&canonical, &window.raw_span()) {
+                            if standard.contains_span(&window.raw_span()) {
                                 continue;
                             }
                             particles::repair_particle(
@@ -667,7 +676,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 
 fn verify_repair<const CHECK_SOURCE: bool>(
     matcher: &MorphMatcher,
-    canonical: &[PhraseMatch],
+    standard: &StandardSpans<'_>,
     site: &RecoverySite<'_, impl RecoveryTrace>,
     verification: (&RecoveredWindow<'_>, &[PhraseMatch]),
     rule: RecoveryRule,
@@ -749,7 +758,7 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             record(RecoveryTraceStage::AnchorCoverage, Some(span));
             continue;
         }
-        if has_same_standard_span(canonical, span) {
+        if standard.contains_span(span) {
             record(RecoveryTraceStage::StandardSpan, Some(span));
             continue;
         }
@@ -810,28 +819,62 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     }
 }
 
-fn overlaps_standard(canonical: &[PhraseMatch], span: &Range<usize>) -> bool {
-    let first = canonical.partition_point(|standard| standard.span.end <= span.start);
-    canonical
-        .get(first)
-        .is_some_and(|standard| standard.span.start < span.end)
+struct StandardSpans<'a> {
+    matches: &'a [PhraseMatch],
+    furthest_ends: Vec<usize>,
 }
 
-fn has_same_standard_span(canonical: &[PhraseMatch], span: &Range<usize>) -> bool {
-    let first = canonical.partition_point(|standard| standard.span.start < span.start);
-    canonical
-        .get(first)
-        .is_some_and(|standard| standard.span == *span)
-}
+impl<'a> StandardSpans<'a> {
+    fn new(matches: &'a [PhraseMatch]) -> Self {
+        let mut furthest_ends = Vec::new();
+        if !matches.is_sorted_by_key(|hit| hit.span.end) {
+            let mut end = 0;
+            furthest_ends.extend(matches.iter().map(|hit| {
+                end = end.max(hit.span.end);
+                end
+            }));
+        }
+        Self {
+            matches,
+            furthest_ends,
+        }
+    }
 
-fn standard_token_contains(canonical: &[PhraseMatch], input: &str, anchor: &Range<usize>) -> bool {
-    let first = canonical.partition_point(|matched| matched.span.end <= anchor.start);
-    canonical.get(first).is_some_and(|matched| {
-        matched.span.start <= anchor.start
-            && matched.span.end >= anchor.end
-            && is_boundary_before(input.as_bytes(), matched.span.start)
-            && is_boundary_after(input.as_bytes(), matched.span.end)
-    })
+    fn first_crossing(&self, start: usize) -> usize {
+        if self.furthest_ends.is_empty() {
+            self.matches.partition_point(|hit| hit.span.end <= start)
+        } else {
+            self.furthest_ends.partition_point(|&end| end <= start)
+        }
+    }
+
+    fn overlaps(&self, span: &Range<usize>) -> bool {
+        self.matches
+            .get(self.first_crossing(span.start))
+            .is_some_and(|hit| hit.span.start < span.end)
+    }
+
+    fn contains_span(&self, span: &Range<usize>) -> bool {
+        let first = self
+            .matches
+            .partition_point(|hit| hit.span.start < span.start);
+        self.matches[first..]
+            .iter()
+            .take_while(|hit| hit.span.start == span.start)
+            .any(|hit| hit.span == *span)
+    }
+
+    fn token_contains(&self, input: &str, anchor: &Range<usize>) -> bool {
+        let first = self.first_crossing(anchor.start);
+        self.matches[first..]
+            .iter()
+            .take_while(|hit| hit.span.start <= anchor.start)
+            .any(|hit| {
+                hit.span.end >= anchor.end
+                    && is_boundary_before(input.as_bytes(), hit.span.start)
+                    && is_boundary_after(input.as_bytes(), hit.span.end)
+            })
+    }
 }
 
 fn project_match(

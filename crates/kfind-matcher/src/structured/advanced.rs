@@ -2,8 +2,9 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use kfind_data::ComponentResource;
-use kfind_query::RoutedMatch;
+use kfind_query::{BoundaryPolicy, RoutedMatch};
 
+use super::advanced_phrase::CompoundSearch;
 use super::{InputView, ProjectedMatch};
 use crate::robust::{RobustMatcher, RobustnessPolicy};
 use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
@@ -11,10 +12,16 @@ use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
 /// A reusable recovery and precision policy over a morphology matcher.
 #[derive(Debug)]
 pub struct AdvancedSearch {
-    matcher: RobustMatcher,
+    matcher: AdvancedMatcher,
     precise: bool,
     #[cfg(feature = "contextual-evidence")]
     frames: Option<kfind_data::PredicateFrames>,
+}
+
+#[derive(Debug)]
+enum AdvancedMatcher {
+    Single(Box<RobustMatcher>),
+    Compound(CompoundSearch),
 }
 
 impl AdvancedSearch {
@@ -29,8 +36,19 @@ impl AdvancedSearch {
         } else {
             RobustnessPolicy::Off
         };
+        let plan = matcher.plan();
+        let matcher = if (plan.atoms.len() > 1 || plan.graph.is_some())
+            && plan
+                .atoms
+                .iter()
+                .all(|atom| atom.boundary == BoundaryPolicy::Smart)
+        {
+            AdvancedMatcher::Compound(CompoundSearch::new(matcher, component, policy))
+        } else {
+            AdvancedMatcher::Single(Box::new(RobustMatcher::new(matcher, policy, component)))
+        };
         Self {
-            matcher: RobustMatcher::new(matcher, policy, component),
+            matcher,
             precise,
             #[cfg(feature = "contextual-evidence")]
             frames: None,
@@ -55,21 +73,31 @@ impl AdvancedSearch {
         if self.precise && !cfg!(feature = "contextual-evidence") {
             return (true, SearchStatus::Unsupported);
         }
-        let mut status = self.matcher.initial_recovery_status();
-        let complete = view.visit(source, self.matcher.plan().explicit_literal, |region| {
+        let matcher = match &self.matcher {
+            AdvancedMatcher::Single(matcher) => matcher,
+            AdvancedMatcher::Compound(compound) => {
+                return compound.visit(
+                    source,
+                    view,
+                    diagnostics,
+                    self.precise,
+                    #[cfg(feature = "contextual-evidence")]
+                    self.frames.as_ref(),
+                    emit,
+                );
+            }
+        };
+        let mut status = matcher.initial_recovery_status();
+        let complete = view.visit(source, matcher.plan().explicit_literal, |region| {
             #[cfg(feature = "contextual-evidence")]
             let evaluated = if self.precise {
-                self.matcher
-                    .find_all_precision_with_report(region.text(), self.frames.as_ref())
+                matcher.find_all_precision_with_report(region.text(), self.frames.as_ref())
             } else {
-                Ok(self
-                    .matcher
-                    .find_all_with_structural_diagnostics(region.text(), diagnostics))
+                Ok(matcher.find_all_with_structural_diagnostics(region.text(), diagnostics))
             };
             #[cfg(not(feature = "contextual-evidence"))]
             let evaluated = Ok::<_, ()>(
-                self.matcher
-                    .find_all_with_structural_diagnostics(region.text(), diagnostics),
+                matcher.find_all_with_structural_diagnostics(region.text(), diagnostics),
             );
 
             let Ok((hits, report)) = evaluated else {
