@@ -225,7 +225,6 @@ impl BranchRegistry {
             }
             if scalar_count >= 3
                 && let Some((next, adjacent)) = syllables.peek()
-                && syllable != *adjacent
                 && shortest_prefix((next + adjacent.len_utf8()).max('가'.len_utf8() * 3))
                 && !self.add_local(
                     &canonical,

@@ -14,6 +14,16 @@ Among the positives, 100 target-span cases place the error on the gold token. Th
 
 Separate recall reveals damage to the morphology core versus tolerance of surrounding noise.
 
+## Dubeolsik keystrokes [#dubeolsik]
+
+The controlled benchmark uses libhangul to compose a target word after one Dubeolsik
+keystroke edit and scores exact source spans. The report scores naturally occurring
+typos separately using corrections from document history.
+
+<DubeolsikQualityEvidence />
+
+[Dubeolsik quality and performance report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-dubeolsik-key-recovery.md)
+
 ## Separate reporting [#reporting]
 
 Every backend reports raw and adjusted matrices. With no contract review, the two are equal and the review count is zero.

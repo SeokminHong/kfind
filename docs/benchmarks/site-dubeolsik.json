@@ -1,0 +1,8 @@
+{
+  "baselineRevision": "000049e5e5f63f387b5f2c47c3503763bca44c94",
+  "candidate": "c1b27b0bb7a6593e4da61ba6d7878ea323a7ce17",
+  "sourceReportSha256": "59bc4a98e473d6faa44f0e05f7bef49ba547a447d24b39da0cadd6b9bd780d3f",
+  "cases": 2890,
+  "baseline": { "rawF1": 48.77, "adjustedF1": 48.77 },
+  "keyboard": { "rawF1": 72.55, "adjustedF1": 72.55 }
+}

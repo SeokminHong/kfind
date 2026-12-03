@@ -1,4 +1,5 @@
 import { DocumentLocale, useDocumentLocale } from '../../app/i18n';
+import dubeolsikSnapshot from '../../generated-benchmark/site-dubeolsik.json';
 import benchmarkSnapshotJson from '../../generated-benchmark/site-morphology.json';
 import searchBaselineSnapshotJson from '../../generated-benchmark/site-search-baseline.json';
 
@@ -174,6 +175,28 @@ const copy = {
     },
   },
 } as const;
+
+export function DubeolsikQualityEvidence(): React.JSX.Element {
+  const locale = useDocumentLocale();
+  const korean = locale === DocumentLocale.Korean;
+  const { baseline, keyboard, candidate, cases } = dubeolsikSnapshot;
+  const title = korean
+    ? '두벌식 키 오류의 정확 범위 F1'
+    : 'Dubeolsik exact-span F1';
+  const caption = korean
+    ? `두벌식 단일 키 오류 ${cases.toLocaleString(locale)}건의 통제 평가`
+    : `Controlled benchmark with ${cases.toLocaleString(locale)} single-key errors`;
+  const [baselineLabel, keyboardLabel] = labels.dubeolsik[locale];
+  const description = `${baselineLabel} ${baseline.rawF1}% · ${keyboardLabel} ${keyboard.rawF1}%`;
+  return (
+    <BenchmarkChart
+      caption={`${caption} · ${candidate.slice(0, 8)}`}
+      chart="dubeolsik"
+      description={description}
+      title={title}
+    />
+  );
+}
 
 export function MorphologyEvidence({
   workload,

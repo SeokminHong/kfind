@@ -1,5 +1,6 @@
 import {
   BenchmarkSourceEvidence,
+  DubeolsikQualityEvidence,
   MorphologyEvidence,
   SearchBaselineEvidence,
 } from './benchmark-evidence';
@@ -22,6 +23,7 @@ export const mdxComponents = {
   BenchmarkSourceEvidence,
   Callout,
   CodeTitle,
+  DubeolsikQualityEvidence,
   Eyebrow,
   GlossaryIndex,
   Lead,

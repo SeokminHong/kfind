@@ -1,0 +1,8 @@
+revision	path	observed	corrected	query	pos
+24465579ce513794bede42842421b5da83a50af8	book/C-git-commands/1-git-commands.asc	만들는	만드는	만들다	verb
+24465579ce513794bede42842421b5da83a50af8	book/C-git-commands/1-git-commands.asc	본여	보여	보이다	verb
+8f42d9a39955c4c1ab685d93294f33755cbc6500	book/10-git-internals/sections/environment.asc	갯수를	개수를	개수	noun
+8b54ec7a7ce481fe6710a1cc6a5df593ee6733fb	book/A-git-in-other-environments/sections/zsh.asc	하렴녀	하려면	하다	verb
+011e4ac11519ee0deab269ebc6f32fb4b4dc6556	book/10-git-internals/sections/environment.asc	사요할	사용할	사용하다	verb
+7f63256f9dfed138801f89e999f5b23fc73ba0be	book/06-github/sections/2-contributing.asc	프로제트	프로젝트	프로젝트	noun
+72aaddcf3166131b8c85d164a0fc3fff3af912f5	book/06-github/sections/2-contributing.asc	크릭한다	클릭한다	클릭하다	verb

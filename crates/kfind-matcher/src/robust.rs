@@ -3,6 +3,7 @@
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
 mod coordinates;
+mod dubeolsik;
 mod particles;
 mod plan;
 mod reuse;
@@ -51,6 +52,11 @@ pub enum RecoveryRule {
     ReplaceJamo,
     InsertJamo,
     RemoveJamo,
+    DubeolsikMissingKey,
+    DubeolsikDuplicateKey,
+    DubeolsikExtraKey,
+    DubeolsikSubstituteKey,
+    DubeolsikTransposeKeys,
 }
 
 impl RecoveryRule {
@@ -70,6 +76,11 @@ impl RecoveryRule {
             Self::ReplaceJamo => "hangul-typo.replace-jamo",
             Self::InsertJamo => "hangul-typo.insert-jamo",
             Self::RemoveJamo => "hangul-typo.remove-jamo",
+            Self::DubeolsikMissingKey => "dubeolsik.missing-key",
+            Self::DubeolsikDuplicateKey => "dubeolsik.duplicate-key",
+            Self::DubeolsikExtraKey => "dubeolsik.extra-key",
+            Self::DubeolsikSubstituteKey => "dubeolsik.substitute-key",
+            Self::DubeolsikTransposeKeys => "dubeolsik.transpose-keys",
         }
     }
 }
@@ -539,7 +550,14 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             | RecoveryRule::OeAdnominalVowelConfusion => {
                 span.start <= edit.start && edit.end <= span.end
             }
-            RecoveryRule::ReplaceJamo | RecoveryRule::InsertJamo | RecoveryRule::RemoveJamo
+            RecoveryRule::ReplaceJamo
+            | RecoveryRule::InsertJamo
+            | RecoveryRule::RemoveJamo
+            | RecoveryRule::DubeolsikMissingKey
+            | RecoveryRule::DubeolsikDuplicateKey
+            | RecoveryRule::DubeolsikExtraKey
+            | RecoveryRule::DubeolsikSubstituteKey
+            | RecoveryRule::DubeolsikTransposeKeys
                 if span.end < repair.analysis().len() =>
             {
                 site.supports_nominal_copula_edit::<CHECK_SOURCE>(

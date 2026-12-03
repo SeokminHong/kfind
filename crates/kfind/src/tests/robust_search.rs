@@ -124,6 +124,54 @@ fn preserves_doubled_consonant_repairs_without_crossing_unrelated_final_clusters
 }
 
 #[test]
+fn recovers_dubeolsik_edits_across_syllables_and_keeps_nominal_inflection() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        normalization: Some(NormalizationMode::Canonical),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    let matcher = engine
+        .compile_robust("n:안내소", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    for (observed, expected_rule) in [
+        ("아낸소", RecoveryRule::DubeolsikTransposeKeys),
+        ("아내소", RecoveryRule::InsertJamo),
+        ("안낸소", RecoveryRule::RemoveJamo),
+        ("아낸소", RecoveryRule::DubeolsikTransposeKeys),
+    ] {
+        let text = format!("🙂 {observed}에서 만났습니다.");
+        let (found, _) = matcher.find_all(&text);
+        let [matched] = found.as_slice() else {
+            panic!("{text}: {found:?}");
+        };
+        assert_eq!(
+            &text[matched.matched.span.clone()],
+            format!("{observed}에서")
+        );
+        assert_eq!(&text[matched.matched.atoms[0].core.clone()], observed);
+        let evidence = matched.recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, expected_rule);
+        assert_eq!(evidence.analysis_input, "안내소에서");
+        assert_eq!(evidence.edit_cost, 1);
+    }
+    assert!(matcher.find_all("다른 가게로 갔습니다.").0.is_empty());
+
+    let matcher = engine
+        .compile_robust("v:하다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let text = "이름을 나오게 하렴녀 이 줄을 추가한다.";
+    let (found, _) = matcher.find_all(text);
+    let [matched] = found.as_slice() else {
+        panic!("{found:?}");
+    };
+    let evidence = matched.recovery.as_ref().unwrap();
+    assert_eq!(&text[matched.matched.span.clone()], "하렴녀");
+    assert_eq!(evidence.analysis_input, "하려면");
+    assert_eq!(evidence.rule, RecoveryRule::DubeolsikTransposeKeys);
+}
+
+#[test]
 fn recovers_a_trailing_compatibility_consonant_only_after_a_complete_token() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions::resolve(CompileOptionOverrides {
