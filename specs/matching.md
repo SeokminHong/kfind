@@ -2798,6 +2798,8 @@ prefix를 복구한다. 입력 끝에서는 재생으로 복구한 완성 match�
 Active DP와 재생 이력 메모리는 줄 전체 candidate 수가 아니라 query atom 수, max-gap 안의 서로
 다른 candidate endpoint 수, 대기 중인 match 이후의 제한된 phrase 도달 범위에 비례해야 한다.
 사용자가 지정한 max-gap은 이 runtime 작업 범위에도 직접 반영된다.
+고급 구 검색에서 같은 atom을 여러 번 쓰면 영역별 후보 배열을 공유한다.
+각 질의 위치는 후보 배열에 대한 자체 순회 위치와 결합 상태를 유지한다.
 `find_span_at`은 가장 이른 leftmost-longest 결과 하나만 복원하고, `find_all_with_meta`는 선택된
 non-overlapping 결과의 atom metadata만 복원한다. match 하나를 반환할 때마다 남은 전체 입력의
 anchor를 다시 검색하지 않는다. `InputSearcher`가 한 줄의 metadata를 수집하는 경로도 같은 stream을

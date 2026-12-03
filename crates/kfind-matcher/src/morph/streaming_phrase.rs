@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cmp::Ordering;
 #[cfg(feature = "robust")]
 use std::cmp::Reverse;
@@ -64,11 +65,11 @@ pub(super) fn select_each<'a>(
     )
 }
 
-fn select_groups(
+fn select_groups<'spans>(
     plan: &kfind_query::QueryPlan,
     text: &str,
     at: usize,
-    mut next_group: impl FnMut(&mut Vec<IndexedCandidate>) -> Option<usize>,
+    mut next_group: impl FnMut(&mut Vec<IndexedCandidate<'spans>>) -> Option<usize>,
     mut emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
 ) -> bool {
     let mut group = Vec::new();
@@ -123,7 +124,8 @@ pub(crate) fn verified_atoms(
         .is_some()
     {
         for candidate in group.drain(..) {
-            atoms[candidate.atom_index].push(super::single_atom_phrase(candidate.span));
+            atoms[candidate.atom_index]
+                .push(super::single_atom_phrase(candidate.span.into_owned()));
         }
     }
     atoms
@@ -133,12 +135,13 @@ pub(crate) fn verified_atoms(
 pub(crate) fn select_verified(
     plan: &kfind_query::QueryPlan,
     text: &str,
-    atoms: Vec<Vec<VerifiedSpan>>,
+    atoms: &[Vec<VerifiedSpan>],
+    representatives: &[usize],
     emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
 ) -> bool {
-    let mut atoms: Vec<_> = atoms
-        .into_iter()
-        .map(|spans| spans.into_iter().enumerate().peekable())
+    let mut atoms: Vec<_> = representatives
+        .iter()
+        .map(|&index| atoms[index].iter().enumerate().peekable())
         .collect();
     let mut queue: BinaryHeap<_> = atoms
         .iter_mut()
@@ -166,7 +169,7 @@ pub(crate) fn select_verified(
                     group.push(IndexedCandidate {
                         atom_index,
                         sequence,
-                        span,
+                        span: Cow::Borrowed(span),
                     });
                 }
                 if let Some((_, span)) = spans.peek() {
@@ -241,7 +244,7 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
 
     fn next_group(
         &mut self,
-        candidates: &mut Vec<IndexedCandidate>,
+        candidates: &mut Vec<IndexedCandidate<'static>>,
         includes: impl Fn(usize) -> bool,
     ) -> Option<usize> {
         candidates.clear();
@@ -334,7 +337,7 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
         }
     }
 
-    fn take_group(&mut self, start: usize, candidates: &mut Vec<IndexedCandidate>) {
+    fn take_group(&mut self, start: usize, candidates: &mut Vec<IndexedCandidate<'static>>) {
         self.group.clear();
         let mut index = 0;
         while index < self.pending.len() {
@@ -358,14 +361,14 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
                 previous.atom_index == candidate.atom_index
                     && same_span(&previous.span, &candidate.span)
             }) {
-                merge_origins(&mut previous.span.origins, candidate.span.origins);
+                merge_origins(&mut previous.span.to_mut().origins, candidate.span.origins);
             } else {
                 let sequence = self.next_sequence[candidate.atom_index];
                 self.next_sequence[candidate.atom_index] += 1;
                 candidates.push(IndexedCandidate {
                     atom_index: candidate.atom_index,
                     sequence,
-                    span: candidate.span,
+                    span: Cow::Owned(candidate.span),
                 });
             }
         }
@@ -378,10 +381,10 @@ struct PendingCandidate {
 }
 
 #[derive(Clone)]
-struct IndexedCandidate {
+struct IndexedCandidate<'spans> {
     atom_index: usize,
     sequence: usize,
-    span: VerifiedSpan,
+    span: Cow<'spans, VerifiedSpan>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
@@ -425,20 +428,20 @@ impl<'text> MetricCursor<'text> {
     }
 }
 
-struct StreamingSelector<'a> {
+struct StreamingSelector<'a, 'spans> {
     graph: Option<&'a QueryGraph>,
     policy: PhrasePolicy,
-    layers: Vec<ActiveLayer>,
-    completed: BTreeMap<usize, PathState>,
+    layers: Vec<ActiveLayer<'spans>>,
+    completed: BTreeMap<usize, PathState<'spans>>,
     // Candidates are harvested only after a group remains beyond a pending match end.
     // They let a cursor advance recover prefixes that lost to an overlapping match.
-    history: Vec<HistoryCandidate>,
+    history: Vec<HistoryCandidate<'spans>>,
     history_floor: Option<usize>,
     position: Position,
     cursor: usize,
 }
 
-impl<'a> StreamingSelector<'a> {
+impl<'a, 'spans> StreamingSelector<'a, 'spans> {
     fn new(
         atom_count: usize,
         graph: Option<&'a QueryGraph>,
@@ -463,11 +466,11 @@ impl<'a> StreamingSelector<'a> {
         }
     }
 
-    fn push(&mut self, candidate: IndexedCandidate, end: Position) {
+    fn push(&mut self, candidate: IndexedCandidate<'spans>, end: Position) {
         self.push_state(candidate, end);
     }
 
-    fn push_state(&mut self, candidate: IndexedCandidate, end: Position) {
+    fn push_state(&mut self, candidate: IndexedCandidate<'spans>, end: Position) {
         if let Some(graph) = &self.graph {
             let index = candidate.atom_index;
             let is_start = graph.starts[index];
@@ -523,7 +526,7 @@ impl<'a> StreamingSelector<'a> {
         }
     }
 
-    fn record_complete(&mut self, path: PathState) {
+    fn record_complete(&mut self, path: PathState<'spans>) {
         let start = path.first_start();
         match self.completed.entry(start) {
             std::collections::btree_map::Entry::Vacant(entry) => {
@@ -655,23 +658,23 @@ impl<'a> StreamingSelector<'a> {
 }
 
 #[derive(Clone)]
-struct HistoryCandidate {
-    candidate: IndexedCandidate,
+struct HistoryCandidate<'spans> {
+    candidate: IndexedCandidate<'spans>,
     start: Position,
     end: Position,
 }
 
 #[derive(Default)]
-struct ActiveLayer {
+struct ActiveLayer<'spans> {
     // Token ends become eligible as the candidate-start cursor reaches them.
-    future: Vec<ActivePath>,
+    future: Vec<ActivePath<'spans>>,
     // The preferred compatible prefix is always at the heap root.
-    eligible: BinaryHeap<ActivePath>,
+    eligible: BinaryHeap<ActivePath<'spans>>,
     // Same-end losers do not affect the current match, but remain replay sources.
-    alternates: Vec<ActivePath>,
+    alternates: Vec<ActivePath<'spans>>,
 }
 
-impl ActiveLayer {
+impl<'spans> ActiveLayer<'spans> {
     fn advance_to(&mut self, start: Position, max_gap: usize) {
         let mut index = 0;
         while index < self.future.len() {
@@ -693,7 +696,7 @@ impl ActiveLayer {
             .retain(|path| path.end > start || path.can_precede(start, max_gap));
     }
 
-    fn insert(&mut self, end: Position, path: PathState) {
+    fn insert(&mut self, end: Position, path: PathState<'spans>) {
         if let Some(index) = self.future.iter().position(|current| current.end == end) {
             let discarded = if path.compare_precedence(&self.future[index].path).is_lt() {
                 std::mem::replace(&mut self.future[index].path, path)
@@ -709,7 +712,7 @@ impl ActiveLayer {
         }
     }
 
-    fn best(&self) -> Option<&PathState> {
+    fn best(&self) -> Option<&PathState<'spans>> {
         self.eligible.peek().map(|path| &path.path)
     }
 
@@ -728,7 +731,11 @@ impl ActiveLayer {
         self.alternates.clear();
     }
 
-    fn collect_group_candidates(&self, group_start: usize, output: &mut Vec<IndexedCandidate>) {
+    fn collect_group_candidates(
+        &self,
+        group_start: usize,
+        output: &mut Vec<IndexedCandidate<'spans>>,
+    ) {
         for path in self
             .future
             .iter()
@@ -750,33 +757,33 @@ impl ActiveLayer {
     }
 }
 
-struct ActivePath {
+struct ActivePath<'spans> {
     end: Position,
-    path: PathState,
+    path: PathState<'spans>,
 }
 
-impl ActivePath {
+impl ActivePath<'_> {
     fn can_precede(&self, start: Position, max_gap: usize) -> bool {
         self.end.line_breaks == start.line_breaks
             && self.end.scalars.saturating_add(max_gap) >= start.scalars
     }
 }
 
-impl PartialEq for ActivePath {
+impl PartialEq for ActivePath<'_> {
     fn eq(&self, other: &Self) -> bool {
         self.end == other.end && self.path.compare_precedence(&other.path).is_eq()
     }
 }
 
-impl Eq for ActivePath {}
+impl Eq for ActivePath<'_> {}
 
-impl PartialOrd for ActivePath {
+impl PartialOrd for ActivePath<'_> {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for ActivePath {
+impl Ord for ActivePath<'_> {
     fn cmp(&self, other: &Self) -> Ordering {
         other
             .path
@@ -785,34 +792,34 @@ impl Ord for ActivePath {
     }
 }
 
-struct PathStep {
-    span: VerifiedSpan,
+struct PathStep<'spans> {
+    span: Cow<'spans, VerifiedSpan>,
     atom_index: usize,
     sequence: usize,
 }
 
-enum PathState {
-    One(PathStep),
-    Pair(PathStep, PathStep),
+enum PathState<'spans> {
+    One(PathStep<'spans>),
+    Pair(PathStep<'spans>, PathStep<'spans>),
     Many {
-        tail: Rc<PathNode>,
+        tail: Rc<PathNode<'spans>>,
         len: usize,
         first_start: usize,
         final_end: usize,
     },
 }
 
-enum PathNode {
+enum PathNode<'spans> {
     // Prefix nodes share verified spans instead of cloning the full prefix per extension.
-    Pair(PathStep, PathStep),
+    Pair(PathStep<'spans>, PathStep<'spans>),
     More {
-        previous: Rc<PathNode>,
-        step: PathStep,
+        previous: Rc<PathNode<'spans>>,
+        step: PathStep<'spans>,
     },
 }
 
-impl PathState {
-    fn one(candidate: IndexedCandidate) -> Self {
+impl<'spans> PathState<'spans> {
+    fn one(candidate: IndexedCandidate<'spans>) -> Self {
         Self::One(PathStep {
             span: candidate.span,
             atom_index: candidate.atom_index,
@@ -820,7 +827,7 @@ impl PathState {
         })
     }
 
-    fn extend(&self, candidate: IndexedCandidate, final_step: bool) -> Self {
+    fn extend(&self, candidate: IndexedCandidate<'spans>, final_step: bool) -> Self {
         let step = PathStep {
             span: candidate.span,
             atom_index: candidate.atom_index,
@@ -979,8 +986,8 @@ impl PathState {
 
     fn into_match(self) -> PhraseMatch {
         let atoms = match self {
-            Self::One(step) => vec![step.span],
-            Self::Pair(first, second) => vec![first.span, second.span],
+            Self::One(step) => vec![step.span.into_owned()],
+            Self::Pair(first, second) => vec![first.span.into_owned(), second.span.into_owned()],
             Self::Many { tail, len, .. } => {
                 let mut reversed = Vec::with_capacity(len);
                 let mut node = tail.as_ref();
@@ -997,7 +1004,11 @@ impl PathState {
                         }
                     }
                 }
-                reversed.into_iter().rev().cloned().collect::<Vec<_>>()
+                reversed
+                    .into_iter()
+                    .rev()
+                    .map(|span| span.as_ref().clone())
+                    .collect()
             }
         };
         let start = atoms.first().map_or(0, |atom| atom.token.start);
@@ -1008,7 +1019,11 @@ impl PathState {
         }
     }
 
-    fn collect_group_candidates(&self, group_start: usize, output: &mut Vec<IndexedCandidate>) {
+    fn collect_group_candidates(
+        &self,
+        group_start: usize,
+        output: &mut Vec<IndexedCandidate<'spans>>,
+    ) {
         match self {
             Self::One(step) => collect_step_candidate(step, group_start, output),
             Self::Pair(first, second) => {
@@ -1039,7 +1054,11 @@ impl PathState {
     }
 }
 
-fn collect_step_candidate(step: &PathStep, group_start: usize, output: &mut Vec<IndexedCandidate>) {
+fn collect_step_candidate<'spans>(
+    step: &PathStep<'spans>,
+    group_start: usize,
+    output: &mut Vec<IndexedCandidate<'spans>>,
+) {
     if step.span.token.start == group_start {
         output.push(IndexedCandidate {
             atom_index: step.atom_index,
@@ -1049,7 +1068,7 @@ fn collect_step_candidate(step: &PathStep, group_start: usize, output: &mut Vec<
     }
 }
 
-fn compare_node_steps(left: &PathNode, right: &PathNode) -> Ordering {
+fn compare_node_steps(left: &PathNode<'_>, right: &PathNode<'_>) -> Ordering {
     match (left, right) {
         (PathNode::Pair(left_first, left_second), PathNode::Pair(right_first, right_second)) => {
             compare_step(left_first, right_first)
@@ -1070,13 +1089,13 @@ fn compare_node_steps(left: &PathNode, right: &PathNode) -> Ordering {
     }
 }
 
-fn compare_step(left: &PathStep, right: &PathStep) -> Ordering {
+fn compare_step(left: &PathStep<'_>, right: &PathStep<'_>) -> Ordering {
     left.atom_index
         .cmp(&right.atom_index)
         .then_with(|| left.sequence.cmp(&right.sequence))
 }
 
-fn sequence_at(node: &PathNode, len: usize, index: usize) -> usize {
+fn sequence_at(node: &PathNode<'_>, len: usize, index: usize) -> usize {
     debug_assert!(index < len);
     match node {
         PathNode::Pair(first, second) => {
@@ -1097,7 +1116,7 @@ fn sequence_at(node: &PathNode, len: usize, index: usize) -> usize {
     }
 }
 
-fn atom_index_at(node: &PathNode, len: usize, index: usize) -> usize {
+fn atom_index_at(node: &PathNode<'_>, len: usize, index: usize) -> usize {
     debug_assert!(index < len);
     match node {
         PathNode::Pair(first, second) => {
@@ -1170,7 +1189,7 @@ pub(super) fn select_verified_spans(
                 IndexedCandidate {
                     atom_index: candidate.atom_index,
                     sequence,
-                    span: candidate.span,
+                    span: Cow::Owned(candidate.span),
                 },
                 end,
             );

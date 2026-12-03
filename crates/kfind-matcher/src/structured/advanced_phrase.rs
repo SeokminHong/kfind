@@ -7,7 +7,7 @@ use kfind_data::ComponentResource;
 #[cfg(feature = "contextual-evidence")]
 use kfind_data::PredicateFrames;
 use kfind_morph::CoarsePos;
-use kfind_query::{AtomPlan, QueryComposition, QueryPlan, RoutedMatch};
+use kfind_query::{AtomPlan, PhraseMatch, QueryComposition, QueryPlan, RoutedMatch};
 
 use super::{InputView, LogicalRegion, ProjectedMatch};
 use crate::morph::streaming_phrase::{select_verified, verified_atoms};
@@ -118,8 +118,8 @@ impl CompoundSearch {
             let candidates = verified_atoms(&self.matcher, text, &representatives, diagnostics);
             let mut atoms: Vec<Vec<_>> = Vec::with_capacity(candidates.len());
             for (index, (atom, canonical)) in self.atoms.iter().zip(candidates).enumerate() {
-                if let AtomSlot::SameAs(first) = atom {
-                    atoms.push(atoms[*first].clone());
+                if let AtomSlot::SameAs(_) = atom {
+                    atoms.push(Vec::new());
                     continue;
                 }
                 let AtomSlot::Own(AtomSearch::Advanced(matcher)) = atom else {
@@ -181,7 +181,7 @@ impl CompoundSearch {
                 });
                 atoms.push(spans);
             }
-            let finished = select_verified(plan, text, atoms, |matched, mut route| {
+            let emit_match = |matched: PhraseMatch, mut route: Vec<usize>| {
                 if route.is_empty() {
                     route.extend(0..matched.atoms.len());
                 }
@@ -228,7 +228,8 @@ impl CompoundSearch {
                     hit.precision = decisions;
                 }
                 emit(hit)
-            });
+            };
+            let finished = select_verified(plan, text, &atoms, &representatives, emit_match);
             if finished {
                 ControlFlow::Continue(())
             } else {
