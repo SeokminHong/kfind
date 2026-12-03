@@ -20,8 +20,7 @@ def measure(binary: Path, query: str, corpus: bytes, expected_lines: int) -> tup
     command = [
         str(binary),
         "--embedded",
-        "--literal",
-        "--boundary", "token",
+        "--exact",
         "--max-gap", "1",
         "--no-pager",
         "--json",
@@ -61,8 +60,8 @@ def main() -> None:
         parser.error("warmup must be positive and runs must be at least 5")
 
     corpus = ("사과 가격\n배 품질\n" * 512).encode()
-    common_query = "사과 가격"
-    grouped_query = "(사과 | 배) (가격 | 품질)"
+    common_query = "lit:사과 lit:가격"
+    grouped_query = "(lit:사과 | lit:배) (lit:가격 | lit:품질)"
     baseline = args.baseline.resolve(strict=True)
     candidate = args.candidate.resolve(strict=True)
     common_samples = {"baseline": [], "candidate": []}

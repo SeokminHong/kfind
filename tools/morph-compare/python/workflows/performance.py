@@ -168,12 +168,9 @@ def workflow_commands(
         "agent": [
             str(kfind),
             "--embedded",
-            "--boundary",
-            "any",
-            "--pos",
-            "noun",
+            "--broad",
             "--json",
-            QUERY,
+            f"n:{QUERY}",
             str(corpus),
         ],
         "human": [

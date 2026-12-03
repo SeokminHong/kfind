@@ -75,8 +75,8 @@
   페이지는 같은 국립국어원 유래 데이터 고지를 제공한다. Site footer는 코드 전용 MIT
   문서가 아니라 코드와 데이터의 통합 라이선스 페이지를 가리킨다.
 - auto 품사 coverage 기준은 300개 이상의 프로젝트 gold case마다 명시된 기대 품사 분석을 포함하는 것이다. 품사별 형태 match와 no-match는 fixture 품사를 강제해 해당 분석의 허용·금지 형태를 검증하고, 품사를 생략한 제품 동작은 [0.6절](matching.md)의 사람용 fixture와 persona profile로 분리한다. 핵심 불규칙 fixture는 core lexicon만으로도 100% 통과해야 한다.
-- full POS lexicon이 없으면 core lexicon으로 계속 실행하되, `--explain-query`와 명시적 사전 진단 요청에서 `preview (core lexicon only)` 상태와 자동 탐색한 모든 후보 경로를 우선순위대로 출력한다. 로드했을 때는 `loaded`와 선택된 경로를 출력한다.
-- `--explain-query`는 계획 전체의 Unicode 정규화 모드와 atom별 program 수, structural
+- full POS lexicon이 없으면 core lexicon으로 계속 실행하되, `--explain query`와 명시적 사전 진단 요청에서 `preview (core lexicon only)` 상태와 자동 탐색한 모든 후보 경로를 우선순위대로 출력한다. 로드했을 때는 `loaded`와 선택된 경로를 출력한다.
+- `--explain query`는 계획 전체의 Unicode 정규화 모드와 atom별 program 수, structural
   program 수와 consumption state 수를 출력한다. consumption state 수는 해당 atom의
   program들이 참조하는 서로 다른 조사·어미 소비 구성의 수다.
 
@@ -240,7 +240,7 @@ full POS를 로드하지 않은 `auto` 품사 판별은 preview 상태로 표시
 - API 키나 네트워크 접속을 런타임 요구사항으로 만들지 않음
 
 대규모 외부 사전은 코드와 분리된 데이터 산출물로 만든다. full POS lexicon은 최소 배포에서
-제외하고 `--pos` 중심으로 동작할 수 있지만, component 판정을 제공하는 `smart` 배포는 compact
+제외하고 품사 태그 중심으로 동작할 수 있지만, component 판정을 제공하는 `smart` 배포는 compact
 component resource를 바이너리 밖의 필수 정적 asset으로 함께 제공해야 한다.
 
 활용 정보가 있는 source는 표제어·품사와 분리해 다음 절차로 처리한다.
@@ -313,7 +313,7 @@ voice 접미사를 추측하거나 target 표면을 base의 단순 alias로 취�
 
 한국어기초사전 `RelatedForm`은 source가 동사·형용사이고 target이 부사이며, 양쪽 entry가 서로의
 ID를 가리키고 각 `writtenForm`이 참조한 entry의 표제어와 일치하는 `파생어` 관계만 사용한다.
-이 surface는 `lexical.dictionary-related-adverb`로 기록하고 `--expand derivation`에서만 연다.
+이 surface는 `lexical.dictionary-related-adverb`로 기록하고 `--derived`에서만 연다.
 예문과 정의에서 문자열을 추출하지 않는다.
 
 분류 생성기는 한도와 무관하게 candidate, report와 통계를 한 번 생성한다. 별도 validator가

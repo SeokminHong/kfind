@@ -24,6 +24,11 @@ from evaluate import (
 )
 from verify_sources import fetch_source, verify_excerpts, verify_source_bytes
 
+POS_TAGS = {
+    "noun": "n", "verb": "v", "adjective": "adj", "adverb": "adv",
+    "pronoun": "pro", "determiner": "det", "numeral": "num",
+}
+
 
 def prepare_sources(manifest, cases, cache):
     paths, lines = {}, {}
@@ -141,9 +146,11 @@ def measure_cases(cases, methods, paths, lines, args, cache, empty_lexicon):
                     "--data-dir",
                     str(args.data_dir.resolve()),
                 ]
+                query = case["query"]
                 if profile == "agent":
-                    command += ["--embedded", "--boundary", "any", "--pos", case["pos"]]
-                command += ["--", case["query"]]
+                    command += ["--embedded", "--broad"]
+                    query = f"{POS_TAGS[case['pos']]}:{query}"
+                command += ["--", query]
             commands[name] = command + [str(path) for path in paths[case["source_id"]]]
         observed, samples = {}, {name: [] for name in methods}
         statuses = {}

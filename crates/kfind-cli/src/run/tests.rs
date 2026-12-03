@@ -196,7 +196,8 @@ fn predicate_frames_are_only_loaded_for_precision_search() {
 
 #[test]
 fn no_match_hints_preserve_results_and_exit_status() {
-    let args = Args::try_parse_from(["kfind", "--embedded", "--explain-no-match", "걷다"]).unwrap();
+    let args =
+        Args::try_parse_from(["kfind", "--embedded", "--explain", "no-match", "걷다"]).unwrap();
     let (status, stdout, stderr) = run(args, "대상이 없습니다.\n".as_bytes(), false);
     assert_eq!(status, ExitStatus::NoMatch);
     assert!(stdout.is_empty());
@@ -206,7 +207,8 @@ fn no_match_hints_preserve_results_and_exit_status() {
     assert!(explanation.contains("n: or v:"));
     assert!(explanation.contains("without --embedded"));
 
-    let args = Args::try_parse_from(["kfind", "--embedded", "--explain-no-match", "걷다"]).unwrap();
+    let args =
+        Args::try_parse_from(["kfind", "--embedded", "--explain", "no-match", "걷다"]).unwrap();
     let (status, stdout, stderr) = run(args, "길을 걸어 갔다.\n".as_bytes(), false);
     assert_eq!(status, ExitStatus::Match);
     assert!(!stdout.is_empty());
@@ -216,7 +218,7 @@ fn no_match_hints_preserve_results_and_exit_status() {
 #[test]
 fn no_match_hints_skip_explicit_pos_and_unsearched_inputs() {
     let args =
-        Args::try_parse_from(["kfind", "--embedded", "--explain-no-match", "v:걷다"]).unwrap();
+        Args::try_parse_from(["kfind", "--embedded", "--explain", "no-match", "v:걷다"]).unwrap();
     let (status, _, stderr) = run(args, "대상이 없습니다.\n".as_bytes(), false);
     assert_eq!(status, ExitStatus::NoMatch);
     assert!(!String::from_utf8(stderr).unwrap().contains("n: or v:"));
@@ -225,7 +227,8 @@ fn no_match_hints_skip_explicit_pos_and_unsearched_inputs() {
         "kfind",
         "--embedded",
         "--literal",
-        "--explain-no-match",
+        "--explain",
+        "no-match",
         "걷다",
     ])
     .unwrap();
@@ -237,7 +240,8 @@ fn no_match_hints_skip_explicit_pos_and_unsearched_inputs() {
     let args = Args::try_parse_from([
         "kfind",
         "--embedded",
-        "--explain-no-match",
+        "--explain",
+        "no-match",
         "걷다",
         temp.0.to_str().unwrap(),
     ])
@@ -250,7 +254,8 @@ fn no_match_hints_skip_explicit_pos_and_unsearched_inputs() {
     let args = Args::try_parse_from([
         "kfind",
         "--embedded",
-        "--explain-no-match",
+        "--explain",
+        "no-match",
         "걷다",
         missing.to_str().unwrap(),
     ])
@@ -268,7 +273,11 @@ fn no_match_hints_skip_explicit_pos_and_unsearched_inputs() {
 fn no_match_hints_reject_machine_or_quiet_output() {
     for output_mode in ["--json", "--quiet"] {
         assert!(
-            Args::try_parse_from(["kfind", "--explain-no-match", output_mode, "걷다"]).is_err()
+            crate::parse::parse_args_from(
+                ["kfind", "--explain", "no-match", output_mode, "걷다"],
+                Language::English,
+            )
+            .is_err()
         );
     }
 }
@@ -289,14 +298,10 @@ fn grouped_alternatives_find_lines_with_different_atom_paths() {
     let args = Args::try_parse_from([
         "kfind",
         "--embedded",
-        "--expand",
-        "literal",
-        "--pos",
-        "literal",
         "--max-gap",
         "1",
         "--json",
-        "(사과 | 배) (가격 | 품질)",
+        "(lit:사과 | lit:배) (lit:가격 | lit:품질)",
     ])
     .unwrap();
     let (status, stdout, stderr) = run(args, "사과 가격\n배 품질\n없음\n".as_bytes(), false);
@@ -324,8 +329,7 @@ fn literal_search_preserves_spacing_syntax_and_unicode_representation() {
         line.replace("  ", " "),
         line.replace("걷다", "걷다"),
     );
-    let args =
-        Args::try_parse_from(["kfind", "--literal", "--input-format", "markdown", needle]).unwrap();
+    let args = Args::try_parse_from(["kfind", "--literal", "--text", needle]).unwrap();
     let (status, stdout, stderr) = run(args, source.as_bytes(), false);
 
     assert_eq!(status, ExitStatus::Match);
@@ -489,7 +493,8 @@ fn literal_query_does_not_decode_full_pos_lexicon() {
     let args = Args::try_parse_from([
         "kfind",
         "--literal",
-        "--explain-query",
+        "--explain",
+        "query",
         "--data-dir",
         temp.0.to_str().unwrap(),
         "missing",
@@ -535,14 +540,12 @@ fn embedded_mode_does_not_decode_full_pos_lexicon() {
     let args = Args::try_parse_from([
         "kfind",
         "--embedded",
-        "--boundary",
-        "any",
-        "--pos",
-        "verb",
-        "--explain-query",
+        "--broad",
+        "--explain",
+        "query",
         "--data-dir",
         temp.0.to_str().unwrap(),
-        "걷다",
+        "v:걷다",
         input.to_str().unwrap(),
     ])
     .unwrap();
@@ -636,7 +639,7 @@ fn default_smart_loads_component_resource_and_keeps_supported_components() {
     temp.write_bytes(COMPONENT_RESOURCE_FILE, &component_resource());
     let accepted_args = component_args(&temp, "권한");
     assert_eq!(
-        accepted_args.compile_options().unwrap().boundary,
+        accepted_args.compile_options().boundary,
         kfind_query::BoundaryPolicy::Smart
     );
 
@@ -711,15 +714,8 @@ fn enriched_predicates_load_from_an_explicit_data_directory() {
         ENRICHED_PREDICATES_FILE,
         "lemma\tpos\talternation\tflags\toverrides\n가르다\tVV\tReuDoubleL\t\t\n",
     );
-    let args = Args::try_parse_from([
-        "kfind",
-        "--pos",
-        "verb",
-        "--data-dir",
-        temp.0.to_str().unwrap(),
-        "가르다",
-    ])
-    .unwrap();
+    let args = Args::try_parse_from(["kfind", "--data-dir", temp.0.to_str().unwrap(), "v:가르다"])
+        .unwrap();
 
     let loaded = load_lexicons(
         &args,
@@ -755,22 +751,16 @@ fn enriched_predicates_recover_irregular_surfaces_and_mixed_regular_analysis() {
     );
 
     for (pos, query, text) in [
-        ("verb", "깨닫다", "그제야 진실을 깨달았다.\n"),
-        ("verb", "결정짓다", "한 표가 승부를 결정지었다.\n"),
-        ("adjective", "가깝다", "이전보다 훨씬 가까워졌다.\n"),
-        ("adjective", "곱다", "한복의 자태가 고와 보였다.\n"),
-        ("adjective", "곱다", "추위에 손이 곱아 버렸다.\n"),
-        ("adjective", "노랗다", "얼굴빛이 노래졌다.\n"),
+        ("v", "깨닫다", "그제야 진실을 깨달았다.\n"),
+        ("v", "결정짓다", "한 표가 승부를 결정지었다.\n"),
+        ("adj", "가깝다", "이전보다 훨씬 가까워졌다.\n"),
+        ("adj", "곱다", "한복의 자태가 고와 보였다.\n"),
+        ("adj", "곱다", "추위에 손이 곱아 버렸다.\n"),
+        ("adj", "노랗다", "얼굴빛이 노래졌다.\n"),
     ] {
-        let args = Args::try_parse_from([
-            "kfind",
-            "--pos",
-            pos,
-            "--data-dir",
-            temp.0.to_str().unwrap(),
-            query,
-        ])
-        .unwrap();
+        let tagged = format!("{pos}:{query}");
+        let args = Args::try_parse_from(["kfind", "--data-dir", temp.0.to_str().unwrap(), &tagged])
+            .unwrap();
 
         let (status, stdout, stderr) = run(args, text.as_bytes(), false);
 
@@ -842,23 +832,21 @@ fn explicit_verb_keeps_a_user_lemma_in_a_pronoun_topic_surface() {
         "[[predicate]]\nlemma = \"그다\"\npos = \"verb\"\nalternation = \"Regular\"\n",
     );
     for (boundary, user_lexicon, expected) in [
-        ("smart", None, ExitStatus::NoMatch),
-        ("smart", Some(user), ExitStatus::Match),
-        ("token", None, ExitStatus::Match),
-        ("any", None, ExitStatus::Match),
+        (None, None, ExitStatus::NoMatch),
+        (None, Some(user), ExitStatus::Match),
+        (Some("--exact"), None, ExitStatus::Match),
+        (Some("--broad"), None, ExitStatus::Match),
     ] {
-        let mut args = Args::try_parse_from([
-            "kfind",
-            "--data-dir",
-            temp.0.to_str().unwrap(),
-            "--boundary",
-            boundary,
-            "v:그다",
-        ])
+        let mut args = Args::try_parse_from(
+            ["kfind", "--data-dir", temp.0.to_str().unwrap()]
+                .into_iter()
+                .chain(boundary)
+                .chain(["v:그다"]),
+        )
         .unwrap();
         args.user_lexicon = user_lexicon;
         let (status, _, stderr) = run(args, "그는 새 책을 읽었다.\n".as_bytes(), false);
-        assert_eq!(status, expected, "{boundary}");
+        assert_eq!(status, expected, "{boundary:?}");
         assert!(stderr.is_empty());
     }
 }
@@ -873,11 +861,9 @@ fn embedded_mode_skips_enriched_predicates() {
     let args = Args::try_parse_from([
         "kfind",
         "--embedded",
-        "--pos",
-        "verb",
         "--data-dir",
         temp.0.to_str().unwrap(),
-        "가르다",
+        "v:가르다",
     ])
     .unwrap();
 
@@ -892,15 +878,8 @@ fn embedded_mode_skips_enriched_predicates() {
 
 fn component_args(temp: &TempDir, query: &str) -> Args {
     temp.write_bytes(FULL_POS_FILE, &full_pos_resource());
-    Args::try_parse_from([
-        "kfind",
-        "--pos",
-        "noun",
-        "--data-dir",
-        temp.0.to_str().unwrap(),
-        query,
-    ])
-    .unwrap()
+    let tagged = format!("n:{query}");
+    Args::try_parse_from(["kfind", "--data-dir", temp.0.to_str().unwrap(), &tagged]).unwrap()
 }
 
 fn full_pos_resource() -> Vec<u8> {

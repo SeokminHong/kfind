@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use kfind_query::QueryPlan;
 use kfind_search::{FileSearchResult, SearchRecord};
 
+use crate::args::ExplainArg;
 use crate::{Args, ColorArg, Language};
 
 mod explain;
@@ -133,7 +134,7 @@ impl OutputOptions {
             default_with_filename: multiple_inputs,
             line_number: args.line_number,
             column: args.column,
-            explain_match: args.explain_match,
+            explain_match: args.explain == Some(ExplainArg::Match),
             color,
             language,
         }

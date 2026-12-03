@@ -4,10 +4,7 @@ use std::io::{self, Write};
 use kfind_matcher::structured::SearchPolicyError;
 use kfind_matcher::{AnchorBuildError, MorphMatcherBuildError};
 use kfind_morph::{CoarsePos, GenerateError};
-use kfind_query::{
-    AnalyzeError, CompileError, CompileErrorKind, CompileOptionError, ExpandMode, QueryError,
-    QueryErrorKind,
-};
+use kfind_query::{AnalyzeError, CompileError, CompileErrorKind, QueryError, QueryErrorKind};
 use kfind_search::{InputSearchError, SearchRunError, WalkConfigError};
 
 use crate::{CliError, Language, OutputError};
@@ -34,7 +31,6 @@ impl Display for LocalizedCliError<'_> {
                 self.language
                     .select("a search query is required", "검색 query가 필요합니다"),
             ),
-            CliError::Options(error) => write_compile_option(error, self.language, formatter),
             CliError::Policy(error) if self.language == Language::English => {
                 Display::fmt(error, formatter)
             }
@@ -134,33 +130,6 @@ pub fn write_cli_error(
     writer.write_all(b"kfind: ")?;
     crate::output::write_safe_text(writer, &error.localized(language).to_string())?;
     writer.write_all(b"\n")
-}
-
-fn write_compile_option(
-    error: &CompileOptionError,
-    language: Language,
-    formatter: &mut Formatter<'_>,
-) -> fmt::Result {
-    match error {
-        CompileOptionError::LiteralExpandConflict { expand } => write!(
-            formatter,
-            "{} --expand {}",
-            language.select(
-                "--literal conflicts with",
-                "--literal은 다음 옵션과 함께 사용할 수 없습니다:"
-            ),
-            expand_label(*expand)
-        ),
-        CompileOptionError::LiteralPosConflict { pos } => write!(
-            formatter,
-            "{} --pos {}",
-            language.select(
-                "--literal conflicts with",
-                "--literal은 다음 옵션과 함께 사용할 수 없습니다:"
-            ),
-            pos_label(*pos)
-        ),
-    }
 }
 
 fn write_compile_error(
@@ -494,14 +463,6 @@ fn write_output_error(
             "{}: {error}",
             language.select("failed to serialize JSON output", "JSON 결과 직렬화 실패")
         ),
-    }
-}
-
-const fn expand_label(expand: ExpandMode) -> &'static str {
-    match expand {
-        ExpandMode::Literal => "literal",
-        ExpandMode::Inflection => "inflection",
-        ExpandMode::Derivation => "derivation",
     }
 }
 

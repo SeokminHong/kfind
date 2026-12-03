@@ -4,7 +4,7 @@ use super::*;
 fn defaults_match_the_spec() {
     let args = Args::try_parse_from(["kfind", "걷다"]).unwrap();
 
-    let options = args.compile_options().unwrap();
+    let options = args.compile_options();
     assert_eq!(options.global_pos, None);
     assert_eq!(options.expand, ExpandMode::Inflection);
     assert_eq!(options.boundary, BoundaryPolicy::Smart);
@@ -154,7 +154,7 @@ fn encoding_names_match_the_cli_contract() {
 fn literal_resolves_both_mode_axes() {
     let args = Args::try_parse_from(["kfind", "--literal", "걸어"]).unwrap();
 
-    let options = args.compile_options().unwrap();
+    let options = args.compile_options();
     assert_eq!(options.global_pos, Some(CoarsePos::Literal));
     assert_eq!(options.expand, ExpandMode::Literal);
     assert_eq!(options.boundary, BoundaryPolicy::Smart);
@@ -163,15 +163,14 @@ fn literal_resolves_both_mode_axes() {
 #[test]
 fn shape_flags_compose_with_derivation_and_reject_conflicting_options() {
     let args = Args::try_parse_from(["kfind", "--exact", "--derived", "검증"]).unwrap();
-    let options = args.compile_options().unwrap();
+    let options = args.compile_options();
     assert_eq!(options.boundary, BoundaryPolicy::Token);
     assert_eq!(options.expand, ExpandMode::Derivation);
 
     for flags in [
         &["--exact", "--broad"][..],
         &["--broad", "--literal"],
-        &["--exact", "--boundary", "token"],
-        &["--derived", "--expand", "derivation"],
+        &["--comments", "--text"],
         &["--check-data", "--derived"],
     ] {
         // Contradictory search or command modes must fail before loading resources.
@@ -188,13 +187,22 @@ fn shape_flags_compose_with_derivation_and_reject_conflicting_options() {
 }
 
 #[test]
-fn literal_rejects_conflicting_pos() {
-    let args = Args::try_parse_from(["kfind", "--literal", "--pos", "verb", "걸어"]).unwrap();
-
-    assert!(matches!(
-        args.compile_options(),
-        Err(CompileOptionError::LiteralPosConflict {
-            pos: CoarsePos::Verb
-        })
-    ));
+fn compatibility_flags_are_rejected() {
+    for flag in [
+        "--pos",
+        "--expand",
+        "--boundary",
+        "--unicode-normalization",
+        "--input-format",
+        "--explain-query",
+        "--explain-match",
+        "--explain-no-match",
+    ] {
+        let error = Args::try_parse_from(["kfind", flag, "걸어"]).unwrap_err();
+        assert_eq!(
+            error.kind(),
+            clap::error::ErrorKind::UnknownArgument,
+            "{flag}"
+        );
+    }
 }

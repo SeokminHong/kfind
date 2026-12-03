@@ -20,7 +20,7 @@ def digest(data: bytes) -> str:
 def measure(binary: Path, input_path: Path, explain: bool) -> int:
     command = [str(binary), "--embedded", "--no-pager"]
     if explain:
-        command.append("--explain-no-match")
+        command.extend(["--explain", "no-match"])
     command.extend(["걷다", str(input_path)])
     environment = dict(os.environ, LC_ALL="C")
     start = time.perf_counter_ns()

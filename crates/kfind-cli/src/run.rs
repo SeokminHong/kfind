@@ -15,8 +15,8 @@ use kfind_data::{
 use kfind_matcher::structured::{ComponentRequirement, SearchFeatures, SearchPolicyError};
 use kfind_matcher::{MorphMatcherBuildError, SearchStatus};
 use kfind_query::{
-    CompileError, CompileOptionError, ExpandMode, LexiconQueryAnalyzer, Lexicons,
-    compile_literal_query, compile_query, parse_query,
+    CompileError, ExpandMode, LexiconQueryAnalyzer, Lexicons, compile_literal_query, compile_query,
+    parse_query,
 };
 use kfind_search::{
     ExecutionOptions, InputEncoding, InputOptions, ResultOrder, SearchConfig, SearchEvent,
@@ -25,6 +25,7 @@ use kfind_search::{
 };
 use serde::Serialize;
 
+use crate::args::ExplainArg;
 use crate::output::{FullPosNotRequiredReason, FullPosStatus, write_safe_path, write_safe_text};
 use crate::{
     AgentHookError, Args, EncodingArg, InitError, Language, OutputError, OutputOptions,
@@ -125,7 +126,7 @@ where
         return check_data(args, stdout);
     }
     let query = args.query().ok_or(CliError::MissingQuery)?;
-    let options = args.compile_options().map_err(CliError::Options)?;
+    let options = args.compile_options();
     let features = SearchFeatures::validate(
         options.boundary,
         options.normalization,
@@ -190,7 +191,7 @@ where
         OutputWriter::new(stdout, output_options)
     };
 
-    if args.explain_query
+    if args.explain == Some(ExplainArg::Query)
         && let Err(error) = output.write_query_plan_with_full_pos(&plan, &full_pos_status)
     {
         if error.is_broken_pipe() {
@@ -231,12 +232,11 @@ where
         {
             return Err(CliError::Output(error));
         }
-        if args.explain_no_match
+        if args.explain == Some(ExplainArg::NoMatch)
             && summary.searched_files > 0
             && status_from_summary(summary) == ExitStatus::NoMatch
         {
-            let suggest_pos = args.pos.is_none()
-                && options.expand != ExpandMode::Literal
+            let suggest_pos = options.expand != ExpandMode::Literal
                 && parse_query(query, &options)
                     .is_ok_and(|ast| ast.atoms.iter().all(|atom| atom.forced_pos.is_none()));
             write_no_match_hints(stderr, args, &full_pos_status, suggest_pos, language)?;
@@ -263,7 +263,7 @@ fn write_no_match_hints(
                 .as_bytes(),
         )
         .map_err(CliError::Stderr)?;
-    if args.boundary_policy() != Some(kfind_query::BoundaryPolicy::Any) && !args.literal {
+    if !args.broad && !args.literal {
         writer
             .write_all(
                 language
@@ -816,7 +816,6 @@ pub enum CliError {
     AgentHook(AgentHookError),
     Init(InitError),
     MissingQuery,
-    Options(CompileOptionError),
     Policy(SearchPolicyError),
     Data(DataError),
     Frames {
@@ -846,7 +845,6 @@ impl Display for CliError {
             Self::AgentHook(error) => Display::fmt(error, formatter),
             Self::Init(error) => Display::fmt(error, formatter),
             Self::MissingQuery => formatter.write_str("a search query is required"),
-            Self::Options(error) => Display::fmt(error, formatter),
             Self::Policy(error) => Display::fmt(error, formatter),
             Self::Data(error) => Display::fmt(error, formatter),
             Self::Frames { path, source } => write!(formatter, "{}: {source}", path.display()),
@@ -883,7 +881,6 @@ impl Error for CliError {
             Self::AgentHook(error) => Some(error),
             Self::Init(error) => Some(error),
             Self::MissingQuery => None,
-            Self::Options(error) => Some(error),
             Self::Policy(error) => Some(error),
             Self::Data(error) => Some(error),
             Self::Frames { source, .. } => Some(source),

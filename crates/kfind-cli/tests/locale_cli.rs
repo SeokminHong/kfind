@@ -55,14 +55,14 @@ fn higher_priority_non_korean_locale_selects_english() {
 fn runtime_errors_are_localized_after_parsing() {
     let output = run(
         &[("LC_ALL", "ko_KR.UTF-8")],
-        &["--literal", "--pos", "verb", "걸어"],
+        &["--fuzzy", "--exact", "걷다"],
     );
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
     assert!(
         String::from_utf8(output.stderr)
             .unwrap()
-            .contains("함께 사용할 수 없습니다")
+            .contains("복구와 정밀 검색은 Smart 모드에서 사용할 수 있습니다")
     );
 }
 
@@ -71,19 +71,23 @@ fn explain_modes_preserve_diagnostics_and_streams() {
     let file = tempfile::NamedTempFile::new().unwrap();
     std::fs::write(file.path(), "길을 걸었다.\n").unwrap();
     let path = file.path().to_str().unwrap();
-    for (mode, legacy, query, code) in [
-        ("query", "--explain-query", "v:걷다", 0),
-        ("match", "--explain-match", "v:걷다", 0),
-        ("no-match", "--explain-no-match", "달리다", 1),
+    for (mode, query, code) in [
+        ("query", "v:걷다", 0),
+        ("match", "v:걷다", 0),
+        ("no-match", "달리다", 1),
     ] {
-        let old = run(&[("LC_ALL", "C")], &["--embedded", legacy, query, path]);
         let new = run(
             &[("LC_ALL", "C")],
             &["--embedded", "--explain", mode, query, path],
         );
         assert_eq!(new.status.code(), Some(code), "{mode}");
-        assert_eq!(new.stdout, old.stdout, "{mode}");
-        assert_eq!(new.stderr, old.stderr, "{mode}");
+        if code == 0 {
+            assert!(String::from_utf8_lossy(&new.stdout).contains("길을 걸었다."));
+            assert!(new.stderr.is_empty(), "{mode}");
+        } else {
+            assert!(new.stdout.is_empty(), "{mode}");
+            assert!(!new.stderr.is_empty(), "{mode}");
+        }
     }
     let incompatible = run(
         &[("LC_ALL", "C")],
@@ -144,7 +148,7 @@ fn agent_init_uses_localized_errors_and_clean_custom_output() {
 fn locale_reaches_explain_output() {
     let output = run(
         &[("LANG", "ko_KR.UTF-8")],
-        &["--embedded", "걷다", "--explain-query"],
+        &["--embedded", "걷다", "--explain", "query"],
     );
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stderr.is_empty());

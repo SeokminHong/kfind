@@ -24,11 +24,6 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "검색할 파일과 디렉터리. 파이프 입력이 있으면 stdin, 없으면 '.'을 사용합니다.",
     ),
     (
-        "pos",
-        "Force one part of speech (default: auto; values: auto, noun, pronoun, numeral, verb, adjective, determiner, adverb, particle, interjection, literal).",
-        "품사를 강제합니다(기본값: auto; 값: auto, noun, pronoun, numeral, verb, adjective, determiner, adverb, particle, interjection, literal).",
-    ),
-    (
         "derived",
         "Include forms of related derived lemmas.",
         "관련 파생 표제어의 활용형을 포함합니다.",
@@ -67,11 +62,6 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "max_gap",
         "Set the maximum Unicode scalar gap between phrase atoms (default: 24).",
         "구를 구성하는 atom 사이의 최대 Unicode scalar 거리를 지정합니다(기본값: 24).",
-    ),
-    (
-        "unicode_normalization",
-        "Choose Unicode matching (default: canonical; values: nfc, canonical, none).",
-        "Unicode 검색 방식을 선택합니다(기본값: canonical; 값: nfc, canonical, none).",
     ),
     (
         "encoding",
@@ -240,7 +230,7 @@ where
     let matches = localized_command(language)
         .try_get_matches_from(values)
         .map_err(|error| CliParseError::new(&error, language))?;
-    let mut args =
+    let args =
         Args::from_arg_matches(&matches).map_err(|error| CliParseError::new(&error, language))?;
     let conflicting = match args.explain {
         Some(ExplainArg::Query | ExplainArg::NoMatch) if args.json => Some("--json"),
@@ -259,12 +249,6 @@ where
         );
         return Err(CliParseError::new(&error, language));
     }
-    match args.explain {
-        Some(ExplainArg::Query) => args.explain_query = true,
-        Some(ExplainArg::Match) => args.explain_match = true,
-        Some(ExplainArg::NoMatch) => args.explain_no_match = true,
-        None => {}
-    }
     Ok(args)
 }
 
@@ -280,18 +264,7 @@ pub(crate) fn localized_command(language: Language) -> Command {
             argument.help(language.select(english, korean))
         });
     }
-    for id in [
-        "pos",
-        "expand",
-        "boundary",
-        "unicode_normalization",
-        "encoding",
-        "input_format",
-        "explain",
-        "color",
-        "sort",
-        "agent",
-    ] {
+    for id in ["encoding", "explain", "color", "sort", "agent"] {
         command = command.mut_arg(id, |argument| {
             argument.hide_default_value(true).hide_possible_values(true)
         });
@@ -620,9 +593,12 @@ mod tests {
         assert!(!missing.contains("error:"));
         assert!(!missing.contains("Usage:"));
 
-        let invalid = parse_args_from(["kfind", "--pos", "unknown", "걷다"], Language::English)
-            .unwrap_err()
-            .to_string();
+        let invalid = parse_args_from(
+            ["kfind", "--encoding", "unknown", "걷다"],
+            Language::English,
+        )
+        .unwrap_err()
+        .to_string();
         assert!(invalid.contains("error: invalid value 'unknown'"));
         assert!(invalid.contains("possible values"));
         assert!(invalid.contains("Usage: kfind"));

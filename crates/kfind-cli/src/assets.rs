@@ -224,20 +224,9 @@ mod tests {
         ] {
             assert!(first_contents[4].contains(required), "missing {required}");
         }
-        assert!(first_contents[4].contains("`auto`"), "missing auto");
-        for (pos, tag) in [
-            ("noun", "n:"),
-            ("pronoun", "pro:"),
-            ("numeral", "num:"),
-            ("verb", "v:"),
-            ("adjective", "adj:"),
-            ("determiner", "det:"),
-            ("adverb", "adv:"),
-            ("particle", "j:"),
-            ("interjection", "intj:"),
-            ("literal", "lit:"),
+        for tag in [
+            "n:", "pro:", "num:", "v:", "adj:", "det:", "adv:", "j:", "intj:", "lit:",
         ] {
-            assert!(first_contents[4].contains(pos), "missing {pos}");
             assert!(first_contents[4].contains(tag), "missing {tag}");
         }
 

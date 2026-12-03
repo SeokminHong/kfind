@@ -7,20 +7,13 @@ use kfind_data::{
 use serde_json::{Value, json};
 
 #[test]
-fn markdown_auto_reports_source_fragments_and_keeps_raw_literal_queries() {
+fn markdown_text_reports_source_fragments_and_keeps_raw_literal_queries() {
     let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
     let source = "앞 문단.\r\n\r\n🙂 검증**했다**.\r\n";
     file.write_all(source.as_bytes()).unwrap();
     let kfind = env!("CARGO_BIN_EXE_kfind");
     let output = Command::new(kfind)
-        .args([
-            "--embedded",
-            "--json",
-            "--column",
-            "--input-format",
-            "auto",
-            "v:검증하다",
-        ])
+        .args(["--embedded", "--json", "--column", "--text", "v:검증하다"])
         .arg(file.path())
         .output()
         .unwrap();
@@ -40,15 +33,7 @@ fn markdown_auto_reports_source_fragments_and_keeps_raw_literal_queries() {
         ])
     );
     let literal = Command::new(kfind)
-        .args([
-            "--embedded",
-            "--json",
-            "--boundary",
-            "any",
-            "--input-format",
-            "auto",
-            "\"**했다**\"",
-        ])
+        .args(["--embedded", "--json", "--text", "--literal", "**했다**"])
         .arg(file.path())
         .output()
         .unwrap();
