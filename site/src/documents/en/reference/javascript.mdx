@@ -43,8 +43,8 @@ The component index supplies detailed POS tags, internal component spans, and ad
 - [Asset self-hosting operations](/reference/resources#npm-assets)
 
 ```javascript
-import { Kfind } from '@kfind/kfind/expert';
 import { componentResourceFileUrl } from '@kfind/kfind/assets';
+import { Kfind } from '@kfind/kfind/expert';
 
 const response = await fetch(componentResourceFileUrl);
 if (!response.ok) throw new Error(`component resource: ${response.status}`);

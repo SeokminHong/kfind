@@ -43,8 +43,8 @@ try {
 - [asset 자체 서빙 운영 절차](/reference/resources#npm-assets)
 
 ```javascript
-import { Kfind } from '@kfind/kfind/expert';
 import { componentResourceFileUrl } from '@kfind/kfind/assets';
+import { Kfind } from '@kfind/kfind/expert';
 
 const response = await fetch(componentResourceFileUrl);
 if (!response.ok) throw new Error(`component resource: ${response.status}`);
