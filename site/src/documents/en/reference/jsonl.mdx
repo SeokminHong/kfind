@@ -14,7 +14,7 @@ The native `offset_unit` is `utf8-bytes` for UTF-8 text and `bytes` for binary i
 
 Core covers the query lemma; token may extend through consumed particles and endings.
 
-Native logical search returns an `absolute_byte_offset` for the start of the record and preserves physical line breaks in multiline `text`. When present, `core_fragments` and `token_fragments` give record-relative UTF-8 locations. The npm CLI uses UTF-16 `fragments`, `coreFragments`, and `tokenFragments`.
+Each native match or context record contains the `absolute_byte_offset` of its start in the decoded source. Add it to the record-relative ranges to obtain source-relative ranges. Multiline match `text` preserves physical line breaks. Read `core_fragments` and `token_fragments` as record-relative UTF-8 positions. The npm CLI uses UTF-16 `fragments`, `coreFragments`, and `tokenFragments`.
 
 ## Provenance [#provenance]
 
