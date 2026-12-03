@@ -68,7 +68,8 @@ impl RobustMatcher {
                 continue;
             };
             let replacement = &evidence.analysis_input[evidence.analysis_edit.clone()];
-            let Some(repair) = RecoveredWindow::new(&window, edit, replacement) else {
+            let Some(repair) = RecoveredWindow::for_rule(&window, edit, replacement, evidence.rule)
+            else {
                 diagnostics.contextual_window_rejections += 1;
                 continue;
             };

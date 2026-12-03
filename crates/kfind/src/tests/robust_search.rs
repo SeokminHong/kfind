@@ -1083,6 +1083,49 @@ fn recovers_extra_keys_and_repeated_blocks_in_predicate_endings() {
 
 #[cfg(feature = "contextual-evidence")]
 #[test]
+fn recovers_phonetic_predicate_spellings_and_projects_each_syllable() {
+    let data = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[component_entry("조타", "NNG")],
+    )
+    .unwrap();
+    let engine = Engine::with_component_resource(data).unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, core, ending, standard) in [
+        ("adj:노랗다", "노라", "타는", "노랗다는"),
+        ("adj:노랗다", "노라", "타는", "노랗다는"),
+        ("v:놓다", "노", "코", "놓고"),
+        ("adj:많다", "만", "코", "많고"),
+        ("v:잃다", "일", "치", "잃지"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let altered = format!("{core}{ending}");
+        let text = format!("🙂 {altered}. {standard}");
+        let (hits, _) = matcher.find_all(&text);
+        assert_eq!(hits.len(), 2, "{query}, {text}");
+        assert_eq!(&text[hits[0].matched.span.clone()], altered);
+        assert_eq!(&text[hits[0].matched.atoms[0].core.clone()], core);
+        let evidence = hits[0].recovery.as_ref().unwrap();
+        assert_eq!(evidence.rule, RecoveryRule::AspiratedPredicateEnding);
+        assert_eq!(evidence.analysis_input, standard);
+        assert!(hits[1].recovery.is_none());
+        let (precise, _) = matcher.find_all_precision(&text, None).unwrap();
+        assert_eq!(precise.len(), 2, "{query}, {text}");
+        assert_eq!(precise[0].matched.span, hits[0].matched.span);
+    }
+    let matcher = engine
+        .compile_robust("adj:좋다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    assert!(matcher.find_all("조타 문제를 검토한다.").0.is_empty());
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
 fn syntax_precision_uses_recovered_input_with_real_neighbors() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions::resolve(CompileOptionOverrides {
