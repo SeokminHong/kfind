@@ -62,6 +62,18 @@ impl AdvancedSearch {
         self
     }
 
+    /// Returns the prepared search's status before any source lines are read.
+    #[must_use]
+    pub fn initial_status(&self) -> SearchStatus {
+        if self.precise && !cfg!(feature = "contextual-evidence") {
+            return SearchStatus::Unsupported;
+        }
+        match &self.matcher {
+            AdvancedMatcher::Single(matcher) => matcher.initial_recovery_status(),
+            AdvancedMatcher::Compound(matcher) => matcher.initial_status(),
+        }
+    }
+
     /// Emits physical matches and reports whether enumeration and verification finished.
     pub fn visit(
         &self,

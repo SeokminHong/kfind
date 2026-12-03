@@ -61,6 +61,18 @@ impl CompoundSearch {
         Self { matcher, atoms }
     }
 
+    pub(super) fn initial_status(&self) -> SearchStatus {
+        self.atoms
+            .iter()
+            .map(|atom| match atom {
+                AtomSearch::Standard => SearchStatus::Complete,
+                AtomSearch::Advanced(matcher) => matcher.initial_recovery_status(),
+                AtomSearch::Failed => SearchStatus::Failed,
+            })
+            .max()
+            .unwrap_or_default()
+    }
+
     pub(super) fn visit(
         &self,
         source: &str,
@@ -71,16 +83,7 @@ impl CompoundSearch {
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let plan = self.matcher.plan();
-        let mut status = self
-            .atoms
-            .iter()
-            .map(|atom| match atom {
-                AtomSearch::Standard => SearchStatus::Complete,
-                AtomSearch::Advanced(matcher) => matcher.initial_recovery_status(),
-                AtomSearch::Failed => SearchStatus::Failed,
-            })
-            .max()
-            .unwrap_or_default();
+        let mut status = self.initial_status();
         let complete = view.visit(source, plan.explicit_literal, |region| {
             let text = region.text();
             let mut recovered = HashSet::new();
