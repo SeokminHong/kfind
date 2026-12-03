@@ -7,7 +7,7 @@ import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
 const require = createRequire(import.meta.url);
-const { Kfind, inputFormatForExtension } = require("../node/kfind.js");
+const { Kfind } = require("../node/kfind.js");
 
 const packageRoot = new URL("../", import.meta.url);
 const componentResourceUrl = new URL(
@@ -74,16 +74,11 @@ function optionValue(arguments_, index, name, inlineValue) {
 }
 
 function parseArguments(arguments_) {
-  const compileOptions = {};
   const positional = [];
   let json = false;
-  let inputFormat;
   let scope;
   let optionsEnabled = true;
-  let boundaryFlag;
-  let derived = false;
-  let fuzzy = false;
-  let precise = false;
+  const searchOptions = { mode: "smart" };
 
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
@@ -101,33 +96,27 @@ function parseArguments(arguments_) {
     if (argument === "-V" || argument === "--version") {
       return { kind: "version" };
     }
-    if (argument === "--literal") {
-      compileOptions.literal = true;
-      continue;
-    }
-    if (argument === "--exact" || argument === "--broad") {
-      if (boundaryFlag) {
-        throw new UsageError(
-          `${boundaryFlag}와 ${argument}는 함께 지정할 수 없습니다.`,
-        );
+    if (["--exact", "--broad", "--literal"].includes(argument)) {
+      if (searchOptions.mode !== "smart") {
+        throw new UsageError("검색 모드는 하나만 지정할 수 있습니다.");
       }
-      boundaryFlag = argument;
+      searchOptions.mode = argument.slice(2);
       continue;
     }
     if (argument === "--derived") {
-      derived = true;
+      searchOptions.derived = true;
       continue;
     }
     if (argument === "--fuzzy") {
-      fuzzy = true;
+      searchOptions.fuzzy = true;
       continue;
     }
     if (argument === "--precise") {
-      precise = true;
+      searchOptions.precise = true;
       continue;
     }
     if (["--comments", "--text", "--raw"].includes(argument)) {
-      if (scope || inputFormat !== undefined) {
+      if (scope) {
         throw new UsageError("입력 검색 범위는 하나만 지정할 수 있습니다.");
       }
       scope = argument.slice(2);
@@ -141,31 +130,6 @@ function parseArguments(arguments_) {
     const equals = argument.indexOf("=");
     const name = equals === -1 ? argument : argument.slice(0, equals);
     const inlineValue = equals === -1 ? undefined : argument.slice(equals + 1);
-    if (name === "--input-format") {
-      if (scope) {
-        throw new UsageError("입력 검색 범위는 하나만 지정할 수 있습니다.");
-      }
-      [inputFormat, index] = optionValue(arguments_, index, name, inlineValue);
-      continue;
-    }
-    if (
-      name === "--expand" ||
-      name === "--boundary" ||
-      name === "--pos" ||
-      name === "--normalization"
-    ) {
-      const [value, valueIndex] = optionValue(
-        arguments_,
-        index,
-        name,
-        inlineValue,
-      );
-      compileOptions[
-        name === "--normalization" ? "normalization" : name.slice(2)
-      ] = value;
-      index = valueIndex;
-      continue;
-    }
     if (name === "--max-gap") {
       const [value, valueIndex] = optionValue(
         arguments_,
@@ -176,60 +140,18 @@ function parseArguments(arguments_) {
       if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
         throw new UsageError("--max-gap에는 0 이상의 정수가 필요합니다.");
       }
-      compileOptions.maxGap = Number(value);
+      searchOptions.maxGap = Number(value);
       index = valueIndex;
       continue;
     }
     throw new UsageError(`알 수 없는 옵션입니다: ${argument}`);
   }
 
-  if (boundaryFlag) {
-    if (compileOptions.boundary !== undefined || compileOptions.literal) {
-      throw new UsageError(
-        `${boundaryFlag}는 --boundary, --literal과 함께 지정할 수 없습니다.`,
-      );
-    }
-    compileOptions.boundary = boundaryFlag === "--exact" ? "token" : "any";
-  }
-  if (derived) {
-    if (compileOptions.expand !== undefined || compileOptions.literal) {
-      throw new UsageError(
-        "--derived는 --expand, --literal과 함께 지정할 수 없습니다.",
-      );
-    }
-    compileOptions.expand = "derivation";
-  }
   const [query, ...paths] = positional;
   if (query === undefined || query.length === 0) {
     throw new UsageError("검색 질의가 필요합니다.");
   }
-  if (
-    compileOptions.literal &&
-    (compileOptions.boundary !== undefined ||
-      compileOptions.normalization !== undefined ||
-      compileOptions.maxGap !== undefined ||
-      (compileOptions.expand !== undefined &&
-        compileOptions.expand !== "literal") ||
-      (compileOptions.pos !== undefined &&
-        !["auto", "literal"].includes(compileOptions.pos)))
-  ) {
-    throw new UsageError("--literal과 함께 사용할 수 없는 검색 옵션입니다.");
-  }
-  if (compileOptions.pos === "auto") {
-    delete compileOptions.pos;
-  }
-  const { literal, boundary = "smart", expand = "inflection", pos, normalization, maxGap } = compileOptions;
-  const modes = new Map([["smart", "smart"], ["token", "exact"], ["any", "broad"]]);
-  const mode = literal ? "literal" : modes.get(boundary);
-  const compatibility = !literal &&
-    (!mode || !["inflection", "derivation"].includes(expand) || pos !== undefined || normalization !== undefined);
-  if ((fuzzy || precise) && (compatibility || literal || inputFormat !== undefined)) {
-    throw new UsageError("복구와 정밀 검색에는 품사 태그와 공개 검색 옵션을 사용하세요.");
-  }
-  const searchOptions = compatibility
-    ? undefined
-    : { mode, derived: expand === "derivation", maxGap, fuzzy, precise };
-  return { kind: "search", compileOptions, searchOptions, inputFormat, scope, json, paths, query };
+  return { kind: "search", searchOptions, scope, json, paths, query };
 }
 
 function isExcludedDirectory(root, directory) {
@@ -372,33 +294,15 @@ function writeMatches(path, text, matches, json) {
   return matches.length;
 }
 
-async function compileMatcher(query, compatibilityOptions, searchOptions) {
-  const literal = compatibilityOptions.literal === true;
-  const needsComponent = !searchOptions && compatibilityOptions.boundary === "any";
-  const [enrichedPredicates, component] = await Promise.all([
-    literal ? undefined : readFile(enrichedPredicatesUrl, "utf8"),
-    needsComponent ? readFile(componentResourceUrl) : undefined,
-  ]);
-  const engine = literal ? new Kfind() : Kfind.withResources({ enrichedPredicates, component });
-  const compile = () => {
-    if (searchOptions) {
-      return engine.compileSearch(query, searchOptions, () => readFileSync(componentResourceUrl));
-    }
-    if (literal) {
-      return engine.compileLiteral(query);
-    }
-    return engine.compile(query, { normalization: "canonical", ...compatibilityOptions });
-  };
+async function compileMatcher(query, options) {
+  const engine = options.mode === "literal"
+    ? new Kfind()
+    : Kfind.withResources({
+        enrichedPredicates: await readFile(enrichedPredicatesUrl, "utf8"),
+      });
   try {
-    try {
-      return { engine, matcher: compile() };
-    } catch (error) {
-      if (searchOptions || literal || needsComponent || !String(error).includes("component resource is required")) {
-        throw error;
-      }
-      engine.loadComponentResource(await readFile(componentResourceUrl));
-      return { engine, matcher: compile() };
-    }
+    const matcher = engine.compileSearch(query, options, () => readFileSync(componentResourceUrl));
+    return { engine, matcher };
   } catch (error) {
     engine.free();
     throw error;
@@ -414,24 +318,16 @@ async function readStandardInput() {
 }
 
 async function runSearch(command) {
-  const { files, stdinRequested } = await collectSources(command.paths);
   const { engine, matcher } = await compileMatcher(
     command.query,
-    command.compileOptions,
-    command.inputFormat === undefined ? command.searchOptions : undefined,
+    command.searchOptions,
   );
   let matchCount = 0;
   let incomplete = false;
   function findMatches(text, file = "") {
     const extension = extname(file).slice(1);
-    const format =
-      command.inputFormat === "auto"
-        ? inputFormatForExtension(extension)
-        : command.inputFormat;
-    const result = !format || format === "raw"
-      ? matcher.search(text, { scope: command.scope ?? "auto", extension })
-      : matcher.findAllStructured(text, format);
-    const diagnostic = (command.searchOptions?.fuzzy || command.searchOptions?.precise) && result.status !== "complete"
+    const result = matcher.search(text, { scope: command.scope ?? "auto", extension });
+    const diagnostic = (command.searchOptions.fuzzy || command.searchOptions.precise) && result.status !== "complete"
       ? result.status
       : result.structuralVerificationIncomplete && "structural_verification_incomplete";
     if (diagnostic) {
@@ -442,6 +338,7 @@ async function runSearch(command) {
   }
 
   try {
+    const { files, stdinRequested } = await collectSources(command.paths);
     if (stdinRequested) {
       const text = decodeText(await readStandardInput(), "<stdin>");
       if (text !== undefined) {

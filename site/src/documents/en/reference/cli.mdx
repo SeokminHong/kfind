@@ -29,9 +29,9 @@ Recovered JSON results include `recovered: true`. When verification is unavailab
 
 ## npm CLI [#npm]
 
-On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`.
+On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`. Use a query tag such as `v:걷다` to specify a part of speech.
 
-`--fuzzy` recovers nonstandard spellings and `--precise` uses local syntax evidence. Both options work together for Smart queries. Recovered JSON results have `recovered: true`. An unavailable or incomplete verification is reported on stderr with exit code 2.
+`--fuzzy` recovers nonstandard spellings and `--precise` uses local syntax evidence. Both options work together for Smart queries. Combining either with `--exact` or `--broad` returns an error before searching. Recovered JSON results have `recovered: true`. Incomplete verification is reported on stderr with exit code 2.
 
 `npx`, `pnpm dlx`, and Yarn 2+ `yarn dlx` run the same command without a local installation.
 

@@ -475,8 +475,10 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   이를 위해 게시 산출물에는 `wasm-pack`의 `nodejs` target도 별도 디렉터리에 포함한다.
   package export는 Node.js에서 이 target을, browser bundler에서 bundler target을 선택하며
   두 target은 같은 Rust source와 공개 JavaScript API에서 생성한다.
-- npm CLI는 query, path와 `--expand`, `--boundary`, `--pos`, `--normalization`, `--max-gap`,
-  `--literal`, `--json`을 받는다. path가 없고 stdin이 TTY면 현재 디렉터리를, stdin이 pipe면
+- npm CLI는 query, path와 `--exact`, `--broad`, `--derived`, `--max-gap`,
+  `--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw` 및 `--json`을
+  받는다. Rust 검색 프로그램의 질의 컴파일과 원문 범위 검색을 실행한다.
+  path가 없고 stdin이 TTY면 현재 디렉터리를, stdin이 pipe면
   stdin을 검색한다. 디렉터리는 결정적인 경로 순서로 재귀 순회하며 `.git`, `node_modules`,
   `target`과 site build 산출물은 기본 제외한다. symlink는 따라가지 않는다. UTF-8 text만
   검색하고 NUL이 있거나 UTF-8 decode에 실패한 파일은 진단 뒤 건너뛴다.
