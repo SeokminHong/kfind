@@ -1,0 +1,55 @@
+{
+  "morphology": {
+    "kfind-embedded-any": "kfind embedded · any",
+    "kfind-embedded-smart": "kfind embedded · smart",
+    "kfind-full-pos-any": "kfind full POS · any",
+    "kfind-full-pos-smart": "kfind full POS · smart",
+    "kiwi": "Kiwi",
+    "komoran": "KOMORAN",
+    "lindera": "Lindera",
+    "mecab-ko": "MeCab-ko"
+  },
+  "search": {
+    "en": {
+      "grep_enumerated": "grep · listed forms",
+      "grep_stem": "grep · short stems",
+      "kfind_any": "kfind full POS · any",
+      "kfind_smart": "kfind full POS · smart",
+      "regex_enumerated": "Listed-form regex",
+      "regex_stem": "Short-stem regex",
+      "rg_enumerated": "rg · listed forms",
+      "rg_stem": "rg · short stems"
+    },
+    "ko": {
+      "grep_enumerated": "grep · 활용형 열거",
+      "grep_stem": "grep · 짧은 어간",
+      "kfind_any": "kfind full POS · any",
+      "kfind_smart": "kfind full POS · smart",
+      "regex_enumerated": "활용형 열거 정규식",
+      "regex_stem": "짧은 어간 정규식",
+      "rg_enumerated": "rg · 활용형 열거",
+      "rg_stem": "rg · 짧은 어간"
+    }
+  },
+  "workflows": {
+    "literal-scan": "Literal scan",
+    "native-inflection-any": "kfind Any",
+    "native-inflection-smart": "kfind Smart",
+    "kiwi-scan": "Kiwi scan",
+    "kiwi-sqlite": "Kiwi SQLite"
+  },
+  "axes": {
+    "ko": {
+      "sizeScaling": ["원문 크기 (MiB)", "질의 시간 (ms)"],
+      "repeated": ["질의 수", "누적 시간 (ms)"],
+      "distribution": ["질의 시간 (µs)", "완료 질의 (%)"],
+      "precisionRecall": ["재현율 (%)", "정밀도 (%)"]
+    },
+    "en": {
+      "sizeScaling": ["Input size (MiB)", "Query time (ms)"],
+      "repeated": ["Queries", "Cumulative time (ms)"],
+      "distribution": ["Query time (µs)", "Queries completed (%)"],
+      "precisionRecall": ["Recall (%)", "Precision (%)"]
+    }
+  }
+}

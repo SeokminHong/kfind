@@ -20,12 +20,11 @@
 
 각 후보 프로그램은 판정 비용을 줄일 수 있는 가장 긴 고정 byte열을 anchor로 선택합니다. 어간 교체 뒤의 고정 부분과 다음 고정 요소를 함께 검토합니다. 한 음절 anchor에는 반드시 [경계](/reference/glossary#boundary) 또는 structural decision이 붙습니다.
 
-```text
-걷다
-├─ 걷고 · 걷는 · 걷지 · 걷겠
-├─ 걸어 · 걸었
-└─ 걸으 · 걸은 · 걸을
-```
+<TechnicalList
+  kind="anchors"
+  labels={['자음 시작 어미 앞의 어간', '아/어 계열과 과거형', '으 계열 어미']}
+  legend="걷다의 고정 앵커 예시. 어간 대안과 어미가 함께 고정되는 부분을 byte 검색에 사용합니다."
+/>
 
 고유 anchor가 하나면 `memmem::Finder`를 사용합니다. 여러 anchor의 누적 검색량이 작으면 finder 일치를 직접 병합합니다. 검색량이 커지면 Aho-Corasick automaton을 한 번 만들어 재사용합니다. 두 경로는 겹치는 후보를 같은 순서로 제공합니다.
 

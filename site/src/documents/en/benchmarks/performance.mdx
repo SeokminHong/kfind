@@ -14,16 +14,7 @@ The rows below are separate workloads. Native standard-text and CLI results use 
 | Chrome · 1 MiB, Any · main thread             | First search 32.4 ms · repeated p50 / p95 11.8 / 12.3 ms |
 | Chrome · 1 MiB, Any · Worker                  | First search 32.5 ms · repeated p50 / p95 11.8 / 12.2 ms |
 
-<DurationChart
-  title="Chrome Worker first search and repeated latency"
-  description="Same 1 MiB source, Any, complete UTF-16 output"
-  caption="Chrome Worker · 55be7ba4 · 941 ranges · 5,177,344 bytes of post-search linear memory"
-  rows={[
-    { label: 'First search', milliseconds: 32.5 },
-    { label: 'Repeated p50', milliseconds: 11.8 },
-    { label: 'Repeated p95', milliseconds: 12.2 },
-  ]}
-/>
+The 1 MiB Chrome Worker search returned all 941 UTF-16 ranges. Linear memory after the search was 5,177,344 bytes.
 
 A compilation-only experiment measured 217.86 ms to prepare 1,000 new Full POS Smart Derivation queries at `55be7ba4`. The source reports break out source sizes from 4 KiB to 1 GiB, candidate density, Native initialization, and RSS.
 
@@ -36,6 +27,8 @@ Morphology measures fresh-process initialization, cases per second, p95, and RSS
 The regex baseline runs each of seven queries against the same single file in a fresh process. It reports batch wall time separately for kfind and each rg or grep combination.
 
 Lock wait and build time are excluded from workload time. They remain part of the recorded environment and revision.
+
+<WorkflowPerformance />
 
 ### Native execution cost by policy [#native-policies]
 

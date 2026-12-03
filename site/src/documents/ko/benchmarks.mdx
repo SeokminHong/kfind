@@ -38,21 +38,7 @@ Contract-adjusted confusion matrix는 raw 약어 오른쪽 위에 c를 붙인 TP
 | Inflection · Smart | 486/0/500/14 · 100.00/97.20/98.58  | 484/0/501/13 · 100.00/97.38/98.67  |
 | Derivation · Smart | 488/0/500/12 · 100.00/97.60/98.79  | 486/0/501/11 · 100.00/97.79/98.88  |
 
-<QualityChart
-  title="Canonical 검색 품질"
-  description="표준 원문 1,000건의 F1"
-  rawLabel="Raw"
-  adjustedLabel="Contract-adjusted"
-  metricLabel="F1"
-  caption="명시 품사 Canonical · Native 후보 55be7ba4"
-  rows={[
-    { label: 'Literal', raw: 76.11, adjusted: 76.14 },
-    { label: 'Inflection · Token', raw: 88.27, adjusted: 88.31 },
-    { label: 'Inflection · Any', raw: 98.29, adjusted: 98.19 },
-    { label: 'Inflection · Smart', raw: 98.58, adjusted: 98.67 },
-    { label: 'Derivation · Smart', raw: 98.79, adjusted: 98.88 },
-  ]}
-/>
+<WorkflowQuality />
 
 ## Query matrix 품질 [#query-matrix-quality]
 

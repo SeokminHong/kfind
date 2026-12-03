@@ -13,6 +13,10 @@ search_baseline_snapshot="$repo_root/docs/benchmarks/site-search-baseline.json"
 rm -rf "$wasm_dir" "$benchmark_dir"
 mkdir -p "$wasm_dir" "$benchmark_dir"
 
+node "$site_dir/scripts/export-workflow-charts.mjs" \
+  "$repo_root/docs/benchmarks/assets/search-workflows-2026-12-02" \
+  "$benchmark_dir/site-search-workflows.json"
+
 wasm-pack build "$repo_root/crates/kfind-wasm" \
   --target web \
   --out-dir "$wasm_dir" \
@@ -48,6 +52,8 @@ install -m 0644 \
 install -m 0644 \
   "$search_baseline_snapshot" \
   "$benchmark_dir/site-search-baseline.json"
+
+node "$site_dir/scripts/render-benchmark-charts.mjs" "$benchmark_dir"
 
 pages_file_limit=$((25 * 1024 * 1024))
 for asset in "$wasm_dir/kfind_bg.wasm" "$advanced_wasm_dir/kfind_bg.wasm" "$advanced_wasm_dir/krdict.kfpf"; do
