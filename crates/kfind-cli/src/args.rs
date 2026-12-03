@@ -164,8 +164,8 @@ pub struct Args {
     #[arg(long)]
     pub max_gap: Option<usize>,
 
-    /// Choose NFC, canonical NFC+NFD, or byte-exact matching. Defaults to NFC.
-    #[arg(long, value_enum)]
+    /// Choose NFC, canonical NFC+NFD, or byte-exact matching. Defaults to canonical.
+    #[arg(long, value_enum, hide = true)]
     pub unicode_normalization: Option<NormalizationArg>,
 
     #[arg(long, value_enum, default_value_t = EncodingArg::Auto)]
@@ -455,7 +455,10 @@ impl Args {
             },
             boundary: self.boundary_policy(),
             pos: self.pos.and_then(PosArg::coarse),
-            normalization: self.unicode_normalization.map(NormalizationMode::from),
+            normalization: Some(
+                self.unicode_normalization
+                    .map_or(NormalizationMode::Canonical, NormalizationMode::from),
+            ),
             max_gap: self.max_gap,
             literal: self.literal,
             ..CompileOptionOverrides::default()

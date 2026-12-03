@@ -46,7 +46,6 @@ function usage() {
   --broad                   어절 내부까지 형태 검색
   --derived                 관련 파생 표제어의 활용형 포함
   --pos <auto|noun|pronoun|numeral|verb|adjective|determiner|adverb|particle|interjection|literal>
-  --normalization <nfc|canonical|none>
   --max-gap <정수>
   --text                    Markdown 표현을 걷어낸 문서 본문 검색
   --comments                코드 주석 검색
@@ -355,10 +354,11 @@ async function compileMatcher(query, options) {
       throw error;
     }
   }
+  const morphologyOptions = { normalization: "canonical", ...options };
   const enrichedPredicates = await readFile(enrichedPredicatesUrl, "utf8");
   const engine = Kfind.withResources({ enrichedPredicates });
   try {
-    return { engine, matcher: engine.compile(query, options) };
+    return { engine, matcher: engine.compile(query, morphologyOptions) };
   } catch (error) {
     if (!String(error).includes("component resource is required")) {
       engine.free();
@@ -367,7 +367,7 @@ async function compileMatcher(query, options) {
     try {
       const component = await readFile(componentResourceUrl);
       engine.loadComponentResource(component);
-      return { engine, matcher: engine.compile(query, options) };
+      return { engine, matcher: engine.compile(query, morphologyOptions) };
     } catch (componentError) {
       engine.free();
       throw componentError;
