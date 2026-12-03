@@ -2,7 +2,6 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use kfind_data::ComponentResource;
-#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 use kfind_data::PredicateFrames;
 
 #[cfg(feature = "robust")]
@@ -34,9 +33,7 @@ impl SearchProgram {
         plan: Arc<QueryPlan>,
         component: Option<Arc<ComponentResource>>,
         features: SearchFeatures,
-        #[cfg(all(feature = "robust", feature = "contextual-evidence"))] frames: Option<
-            PredicateFrames,
-        >,
+        frames: Option<PredicateFrames>,
     ) -> Result<Self, MorphMatcherBuildError> {
         let standard = match &component {
             Some(resource)
@@ -46,6 +43,8 @@ impl SearchProgram {
             }
             _ => MorphMatcher::new(plan),
         }?;
+        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
+        let _ = frames;
         #[cfg(feature = "robust")]
         let program = Self::with_features(
             Arc::new(standard),

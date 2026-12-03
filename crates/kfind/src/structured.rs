@@ -87,7 +87,6 @@ impl PreparedSearchQuery {
             self.plan,
             engine.component_resource.clone(),
             self.features,
-            #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
             None,
         )
         .map_err(|error| SearchCompileError::Query(error.into()))?;
