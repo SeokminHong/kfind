@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+use std::ops::Range;
+
 use kfind_data::PredicateFrames;
 use kfind_morph::ConstraintResolver;
 use kfind_query::PhraseMatch;
@@ -10,9 +13,53 @@ use super::{
 use crate::morph::{AdjacentTokenDirection, checked_adjacent_token_span};
 use crate::window::AnalysisWindowRef;
 use crate::{
-    AnalysisWindowError, ContextualConstructionEvidence, ContextualDisposition,
-    ContextualQueryError, ContextualUnavailable, DEFAULT_ANALYSIS_WINDOW_LIMITS,
+    AnalysisWindowError, ContextualAlternative, ContextualConstructionEvidence,
+    ContextualDisposition, ContextualQueryError, ContextualUnavailable,
+    DEFAULT_ANALYSIS_WINDOW_LIMITS,
 };
+
+pub(crate) type PrecisionObservations = HashMap<(usize, usize), PrecisionObservation>;
+
+#[derive(Default)]
+pub(crate) struct PrecisionObservation {
+    pub alternatives: Vec<ContextualAlternative>,
+    pub status: RecoverySearchStatus,
+}
+
+impl PrecisionObservation {
+    pub fn project(
+        alternatives: Result<Vec<ContextualAlternative>, ContextualUnavailable>,
+        mut status: RecoverySearchStatus,
+        mut project: impl FnMut(Range<usize>) -> Option<Range<usize>>,
+    ) -> Self {
+        let alternatives = alternatives
+            .unwrap_or_default()
+            .into_iter()
+            .map(|mut alternative| {
+                for arguments in [
+                    &mut alternative.observed_subjects,
+                    &mut alternative.observed_objects,
+                ] {
+                    *arguments = std::mem::take(arguments)
+                        .into_iter()
+                        .filter_map(|range| {
+                            let projected = project(range);
+                            if projected.is_none() {
+                                status = status.max(RecoverySearchStatus::Partial);
+                            }
+                            projected
+                        })
+                        .collect();
+                }
+                alternative
+            })
+            .collect();
+        Self {
+            alternatives,
+            status,
+        }
+    }
+}
 
 enum Refinement {
     Verified,
@@ -38,7 +85,7 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
-        self.precision_for_atom_candidates(input, frames, None)
+        self.precision_for_atom_candidates(input, frames, None, None)
     }
 
     pub(crate) fn precision_for_atom_candidates(
@@ -46,6 +93,7 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
         candidates: Option<Vec<PhraseMatch>>,
+        mut details: Option<&mut PrecisionObservations>,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
         let resolver = self
             .component
@@ -56,6 +104,7 @@ impl RobustMatcher {
             resolver.as_ref(),
             frames,
             candidates,
+            details.as_deref_mut(),
         )?;
         let (candidates, mut report) =
             self.find_with_canonical::<true, true>(input, canonical, &());
@@ -67,12 +116,14 @@ impl RobustMatcher {
                 verified.push(candidate);
                 continue;
             };
+            let mut observation = details.is_some().then(PrecisionObservation::default);
             match self.refine_recovery(
                 input,
                 &mut candidate.matched,
                 evidence,
                 resolver.as_ref(),
                 frames,
+                observation.as_mut(),
             )? {
                 Refinement::Excluded => continue,
                 Refinement::Verified => {}
@@ -80,11 +131,24 @@ impl RobustMatcher {
                     diagnostics.contextual_window_rejections += 1;
                     evidence.contextual_incomplete = true;
                     report.status = report.status.max(status);
+                    if let Some(observation) = &mut observation {
+                        observation.status = observation.status.max(status);
+                    }
                 }
                 Refinement::Incomplete(status) => {
                     evidence.contextual_incomplete = true;
                     report.status = report.status.max(status);
+                    if let Some(observation) = &mut observation {
+                        observation.status = observation.status.max(status);
+                    }
                 }
+            }
+            if let Some((observation, details)) = observation.zip(details.as_deref_mut()) {
+                report.status = report.status.max(observation.status);
+                details.insert(
+                    (candidate.matched.span.start, candidate.matched.span.end),
+                    observation,
+                );
             }
             verified.push(candidate);
         }
@@ -98,6 +162,7 @@ impl RobustMatcher {
         evidence: &mut RecoveryEvidence,
         resolver: Option<&ConstraintResolver>,
         frames: Option<&PredicateFrames>,
+        mut observation: Option<&mut PrecisionObservation>,
     ) -> Result<Refinement, ContextualQueryError> {
         let window = match contextual_window(input, evidence) {
             Ok(window) => window,
@@ -136,9 +201,10 @@ impl RobustMatcher {
             if matched.span != candidate.span {
                 continue;
             }
-            if let Err(reason) = hit.alternatives {
-                return Ok(Refinement::Incomplete(reason.search_status()));
-            }
+            let alternatives = match hit.alternatives {
+                Ok(alternatives) => alternatives,
+                Err(reason) => return Ok(Refinement::Incomplete(reason.search_status())),
+            };
             if hit.disposition != ContextualDisposition::Retain {
                 excluded = true;
                 continue;
@@ -172,6 +238,13 @@ impl RobustMatcher {
             } else {
                 RecoveryVerification::SyntaxPrecision
             };
+            if let Some(observation) = observation.take() {
+                *observation = PrecisionObservation::project(
+                    Ok(alternatives),
+                    RecoverySearchStatus::Complete,
+                    |span| repair.raw_span(span),
+                );
+            }
             if evidence.raw_contextual_range.is_some() {
                 return Ok(Refinement::Incomplete(RecoverySearchStatus::Partial));
             }

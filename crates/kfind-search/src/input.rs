@@ -5,8 +5,8 @@ use grep_searcher::{
 };
 use kfind_matcher::SearchStatus;
 use kfind_matcher::structured::{
-    AtomFragments, InputFormat, InputScope, InputView, ProjectedRecovery, SearchEnumeration,
-    SearchProgram, SearchProgress,
+    AtomFragments, InputFormat, InputScope, InputView, ProjectedPrecision, ProjectedRecovery,
+    SearchEnumeration, SearchProgram, SearchProgress,
 };
 use kfind_query::PhraseMatch;
 use std::error::Error;
@@ -97,13 +97,15 @@ pub struct SearchLine {
     pub matches: Vec<PhraseMatch>,
     pub query_atom_indices: Vec<Vec<usize>>,
     pub atom_fragments: Vec<Vec<AtomFragments>>,
-    pub recovered_matches: Vec<FileRecovery>,
+    pub evidence: Vec<FileMatchEvidence>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct FileRecovery {
+pub struct FileMatchEvidence {
     pub match_index: usize,
+    pub recovered: bool,
     pub edits: Vec<ProjectedRecovery>,
+    pub precision: Vec<ProjectedPrecision>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -367,7 +369,7 @@ where
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
-            recovered_matches: Vec::new(),
+            evidence: Vec::new(),
         }))
     }
 }
@@ -400,7 +402,7 @@ where
                 matches,
                 query_atom_indices,
                 atom_fragments: Vec::new(),
-                recovered_matches: Vec::new(),
+                evidence: Vec::new(),
             })));
         }
         Ok(true)

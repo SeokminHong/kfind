@@ -28,6 +28,8 @@ Use `fuzzy: true` for spelling recovery with Smart or Exact. Use `precise: true`
 
 Set `details: true` on a search to include morphological origins and recovery edits. Recovery details include the query atom, observed and corrected spelling, physical edit ranges, rule ID, cost, and contextual verification status. The source edit ranges also use UTF-16 offsets. When an observed construction supports recovery, `construction` includes its requirement, supporting evidence, and the source ranges for the anchor and analysis.
 
+Detailed Precise results include `match.precision` with each atom's verification status and observed interpretations. Each interpretation includes its syntactic role, predicate and part of speech, support for the query origin, frame evaluation, and the source fragments of observed subjects and objects.
+
 Search retains recovered source ranges when precision lacks context or cannot project supporting spans. The result reports `verification-limit` for analysis window limits, `missing-resource` for missing component data, and `partial` for other incomplete checks.
 
 `@kfind/kfind` provides Core and the lightweight CLI. The separate `@kfind/contextual` package provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.

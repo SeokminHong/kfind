@@ -29,8 +29,8 @@ pub use kfind_data::{
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_matcher::structured::ProjectedConstruction;
 pub use kfind_matcher::structured::{
-    AtomFragments, InputFormat, InputScope, LogicalRegion, PrecisionProfile, ProjectedMatch,
-    ProjectedRecovery, SourceMapping, UnknownInputFormat,
+    AtomFragments, InputFormat, InputScope, LogicalRegion, PrecisionProfile, ProjectedAlternative,
+    ProjectedMatch, ProjectedPrecision, ProjectedRecovery, SourceMapping, UnknownInputFormat,
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,

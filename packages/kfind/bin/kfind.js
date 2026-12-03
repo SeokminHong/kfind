@@ -267,13 +267,8 @@ function writeMatches(path, text, matches, json) {
           path,
           line,
           column,
-          start: match.start,
-          end: match.end,
           surface,
-          atoms: match.atoms,
-          fragments: match.fragments,
-          recovered: match.recovered,
-          recoveries: match.recoveries,
+          ...match,
         })}\n`,
       );
     } else {
@@ -318,12 +313,9 @@ async function runSearch(command) {
     const extension = extname(file).slice(1);
     const result = matcher.search(text, { scope: command.scope ?? "auto", extension, details: command.json });
     const verification = result.progress.verification;
-    const diagnostic = (command.searchOptions.fuzzy || command.searchOptions.precise) || verification !== "partial"
-      ? verification
-      : "structural_verification_incomplete";
     if (verification !== "complete") {
       incomplete = true;
-      process.stderr.write(`kfind: ${file || "<stdin>"}: ${diagnostic}\n`);
+      process.stderr.write(`kfind: ${file || "<stdin>"}: ${verification}\n`);
     }
     return result.matches;
   }

@@ -331,10 +331,12 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         let start = self.starts.offset(first);
         let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
         for mut matched in pending.matches {
-            if matched.recovered {
-                record.recovered_matches.push(super::FileRecovery {
+            if matched.recovered || !matched.precision.is_empty() {
+                record.evidence.push(super::FileMatchEvidence {
                     match_index: record.matches.len(),
+                    recovered: matched.recovered,
                     edits: matched.recoveries,
+                    precision: matched.precision,
                 });
             }
             relative(&mut matched.routed.matched.span, start);
@@ -391,7 +393,7 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
-            recovered_matches: Vec::new(),
+            evidence: Vec::new(),
         }
     }
 }

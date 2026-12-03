@@ -114,8 +114,16 @@ impl AdvancedSearch {
         let mut status = matcher.initial_recovery_status();
         let complete = view.visit(source, matcher.plan().explicit_literal, |region| {
             #[cfg(feature = "contextual-evidence")]
+            let mut precision =
+                (details && self.precise).then(crate::robust::PrecisionObservations::new);
+            #[cfg(feature = "contextual-evidence")]
             let evaluated = if self.precise {
-                matcher.find_all_precision_with_report(region.text(), self.frames.as_deref())
+                matcher.precision_for_atom_candidates(
+                    region.text(),
+                    self.frames.as_deref(),
+                    None,
+                    precision.as_mut(),
+                )
             } else {
                 Ok(matcher.find_all_with_structural_diagnostics(region.text(), diagnostics))
             };
@@ -130,6 +138,13 @@ impl AdvancedSearch {
             };
             status = status.max(report.status);
             for hit in hits {
+                #[cfg(feature = "contextual-evidence")]
+                let decision = precision
+                    .as_mut()
+                    .and_then(|observations| {
+                        observations.remove(&(hit.matched.span.start, hit.matched.span.end))
+                    })
+                    .map(|observation| region.project_precision(0, observation));
                 let recovery = details
                     .then(|| {
                         hit.recovery.as_ref().map(|evidence| {
@@ -143,6 +158,11 @@ impl AdvancedSearch {
                 });
                 physical.recovered = hit.recovery.is_some();
                 physical.recoveries.extend(recovery);
+                #[cfg(feature = "contextual-evidence")]
+                if let Some(decision) = decision {
+                    status = status.max(decision.verification);
+                    physical.precision.push(decision);
+                }
                 if !emit(physical) {
                     return ControlFlow::Break(());
                 }

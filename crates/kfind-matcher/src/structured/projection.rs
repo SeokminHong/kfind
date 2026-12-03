@@ -21,6 +21,27 @@ pub struct ProjectedMatch {
     pub atoms: Vec<AtomFragments>,
     pub recovered: bool,
     pub recoveries: Vec<ProjectedRecovery>,
+    pub precision: Vec<ProjectedPrecision>,
+}
+
+/// Local verification observed for one query atom, in physical UTF-8 coordinates.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProjectedPrecision {
+    pub query_atom_index: usize,
+    pub verification: crate::SearchStatus,
+    pub alternatives: Vec<ProjectedAlternative>,
+}
+
+/// A syntactic interpretation that the local verifier considered.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProjectedAlternative {
+    pub role: &'static str,
+    pub predicate: Option<Box<str>>,
+    pub predicate_pos: Option<&'static str>,
+    pub supports_query_origin: Option<bool>,
+    pub frame_support: &'static str,
+    pub subjects: Vec<Vec<Range<usize>>>,
+    pub objects: Vec<Vec<Range<usize>>>,
 }
 
 /// An edit used to recover one query atom. Source ranges use UTF-8 bytes.
@@ -183,6 +204,75 @@ impl<'a> LogicalRegion<'a> {
             atoms,
             recovered: false,
             recoveries: Vec::new(),
+            precision: Vec::new(),
+        }
+    }
+
+    #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+    pub(super) fn project_precision(
+        &self,
+        query_atom_index: usize,
+        observation: crate::robust::PrecisionObservation,
+    ) -> ProjectedPrecision {
+        use crate::FrameSupport;
+        use kfind_morph::LocalSyntaxRole;
+        let mut verification = observation.status;
+        let mut arguments = |ranges: Vec<Range<usize>>| {
+            ranges
+                .into_iter()
+                .filter_map(|range| {
+                    let projected = self.source_ranges(range);
+                    if projected.is_none() {
+                        verification = verification.max(crate::SearchStatus::Partial);
+                    }
+                    projected
+                })
+                .collect()
+        };
+        let alternatives = observation
+            .alternatives
+            .into_iter()
+            .map(|alternative| {
+                let (predicate, predicate_pos) =
+                    alternative.predicate.map_or((None, None), |identity| {
+                        (Some(identity.lemma), Some(identity.pos.as_str()))
+                    });
+                ProjectedAlternative {
+                    role: match alternative.role {
+                        LocalSyntaxRole::Subject => "subject",
+                        LocalSyntaxRole::Object => "object",
+                        LocalSyntaxRole::Genitive => "genitive",
+                        LocalSyntaxRole::Nominal => "nominal",
+                        LocalSyntaxRole::Adverbial => "adverbial",
+                        LocalSyntaxRole::Determiner => "determiner",
+                        LocalSyntaxRole::Adnominal => "adnominal",
+                        LocalSyntaxRole::Connective => "connective",
+                        LocalSyntaxRole::Final => "final",
+                        LocalSyntaxRole::Auxiliary => "auxiliary",
+                        LocalSyntaxRole::UnresolvedPredicate => "unresolved-predicate",
+                        LocalSyntaxRole::UnresolvedParticle => "unresolved-particle",
+                    },
+                    predicate,
+                    predicate_pos,
+                    supports_query_origin: alternative.supports_query_origin,
+                    frame_support: match alternative.frame_support {
+                        FrameSupport::ResourceUnavailable => "resource-unavailable",
+                        FrameSupport::IdentityUnresolved => "identity-unresolved",
+                        FrameSupport::NoRecordedPattern => "no-recorded-pattern",
+                        FrameSupport::NoObservedCase => "no-observed-case",
+                        FrameSupport::Partial => "partial",
+                        FrameSupport::ObservedCasesSupported => "observed-cases-supported",
+                        FrameSupport::ObservedCasesUnrecorded => "observed-cases-unrecorded",
+                    },
+                    subjects: arguments(alternative.observed_subjects),
+                    objects: arguments(alternative.observed_objects),
+                }
+            })
+            .collect();
+        ProjectedPrecision {
+            query_atom_index,
+            verification,
+            alternatives,
         }
     }
 

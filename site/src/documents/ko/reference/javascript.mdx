@@ -28,6 +28,8 @@ try {
 
 실행 옵션 `details: true`는 각 atom의 형태 분석 출처와 복구 편집을 반환합니다. 복구 근거에는 질의 atom 번호, 관측 표기, 교정 표기, 원문 편집 범위, 규칙 ID, 비용과 문맥 검증 상태가 포함됩니다. 원문 편집 범위도 UTF-16 좌표를 사용합니다. 관측한 통사 구성으로 복구를 검증한 경우 `construction`에 구성의 조건과 근거, 원문 앵커와 분석 범위를 담습니다.
 
+Precise와 함께 상세 근거를 요청하면 `match.precision`에 atom별 검증 상태와 관찰한 해석이 담깁니다. 각 해석은 통사 역할, 용언과 품사, 질의 출처의 지지 여부, 문형 판정과 원문의 주어·목적어 조각을 포함합니다.
+
 복구한 원문 범위는 정밀 검증에 필요한 문맥이나 상세 좌표를 확보하지 못해도 반환합니다. 분석 창 한도는 `verification-limit`, 성분 자원 부재는 `missing-resource`, 그 밖의 미완료 판정은 `partial`로 표시합니다.
 
 `@kfind/kfind`는 Core와 경량 CLI를 제공합니다. 별도 패키지 `@kfind/contextual`은 엔진의 `compileContextual`과 `PredicateFrameResource` 클래스를 제공합니다. 각 바인딩에서 객체를 만들고 리소스 bytes를 공유합니다. 직접 빌드한 web WASM 바인딩은 기본 export인 초기화 함수를 먼저 호출한 뒤 `Kfind`를 생성합니다.

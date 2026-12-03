@@ -12,7 +12,7 @@ pub use executor::{
     SearchRunError, SearchSummary, execute_search, execute_search_with_stdin,
 };
 pub use input::{
-    FileRecovery, FileSearchResult, InputEncoding, InputFormatSelection, InputOptions,
+    FileMatchEvidence, FileSearchResult, InputEncoding, InputFormatSelection, InputOptions,
     InputSearchError, InputSearcher, SearchLine, SearchLineKind, SearchRecord, search_path,
     search_reader,
 };

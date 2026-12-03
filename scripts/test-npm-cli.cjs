@@ -112,7 +112,16 @@ try {
     input: "// 🙂 답이 아니**다면** 고친다.\n",
   });
   assert.equal(recovered.status, 0, recovered.stderr);
-  assert.equal(JSON.parse(recovered.stdout.trim()).recovered, true);
+  const recoveredMatch = JSON.parse(recovered.stdout.trim());
+  assert.equal(recoveredMatch.recovered, true);
+  assert.equal(recoveredMatch.precision[0].queryAtomIndex, 0);
+  assert.equal(recoveredMatch.precision[0].verification, "complete");
+  const limitedVerification = execute(["--fuzzy", "--precise", "--comments", "--json", "n:답 adj:아니다"], {
+    input: `/// 🙂 답이 아니**다면** ${"x".repeat(70)}.`,
+  });
+  assert.equal(limitedVerification.status, 2, limitedVerification.stderr);
+  assert.match(limitedVerification.stderr, /: verification-limit\r?\n$/);
+  assert.equal(JSON.parse(limitedVerification.stdout).precision[1].verification, "verification-limit");
   const compound = execute(
     ["--fuzzy", "--precise", "--comments", "--json", "adj:아니다 (v:걷다 | v:고치다)"],
     { input: "// 🙂 답이 아니**다면** 고친다.\n" },

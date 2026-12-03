@@ -20,4 +20,6 @@ Each native match or context record contains the `absolute_byte_offset` of its s
 
 An atom can have several origins. Native records provide `analysis_index`, `lemma`, `pos`, and `rules` for each origin. npm records provide `analysisIndex` and `rulePath`.
 
+Native `spans[].precision` and npm `precision` return observed interpretations and verification status for Precise searches. Native subject, object, and recovery-edit ranges use absolute offsets in the decoded UTF-8 source. npm ranges use UTF-16 code units in the source string.
+
 Use the corresponding coordinate unit when slicing the original input.
