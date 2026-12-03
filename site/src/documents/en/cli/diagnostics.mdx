@@ -2,13 +2,13 @@
 
 # Results and diagnostics
 
-Results are morphological candidates verified under the chosen query, POS, boundary, and resources. No matches does not prove that the source contains no relevant content. Diagnostic commands on this page use the native CLI.
+Results are morphological candidates verified under the chosen query, POS, boundary, and resources. Run the diagnostic commands on this page with the native CLI.
 
 ## No-match checks [#no-results]
 
 Check the exit status and stderr first. For ordinary searches, 1 means no match and 2 means an error. If there is no error, compare one condition at a time on the same file.
 
-`--explain-no-match` suggests retries involving boundaries, POS, or the full POS lexicon on stderr after a completed search with zero matches. It does not rerun the search, and the suggestions have not been verified against the input. It cannot be used with JSON or quiet mode.
+When a plain-text search completes with zero matches, `--explain-no-match` uses the current query and options to suggest changes to boundary, POS, or full-POS lexicon settings on stderr. Run the search again with the suggested settings to see their effect.
 
 ```bash
 # Inspect query analysis and resources
@@ -25,7 +25,7 @@ kfind --literal 걸었다 sample.txt
 
 If only `any` finds a match, boundary or structural constraints may have filtered the candidate. Inspect its context, since `any` includes word-internal candidates. If both boundaries return no matches, check the lemma, part of speech, spelling, and dictionary coverage. Standard CLI expansion covers inflections and registered derivations. [Experimental input recovery](/reference/cli#optional-search) uses a separate executable.
 
-Also verify that the file was searched. Native ignore, glob, and encoding settings differ from [npm traversal rules](/guide/installation). `--explain-query` describes query analysis and the search plan; it does not enumerate every rejected source candidate.
+Check whether the file is in scope for your CLI. The native CLI uses ignore, glob, and encoding settings. For the npm CLI, see the [traversal rules in the installation guide](/guide/installation). `--explain-query` prints the search plan compiled from the query.
 
 `걷다` and `걸다` share the form `걸어`. A default Smart search for `걷다` can return that form in both `길을 걸어` (walk along the road) and `전화를 걸어` (make a phone call).
 
@@ -35,13 +35,15 @@ Candidates that require structural verification use a bounded source window. The
 
 If window extraction, structural graph preparation, or coordinate alignment fails, the candidate is excluded. The native CLI writes the path and `structural_verification_incomplete` to stderr and exits with status 2 while preserving matches already written to stdout. This applies to text, JSON Lines, count, file-list, and quiet modes.
 
-The diagnostic reports incomplete structural verification for a file. It carries no candidate count. Rust exposes the same state through `find_all_with_diagnostics` and `SearchDiagnostics`. This exit status contract applies to the native CLI.
+This diagnostic reports a file-level status. Rust exposes the same state through `find_all_with_diagnostics` and `SearchDiagnostics`.
+
+To check a missing span, widen the boundary with `any` or search for a known surface form in literal mode.
 
 ## Diagnostic format [#diagnostics]
 
 Human-readable diagnostics go only to stderr, leaving match output on stdout. Messages identify the failing option, path, or resource condition.
 
-JSON Lines mode does not mix diagnostics into JSON records. Callers should preserve both streams and the final status.
+In JSON Lines mode, stdout carries match records and stderr carries diagnostics. Callers should preserve both streams and the final status.
 
 ## Error classes [#error-classes]
 
@@ -53,4 +55,4 @@ Input errors cover path lookup, decode, and reads. Output errors cover stdout wr
 
 The native CLI follows command-specific status rules; the npm CLI returns 0 for matches, 1 for no match, and 2 for errors. A `set -e` shell must explicitly allow the no-match status when appropriate.
 
-Partial stdout is not a complete result when the final status reports an error.
+Treat matches written to stdout at error status 2 as partial results.

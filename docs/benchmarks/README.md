@@ -391,11 +391,13 @@ raw 결과를 보존하고 계약 평가에서 제외하며, 사유와 제외 �
 품사, 조사 또는 인접 성분의 문법 구조로 판별할 수 있으면 해당 구조에 따른 기대값으로
 채점한다. 원본 gold가 그 기대값과 일치하면 그대로 유지하며, 오탐과 누락은 raw와
 contract-adjusted 양쪽에 집계한다.
-비문·비표준 입력만 분모에서 제외하며 비용, profile과 미구현 표준 문법은 제외하지 않는다.
-kfind와 외부 제품의 모든 품질 표·차트는 raw와 contract-adjusted를 나란히 표시하고 두 지표를
-합치거나 raw 오류를 숨기지 않는다. Contract review가 없는 fixture는 raw confusion matrix를
-contract-adjusted 값으로 복사하고 `reviewed_cases=0`을 기록한다. 성능 지표에는 정답 계약을
-적용하지 않으며 initialization, 처리량, 지연 시간과 RSS를 workload별 단위로 기록한다.
+비문·비표준 입력은 표준 입력 계약 밖이므로 보정 분모에서 제외할 수 있다.
+계약에 속하는 표준 문법은 비용, profile, 구현 상태와 관계없이 보정 분모에 포함한다.
+kfind와 외부 제품의 모든 품질 표·차트는 원본 정답과 제품 계약에서의 결과를 각각 확인할
+수 있도록 raw와 contract-adjusted를 나란히 표시한다. Contract review가 없는 fixture는
+raw confusion matrix를 contract-adjusted 값으로 복사하고 `reviewed_cases=0`을 기록한다.
+성능은 작업의 실행 비용을 다루므로 initialization, 처리량, 지연 시간과 RSS를 workload별
+단위로 기록한다.
 
 Smart 형태 판정의 [측정 조건과 회귀 정책](../../specs/verification.md#204-회귀-정책)은
 교정 GSD의 표적 회수와 고정 음성의 경쟁 후보 판정처럼 비용이 다른 입력에 각각 적용한다.

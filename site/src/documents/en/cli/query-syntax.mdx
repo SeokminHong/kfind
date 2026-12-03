@@ -27,7 +27,7 @@ Each phrase atom has its own analysis and program set. A tag is never propagated
 
 `"로그 인"` is one atom containing a space. `"` and `\` preserve a quote and a backslash as characters.
 
-Quoting an inflected lemma does not enable literal mode. Quoting changes atom boundaries; the expansion option determines morphology.
+Quotes group a string into a single atom. The expansion option determines how that atom expands.
 
 ```bash
 kfind 'v:걷다 "로그 인"' src
@@ -40,7 +40,7 @@ kfind --literal 'key\:value' config
 
 `A B | C D` chooses between phrases. Parentheses group alternatives, as in `(A | B) C`; `--max-gap` applies between ordered atoms. Escape or quote literal operators.
 
-Quote the whole query in a CLI shell so that the shell does not interpret `|` as a pipe.
+In a shell, quote the whole query to pass `|` to kfind as part of the query.
 
 ```bash
 kfind 'v:걷다|n:사용자|n:검증' src

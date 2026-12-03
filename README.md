@@ -4,8 +4,8 @@
 
 `kfind`는 한국어 표제어와 활용형을 파일과 메모리 문자열에서 찾는 검색
 엔진입니다. 검색 질의를 한 번 형태 분석해 개수가 제한된 후보 프로그램으로
-컴파일하고, corpus에서는 고정 byte 문자열을 먼저 찾은 뒤 후보 주변만
-검증합니다. corpus 전체에 형태소 분석기를 실행하지 않습니다.
+컴파일합니다. 원문에서는 고정 바이트 문자열을 찾고 일치 후보 주변의 형태를
+검증합니다.
 
 ```console
 $ kfind -n 걷다 src docs
@@ -30,14 +30,15 @@ span과 생성 근거를 보존합니다.
 - 파일 ignore 규칙, glob, 파일 유형, stdin과 명시적 입력 인코딩
 - 일반 text, 문맥, 집계, JSON Lines와 provenance 출력
 
-일반 목적 문장 형태소 분석, 의미 검색, 동의어·바꿔쓰기 확장, 의미 기반
-동형이의어 판별은 제품 범위가 아닙니다. `v:검증하다`는 `검증을 수행했다`를
-찾지 않으므로 필요한 경우 `n:검증`을 별도로 검색해야 합니다.
+일치 판정은 질의 표제어의 형태와 원문에서 확인한 문법 구조에 근거합니다.
+한 표면형에서 문법적으로 성립하는 분석이 여럿이면 모두 검색 후보에 포함합니다.
+`v:검증하다`로 `검증했다`처럼 결합된 용언을 찾고, `검증을 수행했다`처럼
+명사와 용언이 분리된 표현도 찾으려면 `n:검증`을 별도로 검색합니다.
 
 ## 설치
 
 파일·저장소 검색에는 네이티브 CLI를 사용합니다. npm 패키지는 JavaScript API와
-WASM 기반 경량 CLI를 제공하며, 네이티브 실행 파일을 내려받는 래퍼가 아닙니다.
+Node.js에서 WASM 엔진을 실행하는 경량 CLI를 제공합니다.
 
 | 항목      | 네이티브 CLI                 | npm 경량 CLI                     |
 | --------- | ---------------------------- | -------------------------------- |
@@ -152,7 +153,8 @@ kfind --boundary any --pos verb --json 걷다 src docs
 일반 text 결과가 화면을 넘으면 POSIX TTY와 Windows Terminal의 PowerShell에서 내장
 TUI를 사용합니다. 화살표 또는 `j`/`k`로 이동하고 `q` 또는 `Esc`로 종료합니다.
 `--no-pager`는 결과를 stdout stream으로 직접 출력합니다.
-검색 결과가 0건일 때 `--explain-no-match`를 지정하면 경계·품사·사전 설정을 확인할 재검색 방법을 stderr에 제안합니다. 제안은 실제 재검색 결과가 아닙니다.
+검색 결과가 0건이면 `--explain-no-match`는 현재 질의와 옵션을 바탕으로
+경계·품사·사전 설정을 확인할 재검색 옵션을 stderr에 제안합니다.
 
 ## 검색 질의
 
@@ -194,7 +196,7 @@ kfind 'v:걷다 | n:사용자 | n:검증' src
 | `literal`    | 입력 문자열만 검색합니다.                      |
 
 `--literal`은 `--expand literal --pos literal`의 단축 옵션입니다. 형태 확장은
-검색 질의에만 적용합니다. 표면형을 임의의 모든 표제어로 역분석하지 않습니다.
+질의에 지정한 표제어에서 검색할 원문 형태를 생성합니다.
 
 ## 경계 정책
 
@@ -257,7 +259,8 @@ Codex는 `.agents/skills/kfind/SKILL.md`, Claude Code는
 `.claude/skills/kfind/SKILL.md`, Gemini CLI는
 `.gemini/skills/kfind/SKILL.md`를 사용합니다. Hook 설정은 각각
 `.codex/hooks.json`, `.claude/settings.json`, `.gemini/settings.json`에 병합합니다.
-다른 설정과 hook은 보존하고 kfind 관리 표식이 없는 skill은 덮어쓰지 않습니다.
+설치는 기존 설정과 다른 hook을 보존하며, kfind 관리 표식이 있는 skill에 한해
+기존 파일을 갱신합니다.
 `SessionStart` hook은 한국어 표제어·활용형 검색에 kfind를 사용하라는 지침을 세션
 context에 추가합니다. Skill이 자동으로 선택되지 않아도 적용됩니다.
 
@@ -268,13 +271,13 @@ kfind --uninstall --agent codex --agent claude-code
 printf 'codex\ngemini\n' | kfind --uninstall
 ```
 
-`--uninstall`은 kfind 관리 skill과 `kfind --agent-hook` handler만 제거합니다. 다른 설정과
-hook은 보존하며, 이미 제거된 대상은 오류로 처리하지 않습니다.
+`--uninstall`은 kfind 관리 skill과 `kfind --agent-hook` handler만 제거합니다.
+이미 제거된 대상은 제거가 완료된 상태로 처리합니다.
 
 실행 전 hook은 shell tool이 명시적인 한글 검색 pattern으로 `rg`, `grep` 계열이나
-`git grep`을 고정 문자열 모드 없이 실행하려 하면 차단하고 kfind 사용을 안내합니다.
-정확한 표기 검색의 `-F`, `--fixed-strings`와 `fgrep`은 허용합니다. 한글 경로와 glob,
-pattern file은 차단하지 않습니다. Project hook은 각 에이전트에서 신뢰한 뒤
+`git grep`을 정규식 모드로 실행하려 하면 차단하고 kfind 사용을 안내합니다.
+정확한 표기 검색의 `-F`, `--fixed-strings`와 `fgrep`은 허용합니다. 한글 경로,
+glob, pattern file도 허용합니다. Project hook은 각 에이전트에서 신뢰한 뒤
 동작하며, Codex에서는 `/hooks`로 검토하고 신뢰합니다.
 
 ## 데이터 리소스

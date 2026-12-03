@@ -32,7 +32,7 @@ Lock wait and build time are excluded from workload time. They remain part of th
 
 ### Native execution cost by policy [#native-policies]
 
-At measured source `55be7ba4`, approximately 2 MiB of natural text was supplied as separate documents. Values are medians of five fresh processes. Initialization is measured separately from reading resources. Query p50 includes compilation, search across the documents, and result collection for supported queries. Syntax and Frame exclude one unsupported compound query, so throughput is not directly comparable across policies.
+At measured source `55be7ba4`, approximately 2 MiB of natural text was supplied as separate documents. Values are medians of five fresh processes. Initialization is measured separately from reading resources. Query p50 includes compilation, search across the documents, and result collection for supported queries. Syntax and Frame timings cover the queries those policies can run, which leaves one compound query outside their workload. Compare throughput across runs of the same policy.
 
 | Policy           | Initialization (ms) | Query p50 (ms) | Queries/s | Peak RSS (MiB) |
 | ---------------- | ------------------: | -------------: | --------: | -------------: |
@@ -56,7 +56,7 @@ WASM linear memory for the natural text was 41,025,536 bytes. Median peak Node R
 
 ## Distribution sizes and statistics [#statistics]
 
-Distribution sizes come from the reproduced build at `62de1ed0` and use bytes. The separate 1,681,104-byte KFPF1 file and other dictionaries are outside the WASM sizes. Core and Contextual npm tarballs are 15,151,890 and 1,947,010 bytes, respectively.
+Distribution sizes come from the reproduced build at `62de1ed0` and use bytes. The table gives WASM binary sizes. The KFPF1 frames ship as a separate 1,681,104-byte file, and the other dictionaries ship as separate resources. Core and Contextual npm tarballs are 15,151,890 and 1,947,010 bytes, respectively.
 
 | WASM       | Uncompressed |      gzip | Brotli q5 |
 | ---------- | -----------: | --------: | --------: |
@@ -65,12 +65,10 @@ Distribution sizes come from the reproduced build at `62de1ed0` and use bytes. T
 | Robust     |    2,643,637 |   929,339 |   798,977 |
 | All        |    2,781,141 | 1,000,524 |   865,764 |
 
-Morphology backends use one warm-up and five measurements; the regex baseline uses two warm-ups and ten measurements. Reports include the median, minimum, maximum, and p95. A single run or successful smoke test is not performance evidence.
-
-Throughput, latency, seconds, and bytes are not collapsed into one percentage score.
+Morphology backends use one warm-up and five measurements. The regex baseline uses two warm-ups and ten measurements. Reports give the median, minimum, maximum, and p95 of repeated observations. Throughput, latency, elapsed time, and size each use their own units.
 
 ## Regression decision [#regression]
 
-Baseline and candidate use identical toolchains, resources, input checksums, and options. A quality projection prevents adoption of a faster but incorrect candidate.
+Baseline and candidate use identical toolchains, resources, input checksums, and options. Adoption decisions consider execution cost alongside changes in search results observed in the quality evaluation.
 
 Unfavorable changes and noise ranges remain visible, and unknown causes are labeled as inference.

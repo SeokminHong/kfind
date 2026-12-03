@@ -12,11 +12,11 @@ Full POS `lexicon.bin`은 넓은 표제어·세부 품사를 제공합니다. En
 
 `@kfind/kfind/assets`는 `fullPosFileUrl`, `enrichedPredicatesFileUrl`, `componentResourceFileUrl`을 같은 패키지의 정적 asset URL로 제공합니다. 파일 복사 방식은 `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, `@kfind/kfind/assets/morphology-component-compact.kfc`를 사용할 수 있습니다.
 
-Resolver는 파일을 다운로드하거나 route를 만들지 않습니다. 애플리케이션이 필요한 리소스만 서빙하고, 읽은 KFC byte 배열과 TSV 텍스트를 `Kfind.withResources`에 전달합니다.
+Resolver는 배포된 리소스 파일의 위치를 반환합니다. 애플리케이션에서 필요한 파일을 제공할 경로와 읽는 방법을 정하고, KFC 바이트 배열과 TSV 텍스트를 `Kfind.withResources`에 전달합니다.
 
 ## SPA bundling [#spa-bundling]
 
-Vite처럼 `new URL(relative, import.meta.url)`을 지원하는 bundler는 resolver가 가리키는 파일을 SPA 배포물에 content-hashed asset으로 출력합니다. 기본 URL은 JavaScript와 origin이 같으므로 별도 CORS가 필요하지 않습니다.
+Vite처럼 `new URL(relative, import.meta.url)`을 지원하는 번들러는 resolver가 가리키는 파일을 SPA 배포물에 콘텐츠 해시가 붙은 자산으로 출력합니다. 기본 URL은 JavaScript와 같은 origin에서 제공됩니다.
 
 Component KFC는 약 36 MiB이므로 `smart` 구조 판정이 필요한 화면에서 지연 fetch할 수 있습니다. 한 번 만든 engine은 여러 matcher에서 리소스를 재사용합니다.
 
@@ -90,6 +90,6 @@ TSV와 TOML은 build 단계에서 NFC, tag, rule ID와 중복 충돌을 검증�
 
 ## 호환성 [#compatibility]
 
-구성 요소 패키지 버전은 engine 버전과 정확히 같아야 합니다. Schema와 source digest가 다르면 불러오지 않습니다.
+엔진은 패키지 버전, 스키마와 원천 해시가 모두 일치하는 구성 요소 리소스를 읽습니다.
 
-패키지를 업그레이드할 때 JavaScript·WASM·리소스를 한 배포에서 교체합니다. 이전 cache의 KFC를 새 engine에 전달해 실패하면 boundary를 완화해 계속 실행하지 않습니다. Full과 compact projection은 구조 cost를 제외한 exact·common-prefix 일치, POS와 span이 같아야 합니다.
+패키지를 업그레이드할 때 JavaScript·WASM·리소스를 한 배포에서 교체합니다. 이전 캐시에 남은 KFC가 새 엔진의 검증에 실패하면 초기화 오류를 반환합니다. Full과 compact projection의 동등성은 exact·common-prefix 일치, POS와 범위로 판정합니다.
