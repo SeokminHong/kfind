@@ -4,15 +4,15 @@
 
 ## Coarse POS [#coarse-pos]
 
-The public values are `noun`, `pronoun`, `numeral`, `verb`, `adjective`, `determiner`, `adverb`, `particle`, `interjection`, and `literal`. Internal NNG and NNP map to noun, while VV maps to verb.
+Query tags are `n:` for nouns, `pro:` for pronouns, `num:` for numerals, `v:` for verbs, `adj:` for adjectives, `det:` for determiners, `adv:` for adverbs, `j:` for particles, `intj:` for interjections, and `lit:` for literal text. The dictionary tags NNG and NNP map to nouns, and VV maps to verbs.
 
-`auto` preserves every compatible lexicon analysis. A homographic lemma can therefore produce several programs.
+An untagged atom uses the applicable dictionary analyses. A homograph can produce several programs.
 
 ## Selection rules [#selection-order]
 
 Each atom in a phrase or alternative can carry a tag. `n:권한 v:검증하다` finds a noun followed by a verb.
 
-`--literal` abbreviates `expand=literal` and `pos=literal`. It conflicts with another expansion or a non-literal POS.
+Use `lit:` for a literal atom inside a phrase or alternative. Use `--literal` to search for the entire query as a physical substring.
 
 ## POS ambiguity [#ambiguity]
 
