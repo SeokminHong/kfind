@@ -324,6 +324,7 @@ fn shared_search_combines_recovered_atoms_along_the_original_query_paths() {
                 SourceOptions {
                     scope: InputScope::Comments,
                     extension: "rs",
+                    details: true,
                     ..SourceOptions::default()
                 },
             )
@@ -335,6 +336,20 @@ fn shared_search_combines_recovered_atoms_along_the_original_query_paths() {
         assert_eq!(hit.routed.query_atom_indices, [0, 2, 3]);
         assert_eq!(&source[hit.routed.matched.span.clone()], markup);
         assert!(hit.recovered);
+        let [first, last] = hit.recoveries.as_slice() else {
+            panic!("expected evidence for both recovered atoms: {hit:?}");
+        };
+        assert_eq!((first.query_atom_index, last.query_atom_index), (0, 3));
+        for (evidence, atom_position) in [(first, 0), (last, 2)] {
+            let token = &hit.routed.matched.atoms[atom_position].token;
+            let [edit] = evidence.source_edits.as_slice() else {
+                panic!(
+                    "expected one edit for atom {}: {evidence:?}",
+                    evidence.query_atom_index
+                );
+            };
+            assert!(token.start <= edit.start && edit.end <= token.end);
+        }
     }
 
     let result = engine
