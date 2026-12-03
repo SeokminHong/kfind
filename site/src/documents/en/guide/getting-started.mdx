@@ -2,7 +2,7 @@
 
 # Installation and first search
 
-Follow this minimal path to find inflections and read results with the native CLI. For Node.js, use the [lightweight npm CLI](#npm-installation) below. [Installation and CLI selection](/guide/installation) explains differences in file traversal and output.
+The native CLI prints matching lines. The [npm CLI](#npm-installation) prints individual matches. The [installation guide](/guide/installation) describes their resources and traversal rules.
 
 ## Native CLI installation [#cli-installation]
 
@@ -36,10 +36,10 @@ Open the source at the reported path and line to check its meaning. With no path
 On Node.js 20 or later, this command searches for the same lemma. The npm CLI outputs the matched substring, unlike native line output.
 
 ```bash
-printf '길을 걸었다.\n' | npx @kfind/kfind@1.1.0 --pos verb 걷다
+printf '길을 걸었다.\n' | npx @kfind/kfind --pos verb 걷다
 ```
 
-Use the [JavaScript API](/reference/javascript) to search strings in an application. Load full-POS, enriched-predicate, and component assets from the package and pass them to the Engine. [npm resources](/reference/resources#npm-assets)
+The [JavaScript API](/reference/javascript) searches strings independently of the CLI's file handling.
 
 ## POS, phrases, and alternatives [#pos-and-phrase]
 
@@ -62,7 +62,7 @@ With the native CLI, specify POS, boundary, and output explicitly. `any` returns
 kfind --boundary any --pos verb --json 걷다 src
 ```
 
-[JSON Lines](/reference/jsonl) distinguishes native byte coordinates from npm UTF-16 coordinates. No matches does not guarantee that no relevant content exists.
+Native [JSON Lines](/reference/jsonl) records use byte offsets. npm CLI records use UTF-16 code-unit offsets.
 
 ## Agent integration [#agent-skill]
 

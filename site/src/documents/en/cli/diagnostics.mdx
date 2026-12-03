@@ -23,11 +23,11 @@ kfind --pos verb --boundary any 걷다 sample.txt
 kfind --literal 걸었다 sample.txt
 ```
 
-If only `any` finds a match, boundary or structural constraints may have filtered the candidate. Inspect its context because `any` also includes unwanted word-internal candidates. If neither boundary finds it, check the lemma, POS, spelling, and resource coverage. Typo correction and synonym expansion are not supported.
+If only `any` finds a match, boundary or structural constraints may have filtered the candidate. Inspect its context, since `any` includes word-internal candidates. If both boundaries return no matches, check the lemma, part of speech, spelling, and dictionary coverage. Standard CLI expansion covers inflections and registered derivations. [Experimental input recovery](/reference/cli#optional-search) uses a separate executable.
 
 Also verify that the file was searched. Native ignore, glob, and encoding settings differ from [npm traversal rules](/guide/installation). `--explain-query` describes query analysis and the search plan; it does not enumerate every rejected source candidate.
 
-`걷다` and `걸다` share the form `걸어`, so searching for `걷다` can return both `길을 걸어` (walk along the road) and `전화를 걸어` (make a phone call). Even `smart` does not distinguish their meanings in context. A valid morphological candidate is not necessarily a match for the intended meaning.
+`걷다` and `걸다` share the form `걸어`. A default Smart search for `걷다` can return that form in both `길을 걸어` (walk along the road) and `전화를 걸어` (make a phone call).
 
 ## Structural limits [#structural-limits]
 
@@ -35,9 +35,7 @@ Candidates that require structural verification use a bounded source window. The
 
 If window extraction, structural graph preparation, or coordinate alignment fails, the candidate is excluded. The native CLI writes the path and `structural_verification_incomplete` to stderr and exits with status 2 while preserving matches already written to stdout. This applies to text, JSON Lines, count, file-list, and quiet modes.
 
-The diagnostic identifies unavailable structural context verification, without counting candidates. Its absence does not guarantee coverage of unsupported morphology or input after an early exit. Rust callers can inspect the same state with `find_all_with_diagnostics` and `SearchDiagnostics`. This diagnostic contract does not apply to the npm CLI.
-
-When omissions matter, compare `any` with literal searches for known source forms. This does not guarantee recovery of unsupported inflections, typos, or semantic matches.
+The diagnostic reports incomplete structural verification for a file. It carries no candidate count. Rust exposes the same state through `find_all_with_diagnostics` and `SearchDiagnostics`. This exit status contract applies to the native CLI.
 
 ## Diagnostic format [#diagnostics]
 

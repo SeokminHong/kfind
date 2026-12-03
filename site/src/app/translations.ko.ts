@@ -32,7 +32,7 @@ export const koreanTranslation = {
     'kfind와 한국어 형태 분석기 품질·성능 비교',
   'metadata.benchmark_performance.browser_title':
     'kfind 성능 측정 방법: 처리량·시작 비용·메모리',
-  'metadata.benchmarks.browser_title': '한국어 형태 검색 최신 벤치마크 | kfind',
+  'metadata.benchmarks.browser_title': '한국어 형태 검색 벤치마크 | kfind',
   'metadata.benchmarks.description':
     'kfind의 품질과 성능 측정 계약을 설명합니다.',
   'metadata.benchmarks.title': '벤치마크',
@@ -53,7 +53,7 @@ export const koreanTranslation = {
   'metadata.irregulars.browser_title': '한국어 불규칙 활용 검색 원리 | kfind',
   'metadata.overview.browser_title': 'kfind | 한국어 활용형·표제어 검색 엔진',
   'metadata.overview.description':
-    'kfind는 ‘걷다’로 ‘걷고’, ‘걸어’, ‘걸었다’까지 찾는 한국어 활용형 검색 엔진입니다. CLI, Rust, WebAssembly로 파일·코드·문서를 빠르게 검색합니다.',
+    'kfind는 한국어 표제어와 품사를 기반으로 형태를 검색하고 원문 범위를 반환합니다. CLI, Rust, JavaScript와 WebAssembly에서 사용할 수 있습니다.',
   'metadata.overview.title': '한국어 형태 검색',
   'metadata.playground.description':
     '브라우저에서 kfind WebAssembly 검색을 실행합니다.',

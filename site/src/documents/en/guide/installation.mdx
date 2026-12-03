@@ -2,17 +2,15 @@
 
 # Installation and CLI selection
 
-Use the native CLI for file and repository searches. The lightweight npm CLI searches UTF-8 text in Node.js. Both commands are named `kfind`, but the npm CLI does not wrap a native executable.
+Both CLIs provide the `kfind` command. The native CLI supports file traversal and streaming input. The npm CLI searches UTF-8 input in Node.js.
 
 ## Distribution profiles [#distribution-profiles]
 
-See the [published 1.1.0 documentation](https://kfind.pages.dev/versions/1.1.0/?hl=en) for the current public distribution. Use the verified candidate tarballs or development source for the 2.0 Contextual package and new resources. [Migration to 2.0](/guide/migration-2)
-
-The Homebrew distribution installs the native CLI together with the full-POS, enriched-predicate, and compact-component resources. Cargo builds the native CLI from source and leaves resource placement to the user.
+Homebrew installs the native CLI with the Full POS lexicon, enriched predicates, and the component resource. When building from source with Cargo, obtain the external resources separately and point the CLI to them.
 
 The `@kfind/kfind` package exposes the browser API and a Node.js CLI. The package includes full POS, enriched predicates, and the compact component resource. The JavaScript API uses resources supplied by the caller. The npm CLI uses its normal embedded lexicon without automatically loading full POS.
 
-`@kfind/contextual` provides basic search and optional Syntax and Frame Precision. The caller loads the component resource and supplies the predicate frames when using Frame Precision. [Migration to 2.0](/guide/migration-2)
+`@kfind/contextual` provides basic search, Syntax Precision, and Frame Precision. The application supplies the component resource and adds the predicate frame file for Frame Precision. [JavaScript API](/reference/javascript#contextual-api)
 
 | Feature             | Native CLI                          | Lightweight npm CLI                           |
 | ------------------- | ----------------------------------- | --------------------------------------------- |
@@ -26,7 +24,7 @@ The `@kfind/kfind` package exposes the browser API and a Node.js CLI. The packag
 
 The npm CLI excludes `.git`, `node_modules`, `target`, and `site/build` relative to the traversal root, and does not follow symlinks. Other hidden directories and files listed in ignore files may be searched. Use the native CLI for large files because npm loads each input entirely into memory.
 
-The same query can return different results when lexicons or traversal scope differ. When switching installations, check the [JSON format and coordinates](/reference/jsonl) consumed by your scripts. `--check-data`, `--embedded`, and `--init` below are native-only options.
+Scripts use the [JSON records and coordinates](/reference/jsonl) produced by the installed CLI. The native CLI provides `--check-data`, `--embedded`, and `--init`.
 
 ## Native installation [#native-installation]
 
@@ -41,12 +39,12 @@ cargo install --locked --path crates/kfind-cli
 
 ## npm installation [#npm-installation]
 
-Install the scoped package on Node.js 20 or later. Its executable is named `kfind`, so local scripts, `npx`, `pnpm dlx`, Yarn 2+ `yarn dlx`, and `node_modules/.bin` use the same command.
+On Node.js 20 or later, installing `@kfind/kfind` adds `kfind` to the project's `node_modules/.bin`. The command can also run through `npx`, `pnpm dlx`, or `yarn dlx`.
 
-Use the `next` channel for prereleases. Pin an exact version for a reproducible installation.
+Append `@version` to the package name to reproduce an installation.
 
 ```bash
-npm install @kfind/kfind@1.1.0
+npm install @kfind/kfind
 npx @kfind/kfind 걷다 README.md
 pnpm dlx @kfind/kfind 걷다 README.md
 yarn dlx @kfind/kfind 걷다 README.md
@@ -59,5 +57,3 @@ Check `kfind --version` and `kfind --help` for the active CLI version and suppor
 ```bash
 printf '길을 걸었다.\n' | kfind --literal 걸었다
 ```
-
-Use the native CLI when full-POS auto-detection, EUC-KR, Git ignore rules, or the TUI is required. The npm CLI is the portable profile for UTF-8 files and standard input.

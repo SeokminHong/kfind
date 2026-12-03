@@ -37,62 +37,15 @@ try {
 ## Package and resource upgrades [#resources]
 
 - `@kfind/kfind` remains the package for the JavaScript API and npm CLI. Core embeds its base lexicon. Full POS, enriched predicates, and the compact component resource are separate assets. The published 1.1.0 npm package did not include a full-POS asset. The new package provides `fullPosFileUrl`.
-- `@kfind/contextual` is a separate package for Node.js and browser bundlers. You can use the CI tarball before the prerelease is published. Core and Contextual can share input bytes. Engines, matchers, and decoded frames belong to the WASM instance that created them.
+- `@kfind/contextual` is a separate package for Node.js and browser bundlers. Core and Contextual can share input bytes. Engines, matchers, and decoded frames belong to the WASM instance that created them.
 - The compact component header must match the engine version. Upgrade the binary and its resources together. The browser cache downloads a compatible component resource when needed. Verify the KFPF format and published SHA-256 for predicate frames.
 
 For a native installation, check `kfind --version` and `kfind --check-data`. In a browser bundler, serve the assets you need using URLs from `@kfind/kfind/assets`. [Resource loading and offsets](/reference/resources)
 
 ## Precision search and experimental recovery [#contextual]
 
-Precision search applies to a single Smart atom. Syntax checks local sentence structure. Frame checks that structure against recorded patterns from the Korean Basic Dictionary. Both preserve candidates when the evidence is incomplete. Summary and detailed calls expose uncertainty and candidate analyses.
-
-```javascript
-import { readFile } from 'node:fs/promises';
-import { Kfind, PredicateFrameResource } from '@kfind/contextual';
-import { componentResourceFileUrl } from '@kfind/kfind/assets';
-
-const engine = Kfind.withResources({
-  component: await readFile(componentResourceFileUrl),
-});
-try {
-  const matcher = engine.compileContextual('v:먹다');
-  try {
-    const text = '사과를 먹고 밥을 먹었다.';
-    console.log(matcher.findAllSyntaxPrecision(text));
-    const frames = new PredicateFrameResource(await readFile('./krdict.kfpf'));
-    try {
-      console.log(matcher.findAllSummary(text, frames, true));
-    } finally {
-      frames.free();
-    }
-  } finally {
-    matcher.free();
-  }
-} finally {
-  engine.free();
-}
-```
-
-Rust consumers use `crates/kfind` from the release source as a Cargo path dependency. The `contextual-evidence` feature exposes `Engine::compile_contextual` and `PredicateFrames::decode`. Enable `robust` separately. The Core and Contextual npm builds omit experimental recovery. Try precision and recovery in the browser [Playground](/playground).
-
-```bash
-cargo build --release --locked -p kfind-cli --features contextual-evidence --bin kfind-contextual-evidence
-printf '%s\n' '{"id":"example","query":"v:먹다","text":"사과를 먹었다.","precision":true}' |
-  target/release/kfind-contextual-evidence "$full_pos" "$component" -
-```
-
-Pass `-` as the last argument for Syntax or the path to `krdict.kfpf` for Frame. Set `full_pos` and `component` to resource files from the same release. JSONL ranges are UTF-8 byte offsets.
-
-```bash
-cargo build --release --locked -p kfind-cli --features robust --bin kfind-robust
-printf '답이 아니다면 고칩니다.\n' |
-  target/release/kfind-robust 아니다 --pos adjective --policy exploratory
-```
-
-Conservative currently returns the same spans as Off. Exploratory tries edits for a single Smart atom and reports both the original and repaired analysis spans.
+The `@kfind/contextual` package adds Syntax and Frame Precision for single Smart atoms. The [JavaScript example](/reference/javascript#contextual-api) covers both calls and the lifetime of the frame resource. Rust exposes the `contextual-evidence` and `robust` features. [Rust API](/reference/rust#resources) · [Native examples](/reference/cli#optional-search)
 
 ## Runtime costs [#cost]
 
-Default calls use the Core search path. Syntax and Frame examine local structure around candidates, so cost depends on the input and candidate density. Frame also initializes a separate dictionary resource. Summary and detailed results include additional evidence. Recovery checks edited candidates and can cost more than Off for the same query.
-
-See [Search quality and runtime costs](/benchmarks) for workload definitions and measured artifact sizes.
+Precision search examines local structure, and Frame also initializes a separate dictionary resource. Recovery verifies edited candidates. [Performance measurements](/benchmarks/performance) break down initialization, compilation, search, and result collection.

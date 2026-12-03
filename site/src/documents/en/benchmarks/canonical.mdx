@@ -10,10 +10,10 @@ Sentences are selected from UD Korean-Kaist after a standard-spelling review. Th
 
 ## Metrics [#metrics]
 
-Each backend reports raw and contract-adjusted confusion matrices, precision, recall, and F1. Three cases have contract reviews in the displayed evaluation. One alignment error is reclassified, and two nonstandard inputs are excluded from the adjusted denominator.
+The [Canonical results](/benchmarks#canonical-quality) show confusion matrices, precision, recall, and F1 for both raw and contract-adjusted scoring. Three cases have contract reviews. One alignment error is reclassified, and two nonstandard inputs are removed from the adjusted denominator.
 
 ## Interpretation limits [#limits]
 
-Canonical F1 measures lemma search on standard sentences. It includes neither file-scan throughput nor noisy-sentence robustness.
+Canonical F1 measures lemma search on standard sentences. See [performance measurements](/benchmarks/performance) for scan throughput and [robustness quality](/benchmarks/robustness) for text with natural errors.
 
 POS strata have different denominators, so their percentages are not averaged directly into the overall result.

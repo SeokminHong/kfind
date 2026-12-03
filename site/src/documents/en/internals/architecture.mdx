@@ -42,13 +42,13 @@ CandidateProgram
 
 ## Local verification [#local-verification]
 
-An anchor hit is only a candidate. The engine checks its UTF-8 [boundary](/reference/glossary#boundary), the core’s left boundary, suffix-state transitions, the completed token’s right boundary, and structural constraints in that order.
+At an anchor hit, the verifier checks the UTF-8 [boundary](/reference/glossary#boundary), the core’s left boundary, suffix-state transitions, the completed token’s right boundary, and structural constraints in that order.
 
 When a `smart` candidate requires structural verification, the [component resource](/reference/glossary#component-resource) supplies fine-grained POS and source ranges for the current word. The verifier evaluates complete paths through that word and any necessary neighboring relations. [Component lattice and structural verification](/internals/structural-verification)
 
 ## [Phrase](/reference/glossary#phrase)-span join [#phrase-spans]
 
-A phrase does not multiply every [atom](/reference/glossary#atom) surface into a large regular expression. kfind verifies atoms independently, then joins their span lists by query order and `max-gap`. A missing atom stops the join.
+A phrase verifies each [atom](/reference/glossary#atom) independently and joins the verified ranges in query order under `max-gap`. Where a path has an atom with no candidates, the join stops for that path.
 
 ```text
 atom 0 spans ─┐

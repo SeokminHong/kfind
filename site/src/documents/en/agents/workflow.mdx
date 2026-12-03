@@ -4,18 +4,18 @@
 
 ## Candidate search [#candidate-search]
 
-Extract the central lemma from the requirement and collect broad candidates with `--boundary any --json`. Limit paths to the directories in scope.
+Choose a lemma relevant to the task and run `--boundary any --json` in the directories you need. The `any` boundary includes matches inside words.
 
-If the initial result is empty, inspect the literal spelling, POS, and query tokenization. Adding synonyms immediately would mix morphology coverage with vocabulary choice.
+For a query with no matches, check the literal spelling, part of speech, and how spaces or quotes split the query into atoms.
 
 ## Constraint refinement [#constraint-refinement]
 
 Apply `smart`, atom POS tags, and phrase order one at a time. Retaining paths and surface forms at each step reveals which constraint removed a candidate.
 
-A query requiring structural boundaries fails explicitly without the compact component resource. Do not treat that failure as a no-match result.
+A query that requires structural verification fails to compile if the component resource is missing.
 
 ## Context review [#context-review]
 
-Read the surrounding symbols, call sites, and tests for the final candidates. kfind provenance explains morphological rules, not program semantics.
+Use each result's path and line to inspect nearby symbols, call sites, and tests. The rule provenance records the morphological rules applied to the match.
 
 After an edit, rerun the same query together with an opposite hard negative to verify that the search condition remains valid.

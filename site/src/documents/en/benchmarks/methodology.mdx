@@ -6,15 +6,15 @@
 
 Canonical has 500 positive and 500 negative cases manually checked for standard spelling. Robust has 250 positive and 250 negative natural noisy cases and is not merged with canonical results.
 
-The query matrix applies several positive and negative queries to each sentence to measure grammar combinations.
+The query matrix applies positive and negative queries to each sentence to test overlapping morphology and boundary conditions.
 
-The morphology-query and regex baseline is a constructed diagnostic with eight positives and eight negatives for each of seven queries. It is neither held-out evidence nor a general search-quality ranking.
+Each of the seven queries in the regex baseline has eight positive and eight negative cases. The comparison measures the effects of enumerating forms and setting boundaries.
 
 ## Gold labels [#gold]
 
 A positive declares lemma, POS, and target span. Canonical negatives use sentences whose annotations lack the paired query's lemma and POS. A separate hard-negative suite covers competing analyses and boundaries.
 
-A versioned contract registry is fixed before product execution. Gold is never changed for convenience after seeing predictions.
+The reference labels and search-contract adjustments are fixed before execution.
 
 Natural-text audits record the source revision, document, query, and expected source span. Holdouts are checked for document overlap with development data. Once a holdout informs a change, it becomes regression data. Audits check both missed targets and spans added, removed, or changed across the full document.
 

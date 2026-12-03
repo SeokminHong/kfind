@@ -4,18 +4,18 @@
 
 ## 컴파일 오류 [#compile]
 
-질의 문법, POS·literal 충돌, 잘못된 옵션, 빈 analysis와 plan 상한이 대상입니다. 질의나 옵션을 수정해야 합니다.
+질의 구문이 잘못됐거나 품사와 리터럴 옵션이 충돌하면 질의 컴파일에 실패합니다. 분석 후보가 없거나 검색 계획의 상한을 넘긴 경우에도 오류를 반환합니다.
 
-Resource capability required도 컴파일 단계에 나타날 수 있습니다. Boundary를 완화해 자동 복구하지 않습니다.
+구조 검증에 필요한 성분 리소스가 없으면 컴파일 오류로 보고합니다.
 
-## resource 오류 [#resource]
+## 리소스 오류 [#resource]
 
-파일 누락, 128 MiB 상한, magic·schema·version·source 불일치, section digest와 payload graph 오류를 구분합니다.
+리소스 파일이 없거나 128 MiB를 넘으면 초기화에 실패합니다. 형식 식별자, 스키마, 버전, 원천과 SHA-256, 내부 그래프의 검증 오류는 각각 구분해 보고합니다.
 
 `kfind --check-data`로 설치된 리소스를 검색 없이 검증할 수 있습니다.
 
 ## I/O 오류 [#io]
 
-경로 metadata, open, read, decode와 output write 실패를 원문 경로와 함께 보고합니다. Permission 오류를 검색 결과 없음으로 바꾸지 않습니다.
+파일 메타데이터 조회, 열기, 읽기, 디코딩이나 출력 쓰기에 실패하면 오류를 경로와 함께 보고합니다.
 
-Locale은 설명 문장만 바꾸며 error class, 경로와 옵션 token은 유지합니다.
+출력 언어 설정은 오류 설명을 바꿉니다. 오류 종류, 경로, 옵션 이름은 같습니다.

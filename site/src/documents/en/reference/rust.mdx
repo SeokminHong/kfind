@@ -4,7 +4,7 @@
 
 ## Stable facade [#facade]
 
-The crate root exports `Engine`, `Matcher`, `ResourceBundle`, compile options, errors, and match-provenance types. These exports form the 1.x compatibility contract.
+The crate root exports `Engine`, `Matcher`, `ResourceBundle`, compile options, errors, and match-provenance types.
 
 A matcher searches UTF-8 bytes and performs no file traversal, encoding detection, or output.
 
@@ -43,10 +43,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-With `contextual-evidence`, `Engine::compile_contextual` provides `find_all_syntax_precision(text)` and `find_all_precision(text, &frames)`. The latter uses frames read with `PredicateFrames::decode`. With `robust`, call `Engine::compile_robust(query, &options, RobustnessPolicy::Exploratory)`. [Source builds and runnable examples](/guide/migration-2#contextual)
+With `contextual-evidence`, `Engine::compile_contextual` provides `find_all_syntax_precision(text)` and `find_all_precision(text, &frames)`. The latter uses frames read with `PredicateFrames::decode`. With `robust`, call `Engine::compile_robust(query, &options, RobustnessPolicy::Exploratory)`. [Native examples](/reference/cli#optional-search)
 
 ## Expert API [#expert]
 
 `kfind::expert` exposes caller-configured `Lexicons`, `QueryPlan`, and matcher-plan access.
 
-Expert types never appear in root facade parameters or return values and remain outside the 1.x stable contract.
+The root API uses separate public parameter and return types.

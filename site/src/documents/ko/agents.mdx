@@ -4,15 +4,13 @@
 
 <Lead>
 
-형태 검색을 에이전트의 반복 추론에서 분리합니다. 명시적 [품사](/reference/glossary#part-of-speech)와 JSON Lines를 사용해 Codex, Claude Code와 Gemini CLI에서 같은 검색 결과를 재현할 수 있습니다.
+Codex, Claude Code, Gemini CLI는 네이티브 CLI를 실행해 [품사](/reference/glossary#part-of-speech)가 지정된 형태 질의를 검색하고, JSON Lines로 원문 범위와 형태 근거를 받습니다.
 
 </Lead>
 
 ## 형태 검색 단위 [#search-primitive]
 
-일반 문자열 검색에서는 에이전트가 [활용](/reference/glossary#inflection)형을 직접 열거해야 합니다. `걷다`를 찾을 때마다 `걷고`, `걸어`, `걸었다`를 추론하면 질의마다 회수 범위가 달라집니다. kfind는 [표제어](/reference/glossary#lemma)와 품사를 하나의 [검색 계획](/reference/glossary#query-plan)으로 컴파일해 같은 입력에 같은 후보와 [생성 근거](/reference/glossary#provenance)를 반환합니다.
-
-kfind는 문장의 의미를 판정하지 않습니다. 에이전트는 넓게 회수한 span 주변의 코드를 읽고 작업 목적에 맞는 후보를 선택합니다. 형태 생성과 문맥 판단의 책임을 분리하면 결과를 재현하면서도 에이전트가 문맥을 판단할 수 있습니다.
+[표제어](/reference/glossary#lemma)와 품사가 같으면 같은 사전과 옵션에서 같은 [검색 계획](/reference/glossary#query-plan)을 만듭니다. 결과에는 원문 범위와 [적용된 형태 규칙](/reference/glossary#provenance)이 들어 있습니다. 에이전트는 범위 주변의 코드와 문서를 읽어 작업과 관련된 일치를 고릅니다.
 
 ## 권장 사용 절차 [#recommended-workflow]
 

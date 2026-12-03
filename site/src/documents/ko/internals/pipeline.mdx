@@ -27,12 +27,12 @@
 
 ## 검증 단계 [#verify]
 
-Anchor 일치가 발생하면 연결된 프로그램만 실행합니다. Verifier가 core, 조사·어미 상태, boundary와 선택적 structural constraint를 순서대로 확인합니다.
+앵커가 일치하면 연결된 프로그램만 실행합니다. 프로그램은 핵심 범위, 조사·어미 전이, 어절 경계, 필요한 구조 제약을 검사합니다.
 
 예시에서는 과거 선어말 어미와 종결 어미를 소비해 `걸었다`의 용언 경로를 확인합니다. Smart 프로그램이 구조 증거를 요구하면 성분 격자와 인접 어절을 준비합니다. [구조 판정](/internals/structural-verification)에서 경쟁 경로와 판정 불가 상태를 설명합니다.
 
 ## 출력 단계 [#emit]
 
-승인된 atom span을 phrase matcher가 연결하고 중복·겹침 정책을 적용합니다. 최종 일치는 원문 좌표와 모든 analysis origin을 유지합니다.
+구 매처는 검증을 통과한 질의 단위의 범위를 원문 순서와 허용 간격에 맞춰 연결합니다. 중복과 겹침을 정리한 결과에는 원문 좌표와 모든 생성 근거가 남습니다.
 
 CLI는 원문의 행·열로 표시하고 JavaScript 바인딩은 UTF-16 범위로 변환합니다. Core는 검색 대상 성분의 범위이고 token은 확인한 어절 범위입니다. [원문 좌표](/internals/unicode-spans) · [Playground](/playground)

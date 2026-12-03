@@ -10,12 +10,12 @@ A parser may ignore unknown fields but must reject invalid types for fields it r
 
 ## Result bounds [#result-bounds]
 
-Constrain the directories, file types, or query atoms before automation. Do not replace the complete result set with semantic sampling.
+Limit output through the search paths, file types, and query constraints.
 
-Bounded native output and deterministic npm path ordering make repeated runs on identical input comparable.
+The native CLI uses a bounded output buffer. The npm CLI traverses paths in a deterministic order.
 
 ## Fallback [#fallback]
 
-Resource and compile errors are execution failures. Retrying `smart` as `any` requires explicit approval of the precision loss, and the result must be labeled separately.
+Resource and compile errors return exit status 2. A retry with `any` changes the boundary policy and produces a separate result.
 
-No match is a normal search result. A follow-up query may run, but the original successful no-match outcome remains part of the record.
+A completed search with no matches returns exit status 1.

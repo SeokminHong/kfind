@@ -6,11 +6,11 @@
 
 Lexicon lookup combines the lemma, coarse POS, and user entries while preserving every compatible analysis. An explicit POS narrows the detailed tags but does not remove ambiguity inside the category.
 
-An analysis carries stem alternation, particle or ending start state, derivation path, and source-capability requirements.
+Each analysis records the stem alternation, the initial particle or ending state, the derivation path, and the evidence required from the source.
 
-## Program IR [#program-ir]
+## Candidate program fields [#program-ir]
 
-A `CandidateProgram` contains anchor bytes, core assembly, a suffix automaton, boundary policy, and `StructuralConstraint`. Provenance is an ordered path of lexical, derivation, and ending rule IDs.
+A `CandidateProgram` defines anchor bytes, how to locate the core range, the following particle or ending transitions, and a boundary or `StructuralConstraint`. Its provenance records the lexical, derivation, and ending rule IDs in order.
 
 A resource-dependent constraint remains an explicit capability in the compiled plan. Matcher construction fails immediately when that resource is absent.
 
@@ -18,10 +18,10 @@ A resource-dependent constraint remains an explicit capability in the compiled p
 
 A phrase keeps one plan per atom and joins them under `--max-gap` in the matcher. Grouped and phrase alternatives share paths in an atom graph without listing combinations. Single-atom alternatives merge their analyses and programs into one logical atom.
 
-Disjunction origin analysis indices are remapped into the merged analysis array. Alternatives that produce the same span emit one result while preserving every origin.
+Combining alternatives remaps their analysis indices to the merged array. Alternatives that find the same range contribute their provenance to one result.
 
 ## Ordering and deduplication [#deduplication]
 
-Programs are sorted by deterministic keys built from anchors, execution conditions, and span projections. Analyses with identical execution conditions merge programs while unioning origins.
+Programs with the same anchor, execution conditions, and source-range projection are merged so they can run once. The merged program retains provenance from every analysis.
 
 Plan limits bound program, anchor, and structural-state width. Exceeding a limit raises a compile error instead of dropping candidates.
