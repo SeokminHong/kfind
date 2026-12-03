@@ -22,7 +22,7 @@ try {
 
 `SearchMatcher.search(text)`는 준비한 정책으로 일치를 수집합니다. `matcher.searchFirst(text)`는 첫 일치까지 검색합니다. `matcher.visitMatches(text, emit)`는 일치를 순서대로 전달하며 콜백이 `false`를 반환하면 종료합니다. 반복 검색을 마치면 `matcher.free()`를 호출합니다.
 
-Smart 질의에서 표기 복구는 `fuzzy: true`, 통사 정밀도는 `precise: true`로 지정합니다. 구와 괄호 대안에서는 질의 단위별 검증 결과를 순서와 허용 간격에 따라 연결합니다. 복구된 일치의 `recovered`는 `true`입니다. 문형을 적용하려면 상세 [Contextual API](#contextual-api)를 사용합니다.
+표기 복구 `fuzzy: true`는 Smart와 Exact에서 사용할 수 있습니다. 정밀 검증 `precise: true`는 Smart, Exact, Broad에 적용합니다. Literal에서 복구·정밀 검증을 요청하거나 Broad에서 복구를 요청하면 컴파일 오류를 반환합니다. 구와 괄호 대안에서는 질의 단위별 검증 결과를 순서와 허용 간격에 따라 연결합니다. 복구된 일치의 `recovered`는 `true`입니다.
 
 `progress.enumeration`은 열거 완료(`complete`), 결과 제한 도달(`limited`), 콜백 중단(`stopped`)을 표시합니다. `progress.verification`은 종료 시점까지 수행한 검증의 상태입니다.
 

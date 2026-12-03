@@ -16,7 +16,7 @@ kfind --broad --json 'n:사용자 v:검증하다' src
 
 ### Precision search and recovery [#optional-search]
 
-`--fuzzy` recovers Dubeolsik keystroke errors and nonstandard spelling. `--precise` verifies candidates with local syntax evidence. Both options can apply to Smart queries. Combining either with `--exact` or `--broad` returns an error before searching. Phrases and grouped alternatives join the verified query atoms. The native CLI also uses predicate frames with `--precise` when `krdict.kfpf` is installed in its data path.
+`--fuzzy` recovers Dubeolsik keystroke errors and nonstandard spelling in Smart and `--exact` queries. `--precise` verifies Smart, `--exact`, and `--broad` candidates with local syntax evidence. `--broad --fuzzy` returns a compilation error. Phrases and grouped alternatives join the verified query atoms. The native CLI also uses predicate frames with `--precise` when `krdict.kfpf` is installed in its data path.
 
 ```bash
 kfind --fuzzy 안내소 docs
@@ -31,7 +31,7 @@ Recovered JSON results include `recovered: true`. When verification is unavailab
 
 On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`. Use a query tag such as `v:걷다` to specify a part of speech.
 
-`--fuzzy` recovers nonstandard spellings and `--precise` uses local syntax evidence. Both options work together for Smart queries. Combining either with `--exact` or `--broad` returns an error before searching. Recovered JSON results have `recovered: true`. Incomplete verification is reported on stderr with exit code 2.
+Advanced options follow the native CLI's search policies. Recovered JSON results have `recovered: true`. Incomplete verification is reported on stderr with exit code 2.
 
 `npx`, `pnpm dlx`, and Yarn 2+ `yarn dlx` run the same command without a local installation.
 

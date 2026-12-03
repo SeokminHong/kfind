@@ -55,14 +55,14 @@ fn higher_priority_non_korean_locale_selects_english() {
 fn runtime_errors_are_localized_after_parsing() {
     let output = run(
         &[("LC_ALL", "ko_KR.UTF-8")],
-        &["--fuzzy", "--exact", "걷다"],
+        &["--fuzzy", "--broad", "걷다"],
     );
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
     assert!(
         String::from_utf8(output.stderr)
             .unwrap()
-            .contains("복구와 정밀 검색은 Smart 모드에서 사용할 수 있습니다")
+            .contains("복구 검색에는 Smart 또는 Exact 어절 경계가 필요합니다")
     );
 }
 

@@ -53,14 +53,10 @@ try {
     const optionalSource = "울 아이가 먼저 나왔어요. 울 것 같다. 울타리를 고쳤다.";
     assert.throws(() => lazy.compile(optionalQuery, broad), { code: "ENOENT" });
     assert.throws(() => lazy.compile("안내소", { fuzzy: true }), { code: "ENOENT" });
-    for (const mode of ["exact", "broad"]) {
-      for (const feature of ["fuzzy", "precise"]) {
-        assert.throws(
-          () => lazy.compile("v:걷다", { mode, [feature]: true }),
-          { name: "UnsupportedSearchOptions" },
-        );
-      }
-    }
+    assert.throws(
+      () => lazy.compile("v:걷다", { mode: "broad", fuzzy: true }),
+      { name: "UnsupportedSearchOptions" },
+    );
     const component = join(assets, "morphology-component-compact.kfc");
     await cp(componentResourceFileUrl, component);
     const cold = lazy.search(optionalSource, optionalQuery, broad);
