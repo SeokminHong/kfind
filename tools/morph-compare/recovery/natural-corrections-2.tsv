@@ -1,0 +1,14 @@
+id	kind	repo	pr	before_revision	after_revision	path	observed	corrected	query	pos	additional_tokens	observed_span	corrected_span
+mdn-render	letter	mdn/translated-content	40062	361e22c2a4b168e8711a7c61a98b6b60d32aefaf	357bf01994e929029d2b83f3ad82db513adaa2d7	files/ko/web/performance/guides/critical_rendering_path/index.md	렌터 트리는 콘텐츠와	렌더 트리는 콘텐츠와	렌더	n	렌더
+mdn-anul	orthography	mdn/translated-content	40062	361e22c2a4b168e8711a7c61a98b6b60d32aefaf	357bf01994e929029d2b83f3ad82db513adaa2d7	files/ko/web/performance/guides/critical_rendering_path/index.md	않될 것입니다	않을 것입니다	않다	v	
+kube-shutdown-feature	particle	kubernetes/website	58077	491f14e18e58f048f908d45ee811195c26795556	f2fcd010e972239cd65afe60facf11242f78ee03	content/ko/docs/concepts/cluster-administration/node-shutdown.md	셧다운는 1.32에서	셧다운은 1.32에서	셧다운	n	
+kube-shutdown-cancel	particle	kubernetes/website	58077	491f14e18e58f048f908d45ee811195c26795556	f2fcd010e972239cd65afe60facf11242f78ee03	content/ko/docs/concepts/cluster-administration/node-shutdown.md	셧다운는 취소할	셧다운은 취소할	셧다운	n	
+kube-language-label	key-repetition	kubernetes/website	57668	a777dcac7f07d6e62bd39ba243a900019a60a2de	757a56a021f3a3f7c6abc553392a25c3be754fb2	content/ko/docs/contribute/localization.md	라벨이다다.	라벨이다.	라벨	n		라벨	라벨
+kube-provision	context-change	kubernetes/website	55097	be7702487f49978355c43594872ebf3fab15c12a	cffdf0f8691a32c647c946c30614cb7fd575f2f4	content/ko/docs/tutorials/hello-minikube.md	프로비저닝 한다.	프로비저닝된다.	프로비저닝	n		프로비저닝	프로비저닝
+kube-command	orthography	kubernetes/website	53621	e6889896f2053bd18c3981e032f25b6d891a4ac6	31461f3209e7b5b73a0b5d30465fe9c7447308bb	content/ko/training/_index.html	커멘드 라인을	커맨드 라인을	커맨드	n	
+kube-duty	particle	kubernetes/website	53621	e6889896f2053bd18c3981e032f25b6d891a4ac6	31461f3209e7b5b73a0b5d30465fe9c7447308bb	content/ko/training/_index.html	직무을 수행할	직무를 수행할	직무	n	
+kube-finalizer	particle	kubernetes/website	53134	c6d6c9706a8547c6e8a6dd66f361f1b7a741d8ad	1194953cd29db25f36fff88c1620fea86297fe5f	content/ko/docs/reference/glossary/finalizer.md	파이널라이저을 삭제한다	파이널라이저를 삭제한다	파이널라이저	n	
+kube-resource	key-repetition	kubernetes/website	53134	c6d6c9706a8547c6e8a6dd66f361f1b7a741d8ad	1194953cd29db25f36fff88c1620fea86297fe5f	content/ko/docs/reference/glossary/finalizer.md	리소소를 삭제하기	리소스를 삭제하기	리소스	n	
+rust-pointer-line	phonology	rust-kr/doc.rust-kr.org	9	871ed61a154595a83fde14bf3b1016f6931705a2	aa034a939561ce4d8d965312b3884703008efa28	src/ch04-01-what-is-ownership.md	가르키는 실제 데이터를	가리키는 실제 데이터를	가리키다	v	
+rust-pointer-value	phonology	rust-kr/doc.rust-kr.org	9	871ed61a154595a83fde14bf3b1016f6931705a2	aa034a939561ce4d8d965312b3884703008efa28	src/ch04-01-what-is-ownership.md	가르키는 포인터도	가리키는 포인터도	가리키다	v	
+rust-remember	letter	rust-kr/doc.rust-kr.org	7	6fa2d2c92120ffd8b722d263373ef3a044ea55e5	0f296ab5622bb0569faaf9bf4bd44340e2ee084b	src/ch03-05-control-flow.md	기역해둘 필요가	기억해둘 필요가	기억하다	v	
