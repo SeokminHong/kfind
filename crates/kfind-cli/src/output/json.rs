@@ -71,8 +71,7 @@ struct JsonLine {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     spans: Vec<JsonSpan>,
     offset_unit: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    absolute_byte_offset: Option<u64>,
+    absolute_byte_offset: u64,
 }
 
 impl JsonLine {
@@ -95,8 +94,7 @@ impl JsonLine {
             text: JsonText::new(content),
             spans: json_spans(line, plan),
             offset_unit,
-            absolute_byte_offset: (!line.atom_fragments.is_empty())
-                .then_some(line.absolute_byte_offset),
+            absolute_byte_offset: line.absolute_byte_offset,
         }
     }
 }

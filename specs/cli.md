@@ -335,8 +335,9 @@ C 계열, Rust, 해시, 세미콜론 및 HTML 주석의 Markdown은
 [표현 형식과 원문 좌표](matching.md#126-표현-형식과-원문-좌표)의 규칙을 따른다.
 
 논리적 일치가 여러 물리적 줄에 걸치면 그 줄들을 하나의 일치 레코드로 전달한다.
-레코드의 `line`은 첫 물리적 줄이며, JSONL의 `absolute_byte_offset`은
-디코딩된 원문에서 레코드의 시작 위치다. `core_fragments`, `token_fragments`가
+레코드의 `line`은 첫 물리적 줄이다. 모든 일치·문맥 JSONL 레코드의
+`absolute_byte_offset`은 디코딩된 원문에서 레코드의 시작 위치다.
+`core_fragments`, `token_fragments`가
 있으면 해당 물리적 부분만 이어 붙이거나 강조할 수 있다. 각 범위는 레코드 기준
 UTF-8 바이트 위치다.
 

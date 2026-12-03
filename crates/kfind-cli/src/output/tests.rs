@@ -145,10 +145,9 @@ fn count_means_matching_lines_and_files_mode_filters_non_matches() {
 
 #[test]
 fn json_preserves_offsets_origins_and_escapes_controls() {
-    let records = vec![SearchRecord::Line(match_line(
-        3,
-        "길을 걸어\u{1b} 갔다.\n".as_bytes(),
-    ))];
+    let mut matched = match_line(3, "길을 걸어\u{1b} 갔다.\n".as_bytes());
+    matched.absolute_byte_offset = 28;
+    let records = vec![SearchRecord::Line(matched)];
     let options = OutputOptions {
         mode: OutputMode::JsonLines,
         column: true,
@@ -166,6 +165,7 @@ fn json_preserves_offsets_origins_and_escapes_controls() {
     assert_eq!(value["type"], "match");
     assert_eq!(value["column"], 4);
     assert_eq!(value["offset_unit"], "utf8-bytes");
+    assert_eq!(value["absolute_byte_offset"], 28);
     assert_eq!(value["spans"][0]["surface"], "걸어");
     assert_eq!(value["spans"][0]["origins"][0]["lemma"], "걷다");
     assert_eq!(
