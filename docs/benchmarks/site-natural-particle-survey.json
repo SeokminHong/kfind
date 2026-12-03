@@ -1,0 +1,8 @@
+{
+  "baselineRevision": "7a49f82313cdde5f63b795d7c447a89c19afdb06",
+  "candidateRevision": "a61920de63b8a712beba31ce92f03d8c83fa5b74",
+  "sourceReportSha256": "48fb66eb3daddb34e7c144b27805ea544e00e0ca6fe242f8199b3854f562f016",
+  "documentQueries": 16,
+  "baseline": { "rawF1": 93.16, "adjustedF1": 95.83 },
+  "candidate": { "rawF1": 94.87, "adjustedF1": 97.50 }
+}

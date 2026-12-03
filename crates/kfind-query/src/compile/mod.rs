@@ -150,6 +150,7 @@ const NOMINAL_CONSUMPTION_RULE_IDS: &[&str] = &[
     "particle.subject",
     "particle.object",
     "particle.comitative",
+    "particle.vocative",
     "particle.connector-myeon",
     "particle.topic",
     "particle.additive",

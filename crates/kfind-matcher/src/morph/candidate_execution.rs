@@ -621,6 +621,19 @@ impl MorphMatcher {
                         .particle_verifier
                         .verify_prefix(&consumption_anchor, uncontracted_prefix);
                 }
+                if let [rule] = matched.rule_path.as_slice()
+                    && rule.as_str() == "particle.vocative"
+                    && self.constraint_resolver.as_ref().is_some_and(|resolver| {
+                        resolver.has_exact_pronoun_copula_ending_path(&format!(
+                            "{consumption_anchor}{}",
+                            &consumption_following[..matched.consumed_bytes]
+                        ))
+                    })
+                {
+                    matched = self
+                        .particle_verifier
+                        .verify_prefix(&consumption_anchor, "");
+                }
                 if matches!(
                     branch.consumption,
                     CandidateConsumption::NominalParticleChain { .. }
@@ -1173,6 +1186,7 @@ fn accepts_inanimate_host_particle(rules: &[RuleId]) -> bool {
                 | "particle.source.egeseo"
                 | "particle.source.hanteseo"
                 | "particle.subject.honorific"
+                | "particle.vocative"
         )
     })
 }

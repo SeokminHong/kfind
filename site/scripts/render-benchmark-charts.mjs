@@ -5,15 +5,17 @@ import { init } from 'echarts';
 const [directory] = process.argv.slice(2);
 const chartDirectory = join(directory, 'charts');
 const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
-const [labels, morphology, search, workflows, dubeolsik] = await Promise.all([
-  readJson(
-    new URL('../src/components/mdx/benchmark-labels.json', import.meta.url),
-  ),
-  readJson(join(directory, 'site-morphology.json')),
-  readJson(join(directory, 'site-search-baseline.json')),
-  readJson(join(directory, 'site-search-workflows.json')),
-  readJson(join(directory, 'site-dubeolsik.json')),
-]);
+const [labels, morphology, search, workflows, dubeolsik, naturalParticles] =
+  await Promise.all([
+    readJson(
+      new URL('../src/components/mdx/benchmark-labels.json', import.meta.url),
+    ),
+    readJson(join(directory, 'site-morphology.json')),
+    readJson(join(directory, 'site-search-baseline.json')),
+    readJson(join(directory, 'site-search-workflows.json')),
+    readJson(join(directory, 'site-dubeolsik.json')),
+    readJson(join(directory, 'site-natural-particle-survey.json')),
+  ]);
 const themes = {
   light: {
     colors: ['#1f5fbf', '#18794e', '#303e53'],
@@ -88,6 +90,31 @@ for (const [theme, palette] of Object.entries(themes)) {
             data: [
               dubeolsik.baseline.adjustedF1,
               dubeolsik.keyboard.adjustedF1,
+            ],
+          },
+        ],
+        '%',
+        100,
+      ),
+    );
+    save(
+      'natural-particle-survey',
+      126,
+      bars(
+        labels.naturalParticleSurvey[locale],
+        [
+          {
+            name: modes[0],
+            data: [
+              naturalParticles.baseline.rawF1,
+              naturalParticles.candidate.rawF1,
+            ],
+          },
+          {
+            name: modes[1],
+            data: [
+              naturalParticles.baseline.adjustedF1,
+              naturalParticles.candidate.adjustedF1,
             ],
           },
         ],
