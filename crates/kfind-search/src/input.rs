@@ -4,11 +4,14 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use grep_matcher::{LineTerminator, Matcher};
 use grep_searcher::{
     BinaryDetection, Encoding, Searcher, SearcherBuilder, Sink, SinkContext, SinkContextKind,
     SinkError, SinkMatch,
 };
-use kfind_matcher::structured::{AdvancedSearch, AtomFragments, InputFormat, InputScope};
+use kfind_matcher::structured::{
+    AdvancedSearch, AtomFragments, InputFormat, InputScope, InputView,
+};
 use kfind_matcher::{MorphMatcher, SearchStatus};
 use kfind_query::PhraseMatch;
 
@@ -186,7 +189,7 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(path);
-        if self.advanced.is_some() || !format.uses_raw_source(matcher.plan().explicit_literal) {
+        if self.requires_buffering(matcher, format) {
             let advanced = self.advanced.clone();
             return self.structured()?.search(
                 matcher,
@@ -197,7 +200,11 @@ impl InputSearcher {
                 emit,
             );
         }
-        let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
+        let line_matcher = LineMatcher::new(
+            matcher,
+            self.advanced.as_deref(),
+            self.options.capture_records,
+        );
         let mut sink = MatchSink::new(
             path.to_path_buf(),
             &line_matcher,
@@ -219,7 +226,7 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
-        if self.advanced.is_some() || !format.uses_raw_source(matcher.plan().explicit_literal) {
+        if self.requires_buffering(matcher, format) {
             let advanced = self.advanced.clone();
             return self.structured()?.search(
                 matcher,
@@ -230,7 +237,11 @@ impl InputSearcher {
                 emit,
             );
         }
-        let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
+        let line_matcher = LineMatcher::new(
+            matcher,
+            self.advanced.as_deref(),
+            self.options.capture_records,
+        );
         let mut sink = MatchSink::new(
             display_path,
             &line_matcher,
@@ -240,6 +251,14 @@ impl InputSearcher {
         self.searcher
             .search_reader(&line_matcher, reader, &mut sink)?;
         Ok(sink.finish())
+    }
+
+    fn requires_buffering(&self, matcher: &MorphMatcher, format: InputView) -> bool {
+        !format.uses_raw_source(matcher.plan().explicit_literal)
+            || self.advanced.is_some()
+                && (self.options.capture_records
+                    || !self.options.stop_after_first_match
+                    || Matcher::line_terminator(matcher) != Some(LineTerminator::byte(b'\n')))
     }
 
     fn structured(&mut self) -> Result<&mut structured::StructuredSearcher, InputSearchError> {
@@ -326,6 +345,7 @@ where
     fn finish(mut self) -> FileSearchResult {
         self.result.structural_verification_incomplete =
             self.matcher.structural_verification_incomplete();
+        self.result.status = self.matcher.status();
         self.result
     }
 
@@ -363,15 +383,11 @@ where
         matched: &SinkMatch<'_>,
     ) -> Result<bool, Self::Error> {
         self.result.matching_lines += 1;
-        let (matches, query_atom_indices) = if self.capture_records {
-            self.matcher.take_line_matches(matched.bytes())?
-        } else {
-            (Vec::new(), Vec::new())
-        };
-        if let Some(count) = &mut self.result.matched_spans {
-            *count += matches.len() as u64;
-        }
         if self.capture_records {
+            let (matches, query_atom_indices) = self.matcher.take_line_matches(matched.bytes())?;
+            if let Some(count) = &mut self.result.matched_spans {
+                *count += matches.len() as u64;
+            }
             return Ok((self.emit)(SearchRecord::Line(SearchLine {
                 kind: SearchLineKind::Match,
                 line_number: matched.line_number(),
@@ -450,6 +466,9 @@ impl SinkError for InputSearchError {
         {
             return Self::MatchLimitExceeded { limit };
         }
+        if let Some(error) = message.strip_prefix("invalid input encoding: ") {
+            return Self::Encoding(error.to_owned());
+        }
         Self::Io(io::Error::other(message))
     }
 
@@ -502,6 +521,50 @@ mod tests {
         };
         assert_eq!(line.line_number, Some(1));
         assert_eq!(&line.bytes[line.matches[0].span.clone()], "걸어".as_bytes());
+    }
+
+    #[test]
+    fn raw_recovery_stops_reading_after_the_first_match_for_quiet_search() {
+        struct TailReadError(std::io::Cursor<Vec<u8>>);
+
+        impl Read for TailReadError {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                let read = self.0.read(buffer)?;
+                if read == 0 {
+                    return Err(io::Error::other("unexpected read beyond the test prefix"));
+                }
+                Ok(read)
+            }
+        }
+
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let plan = compile_query("adj:아니다", &CompileOptions::default(), &analyzer).unwrap();
+        let matcher = Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap());
+        let advanced = Arc::new(AdvancedSearch::new(Arc::clone(&matcher), None, true, false));
+        let input = "답이 아니다면 고친다.\n".repeat(8_192).into_bytes();
+        for quiet in [true, false] {
+            let mut searcher = InputSearcher::with_advanced(
+                InputOptions {
+                    capture_records: false,
+                    stop_after_first_match: quiet,
+                    ..InputOptions::default()
+                },
+                Some(Arc::clone(&advanced)),
+            )
+            .unwrap();
+            let result = searcher.search_reader(
+                &matcher,
+                PathBuf::from("<memory>"),
+                TailReadError(std::io::Cursor::new(input.clone())),
+            );
+            if quiet {
+                assert_eq!(result.unwrap().matching_lines, 1);
+            } else {
+                assert!(
+                    matches!(result, Err(InputSearchError::Io(error)) if error.to_string().contains("unexpected read beyond the test prefix"))
+                );
+            }
+        }
     }
 
     #[test]
@@ -623,7 +686,7 @@ mod tests {
     #[test]
     fn line_match_metadata_handoff_is_one_shot_without_panicking() {
         let matcher = matcher("권한");
-        let line_matcher = LineMatcher::new(&matcher, true);
+        let line_matcher = LineMatcher::new(&matcher, None, true);
         let found = grep_matcher::Matcher::find_at(&line_matcher, "권한".as_bytes(), 0)
             .expect("line evaluation must succeed");
         assert_eq!(
