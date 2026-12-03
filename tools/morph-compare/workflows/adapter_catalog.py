@@ -117,10 +117,13 @@ def adapters(args, resources):
         ("inflection-smart", "inflection", "smart", "explicit", "off", "off"),
         ("smart-untagged", "inflection", "smart", "untagged", "off", "off"),
         ("derivation", "derivation", "smart", "explicit", "off", "off"),
-        ("robust-off", "inflection", "smart", "explicit", "compiled-off", "off"),
         ("exploratory", "inflection", "smart", "explicit", "exploratory", "off"),
         ("syntax", "inflection", "smart", "explicit", "off", "syntax"),
         ("frame", "inflection", "smart", "explicit", "off", "frame"),
+        ("frame-fuzzy", "inflection", "smart", "explicit", "exploratory", "frame"),
+        ("exact-fuzzy", "inflection", "token", "explicit", "exploratory", "off"),
+        ("exact-frame", "inflection", "token", "explicit", "off", "frame"),
+        ("broad-frame", "inflection", "any", "explicit", "off", "frame"),
     ]:
         required = "KFIND_COMPONENT_RESOURCE" in resources or boundary != "smart"
         if (
@@ -130,7 +133,7 @@ def adapters(args, resources):
         ):
             profile = resources if precision == "frame" else common
             semantics = (
-                "canonical-literal" if expand == "literal" else "kfind-morphology"
+                "raw-literal" if expand == "literal" else "kfind-morphology"
             )
             yield Adapter(
                 f"native-{label}",
@@ -138,7 +141,7 @@ def adapters(args, resources):
                 (str(args.native), expand, boundary, tagging, robust, precision),
                 "rust",
                 resources=tuple(sorted(profile.items())),
-                compound=precision == "off" and expand != "literal",
+                compound=expand != "literal",
             )
     for label, binding in args.wasm:
         yield Adapter(

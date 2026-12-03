@@ -83,6 +83,11 @@ export const benchmarksGroup: DocumentGroupIndex = {
             ['dataset', '데이터셋', 'Dataset'],
             ['metrics', '지표', 'Metrics'],
             ['limits', '해석 한계', 'Interpretation limits'],
+            [
+              'particle-search',
+              '조사 검색 별도 평가',
+              'Separate particle search evaluation',
+            ],
           ],
         ),
         page(

@@ -1,74 +1,29 @@
-<Eyebrow>BENCHMARKS · PERFORMANCE</Eyebrow>
+<Eyebrow>Benchmarks · performance</Eyebrow>
 
-# Performance measurement
+# Performance measurements
 
-A one-shot CLI run includes process startup, resources, compilation, file search, and output. Repeated matcher measurements reuse the same compiled query. New-query compilation is measured separately.
-
-The rows below are separate workloads. Native standard-text and CLI results use revision `1b91f98c`. Chrome uses revision `55be7ba4`. Native ran on Apple M1 Max. Chrome repeated the query using the same matcher.
-
-| Workload                                       | Observation                                              |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| Native · 1,000 Canonical cases, Full POS Smart | 32,078 cases/s · p95 76.2 µs                             |
-| One-shot CLI · 100 MiB, dense Smart            | 3,755.60 ms                                              |
-| One-shot CLI · 1 GiB, Smart                    | 1,215.44 ms                                              |
-| Chrome · 1 MiB, Any · main thread              | First search 32.4 ms · repeated p50 / p95 11.8 / 12.3 ms |
-| Chrome · 1 MiB, Any · Worker                   | First search 32.5 ms · repeated p50 / p95 11.8 / 12.2 ms |
-
-The 1 MiB Chrome Worker search returned all 941 UTF-16 ranges. Linear memory after the search was 5,177,344 bytes.
-
-A compilation-only experiment measured 217.86 ms to prepare 1,000 new Full POS Smart Derivation queries at `55be7ba4`. The source reports break out source sizes from 4 KiB to 1 GiB, candidate density, Native initialization, and RSS.
-
-[Native measurements](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [Same-workload comparisons and raw observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-performance-20-final.md)
+One-shot CLI runs measure from process startup through output. Prepared matcher runs reuse a compiled query. The [integration report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md) contains observations and reproduction commands.
 
 ## Workloads [#workloads]
 
-Morphology measures fresh-process initialization, cases per second, p95, and RSS. Query compile, matcher scan, 1 GiB file scan, npm startup, and TUI indexing have separate entrypoints.
+### Native and external analyzer costs [#native-policies]
 
-The regex baseline runs each of seven queries against the same single file in a fresh process. It reports batch wall time separately for kfind and each rg or grep combination.
+The table shows medians across five fresh processes after one warm-up on 1,000 Canonical cases. External analyzers preprocess the source before span lookup. kfind compiles the query and searches the source for spans. See the [quality table](/benchmarks#canonical-quality) for returned ranges.
 
-Lock wait and build time are excluded from workload time. They remain part of the recorded environment and revision.
+<IntegrationPerformance />
 
-<WorkflowPerformance />
+### First and repeated WASM searches [#wasm-recovery]
 
-### Native execution cost by policy [#native-policies]
+Node.js and Chrome measurements cover first compilation, first search, prepared-query latency, and linear memory. Return arrays are compared across resource load orders and recompilation. [Platform observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#플랫폼과-좌표)
 
-At measured source `55be7ba4`, approximately 2 MiB of natural text was supplied as separate documents. Values are medians of five fresh processes. Initialization is measured separately from reading resources. Query p50 includes compilation, search across the documents, and result collection for supported queries. Syntax and Frame timings cover the queries those policies can run, which leaves one compound query outside their workload. Compare throughput across runs of the same policy.
+### Large Markdown and source comments [#structured-files]
 
-| Policy           | Initialization (ms) | Query p50 (ms) | Queries/s | Peak RSS (MiB) |
-| ---------------- | ------------------: | -------------: | --------: | -------------: |
-| Smart Inflection |               35.96 |          42.77 |     15.83 |          65.61 |
-| Smart Derivation |               35.87 |          45.23 |     15.16 |          66.80 |
-| Exploratory      |               35.94 |          88.07 |      5.43 |          66.27 |
-| Syntax           |               35.87 |          36.32 |     16.15 |          65.91 |
-| Frame            |               47.11 |          47.73 |     12.49 |          87.34 |
+Median peak RSS was 90.66 MiB for 17.0 MB of Markdown in Auto scope, 88.58 MiB for 16.2 MB of consecutive comments, and 193.19 MiB for a four-file parallel search. [Source inputs and measurement conditions](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#파일-검색과-구조화-메모리)
 
-### Repeated WASM recovery [#wasm-recovery]
+## Distribution size and statistics [#statistics]
 
-A separate `8e2fae3b` observation ran All-profile Exploratory 100 times on 95,744 bytes of natural text. Node, Chrome main thread, and Chrome Worker returned the same 72 detailed matches.
+Distribution assets include WASM, Full POS, components, enriched predicates, and frames. The [integration report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#배포-크기) records sizes in bytes alongside process RSS and WASM linear memory.
 
-| Runtime                  | p50 (ms) | p95 (ms) |
-| ------------------------ | -------: | -------: |
-| Node 26.11.1             |    5.360 |    6.665 |
-| Chrome 158 · main thread |      5.6 |      6.6 |
-| Chrome 158 · Worker      |      5.6 |      6.6 |
+## Regression evaluation [#regression]
 
-WASM linear memory for the natural text was 41,025,536 bytes. Median peak Node RSS was 238,608 KiB. RSS includes the runtime and returned objects outside WASM.
-
-## Distribution sizes and statistics [#statistics]
-
-Distribution sizes come from the reproduced build at `62de1ed0` and use bytes. The table gives WASM binary sizes. The KFPF1 frames ship as a separate 1,681,104-byte file, and the other dictionaries ship as separate resources. Core and Contextual npm tarballs are 15,151,890 and 1,947,010 bytes, respectively.
-
-| WASM       | Uncompressed |      gzip | Brotli q5 |
-| ---------- | -----------: | --------: | --------: |
-| Core       |    2,556,651 |   890,445 |   766,749 |
-| Contextual |    2,742,207 |   968,635 |   834,450 |
-| Robust     |    2,643,637 |   929,339 |   798,977 |
-| All        |    2,781,141 | 1,000,524 |   865,764 |
-
-Morphology backends use one warm-up and five measurements. The regex baseline uses two warm-ups and ten measurements. Reports give the median, minimum, maximum, and p95 of repeated observations. Throughput, latency, elapsed time, and size each use their own units.
-
-## Regression decision [#regression]
-
-Baseline and candidate use identical toolchains, resources, input checksums, and options. Adoption decisions consider execution cost alongside changes in search results observed in the quality evaluation.
-
-Unfavorable changes and noise ranges remain visible, and unknown causes are labeled as inference.
+Baseline and candidate use identical toolchains, resources, input digests, and search policies. Comparisons consider execution cost and changes to returned ranges under the same policy.

@@ -1,20 +1,24 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 
 const [binaryArg, dataArg, mode = "score"] = process.argv.slice(2);
-assert(binaryArg && dataArg && ["score", "inspect", "documents"].includes(mode),
-  "usage: node natural-corrections-2.mjs KFIND DATA_DIR [score|inspect|documents]");
+assert(binaryArg && dataArg && ["score", "inspect", "documents", "comment-documents"].includes(mode),
+  "usage: node natural-corrections-2.mjs KFIND DATA_DIR [score|inspect|documents|comment-documents]");
 const binary = resolve(binaryArg);
 const dataDir = resolve(dataArg);
 const hash = (data) => createHash("sha256").update(data).digest("hex");
-const manifest = readFileSync(new URL("natural-corrections-2.tsv", import.meta.url), "utf8");
+const commentDocuments = mode === "comment-documents";
+const manifest = readFileSync(new URL(commentDocuments ? "natural-source-comments-2.tsv" : "natural-corrections-2.tsv",
+  import.meta.url), "utf8");
 const [header, ...rows] = manifest.trimEnd().split("\n");
 const keys = header.split("\t");
-const annotations = mode === "documents"
-  ? readFileSync(new URL("natural-corrections-documents-2.tsv", import.meta.url), "utf8")
+const annotations = mode === "documents" || commentDocuments
+  ? readFileSync(new URL(commentDocuments ? "natural-source-comments-documents-2.tsv" : "natural-corrections-documents-2.tsv",
+    import.meta.url), "utf8")
   : undefined;
 const documentGold = annotations?.trimEnd().split("\n").slice(1).map((row) => row.split("\t"));
 const sources = new Map();
@@ -79,9 +83,9 @@ function documentRanges(text, annotations) {
   }));
 }
 
-function search(text, query, options) {
-  const result = spawnSync(binary, ["--data-dir", dataDir, "--raw", "--json",
-    ...options, "--", query, "-"], { input: text, encoding: "utf8" });
+function search(text, query, options, file) {
+  const result = spawnSync(binary, ["--data-dir", dataDir, file ? "--comments" : "--raw", "--json",
+    ...options, "--", query, file ?? "-"], { input: file ? undefined : text, encoding: "utf8" });
   assert([0, 1, 2].includes(result.status) && (result.status !== 2 || result.stdout),
     result.stderr || String(result.error));
   const candidates = result.stdout.split("\n").filter(Boolean).flatMap((line) => {
@@ -110,17 +114,25 @@ for (const row of rows) {
       : goldRanges(line.text, anchor, span, entry.additional_tokens);
     const matches = {};
     if (mode !== "inspect") {
-      for (const [policy, options] of [
-        ["smart", []], ["fuzzy", ["--fuzzy"]], ["precise", ["--precise"]],
-        ["combined", ["--fuzzy", "--precise"]],
-      ]) {
-        const result = search(entries ? source.text : line.text, `${entry.pos}:${entry.query}`, options);
-        matches[policy] = { ranges: [...result.ranges], diagnostics: result.diagnostics };
+      const directory = commentDocuments ? mkdtempSync(join(tmpdir(), "kfind-comment-eval-")) : undefined;
+      const file = directory ? join(directory, basename(entry.path)) : undefined;
+      try {
+        if (file) writeFileSync(file, source.text);
+        for (const [policy, options] of [
+          ["smart", []], ["fuzzy", ["--fuzzy"]], ["precise", ["--precise"]],
+          ["combined", ["--fuzzy", "--precise"]],
+        ]) {
+          const result = search(entries ? source.text : line.text, `${entry.pos}:${entry.query}`, options, file);
+          matches[policy] = { ranges: [...result.ranges], diagnostics: result.diagnostics };
+        }
+      } finally {
+        if (directory) rmSync(directory, { recursive: true, force: true });
       }
     }
     tests.push({ name, line: line.line, sourceHash: source.hash, gold: [...target], matches });
   }
-  reports.push({ id: entry.id, kind: entry.kind, pullRequest: `https://github.com/${entry.repo}/pull/${entry.pr}`, tests });
+  const source = entry.pr ? `pull/${entry.pr}` : `commit/${entry.after_revision}`;
+  reports.push({ id: entry.id, kind: entry.kind, source: `https://github.com/${entry.repo}/${source}`, tests });
 }
 
 function metrics(rows, policy) {
@@ -179,6 +191,6 @@ if (mode !== "inspect") {
 }
 
 console.log(JSON.stringify({
-  unit: mode === "documents" ? "document" : "line",
+  unit: commentDocuments ? "source-comments" : mode === "documents" ? "document" : "line",
   fixture: hash(manifest), annotations: annotations && hash(annotations), quality, reports,
 }, null, 2));

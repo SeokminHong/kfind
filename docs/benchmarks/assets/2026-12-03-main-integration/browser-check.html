@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>kfind 플랫폼 반환 검증</title>
+<pre id="results">실행 중</pre>
+<script type="module">
+  import { createKfind } from "./package-kfind/browser.js";
+  import { memory } from "./package-kfind/generated/kfind_bg.wasm";
+  import { exercise } from "./platform-workloads.mjs";
+  const output = document.querySelector("#results");
+  try {
+    output.textContent = "엔진을 초기화하는 중";
+    const report = await exercise(createKfind);
+    const complete = { ...report, linearMemory: memory.buffer.byteLength, userAgent: navigator.userAgent };
+    const saved = await fetch("/report", { method: "POST", body: JSON.stringify(complete) });
+    if (!saved.ok) throw new Error(`Report save failed: ${saved.status}`);
+    output.textContent = JSON.stringify(complete);
+    output.dataset.complete = "true";
+  } catch (error) {
+    output.textContent = String(error);
+    output.dataset.complete = "false";
+  }
+</script>
+</html>

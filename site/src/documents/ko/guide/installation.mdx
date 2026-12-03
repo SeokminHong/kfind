@@ -8,15 +8,13 @@
 
 Homebrew는 네이티브 CLI와 전체 품사 사전(Full POS), 보강 용언 사전, 성분 리소스를 함께 설치합니다. Cargo로 소스를 빌드하는 경우에는 외부 리소스를 준비하고 경로를 지정합니다.
 
-npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니다. 패키지에는 full POS 사전, 보강 용언과 compact component 리소스가 들어 있습니다. JavaScript API에서는 호출자가 필요한 리소스를 선택해 전달합니다. npm CLI는 내장 사전을 사용합니다.
-
-`@kfind/contextual`은 기본 검색과 Syntax·Frame Precision을 제공하는 JavaScript 패키지입니다. 호출자가 성분 리소스를 읽어 전달하며, Frame Precision을 사용하려면 문형 파일도 필요합니다. [JavaScript API](/reference/javascript#contextual-api)
+npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니다. 2.0 패키지는 Full POS, 보강 용언, 성분 및 문형 리소스를 포함하며 검색 정책에 따라 필요한 자료를 사용합니다. [JavaScript API](/reference/javascript)
 
 | 항목      | 네이티브 CLI                | npm 경량 CLI                           |
 | --------- | --------------------------- | -------------------------------------- |
 | 파일 탐색 | Git ignore, glob, 파일 유형 | 고정 디렉터리 제외, ignore 파일 미적용 |
 | 입력      | 스트리밍, 명시적 인코딩     | UTF-8 파일·stdin 전체 적재             |
-| 검색 사전 | full POS 사용 가능          | embedded                               |
+| 검색 사전 | 설치한 Full POS 사용        | 패키지의 Full POS 사용                 |
 | 일반 출력 | 일치한 줄과 선택적 문맥     | `path:line:column:surface`             |
 | JSON      | 줄·이벤트 단위              | 개별 일치 단위                         |
 | offset    | byte, encoding 필드 확인    | UTF-16 code unit                       |
@@ -39,15 +37,13 @@ cargo install --locked --path crates/kfind-cli
 
 ## npm 설치 [#npm-installation]
 
-Node.js 20 이상에서 `@kfind/kfind`를 설치하면 프로젝트의 `node_modules/.bin`에 `kfind`가 등록됩니다. `npx`, `pnpm dlx`, `yarn dlx`로 명령을 실행할 수도 있습니다.
-
-같은 배포물을 재현하려면 패키지 이름 뒤에 `@버전`을 붙입니다.
+Node.js 20 이상에서 `@kfind/kfind`를 설치하면 프로젝트에 `kfind` 명령이 등록됩니다. 게시된 배포물은 패키지 이름 뒤에 버전을 지정해 설치합니다. 이 문서의 2.0 API는 저장소에서 빌드한 tarball로 실행할 수 있습니다.
 
 ```bash
-npm install @kfind/kfind
-npx @kfind/kfind 걷다 README.md
-pnpm dlx @kfind/kfind 걷다 README.md
-yarn dlx @kfind/kfind 걷다 README.md
+bash scripts/build-npm-package.sh
+npm pack ./packages/kfind
+npm install /path/to/kfind/kfind-kfind-2.0.0.tgz
+npm exec -- kfind v:걷다 README.md
 ```
 
 ## 설치 확인 [#installation-check]

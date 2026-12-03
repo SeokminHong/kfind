@@ -1,15 +1,12 @@
 use std::collections::BTreeMap;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use kfind::expert::{
-    ContextualMatcher, EngineExt as _, MorphologyMatcher, RobustMatcher, RobustnessPolicy,
-};
 use kfind::{
-    BoundaryPolicy, CoarsePos, CompileOptions, Engine, ExpandMode, NormalizationMode, PhraseMatch,
-    PredicateFrames, ResourceBundle, SearchDiagnostics,
+    Engine, InputScope, PhraseMatch, ResourceBundle, SearchMatcher, SearchMode, SearchQueryOptions,
+    SearchStatus, SourceOptions,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -44,100 +41,56 @@ struct Sample {
     candidate_documents: usize,
     hits: Option<Vec<[usize; 3]>>,
     structural_verification_incomplete: bool,
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    recovery_rules: BTreeMap<&'static str, usize>,
 }
 
 struct Configuration {
-    options: CompileOptions,
+    options: SearchQueryOptions,
     untagged: bool,
-    robustness: Option<RobustnessPolicy>,
-    syntax: bool,
-    frames: Option<PredicateFrames>,
-}
-
-enum Prepared {
-    Standard(MorphologyMatcher),
-    Contextual(ContextualMatcher),
-    Robust(RobustMatcher),
 }
 
 impl Configuration {
-    fn compile(&self, engine: &Engine, query: &Query) -> Result<Prepared> {
-        let mut options = self.options.clone();
-        if !self.untagged && options.expand != ExpandMode::Literal {
-            options.global_pos = query
-                .pos
-                .as_deref()
-                .map(|pos| {
-                    Ok(match pos {
-                        "noun" => CoarsePos::Noun,
-                        "pronoun" => CoarsePos::Pronoun,
-                        "numeral" => CoarsePos::Numeral,
-                        "verb" => CoarsePos::Verb,
-                        "adjective" => CoarsePos::Adjective,
-                        "determiner" => CoarsePos::Determiner,
-                        "adverb" => CoarsePos::Adverb,
-                        "particle" => CoarsePos::Particle,
-                        "interjection" => CoarsePos::Interjection,
-                        "literal" => CoarsePos::Literal,
-                        _ => bail!("unknown POS {pos}"),
-                    })
-                })
-                .transpose()?;
-        }
-        let text = if self.untagged {
+    fn compile(&self, engine: &Engine, query: &Query) -> Result<SearchMatcher> {
+        let text = if self.untagged || self.options.mode == SearchMode::Literal {
             query.untagged_query.as_deref().unwrap_or(&query.query)
         } else {
             &query.query
         };
-        let matcher = if let Some(policy) = self.robustness {
-            Prepared::Robust(engine.compile_robust(text, &options, policy)?)
-        } else if self.syntax || self.frames.is_some() {
-            Prepared::Contextual(engine.compile_contextual(text, &options)?)
+        let pos = if self.untagged || self.options.mode == SearchMode::Literal {
+            None
         } else {
-            Prepared::Standard(engine.compile_morphology(text, &options)?)
+            query.pos.as_deref()
         };
-        Ok(matcher)
+        let tagged = match pos {
+            Some("noun") => "n",
+            Some("pronoun") => "pro",
+            Some("numeral") => "num",
+            Some("verb") => "v",
+            Some("adjective") => "adj",
+            Some("determiner") => "det",
+            Some("adverb") => "adv",
+            Some("particle") => "j",
+            Some("interjection") => "intj",
+            Some("literal") => "lit",
+            Some(pos) => bail!("unknown POS {pos}"),
+            None => return Ok(engine.compile(text, self.options)?),
+        };
+        Ok(engine.compile(&format!("{tagged}:{text}"), self.options)?)
     }
 
-    fn search(
-        &self,
-        matcher: &Prepared,
-        text: &str,
-        incomplete: &mut bool,
-        rules: &mut BTreeMap<&'static str, usize>,
-    ) -> Result<Vec<PhraseMatch>> {
-        Ok(match matcher {
-            Prepared::Standard(matcher) => {
-                let diagnostics = SearchDiagnostics::default();
-                let matches = matcher.find_all_with_diagnostics(text.as_bytes(), &diagnostics);
-                *incomplete |= diagnostics.structural_verification_incomplete();
-                matches
-            }
-            Prepared::Contextual(matcher) => match &self.frames {
-                Some(frames) => matcher.find_all_precision(text, frames)?,
-                None => matcher.find_all_syntax_precision(text)?,
+    fn search(matcher: &SearchMatcher, text: &str, incomplete: &mut bool) -> Vec<PhraseMatch> {
+        let found = matcher.search(
+            text,
+            SourceOptions {
+                scope: InputScope::Raw,
+                ..SourceOptions::default()
             },
-            Prepared::Robust(matcher) => {
-                let (matches, diagnostics) = if self.syntax || self.frames.is_some() {
-                    matcher.find_all_precision(text, self.frames.as_ref())?
-                } else {
-                    matcher.find_all(text)
-                };
-                *incomplete |=
-                    diagnostics.plan_limit_reached || diagnostics.spacing_context_unavailable;
-                matches
-                    .into_iter()
-                    .map(|hit| {
-                        if let Some(recovery) = hit.recovery {
-                            *rules.entry(recovery.rule.id()).or_default() += 1;
-                        }
-                        hit.matched
-                    })
-                    .collect()
-            }
-        })
+        );
+        *incomplete |= found.progress.verification != SearchStatus::Complete;
+        found
+            .matches
+            .into_iter()
+            .map(|hit| hit.routed.matched)
+            .collect()
     }
 }
 
@@ -159,6 +112,7 @@ fn main() -> Result<()> {
     let resource_started = Instant::now();
     let component = resource("KFIND_COMPONENT_RESOURCE")?;
     let full_pos = resource("KFIND_FULL_POS_LEXICON")?;
+    let enriched = resource("KFIND_ENRICHED_PREDICATES")?;
     let frame_bytes = match precision.as_str() {
         "frame" => {
             Some(resource("KFIND_PREDICATE_FRAMES")?.context("KFIND_PREDICATE_FRAMES required")?)
@@ -168,46 +122,38 @@ fn main() -> Result<()> {
     };
     let resource_read_ns = resource_started.elapsed().as_nanos();
     let init_started = Instant::now();
-    let engine = Engine::with_resources(ResourceBundle {
+    let mut engine = Engine::with_resources(ResourceBundle {
         full_pos: full_pos.as_deref(),
         component,
-        ..ResourceBundle::default()
+        enriched_predicates: enriched.as_deref().map(std::str::from_utf8).transpose()?,
     })?;
-    let frames = frame_bytes
-        .as_deref()
-        .map(PredicateFrames::decode)
-        .transpose()?;
+    if let Some(bytes) = &frame_bytes {
+        engine.load_predicate_frames(bytes)?;
+    }
     let initialization_ns = init_started.elapsed().as_nanos();
     let config = Configuration {
-        options: CompileOptions {
-            expand: match expand.as_str() {
-                "literal" => ExpandMode::Literal,
-                "inflection" => ExpandMode::Inflection,
-                "derivation" => ExpandMode::Derivation,
-                _ => bail!("unknown expansion {expand}"),
+        options: SearchQueryOptions {
+            mode: match (expand.as_str(), boundary.as_str()) {
+                ("literal", _) => SearchMode::Literal,
+                ("inflection" | "derivation", "smart") => SearchMode::Smart,
+                ("inflection" | "derivation", "token") => SearchMode::Exact,
+                ("inflection" | "derivation", "any") => SearchMode::Broad,
+                _ => bail!("unknown search mode: {expand} {boundary}"),
             },
-            boundary: match boundary.as_str() {
-                "smart" => BoundaryPolicy::Smart,
-                "token" => BoundaryPolicy::Token,
-                "any" => BoundaryPolicy::Any,
-                _ => bail!("unknown boundary {boundary}"),
+            fuzzy: match robust.as_str() {
+                "off" => false,
+                "exploratory" => true,
+                _ => bail!("unknown recovery {robust}"),
             },
-            normalization: NormalizationMode::Canonical,
-            ..CompileOptions::default()
+            precise: precision != "off",
+            derived: expand == "derivation",
+            ..SearchQueryOptions::default()
         },
         untagged: match tagging.as_str() {
             "untagged" => true,
             "explicit" => false,
             _ => bail!("unknown tagging mode {tagging}"),
         },
-        robustness: match robust.as_str() {
-            "off" => None,
-            "compiled-off" => Some(RobustnessPolicy::Off),
-            "exploratory" => Some(RobustnessPolicy::Exploratory),
-            _ => bail!("unknown recovery {robust}"),
-        },
-        syntax: precision == "syntax",
-        frames,
     };
 
     let mut prepared = BTreeMap::new();
@@ -239,15 +185,10 @@ fn main() -> Result<()> {
         let mut result_ns = 0;
         let mut hits = Vec::new();
         let mut incomplete = false;
-        let mut rules = BTreeMap::new();
         for document in documents {
             let started = Instant::now();
-            let found = config.search(
-                matcher,
-                &workload.documents[document].text,
-                &mut incomplete,
-                &mut rules,
-            )?;
+            let found =
+                Configuration::search(matcher, &workload.documents[document].text, &mut incomplete);
             search_ns += started.elapsed().as_nanos();
             let started = Instant::now();
             hits.extend(
@@ -270,20 +211,29 @@ fn main() -> Result<()> {
             candidate_documents,
             hits: first.then_some(hits),
             structural_verification_incomplete: incomplete,
-            recovery_rules: rules,
         });
     }
-    serde_json::to_writer(
-        io::stdout().lock(),
-        &json!({
+    let mut output = io::stdout().lock();
+    let metadata = json!({
             "version": env!("CARGO_PKG_VERSION"),
             "stages_ns": {
                 "input": input_ns,
                 "resource_read": resource_read_ns,
                 "initialization": initialization_ns,
             },
-            "samples": samples,
-        }),
+    });
+    let metadata = metadata.to_string();
+    write!(
+        output,
+        "{},\"samples\":",
+        metadata.strip_suffix('}').expect("JSON object")
+    )?;
+    let started = Instant::now();
+    serde_json::to_writer(&mut output, &samples)?;
+    write!(
+        output,
+        ",\"serialization_ns\":{}}}",
+        started.elapsed().as_nanos()
     )?;
     Ok(())
 }

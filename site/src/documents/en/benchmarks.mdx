@@ -1,116 +1,50 @@
-<Eyebrow>EVIDENCE · QUALITY AND PERFORMANCE</Eyebrow>
+<Eyebrow>Quality and performance</Eyebrow>
 
 # Benchmarks
 
 <Lead>
 
-Morphology quality and execution cost are measured as separate workloads. Every quality comparison includes raw and contract-adjusted results. Initialization, throughput, latency, and memory retain their own units.
+kfind 2.0 search quality is scored against source spans. Execution costs cover initialization, query preparation, first and repeated searches, and memory.
 
 </Lead>
 
-Each table groups results that share a dataset and scoring criteria. Separate tables identify runs with different revisions or resources.
-
 ## Evaluation scope [#evaluation-scope]
 
-Canonical evaluates 500 positive and 500 negative query–sentence pairs across 745 distinct sentences reviewed for standard spelling. kfind, Kiwi, Lindera, MeCab-ko, and KOMORAN are scored on the same pairs.
-
-Robust evaluates 250 positive and 250 negative cases drawn from naturally occurring sentences with errors. Its results report the robustness setting, error location, and denominator.
-
-The query matrix applies multiple positive and negative queries to each sentence. It measures partial recovery and within-sentence false positives. A versioned product-contract registry defines its reviewed expectations.
+Canonical contains 500 positive and 500 negative cases with reviewed standard spelling. Query Matrix applies multiple positive and negative queries to the same sentences across 2,604 cases. Robust contains 250 positive and 250 negative cases with natural KSL errors. The external analyzers return source ranges by matching token lemmas and POS tags. The [integration report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md) describes the conditions and differences in returned spans.
 
 ## Raw and contract-adjusted metrics [#quality-contract]
 
-Raw metrics preserve the source corpus gold. TP, FP, TN, FN, precision, recall, and F1 are reported without modification.
-
-Contract-adjusted scoring applies case decisions fixed before execution to the same predictions. The product input contract defines the adjusted denominator. See the [quality contract](/benchmarks/contract) for the grounds for reclassification and exclusion.
-
-A contract-adjusted confusion matrix adds a superscript c to each raw abbreviation: TPᶜ, FPᶜ, TNᶜ, and FNᶜ. A dataset without contract reviews keeps its raw expectations and records a reviewed-case count of zero.
+Raw scoring uses the original labels. Contract-adjusted scoring uses the [quality contract](/benchmarks/contract) decisions fixed before execution. Tables report TP/FP/TN/FN followed by precision, recall, and F1 for each basis. When no cases were reviewed, the adjusted results equal the raw results.
 
 ## Canonical quality [#canonical-quality]
 
-Every query specifies a part of speech. Three cases have contract reviews. Each cell shows TP/FP/TN/FN followed by precision/recall/F1 (%).
+<IntegrationQuality workload="canonical" />
 
-| Policy             | Raw                                | Contract-adjusted                  |
-| ------------------ | ---------------------------------- | ---------------------------------- |
-| Literal            | 309/3/497/191 · 99.04/61.80/76.11  | 308/4/497/189 · 98.72/61.97/76.14  |
-| Inflection · Token | 395/0/500/105 · 100.00/79.00/88.27 | 393/0/501/104 · 100.00/79.07/88.31 |
-| Inflection · Any   | 490/7/493/10 · 98.59/98.00/98.29   | 487/8/493/10 · 98.38/97.99/98.19   |
-| Inflection · Smart | 486/0/500/14 · 100.00/97.20/98.58  | 484/0/501/13 · 100.00/97.38/98.67  |
-| Derivation · Smart | 488/0/500/12 · 100.00/97.60/98.79  | 486/0/501/11 · 100.00/97.79/98.88  |
+## Query Matrix quality [#query-matrix-quality]
 
-<WorkflowQuality />
-
-## Query-matrix quality [#query-matrix-quality]
-
-Results for 2,604 paired positive and negative queries against the same sentences, with 25 contract reviews.
-
-| Policy             | Raw                                | Contract-adjusted                  |
-| ------------------ | ---------------------------------- | ---------------------------------- |
-| Inflection · Smart | 1271/3/1299/31 · 99.76/97.62/98.68 | 1269/2/1302/27 · 99.84/97.92/98.87 |
-| Derivation · Smart | 1277/3/1299/25 · 99.77/98.08/98.92 | 1275/2/1302/21 · 99.84/98.38/99.11 |
+<IntegrationQuality workload="query-matrix" />
 
 ## Robust quality [#robust-quality]
 
-Target overlap on 500 natural KSL error cases in the Native candidate without enriched predicates. There were zero contract reviews.
-
-| Policy           | Raw                               | Contract-adjusted                 |
-| ---------------- | --------------------------------- | --------------------------------- |
-| Inflection · Any | 233/6/244/17 · 97.49/93.20/95.30  | 233/6/244/17 · 97.49/93.20/95.30  |
-| Off              | 197/0/250/53 · 100.00/78.80/88.14 | 197/0/250/53 · 100.00/78.80/88.14 |
-| Exploratory      | 211/1/249/39 · 99.53/84.40/91.34  | 211/1/249/39 · 99.53/84.40/91.34  |
-| Syntax           | 197/0/250/53 · 100.00/78.80/88.14 | 197/0/250/53 · 100.00/78.80/88.14 |
-| Frame            | 197/0/250/53 · 100.00/78.80/88.14 | 197/0/250/53 · 100.00/78.80/88.14 |
-
-A separate release audit with enriched predicates scored any match in the document, any intersection with the target, and exact agreement of both boundaries. There were zero contract reviews.
-
-| Policy                   | Raw                                | Contract-adjusted                  |
-| ------------------------ | ---------------------------------- | ---------------------------------- |
-| Document · Off           | 206/0/250/44 · 100.00/82.40/90.35  | 206/0/250/44 · 100.00/82.40/90.35  |
-| Document · Exploratory   | 219/1/249/31 · 99.55/87.60/93.19   | 219/1/249/31 · 99.55/87.60/93.19   |
-| Overlap · Off            | 199/0/250/51 · 100.00/79.60/88.64  | 199/0/250/51 · 100.00/79.60/88.64  |
-| Overlap · Exploratory    | 212/1/249/38 · 99.53/84.80/91.58   | 212/1/249/38 · 99.53/84.80/91.58   |
-| Exact span · Off         | 134/0/250/116 · 100.00/53.60/69.79 | 134/0/250/116 · 100.00/53.60/69.79 |
-| Exact span · Exploratory | 148/1/249/102 · 99.33/59.20/74.19  | 148/1/249/102 · 99.33/59.20/74.19  |
-
-[Resource profiles and raw data](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-2.0.0.md#문맥-정밀과-자연-오류)
+<IntegrationQuality workload="robust" />
 
 ## Morphology queries and regex baselines [#search-strategy-baseline]
 
-This frozen regex-baseline snapshot uses its own measured revision. Seven full-POS morphology queries with explicit POS run once with any and once with smart. The results are compared with a regex that manually enumerates inflected surfaces and another that lists only short stems. Each query has eight positives and eight negatives, for 112 cases.
-
-This fixture was constructed to show which targets each method finds for the same queries and which boundary conditions produce false positives.
-
-The table reports raw and adjusted metrics together so readers can compare false positive counts for Any and Smart under both scoring rules.
+This [separate evaluation](/benchmarks/methodology) compares seven explicit-POS queries with regular expressions listing inflected forms. Each query has eight positive and eight negative cases.
 
 <SearchBaselineEvidence />
 
-## End-to-end search workloads [#comprehensive-workflows]
+## Integration workloads [#comprehensive-workflows]
 
-The workload suite measures setup, repeated queries, and document updates across direct and indexed search. Separate labelled runs show source-span results for kfind modes, Robust and Precision settings, Garu, and Lucene Nori.
-
-See the [comprehensive report and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-02-search-workflows.md) for versions, input sizes, query semantics, environments, and cumulative costs.
+The [final-main integration report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md) provides the revision, resource digests, environment, raw observations, and reproduction commands. See [Performance](/benchmarks/performance) for costs across search policies and platforms.
 
 ## Contextual precision [#release-2-0]
 
-Contextual precision is evaluated on cases where argument attribution competes. Both cohorts have zero contract reviews.
-
-| Policy                                | Raw                            | Contract-adjusted              |
-| ------------------------------------- | ------------------------------ | ------------------------------ |
-| Smart · NSMC (167)                    | 67/48/35/4 · 58.26/94.37/72.04 | 67/48/35/4 · 58.26/94.37/72.04 |
-| Syntax / Frame · NSMC (167)           | 67/43/40/4 · 60.91/94.37/74.03 | 67/43/40/4 · 60.91/94.37/74.03 |
-| Smart / Syntax · Natural objects (18) | 12/6/6/0 · 66.67/100.00/80.00  | 12/6/6/0 · 66.67/100.00/80.00  |
-| Frame · Natural objects (18)          | 12/3/9/0 · 80.00/100.00/88.89  | 12/3/9/0 · 80.00/100.00/88.89  |
-
-[Performance and distribution sizes](/benchmarks/performance) · [Contextual precision audit](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-contextual-release-audit.md)
+The [contextual precision audit](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-contextual-release-audit.md) evaluates competing argument attachments on separate sentences at a fixed revision. The current quality tables show syntax, frames, and Fuzzy combined with Precise separately.
 
 ## Source evidence [#source-evidence]
 
-The Native Canonical, query-matrix, and KSL-overlap measurements use source revision `55be7ba4`. The output-range and diagnostic parity check used `1b91f98c`, which has the same product tree as `db4b40d3`. [Structural verification check](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [Snapshot](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/report.json) · [Raw observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/observations.jsonl.gz)
-
-[The enumerative quotative range audit](https://github.com/kfind-project/kfind/blob/d22c9746bbe05b21e118c722ece75d4905900b48/docs/benchmarks/2026-12-03-enumerative-quotative.md) covers nine targets with `-ㄴ다거나/-는다거나/-다거나` in translated technical documentation. It scores exact line, core, and token ranges in a separate evaluation.
-
-The [nominal typo recovery audit](https://github.com/kfind-project/kfind/blob/886e2250108af4eee77beb42704f9af385c1edf8/docs/benchmarks/2026-12-03-nominal-copula-recovery.md) records where KoLLA jamo edits overlap KSL and compares the recovered nominal's UTF-8 range against a separate correction record.
-
-The approved snapshot records the source report’s Git revision and SHA-256. The report contains the environment, fixture checksums, tool versions, and case-level failures.
-
-The regex baseline and earlier morphology chart snapshots are listed in [reports](/benchmarks/reports).
+- [Methodology](/benchmarks/methodology)
+- [Reproduction](/benchmarks/reproducibility)
+- [Integration data and revision](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)
+- [Previous benchmark reports](https://github.com/kfind-project/kfind/tree/main/docs/benchmarks)

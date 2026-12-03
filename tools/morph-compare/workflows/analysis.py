@@ -179,6 +179,11 @@ def run_metrics(run):
         "setup_ns": setup,
         "first_query_ns": costs[0],
         "query_ns": describe(costs),
+        "compile_ns": describe(
+            [sample["compile_ns"] for sample in samples if sample["compile_ns"] is not None]
+        ),
+        "search_ns": describe([sample["search_ns"] for sample in samples if "search_ns" in sample]),
+        "result_ns": describe([sample["result_ns"] for sample in samples if "result_ns" in sample]),
         "prepared_query_ns": describe(
             [sample["total_ns"] for sample in samples if sample["compile_ns"] is None]
         ),
