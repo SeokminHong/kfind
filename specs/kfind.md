@@ -98,24 +98,26 @@
 
 ## 2. 아키텍처
 
-기본 아키텍처는 다음과 같다.
-
-```text
-입력 쿼리
-  → 정규화
-  → 품사 및 사전 항목 조회
-  → 어휘 교체 규칙 적용
-  → 활용·조사·어미 프로그램 생성
-  → 검색 앵커 선택
-  → 단일 또는 다중 문자열 matcher 구성
-
-파일 코퍼스
-  → ignore 규칙 기반 병렬 순회
-  → 바이트 단위 검색
-  → 앵커 hit 주변만 형태 규칙 검증
-  → phrase span 결합
-  → bounded streaming output
+```mermaid
+flowchart TD
+  Query["질의와 검색 정책"] --> Compile["정규화와 사전 조회 · 후보 프로그램 컴파일"]
+  Files["파일 순회와 디코딩"] --> Source["입력 범위 선택"]
+  Memory["Rust · JavaScript 원문"] --> Source
+  Source --> Raw["원문 바이트"]
+  Source --> Project["문서 또는 주석의 논리 영역과 원문 매핑"]
+  Compile --> Match["앵커 탐색과 국소 형태 검증"]
+  Raw --> Match
+  Project --> Match
+  Match --> Phrase["질의 순서와 간격에 따른 구 결합"]
+  Match --> Advanced["단일 Smart 질의의 입력 복구 및 정밀 검증"]
+  Phrase --> Result["원문 범위와 검색 완료 상태"]
+  Advanced --> Result
+  Result --> Output["CLI 행·열 또는 Rust UTF-8 · JavaScript UTF-16 범위"]
 ```
+
+기본 네이티브 원문 검색은 파일의 줄을 스트리밍한다. 문서·주석과 네이티브 복구·정밀 검색은
+디코딩한 텍스트에서 검증한 뒤 물리 범위를 출력한다. 주석 내부의 Markdown은 매핑을 합성해
+표현 구분자로 나뉜 물리 조각을 함께 보존한다.
 
 기본 실행 경로에는 Kiwi, Lindera, MeCab 계열 분석기를 포함하지 않는다. 런타임 모델 다운로드도 하지 않는다.
 
