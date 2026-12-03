@@ -178,6 +178,15 @@ impl Kfind {
             .map(|inner| Matcher { inner })
             .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))
     }
+
+    /// Compiles a physical substring without interpreting query syntax.
+    #[wasm_bindgen(js_name = compileLiteral)]
+    pub fn compile_literal(&self, text: &str) -> Result<Matcher, JsError> {
+        self.inner
+            .compile_literal(text)
+            .map(|inner| Matcher { inner })
+            .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))
+    }
 }
 
 fn initialization_error(error: kfind::DataError) -> JsError {

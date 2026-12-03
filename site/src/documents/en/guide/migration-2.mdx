@@ -12,11 +12,11 @@ Default search uses Inflection, Smart, and NFC. POS tags, phrase search, CLI exi
 
 The native CLI and Rust report byte offsets. JavaScript and the npm CLI report UTF-16 code-unit offsets. JavaScript’s new `candidatePlan()` returns candidate conditions in `version: 1` format. Use your source index to find candidates and verify them against the same source text.
 
-Unquoted parentheses group phrases and alternatives in 2.0. To search for a parenthesis character, quote it as in `lit:"("`. Unmatched parentheses and empty groups that 1.1.0 treated as text now produce query errors.
+Unquoted parentheses group phrases and alternatives in a regular query. To find a parenthesis character, use `--literal '('`. If an earlier `--literal` call used phrase or alternative syntax, tag its literal atoms, as in `lit:사과 | lit:배`.
 
 ```bash
 printf '길을 걸었다.\n' | kfind --pos verb 걷다
-printf '(괄호)\n' | kfind --boundary any 'lit:"("'
+printf '(괄호)\n' | kfind --literal '('
 ```
 
 ```javascript

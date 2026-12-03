@@ -28,6 +28,8 @@
 
 ## resource 초기화 [#resources]
 
+`Engine::compile_literal(text)`는 공백과 기호를 포함한 원문 부분 문자열의 매처를 만듭니다.
+
 `Engine::with_resources`는 선택적 full POS, enriched predicate와 구성 요소를 하나의 profile로 검증합니다. `Engine::new`는 embedded profile을 만듭니다.
 
 `CompileOptions::default()`는 Smart 경계와 활용 확장을 사용합니다. `Engine`에 전달한 전체 품사 사전, 보강 용언 사전과 성분 리소스는 여러 매처에서 재사용할 수 있습니다. Smart 계획에 필요한 성분 리소스가 없으면 질의 컴파일에 실패합니다.

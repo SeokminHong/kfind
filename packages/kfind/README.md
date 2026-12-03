@@ -78,6 +78,9 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 `--literal`, `--input-format`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
 순회하며 full POS가 필요한 검색은 native CLI를 사용해야 합니다.
 
+`--literal`은 공백과 기호를 포함한 질의 인수 전체를 원문 부분 문자열로 찾습니다.
+JavaScript에서는 같은 검색을 `engine.compileLiteral(text)`로 준비할 수 있습니다.
+
 패키지는 다음 asset을 export합니다.
 
 - `@kfind/kfind/assets`

@@ -163,7 +163,10 @@ fn grouped_alternatives_find_lines_with_different_atom_paths() {
     let args = Args::try_parse_from([
         "kfind",
         "--embedded",
-        "--literal",
+        "--expand",
+        "literal",
+        "--pos",
+        "literal",
         "--max-gap",
         "1",
         "--json",
@@ -184,6 +187,24 @@ fn grouped_alternatives_find_lines_with_different_atom_paths() {
     assert_eq!(records[0]["spans"][1]["atom"], 2);
     assert_eq!(records[1]["spans"][0]["atom"], 1);
     assert_eq!(records[1]["spans"][1]["atom"], 3);
+}
+
+#[test]
+fn literal_search_preserves_spacing_syntax_and_unicode_representation() {
+    let needle = r#"n:("걷다" |  \'길')"#;
+    let line = format!("🙂{needle}끝");
+    let source = format!(
+        "{}\n{}\n{line}\n",
+        line.replace("  ", " "),
+        line.replace("걷다", "걷다"),
+    );
+    let args =
+        Args::try_parse_from(["kfind", "--literal", "--input-format", "markdown", needle]).unwrap();
+    let (status, stdout, stderr) = run(args, source.as_bytes(), false);
+
+    assert_eq!(status, ExitStatus::Match);
+    assert_eq!(stdout, format!("{line}\n").as_bytes());
+    assert!(stderr.is_empty());
 }
 
 #[test]

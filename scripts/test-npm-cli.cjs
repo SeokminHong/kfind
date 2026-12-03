@@ -73,6 +73,18 @@ try {
   assert.equal(stdin.status, 0, stdin.stderr);
   assert.equal(stdin.stdout, "<stdin>:1:4:걸어\n");
 
+  const literal = 'n:("걷다" |  \\길)';
+  const literalCharacters = execute(
+    ["--literal", "--input-format", "markdown", "--json", literal],
+    {
+      input: `${literal.replace("  ", " ")}\n**${literal}**\n`,
+    },
+  );
+  assert.equal(literalCharacters.status, 0, literalCharacters.stderr);
+  const literalHit = JSON.parse(literalCharacters.stdout.trim());
+  assert.equal(literalHit.line, 2);
+  assert.equal(literalHit.surface, literal);
+
   const noMatch = execute([
     "--literal",
     "없음",

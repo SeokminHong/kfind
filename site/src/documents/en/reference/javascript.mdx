@@ -32,6 +32,7 @@ const engine = Kfind.withResources({
 ## Kfind and Matcher [#engine]
 
 `Kfind.withResources(&#123; fullPos?, enrichedPredicates?, component? })` creates a complete profile. `compile(query, options)` returns a reusable `Matcher`.
+`compileLiteral(text)` compiles a source substring, including its whitespace and punctuation.
 
 Callers read resources and pass them as strings or `Uint8Array` values.
 

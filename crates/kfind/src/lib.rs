@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use kfind_data::{COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, decode_component_resource};
 use kfind_matcher::MorphMatcher;
-use kfind_query::{LexiconQueryAnalyzer, compile_query};
+use kfind_query::{LexiconQueryAnalyzer, compile_literal_query, compile_query};
 
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_data::PredicateFrames;
@@ -175,6 +175,12 @@ impl Engine {
             _ => MorphMatcher::new(plan),
         }?;
         Ok(Matcher::from(matcher))
+    }
+
+    /// Compiles a physical substring. Whitespace and query syntax are ordinary characters.
+    pub fn compile_literal(&self, text: &str) -> Result<Matcher, CompileMatcherError> {
+        let plan = compile_literal_query(text, &self.analyzer)?;
+        Ok(Matcher::from(MorphMatcher::new(Arc::new(plan))?))
     }
 
     /// Compiles a query with optional, experimental source recovery.

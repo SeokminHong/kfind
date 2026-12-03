@@ -49,7 +49,7 @@ function usage() {
   --normalization <nfc|canonical|none>
   --max-gap <정수>
   --input-format <raw|auto|prose|markdown|c-comments|rust-comments|hash-comments|sql-comments|semicolon-comments|html-comments>
-  --literal                 형태 확장 없이 질의 문자열 검색
+  --literal                 질의에 입력한 문자 그대로 원문에서 검색
   --json                    match마다 JSON object 한 줄 출력
   -h, --help                도움말 출력
   -V, --version             버전 출력
@@ -177,6 +177,18 @@ function parseArguments(arguments_) {
   const [query, ...paths] = positional;
   if (query === undefined || query.length === 0) {
     throw new UsageError("검색 질의가 필요합니다.");
+  }
+  if (
+    compileOptions.literal &&
+    (compileOptions.boundary !== undefined ||
+      compileOptions.normalization !== undefined ||
+      compileOptions.maxGap !== undefined ||
+      (compileOptions.expand !== undefined &&
+        compileOptions.expand !== "literal") ||
+      (compileOptions.pos !== undefined &&
+        !["auto", "literal"].includes(compileOptions.pos)))
+  ) {
+    throw new UsageError("--literal과 함께 사용할 수 없는 검색 옵션입니다.");
   }
   return { kind: "search", compileOptions, inputFormat, json, paths, query };
 }
@@ -321,6 +333,15 @@ function writeMatches(path, text, matches, json) {
 }
 
 async function compileMatcher(query, options) {
+  if (options.literal) {
+    const engine = new Kfind();
+    try {
+      return { engine, matcher: engine.compileLiteral(query) };
+    } catch (error) {
+      engine.free();
+      throw error;
+    }
+  }
   const enrichedPredicates = await readFile(enrichedPredicatesUrl, "utf8");
   const engine = Kfind.withResources({ enrichedPredicates });
   try {
