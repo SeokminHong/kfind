@@ -10,13 +10,13 @@ It returns completed tokens and internal spans verified as components of the req
 
 ## Token boundary [#token]
 
-`token` requires Unicode word boundaries at the core start and the end of all consumed material. It excludes component-internal matches and suits independent-token checks.
+`--exact` requires Unicode word boundaries at the core start and after the last inflection or particle.
 
 The matcher consumes permitted particles or endings and then checks the token boundary.
 
 ## Any boundary [#any]
 
-`any` imposes no left or right token boundary and returns spans verified by generated programs. Use it for broad collection and recall-oriented automation.
+`--broad` returns spans verified by generated programs anywhere inside words. Use it for broad collection and recall-oriented automation.
 
 When `이` after a word-initial noun is part of a complete copula form, `any` leaves it out of the noun match. For example, `n:일품` returns `일품` in `일품이었다`.
 
@@ -26,4 +26,4 @@ Searches for `것` and `거` can match `겁니다` and `겁니까` when the prec
 
 The same resource verifies auxiliaries attached after an `-아/-어` connective and returns the entire word form. For example, `v:고치다` returns `고쳐주신다`.
 
-Combine `--literal --boundary any` for literal substring search. The expansion option controls which forms the matcher searches for.
+Use `kfind --broad 'lit:"검증했다"' src` to find a literal substring.

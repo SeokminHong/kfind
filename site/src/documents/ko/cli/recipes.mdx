@@ -23,8 +23,8 @@ kfind --pos verb 걷다 docs src
 - [WebAssembly 플레이그라운드](/playground)
 
 ```bash
-kfind --pos verb --boundary smart 걷다 docs src
-kfind --pos verb --boundary any --json 걷다 docs src
+kfind --pos verb 걷다 docs src
+kfind --pos verb --broad --json 걷다 docs src
 ```
 
 ## 형태소 분석기와 형태 검색 엔진 [#analyzer-and-search-engine]
@@ -39,8 +39,8 @@ kfind --pos verb --boundary any --json 걷다 docs src
 함수명 주변의 한국어 주석과 문서를 탐색할 때는 넓은 `any`로 후보를 모은 뒤 `smart`로 다시 검증합니다. 정확한 identifier에는 literal mode를 사용합니다.
 
 ```bash
-kfind --pos verb --boundary any 변경하다 src
-kfind --pos verb --boundary smart 변경하다 src
+kfind --pos verb --broad 변경하다 src
+kfind --pos verb 변경하다 src
 kfind --literal parse_query crates
 ```
 
@@ -58,6 +58,6 @@ kfind --literal contract-adjust docs site/src
 다음 명령은 네이티브 CLI의 일치 레코드에서 경로, 줄 번호, 원문과 일치 범위를 추출합니다. `spans`에는 표면형과 형태 근거가 함께 들어 있습니다.
 
 ```bash
-kfind --pos verb --boundary any --json 검증하다 crates/kfind-query |
+kfind --pos verb --broad --json 검증하다 crates/kfind-query |
   jq -c 'select(.type == "match") | {path, line, text, spans, offset_unit}'
 ```

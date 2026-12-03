@@ -161,6 +161,33 @@ fn literal_resolves_both_mode_axes() {
 }
 
 #[test]
+fn shape_flags_compose_with_derivation_and_reject_conflicting_options() {
+    let args = Args::try_parse_from(["kfind", "--exact", "--derived", "검증"]).unwrap();
+    let options = args.compile_options().unwrap();
+    assert_eq!(options.boundary, BoundaryPolicy::Token);
+    assert_eq!(options.expand, ExpandMode::Derivation);
+
+    for flags in [
+        &["--exact", "--broad"][..],
+        &["--broad", "--literal"],
+        &["--exact", "--boundary", "token"],
+        &["--derived", "--expand", "derivation"],
+        &["--check-data", "--derived"],
+    ] {
+        // Contradictory search or command modes must fail before loading resources.
+        let has_query = flags[0] != "--check-data";
+        let error = Args::try_parse_from(
+            ["kfind"]
+                .into_iter()
+                .chain(flags.iter().copied())
+                .chain(has_query.then_some("검증")),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), clap::error::ErrorKind::ArgumentConflict);
+    }
+}
+
+#[test]
 fn literal_rejects_conflicting_pos() {
     let args = Args::try_parse_from(["kfind", "--literal", "--pos", "verb", "걸어"]).unwrap();
 

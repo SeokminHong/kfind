@@ -20,7 +20,7 @@ A given [lemma](/reference/glossary#lemma) and part of speech compile to the sam
 
 2.  **[Recall](/reference/glossary#recall)-first boundary**
 
-    Use `--boundary any` to collect a broad set of candidates. kfind automatically uses the installed full POS lexicon when available.
+    Use `--broad` to collect a broad set of candidates. kfind automatically uses the installed full POS lexicon when available.
 
 3.  **Structured output**
 
@@ -31,8 +31,8 @@ A given [lemma](/reference/glossary#lemma) and part of speech compile to the sam
     Inspect adjacent code and discard irrelevant homographs.
 
 ```bash
-kfind --boundary any --json 'n:사용자 v:검증하다' src
-kfind --boundary any --pos verb --json 걷다 crates
+kfind --broad --json 'n:사용자 v:검증하다' src
+kfind --broad --json v:걷다 crates
 ```
 
 ## Integration installation and removal [#skill-installation]
@@ -78,10 +78,10 @@ A forbidden-expression check can use the `--quiet` exit status. Refactoring disc
 
 ```bash
 kfind --pos verb --quiet 사용하다 docs && exit 1
-kfind --boundary any --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
+kfind --broad --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
 ```
 
-When output is large, narrow the search paths and globs first. Retry with `--boundary smart` when you need structural [precision](/reference/glossary#precision).
+When output is large, narrow the search paths and globs first. Omit `--broad` to use the default structural checks.
 
 ## Integration contract [#integration-contract]
 

@@ -42,13 +42,14 @@ function usage() {
   kfind '걷다|사용자' src
 
 옵션:
-  --expand <literal|inflection|derivation>
-  --boundary <smart|token|any>
+  --exact                   독립 어절의 활용형과 조사 결합 검색
+  --broad                   어절 내부까지 형태 검색
+  --derived                 관련 파생 표제어의 활용형 포함
   --pos <auto|noun|pronoun|numeral|verb|adjective|determiner|adverb|particle|interjection|literal>
   --normalization <nfc|canonical|none>
   --max-gap <정수>
   --input-format <raw|auto|prose|markdown|c-comments|rust-comments|hash-comments|sql-comments|semicolon-comments|html-comments>
-  --literal                 --expand literal 단축 옵션
+  --literal                 형태 확장 없이 질의 문자열 검색
   --json                    match마다 JSON object 한 줄 출력
   -h, --help                도움말 출력
   -V, --version             버전 출력
@@ -74,6 +75,8 @@ function parseArguments(arguments_) {
   let json = false;
   let inputFormat = "raw";
   let optionsEnabled = true;
+  let boundaryFlag;
+  let derived = false;
 
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
@@ -93,6 +96,19 @@ function parseArguments(arguments_) {
     }
     if (argument === "--literal") {
       compileOptions.literal = true;
+      continue;
+    }
+    if (argument === "--exact" || argument === "--broad") {
+      if (boundaryFlag) {
+        throw new UsageError(
+          `${boundaryFlag}와 ${argument}는 함께 지정할 수 없습니다.`,
+        );
+      }
+      boundaryFlag = argument;
+      continue;
+    }
+    if (argument === "--derived") {
+      derived = true;
       continue;
     }
     if (argument === "--json") {
@@ -142,6 +158,22 @@ function parseArguments(arguments_) {
     throw new UsageError(`알 수 없는 옵션입니다: ${argument}`);
   }
 
+  if (boundaryFlag) {
+    if (compileOptions.boundary !== undefined || compileOptions.literal) {
+      throw new UsageError(
+        `${boundaryFlag}는 --boundary, --literal과 함께 지정할 수 없습니다.`,
+      );
+    }
+    compileOptions.boundary = boundaryFlag === "--exact" ? "token" : "any";
+  }
+  if (derived) {
+    if (compileOptions.expand !== undefined || compileOptions.literal) {
+      throw new UsageError(
+        "--derived는 --expand, --literal과 함께 지정할 수 없습니다.",
+      );
+    }
+    compileOptions.expand = "derivation";
+  }
   const [query, ...paths] = positional;
   if (query === undefined || query.length === 0) {
     throw new UsageError("검색 질의가 필요합니다.");

@@ -23,8 +23,8 @@ Start with bounded paths and inspect the results and provenance. Add the `smart`
 - [WebAssembly playground](/playground)
 
 ```bash
-kfind --pos verb --boundary smart 걷다 docs src
-kfind --pos verb --boundary any --json 걷다 docs src
+kfind --pos verb 걷다 docs src
+kfind --pos verb --broad --json 걷다 docs src
 ```
 
 ## Analyzer and search engine [#analyzer-and-search-engine]
@@ -39,8 +39,8 @@ A morphological analyzer identifies morphemes and lemmas in source text. kfind s
 For Korean comments and documentation near symbols, collect candidates with broad `any` and verify them again with `smart`. Use literal mode for exact identifiers.
 
 ```bash
-kfind --pos verb --boundary any 변경하다 src
-kfind --pos verb --boundary smart 변경하다 src
+kfind --pos verb --broad 변경하다 src
+kfind --pos verb 변경하다 src
 kfind --literal parse_query crates
 ```
 
@@ -58,6 +58,6 @@ kfind --literal contract-adjust docs site/src
 The command extracts the path, line, source text, and spans from native CLI match records. Each span retains the matched form and its morphological evidence.
 
 ```bash
-kfind --pos verb --boundary any --json 검증하다 crates/kfind-query |
+kfind --pos verb --broad --json 검증하다 crates/kfind-query |
   jq -c 'select(.type == "match") | {path, line, text, spans, offset_unit}'
 ```

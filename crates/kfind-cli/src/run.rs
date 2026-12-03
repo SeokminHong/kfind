@@ -24,8 +24,8 @@ use serde::Serialize;
 
 use crate::output::{FullPosNotRequiredReason, FullPosStatus, write_safe_path, write_safe_text};
 use crate::{
-    AgentHookError, Args, BoundaryArg, EncodingArg, InitError, Language, OutputError,
-    OutputOptions, OutputWriter, SortArg,
+    AgentHookError, Args, EncodingArg, InitError, Language, OutputError, OutputOptions,
+    OutputWriter, SortArg,
 };
 
 const FULL_POS_FILE: &str = "lexicon.bin";
@@ -233,13 +233,13 @@ fn write_no_match_hints(
                 .as_bytes(),
         )
         .map_err(CliError::Stderr)?;
-    if args.boundary != Some(BoundaryArg::Any) {
+    if args.boundary_policy() != Some(kfind_query::BoundaryPolicy::Any) && !args.literal {
         writer
             .write_all(
                 language
                     .select(
-                        "  - Try --boundary any to include matches inside larger tokens.\n",
-                        "  - 더 큰 token 내부도 검색하려면 --boundary any를 사용해 보세요.\n",
+                        "  - Try --broad to include matches inside larger words.\n",
+                        "  - 어절 내부까지 검색하려면 --broad를 사용해 보세요.\n",
                     )
                     .as_bytes(),
             )

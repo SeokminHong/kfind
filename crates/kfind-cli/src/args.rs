@@ -115,6 +115,7 @@ pub enum AgentArg {
     disable_help_flag = true,
     disable_version_flag = true,
     args_conflicts_with_subcommands = true,
+    group(ArgGroup::new("boundary_mode").args(["exact", "broad", "boundary"])),
     group(ArgGroup::new("integration_mode").args(["init", "uninstall"]))
 )]
 pub struct Args {
@@ -131,12 +132,24 @@ pub struct Args {
     pub pos: Option<PosArg>,
 
     /// Choose literal, inflection, or derivation expansion. Defaults to inflection.
-    #[arg(long, value_enum)]
+    #[arg(long, value_enum, hide = true)]
     pub expand: Option<ExpandArg>,
 
     /// Choose smart, token, or unrestricted boundaries. Defaults to smart.
-    #[arg(long, value_enum)]
+    #[arg(long, value_enum, hide = true)]
     pub boundary: Option<BoundaryArg>,
+
+    /// Match inflected forms and particles at independent word boundaries.
+    #[arg(long, conflicts_with = "literal")]
+    pub exact: bool,
+
+    /// Include matches inside larger words.
+    #[arg(long, conflicts_with = "literal")]
+    pub broad: bool,
+
+    /// Include forms of related derived lemmas.
+    #[arg(long, conflicts_with_all = ["expand", "literal"])]
+    pub derived: bool,
 
     /// Search only the literal query without morphology expansion.
     #[arg(long)]
@@ -246,6 +259,9 @@ pub struct Args {
             "pos",
             "expand",
             "boundary",
+            "exact",
+            "broad",
+            "derived",
             "literal",
             "embedded",
             "max_gap",
@@ -290,6 +306,9 @@ pub struct Args {
             "pos",
             "expand",
             "boundary",
+            "exact",
+            "broad",
+            "derived",
             "literal",
             "embedded",
             "max_gap",
@@ -335,6 +354,9 @@ pub struct Args {
             "pos",
             "expand",
             "boundary",
+            "exact",
+            "broad",
+            "derived",
             "literal",
             "embedded",
             "max_gap",
@@ -399,14 +421,28 @@ impl Args {
 
     pub fn compile_options(&self) -> Result<CompileOptions, CompileOptionError> {
         CompileOptions::resolve(CompileOptionOverrides {
-            expand: self.expand.map(ExpandMode::from),
-            boundary: self.boundary.map(BoundaryPolicy::from),
+            expand: if self.derived {
+                Some(ExpandMode::Derivation)
+            } else {
+                self.expand.map(ExpandMode::from)
+            },
+            boundary: self.boundary_policy(),
             pos: self.pos.and_then(PosArg::coarse),
             normalization: self.unicode_normalization.map(NormalizationMode::from),
             max_gap: self.max_gap,
             literal: self.literal,
             ..CompileOptionOverrides::default()
         })
+    }
+
+    pub fn boundary_policy(&self) -> Option<BoundaryPolicy> {
+        if self.exact {
+            Some(BoundaryPolicy::Token)
+        } else if self.broad {
+            Some(BoundaryPolicy::Any)
+        } else {
+            self.boundary.map(BoundaryPolicy::from)
+        }
     }
 }
 

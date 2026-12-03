@@ -16,8 +16,8 @@ kfind --explain-query --pos verb 걷다
 kfind --explain-no-match 걷다 sample.txt
 
 # Compare only the boundary condition on the same file
-kfind --pos verb --boundary smart 걷다 sample.txt
-kfind --pos verb --boundary any 걷다 sample.txt
+kfind --pos verb 걷다 sample.txt
+kfind --pos verb --broad 걷다 sample.txt
 
 # Search a known surface form from the source
 kfind --literal 걸었다 sample.txt

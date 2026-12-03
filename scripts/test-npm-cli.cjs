@@ -85,6 +85,29 @@ try {
   assert.equal(invalid.status, 2);
   assert.match(invalid.stderr, /알 수 없는 옵션/);
 
+  const morphology = {
+    input: "중국요리와 요리를 골랐다. 길을 걸었다. 입력을 검증했다.\n",
+  };
+  for (const [flags, query, expected] of [
+    [["--exact"], "n:요리", ["요리를"]],
+    [["--broad"], "n:요리", ["요리와", "요리를"]],
+    [["--exact"], "v:걷다", ["걸었다"]],
+    [["--derived"], "n:검증", ["검증했다"]],
+  ]) {
+    const result = execute([...flags, "--json", query], morphology);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(
+      result.stdout
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line).surface),
+      expected,
+    );
+  }
+  const conflictingModes = execute(["--exact", "--broad", "걷다"]);
+  assert.equal(conflictingModes.status, 2);
+  assert.match(conflictingModes.stderr, /함께 지정할 수 없습니다/);
+
   const help = execute(["--help"]);
   assert.equal(help.status, 0, help.stderr);
   assert.match(help.stdout, /kfind \[옵션\]/);

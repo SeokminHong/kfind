@@ -132,6 +132,10 @@ SQLite에서는 기존 연결의 SQL 함수로 직접 검색하거나 1–3 gram
 # 자동 품사와 smart 경계
 kfind 걷다 src docs
 
+# 독립 어절과 파생 표제어
+kfind --exact 검증하다 src
+kfind --derived 검증 src
+
 # 명시적 품사
 kfind --pos noun 사용자 src
 
@@ -145,7 +149,7 @@ kfind 'n:권한 v:검증하다' src --max-gap 24
 kfind --literal '걸어' data.txt
 
 # 기계 판독용 출력
-kfind --boundary any --pos verb --json 걷다 src docs
+kfind --broad --json v:걷다 src docs
 ```
 
 경로를 생략하면 pipe로 받은 stdin을 검색합니다. stdin이 대화형 터미널이면 현재
@@ -206,8 +210,8 @@ kfind 'v:걷다 | n:사용자 | n:검증' src
 | `derivation` | 활용, 등록된 생산적 파생, 사전에서 확인한 파생 어휘를 검색합니다. |
 | `literal`    | 입력 문자열만 검색합니다.                      |
 
-`--literal`은 `--expand literal --pos literal`의 단축 옵션입니다. 형태 확장은
-질의에 지정한 표제어에서 검색할 원문 형태를 생성합니다.
+기본 형태 검색은 조사 결합과 활용형을 포함합니다. `--derived`를 지정하면
+파생 표제어도 찾습니다. `--literal`은 형태 확장 없이 입력 문자열을 찾습니다.
 
 ## 경계 정책
 
@@ -249,16 +253,16 @@ CLI의 `--diagnostics`와 Rust·WASM 복구 API는 복구 완료, 미지원과 �
 
 ## 에이전트 자동화
 
-자동화에서는 각 형태 atom의 품사를 지정하고 `any` 경계와 JSON Lines를 사용합니다.
+자동화에서는 각 형태 atom의 품사를 지정하고 `--broad --json`을 사용합니다.
 설치된 full POS 사전은 자동으로 사용합니다.
 
 ```sh
-kfind --boundary any --pos verb --json 걷다 src docs
-kfind --boundary any --json 'n:사용자 v:검증하다' src
+kfind --broad --json v:걷다 src docs
+kfind --broad --json 'n:사용자 v:검증하다' src
 ```
 
-`any`는 후보를 넓게 보존하므로 호출자는 span 주변의 원문을 확인해야 합니다.
-후보가 많으면 path와 glob을 좁히거나 `smart`로 다시 검색합니다.
+`--broad`는 어절 내부까지 찾습니다. span 주변의 원문을 확인하고, 후보가 많으면
+path와 glob을 좁히거나 기본 형태 검색을 사용합니다.
 
 프로젝트에 코딩 에이전트용 skill과 project hook을 설치하려면 다음 명령을
 사용합니다.

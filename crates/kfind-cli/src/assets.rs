@@ -40,8 +40,8 @@ unrestricted boundaries and JSON Lines output. kfind uses the installed full
 POS lexicon when available.
 .PP
 .EX
-kfind --boundary any --pos verb --json 걷다 src docs
-kfind --boundary any --json 'n:사용자 v:검증하다' src
+kfind --broad --json v:걷다 src docs
+kfind --broad --json 'n:사용자 v:검증하다' src
 .EE
 The agent must inspect context and discard false positives. Narrow the path or
 glob, or retry with smart boundaries when the candidate set is too large.
@@ -205,7 +205,7 @@ mod tests {
         assert!(first_contents[0].contains(".SS Agent automation"));
         assert!(first_contents[0].contains("structural_verification_incomplete"));
         assert!(first_contents[0].contains(".SS Agent integration setup"));
-        assert!(first_contents[0].contains("kfind --boundary any --pos verb --json"));
+        assert!(first_contents[0].contains("kfind --broad --json v:걷다"));
         assert!(first_contents[0].contains("--init --agent codex --agent claude-code"));
         assert!(first_contents[0].contains("--uninstall --agent codex --agent claude-code"));
         assert!(first_contents[1].contains("_kfind"));
@@ -213,8 +213,8 @@ mod tests {
         assert!(first_contents[3].contains("complete -c kfind"));
         assert_eq!(first_contents[4], SKILL_CONTENT);
         for required in [
-            "kfind --boundary any --json",
-            "--pos verb",
+            "kfind --broad --json",
+            "v:검증하다",
             "--literal",
             "--max-gap",
             "v:걷다 | n:사용자",

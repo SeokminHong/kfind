@@ -20,6 +20,6 @@ Vocative `아` follows a nominal with a final consonant, and `야` follows a vow
 
 A plural marker may continue to a case or auxiliary particle. A case particle may continue only to auxiliaries declared by its `next` field, such as topic, additive, exclusive, limit, or even. `만` may continue to topic or additive, while `까지` has its own topic, additive, exclusive, and even continuations. Rules with an empty `next`, including `도`, `이면/면`, and `이나/나`, terminate the chain.
 
-With `--boundary smart`, `n:학교` matches `학교에서는` through the particle sequence `에서/JKB+는/JX`. The particle rules reject `학교에서가` because it would require nominative `가/JKS` after `에서`.
+In default search, `n:학교` matches `학교에서는` through the particle sequence `에서/JKB+는/JX`. The particle rules reject `학교에서가` because it would require nominative `가/JKS` after `에서`.
 
 `에겐`, `한텐`, and `껜` are contractions of `에게는`, `한테는`, and `께는`. The particle path records both the dative and topic rules, and the match range covers the contraction in the source text.
