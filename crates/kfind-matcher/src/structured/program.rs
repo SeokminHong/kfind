@@ -294,6 +294,7 @@ impl SearchProgram {
                 } else {
                     MatchMetadata::Provenance
                 },
+                details == ProjectionDetails::All,
                 emit,
             ),
             SearchStatus::Complete,
