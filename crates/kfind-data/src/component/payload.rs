@@ -631,32 +631,28 @@ impl PayloadLayout {
         input: &[u8],
         strings: &StringLayout,
     ) -> Result<Vec<u32>, DataError> {
+        let (surface_lengths, _) =
+            input[self.surface_lengths_start..self.analysis_records_start].as_chunks::<4>();
+        let (offsets, _) = input[self.offsets_start..self.surface_lengths_start].as_chunks::<4>();
+        let (analyses, _) = input[self.analysis_records_start..self.component_records_start]
+            .as_chunks::<ANALYSIS_BYTES>();
+        let (components, _) = input[self.component_records_start..].as_chunks::<COMPONENT_BYTES>();
         let mut actual = vec![0_u32; strings.len()];
         let mut expected_component_start = 0_u32;
-        for group in 0..self.surface_count {
-            let group_index = usize::try_from(group)
+        let mut analysis_start = 0;
+        for (length, offset) in surface_lengths.iter().zip(&offsets[1..]) {
+            let surface_len = u32::from_le_bytes(*length);
+            if surface_len == 0 {
+                return Err(resource_error(source, "invalid surface length"));
+            }
+            let analysis_end = usize::try_from(u32::from_le_bytes(*offset))
                 .map_err(|error| resource_error(source, &error.to_string()))?;
-            let surface_len = read_u32_at(
-                input,
-                self.surface_lengths_start
-                    .checked_add(group_index.checked_mul(4).ok_or_else(|| {
-                        resource_error(source, "surface length position overflow")
-                    })?)
-                    .ok_or_else(|| resource_error(source, "surface length position overflow"))?,
-            )
-            .filter(|length| *length > 0)
-            .ok_or_else(|| resource_error(source, "invalid surface length"))?;
-            let analysis_start = self.group_offset(input, group_index)?;
-            let analysis_end = self.group_offset(input, group_index + 1)?;
-            for index in analysis_start..analysis_end {
-                let record = self
-                    .analysis_record(input, index)
-                    .ok_or_else(|| resource_error(source, "invalid analysis record"))?;
-                let pos_id = read_u32_at(record, 0)
-                    .ok_or_else(|| resource_error(source, "truncated analysis POS"))?;
-                if !strings.contains(pos_id) {
-                    return Err(resource_error(source, "invalid analysis POS ID"));
-                }
+            let group = analyses
+                .get(analysis_start..analysis_end)
+                .ok_or_else(|| resource_error(source, "invalid analysis record"))?;
+            analysis_start = analysis_end;
+            for record in group {
+                let [pos_id, component_start, component_len] = record_words(record);
                 let count = actual
                     .get_mut(
                         usize::try_from(pos_id)
@@ -666,24 +662,20 @@ impl PayloadLayout {
                 *count = count
                     .checked_add(1)
                     .ok_or_else(|| resource_error(source, "POS count overflow"))?;
-                let component_start = read_u32_at(record, 4)
-                    .ok_or_else(|| resource_error(source, "truncated component offset"))?;
-                let component_len = read_u32_at(record, 8)
-                    .ok_or_else(|| resource_error(source, "truncated component length"))?;
                 if component_start != expected_component_start {
                     return Err(resource_error(source, "invalid component offset order"));
                 }
                 expected_component_start = component_start
                     .checked_add(component_len)
-                    .filter(|end| *end <= self.component_count)
                     .ok_or_else(|| resource_error(source, "component range overflow"))?;
-                self.validate_components(
-                    source,
-                    input,
-                    component_start..expected_component_start,
-                    surface_len,
-                    strings,
-                )?;
+                let start = usize::try_from(component_start)
+                    .map_err(|error| resource_error(source, &error.to_string()))?;
+                let end = usize::try_from(expected_component_start)
+                    .map_err(|error| resource_error(source, &error.to_string()))?;
+                let parts = components
+                    .get(start..end)
+                    .ok_or_else(|| resource_error(source, "component range overflow"))?;
+                Self::validate_components(source, parts, surface_len, strings)?;
             }
         }
         if expected_component_start != self.component_count {
@@ -693,35 +685,26 @@ impl PayloadLayout {
     }
 
     fn validate_components(
-        &self,
         source: &str,
-        input: &[u8],
-        range: Range<u32>,
+        records: &[[u8; COMPONENT_BYTES]],
         surface_len: u32,
         strings: &StringLayout,
     ) -> Result<(), DataError> {
-        let has_components = !range.is_empty();
         let mut previous_end = 0_u32;
-        for index in range {
-            let record = self
-                .component_record(input, index)
-                .ok_or_else(|| resource_error(source, "invalid component record"))?;
-            let start = read_u32_at(record, 0)
-                .ok_or_else(|| resource_error(source, "truncated component start"))?;
-            let end = read_u32_at(record, 4)
-                .filter(|end| start < *end && *end <= surface_len)
-                .ok_or_else(|| resource_error(source, "invalid component span"))?;
+        for record in records {
+            let [start, end, pos_id] = record_words(record);
+            if start >= end || end > surface_len {
+                return Err(resource_error(source, "invalid component span"));
+            }
             if start != previous_end {
                 return Err(resource_error(source, "non-contiguous component spans"));
             }
-            let pos_id = read_u32_at(record, 8)
-                .ok_or_else(|| resource_error(source, "truncated component POS"))?;
             if !strings.contains(pos_id) {
                 return Err(resource_error(source, "invalid component POS ID"));
             }
             previous_end = end;
         }
-        if has_components && previous_end != surface_len {
+        if !records.is_empty() && previous_end != surface_len {
             return Err(resource_error(
                 source,
                 "component spans do not cover surface",
@@ -729,7 +712,6 @@ impl PayloadLayout {
         }
         Ok(())
     }
-
     fn analysis_record<'a>(&self, input: &'a [u8], index: u32) -> Option<&'a [u8]> {
         if index >= self.analysis_count {
             return None;
@@ -820,6 +802,15 @@ impl PayloadLayout {
         }
         Ok(by_id)
     }
+}
+
+fn record_words(record: &[u8; ANALYSIS_BYTES]) -> [u32; 3] {
+    let (words, _) = record.as_chunks::<4>();
+    [
+        u32::from_le_bytes(words[0]),
+        u32::from_le_bytes(words[1]),
+        u32::from_le_bytes(words[2]),
+    ]
 }
 
 fn read_u32_at(input: &[u8], offset: usize) -> Option<u32> {
