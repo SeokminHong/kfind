@@ -50,20 +50,35 @@ pub(super) fn select_each<'a>(
     at: usize,
     metadata: MatchMetadata,
     diagnostics: Option<&'a SearchDiagnostics>,
+    emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+) -> bool {
+    let mut candidates = CandidateStream::new(matcher, haystack, at, metadata, diagnostics);
+    select_groups(
+        &matcher.plan,
+        &phrase_join_text(haystack),
+        at,
+        |group| candidates.next_group(group),
+        emit,
+    )
+}
+
+fn select_groups(
+    plan: &kfind_query::QueryPlan,
+    text: &str,
+    at: usize,
+    mut next_group: impl FnMut(&mut Vec<IndexedCandidate>) -> Option<usize>,
     mut emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
 ) -> bool {
-    let text = phrase_join_text(haystack);
-    let mut candidates = CandidateStream::new(matcher, haystack, at, metadata, diagnostics);
     let mut group = Vec::new();
-    let mut metrics = MetricCursor::new(&text);
+    let mut metrics = MetricCursor::new(text);
     let mut selector = StreamingSelector::new(
-        matcher.plan.atoms.len(),
-        matcher.plan.graph.as_ref(),
-        matcher.plan.phrase_policy,
+        plan.atoms.len(),
+        plan.graph.as_ref(),
+        plan.phrase_policy,
         at,
     );
 
-    while let Some(group_start) = candidates.next_group(&mut group) {
+    while let Some(group_start) = next_group(&mut group) {
         let start = metrics.advance_to(group_start);
         selector.advance_to(start);
         if !selector.settle(true, &mut emit) {
@@ -76,13 +91,83 @@ pub(super) fn select_each<'a>(
             let end = start.advance(token);
             selector.push(candidate, end);
         }
-        selector.finish_group(&text, group_start, start);
+        selector.finish_group(text, group_start, start);
         if !selector.settle(true, &mut emit) {
             return false;
         }
     }
 
     selector.settle(false, &mut emit)
+}
+
+#[cfg(feature = "robust")]
+pub(crate) fn verified_atoms(
+    matcher: &MorphMatcher,
+    text: &str,
+    diagnostics: &SearchDiagnostics,
+) -> Vec<Vec<PhraseMatch>> {
+    let mut candidates = CandidateStream::new(
+        matcher,
+        text.as_bytes(),
+        0,
+        MatchMetadata::Provenance,
+        Some(diagnostics),
+    );
+    let mut atoms = vec![Vec::new(); matcher.plan.atoms.len()];
+    let mut group = Vec::new();
+    while candidates.next_group(&mut group).is_some() {
+        for candidate in group.drain(..) {
+            atoms[candidate.atom_index].push(super::single_atom_phrase(candidate.span));
+        }
+    }
+    atoms
+}
+
+#[cfg(feature = "robust")]
+pub(crate) fn select_verified(
+    plan: &kfind_query::QueryPlan,
+    text: &str,
+    atoms: Vec<Vec<VerifiedSpan>>,
+    emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+) -> bool {
+    let mut candidates: Vec<_> = atoms
+        .into_iter()
+        .enumerate()
+        .flat_map(|(atom_index, spans)| {
+            spans
+                .into_iter()
+                .enumerate()
+                .map(move |(sequence, span)| IndexedCandidate {
+                    atom_index,
+                    sequence,
+                    span,
+                })
+        })
+        .collect();
+    candidates.sort_unstable_by_key(|candidate| {
+        (
+            candidate.span.token.start,
+            candidate.atom_index,
+            candidate.sequence,
+        )
+    });
+    let mut candidates = candidates.into_iter().peekable();
+    select_groups(
+        plan,
+        text,
+        0,
+        |group| {
+            let start = candidates.peek()?.span.token.start;
+            while candidates
+                .peek()
+                .is_some_and(|candidate| candidate.span.token.start == start)
+            {
+                group.extend(candidates.next());
+            }
+            Some(start)
+        },
+        emit,
+    )
 }
 
 fn empty_selection() -> PhraseSelection {

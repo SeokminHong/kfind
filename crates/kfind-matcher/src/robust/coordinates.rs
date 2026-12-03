@@ -69,6 +69,13 @@ impl<'a> RecoveredWindow<'a> {
         matches!(removed.next(), Some('ㄱ'..='ㅎ')) && removed.next().is_none()
     }
 
+    pub(super) fn ends_at_raw_token_boundary(&self) -> bool {
+        crate::boundary::is_boundary_after(
+            self.original.normalized().as_bytes(),
+            self.normalized_edit.end,
+        )
+    }
+
     pub(super) fn raw_span(&self, range: Range<usize>) -> Option<Range<usize>> {
         self.analysis.get(range.clone())?;
         if range.is_empty() {

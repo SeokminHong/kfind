@@ -87,10 +87,53 @@ fn shared_search_projects_recovered_and_standard_comments() {
         surfaces(text, &recovered.routed.matched.span, &recovered.fragments),
         "아니다면"
     );
-    let unsupported = engine
-        .search(text, "입력 검증하다", query_options, source_options)
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn shared_search_combines_recovered_atoms_along_the_original_query_paths() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = SearchQueryOptions {
+        fuzzy: true,
+        precise: true,
+        max_gap: Some(1),
+        ..SearchQueryOptions::default()
+    };
+    let query = "adj:아니다 (v:고치다 | v:걷다 adj:아니다)";
+    for markup in ["아니다면 걸었다 아니다면", "아니다면 걸었다 아니다면"]
+    {
+        let source = format!("/// 🙂 {markup}\n\n/// 아니다면 멀리 고친다.\n/// 고친다.\n");
+        let result = engine
+            .search(
+                &source,
+                query,
+                options,
+                SourceOptions {
+                    scope: InputScope::Comments,
+                    extension: "rs",
+                    ..SourceOptions::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(result.status, SearchStatus::Complete);
+        let [hit] = result.matches.as_slice() else {
+            panic!("expected one recovered phrase: {:?}", result.matches);
+        };
+        assert_eq!(hit.routed.query_atom_indices, [0, 2, 3]);
+        assert_eq!(&source[hit.routed.matched.span.clone()], markup);
+        assert!(hit.recovered);
+    }
+
+    let result = engine
+        .search(
+            "아니다면\n고친다.",
+            "adj:아니다 v:고치다",
+            options,
+            SourceOptions::default(),
+        )
         .unwrap();
-    assert_eq!(unsupported.status, SearchStatus::Unsupported);
+    assert_eq!(result.status, SearchStatus::Complete);
+    assert!(result.matches.is_empty());
 }
 
 #[test]

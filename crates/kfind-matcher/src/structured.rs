@@ -2,6 +2,8 @@
 
 #[cfg(feature = "robust")]
 mod advanced;
+#[cfg(feature = "robust")]
+mod advanced_phrase;
 mod comments;
 mod markdown;
 mod projection;

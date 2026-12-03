@@ -196,6 +196,7 @@ impl MorphMatcher {
             resolver,
             frames,
             ContextualOutput::Evidence,
+            None,
             |matched, observation| {
                 let DetailedObservation {
                     alternatives,
@@ -227,6 +228,7 @@ impl MorphMatcher {
             resolver,
             frames,
             ContextualOutput::Summary,
+            None,
             |matched, observation| {
                 let DetailedObservation {
                     alternatives,
@@ -272,6 +274,7 @@ impl MorphMatcher {
             resolver,
             frames,
             ContextualOutput::Matches,
+            None,
             |matched, observation| {
                 let disposition =
                     observation.map_or(ContextualDisposition::Retain, |value| value.1);
@@ -286,6 +289,7 @@ impl MorphMatcher {
         text: &str,
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
+        candidates: Option<Vec<PhraseMatch>>,
     ) -> Result<(Vec<PhraseMatch>, crate::robust::RecoverySearchStatus), ContextualQueryError> {
         use crate::robust::RecoverySearchStatus;
         let mut status = RecoverySearchStatus::Complete;
@@ -294,6 +298,7 @@ impl MorphMatcher {
             resolver,
             frames,
             ContextualOutput::Matches,
+            candidates,
             |matched, observation| {
                 let observed = match &observation {
                     Err(ContextualUnavailable::ComponentResource) => {
@@ -321,6 +326,7 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
         output: ContextualOutput,
+        candidates: Option<Vec<PhraseMatch>>,
         mut project: impl FnMut(PhraseMatch, Observation) -> Option<T>,
     ) -> Result<Vec<T>, ContextualQueryError> {
         if self.plan.atoms.len() != 1
@@ -337,8 +343,8 @@ impl MorphMatcher {
         let is_predicate =
             |analysis: &Analysis| matches!(analysis.fine_pos, FinePos::Verb | FinePos::Adjective);
         let check_predicate_origin = matches_only && !query_analyses.iter().all(is_predicate);
-        Ok(self
-            .find_all_with_meta(text.as_bytes())
+        Ok(candidates
+            .unwrap_or_else(|| self.find_all_with_meta(text.as_bytes()))
             .into_iter()
             .filter_map(|matched| {
                 let origins = &matched.atoms[0].origins;

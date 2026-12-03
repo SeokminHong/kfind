@@ -109,7 +109,7 @@ flowchart TD
   Raw --> Match
   Project --> Match
   Match --> Phrase["질의 순서와 간격에 따른 구 결합"]
-  Compile --> Advanced["단일 Smart 질의의 입력 복구 및 정밀 검증"]
+  Compile --> Advanced["Smart 질의 단위의 입력 복구 · 정밀 검증과 구 결합"]
   Raw --> Advanced
   Project --> Advanced
   Match -. 표준 후보 .-> Advanced
@@ -118,7 +118,7 @@ flowchart TD
   Result --> Output["CLI 행·열 또는 Rust UTF-8 · JavaScript UTF-16 범위"]
 ```
 
-기본 네이티브 원문 검색은 파일의 줄을 스트리밍한다. 문서·주석과 네이티브 복구·정밀 검색은
+기본 네이티브 원문 검색과 원문 복구·정밀 검색의 quiet 모드는 파일의 줄을 스트리밍한다. 문서·주석과 상세 원문 복구·정밀 검색은
 디코딩한 텍스트에서 검증한 뒤 물리 범위를 출력한다. 주석 내부의 Markdown은 매핑을 합성해
 표현 구분자로 나뉜 물리 조각을 함께 보존한다.
 

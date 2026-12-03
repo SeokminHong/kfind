@@ -120,9 +120,22 @@ fn advanced_file_search_reports_recovered_fragments_and_verification_status() {
     assert_eq!(span["recovered"], true);
     assert_eq!(span["surface"], "아니**다면");
     assert_eq!(span["token_fragments"].as_array().unwrap().len(), 2);
-    let (status, _, stderr) = run_file("adj:아니다 v:고치다");
-    assert_eq!(status, ExitStatus::Error);
-    assert!(String::from_utf8(stderr).unwrap().contains("unsupported"));
+    let (status, output, stderr) = run_file("adj:아니다 v:고치다");
+    assert_eq!(
+        status,
+        ExitStatus::Match,
+        "{}",
+        String::from_utf8_lossy(&stderr)
+    );
+    let records: Vec<serde_json::Value> = String::from_utf8(output)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[1]["spans"][0]["surface"], "아니**다면");
+    assert_eq!(records[1]["spans"][1]["surface"], "고친다");
+    assert_eq!(records[1]["spans"][0]["recovered"], true);
 }
 
 #[test]

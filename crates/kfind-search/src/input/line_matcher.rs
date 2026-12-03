@@ -1,9 +1,10 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt::{self, Display, Formatter};
 use std::io;
 
 use grep_matcher::{LineMatchKind, LineTerminator, Match, Matcher, NoCaptures};
-use kfind_matcher::{MatchLimitExceeded, MorphMatcher, SearchDiagnostics};
+use kfind_matcher::structured::{AdvancedSearch, InputFormat};
+use kfind_matcher::{MatchLimitExceeded, MorphMatcher, SearchDiagnostics, SearchStatus};
 use kfind_query::PhraseMatch;
 
 use super::InputSearchError;
@@ -13,6 +14,8 @@ pub(super) const MAX_MATCHES_PER_LINE: usize = 65_536;
 pub(super) struct LineMatcher<'a> {
     diagnostics: SearchDiagnostics,
     matcher: &'a MorphMatcher,
+    advanced: Option<&'a AdvancedSearch>,
+    status: Cell<SearchStatus>,
     handoff_metadata: bool,
     pending: RefCell<Option<LineEvaluation>>,
 }
@@ -28,13 +31,22 @@ pub(super) enum LineMatchError {
     MatchLimitExceeded { limit: usize },
     StateBorrowed,
     UnderlyingMatcher,
+    Encoding(std::str::Utf8Error),
 }
 
 impl<'a> LineMatcher<'a> {
-    pub(super) fn new(matcher: &'a MorphMatcher, capture_records: bool) -> Self {
+    pub(super) fn new(
+        matcher: &'a MorphMatcher,
+        advanced: Option<&'a AdvancedSearch>,
+        capture_records: bool,
+    ) -> Self {
         Self {
             diagnostics: SearchDiagnostics::default(),
             matcher,
+            advanced,
+            status: Cell::new(
+                advanced.map_or(SearchStatus::Complete, AdvancedSearch::initial_status),
+            ),
             handoff_metadata: capture_records
                 && Matcher::line_terminator(matcher) == Some(LineTerminator::byte(b'\n')),
             pending: RefCell::new(None),
@@ -43,6 +55,10 @@ impl<'a> LineMatcher<'a> {
 
     pub(super) fn structural_verification_incomplete(&self) -> bool {
         self.diagnostics.structural_verification_incomplete()
+    }
+
+    pub(super) fn status(&self) -> SearchStatus {
+        self.status.get()
     }
 
     pub(super) fn take_line_matches(
@@ -105,6 +121,26 @@ impl<'a> LineMatcher<'a> {
         *pending = evaluation;
         Ok(())
     }
+
+    fn find_advanced(
+        &self,
+        advanced: &AdvancedSearch,
+        haystack: &[u8],
+        at: usize,
+    ) -> Result<Option<Match>, LineMatchError> {
+        let text = std::str::from_utf8(haystack).map_err(LineMatchError::Encoding)?;
+        let mut first = None;
+        let (_, status) = advanced.visit(text, InputFormat::Raw.into(), &self.diagnostics, |hit| {
+            let span = &hit.routed.matched.span;
+            if span.start < at {
+                return true;
+            }
+            first = Some(Match::new(span.start, span.end));
+            false
+        });
+        self.status.set(self.status.get().max(status));
+        Ok(first)
+    }
 }
 
 impl Matcher for LineMatcher<'_> {
@@ -112,6 +148,9 @@ impl Matcher for LineMatcher<'_> {
     type Error = LineMatchError;
 
     fn find_at(&self, haystack: &[u8], at: usize) -> Result<Option<Match>, Self::Error> {
+        if let Some(advanced) = self.advanced {
+            return self.find_advanced(advanced, haystack, at);
+        }
         if !self.handoff_metadata || at != 0 {
             self.replace_pending(None)?;
             return Ok(self
@@ -141,6 +180,9 @@ impl Matcher for LineMatcher<'_> {
     }
 
     fn find_candidate_line(&self, haystack: &[u8]) -> Result<Option<LineMatchKind>, Self::Error> {
+        if self.advanced.is_some() {
+            return Ok((!haystack.is_empty()).then_some(LineMatchKind::Candidate(0)));
+        }
         Matcher::find_candidate_line(self.matcher, haystack)
             .map_err(|_| LineMatchError::UnderlyingMatcher)
     }
@@ -154,6 +196,7 @@ impl Display for LineMatchError {
             }
             Self::StateBorrowed => formatter.write_str("line evaluation state is already borrowed"),
             Self::UnderlyingMatcher => formatter.write_str("underlying matcher failed"),
+            Self::Encoding(error) => write!(formatter, "invalid input encoding: {error}"),
         }
     }
 }
