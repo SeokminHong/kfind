@@ -464,6 +464,52 @@ fn detailed_precision_reports_supported_and_unresolved_interpretations() {
 }
 
 #[test]
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+fn optional_observation_does_not_change_precision_for_long_context() {
+    let mut engine = Engine::with_component_resource(component_resource()).unwrap();
+    engine
+        .load_predicate_frames(include_bytes!("../../../../data/frames/krdict.kfpf"))
+        .unwrap();
+    let source = format!("사용자가 입력을 {} 검증했다.", "새로운 ".repeat(160));
+    let base = SourceOptions {
+        scope: InputScope::Raw,
+        ..SourceOptions::default()
+    };
+    for query in ["n:사용자", "n:사용자 n:입력", "v:검증하다"] {
+        let matcher = engine
+            .compile(
+                query,
+                SearchQueryOptions {
+                    precise: true,
+                    ..SearchQueryOptions::default()
+                },
+            )
+            .unwrap();
+        let simple = matcher.search(&source, base);
+        let mut detailed = matcher.search(
+            &source,
+            SourceOptions {
+                details: true,
+                ..base
+            },
+        );
+        assert_eq!(simple.matches.len(), 1, "{query}");
+        assert_eq!(detailed.matches.len(), 1, "{query}");
+        assert!(detailed.matches[0].precision.iter().any(|observation| {
+            observation.query_atom_index == 0 && observation.verification != SearchStatus::Complete
+        }));
+        assert_eq!(simple.progress, detailed.progress, "{query}");
+        for hit in &mut detailed.matches {
+            hit.precision.clear();
+            for atom in &mut hit.routed.matched.atoms {
+                atom.origins.clear();
+            }
+        }
+        assert_eq!(simple.matches, detailed.matches, "{query}");
+    }
+}
+
+#[test]
 fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
     let engine = Engine::new().unwrap();
     let source = "걸었다. 걸었다. **걸었다**";

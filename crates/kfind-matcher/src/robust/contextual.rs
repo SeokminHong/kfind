@@ -144,7 +144,6 @@ impl RobustMatcher {
                 }
             }
             if let Some((observation, details)) = observation.zip(details.as_deref_mut()) {
-                report.status = report.status.max(observation.status);
                 details.insert(
                     (candidate.matched.span.start, candidate.matched.span.end),
                     observation,
@@ -189,11 +188,10 @@ impl RobustMatcher {
         };
 
         let mut excluded = false;
-        for contextual in self.matcher.find_all_with_contextual_construction(
-            repair.analysis(),
-            resolver,
-            frames,
-        )? {
+        for contextual in self
+            .matcher
+            .contextual_recovery(repair.analysis(), resolver, frames)?
+        {
             let hit = contextual.hit;
             let Some(matched) = project_match(&repair, &hit.matched, evidence.rule) else {
                 continue;
