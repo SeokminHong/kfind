@@ -12,7 +12,7 @@ use kfind_matcher::structured::{
 
 use super::{
     FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
-    SearchLineKind, SearchRecord, decoding_searcher, line_matcher::MAX_MATCHES_PER_LINE,
+    SearchLineKind, SearchRecord, decoding_searcher, line_matcher::MAX_MATCHES_PER_RECORD,
 };
 
 mod lines;
@@ -163,22 +163,12 @@ impl StructuredSearcher {
             next_line: 0,
             result,
         };
-        let mut failed = None;
-        let emit = |matched| match records.push(matched) {
-            Ok(keep_reading) => keep_reading,
-            Err(error) => {
-                failed = Some(error);
-                false
-            }
-        };
+        let emit = |matched| records.push(matched);
         let (finished, status) = if self.options.capture_details {
             matcher.visit_source_matches(source, format, &diagnostics, true, emit)
         } else {
             matcher.visit_matches(source, format, &diagnostics, emit)
         };
-        if let Some(error) = failed {
-            return Err(error);
-        }
         if !(finished && records.flush() && records.after_context(records.starts.len())) {
             records.result.progress.enumeration = SearchEnumeration::Stopped;
         }
@@ -276,7 +266,7 @@ struct Records<'a, F> {
 }
 
 impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
-    fn push(&mut self, matched: ProjectedMatch) -> Result<bool, InputSearchError> {
+    fn push(&mut self, matched: ProjectedMatch) -> bool {
         let span = &matched.routed.matched.span;
         let first = self.starts.line_at(span.start);
         let end = self.starts.line_at(span.end - 1) + 1;
@@ -286,24 +276,25 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
             .is_some_and(|pending| pending.lines.end <= first)
             && !self.flush()
         {
-            return Ok(false);
+            return false;
         }
         if self.options.stop_after_first_match && self.result.has_match() {
             self.after_context(first);
-            return Ok(false);
+            return false;
         }
         let pending = self.pending.get_or_insert_with(|| Pending {
             lines: first..end,
             matches: Vec::new(),
         });
         pending.lines.end = pending.lines.end.max(end);
-        if pending.matches.len() == MAX_MATCHES_PER_LINE {
-            return Err(InputSearchError::MatchLimitExceeded {
-                limit: MAX_MATCHES_PER_LINE,
-            });
+        if pending.matches.len() == MAX_MATCHES_PER_RECORD {
+            if self.result.progress.enumeration == SearchEnumeration::Complete {
+                self.result.progress.enumeration = SearchEnumeration::Limited;
+            }
+        } else {
+            pending.matches.push(matched);
         }
-        pending.matches.push(matched);
-        Ok(true)
+        true
     }
 
     fn flush(&mut self) -> bool {

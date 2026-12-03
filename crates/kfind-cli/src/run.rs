@@ -203,12 +203,20 @@ where
     }
 
     let config = search_config(args, paths);
+    let mut record_limited = false;
     let summary = execute_search_with_stdin(matcher, config, stdin, |event| match event {
         SearchEvent::FileStart { .. } => Ok(()),
         SearchEvent::Record { path, record } => output
             .write_record(path, record, &plan)
             .map_err(output_error_as_io),
         SearchEvent::FileEnd(result) => {
+            use kfind_matcher::structured::SearchEnumeration;
+            if !args.quiet && result.progress.enumeration == SearchEnumeration::Limited {
+                record_limited = true;
+                stderr.write_all(b"kfind: ")?;
+                write_safe_path(stderr, &result.path)?;
+                writeln!(stderr, ": limited")?;
+            }
             if result.progress.verification != SearchStatus::Complete {
                 stderr.write_all(b"kfind: ")?;
                 write_safe_path(stderr, &result.path)?;
@@ -237,7 +245,11 @@ where
         }
         stderr.flush().map_err(CliError::Stderr)?;
     }
-    Ok(status_from_summary(summary))
+    Ok(if record_limited {
+        ExitStatus::Error
+    } else {
+        status_from_summary(summary)
+    })
 }
 
 fn write_no_match_hints(

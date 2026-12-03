@@ -338,7 +338,7 @@ where
     }
 
     fn finish(mut self) -> FileSearchResult {
-        self.matcher.finish_verification(&mut self.result.progress);
+        self.matcher.finish_progress(&mut self.result.progress);
         self.result
     }
 
@@ -437,7 +437,6 @@ where
 #[derive(Debug)]
 pub enum InputSearchError {
     Encoding(String),
-    MatchLimitExceeded { limit: usize },
     Io(io::Error),
 }
 
@@ -445,9 +444,6 @@ impl Display for InputSearchError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         match self {
             Self::Encoding(error) => write!(formatter, "invalid input encoding: {error}"),
-            Self::MatchLimitExceeded { limit } => {
-                write!(formatter, "matches per line exceed limit {limit}")
-            }
             Self::Io(error) => Display::fmt(error, formatter),
         }
     }
@@ -457,7 +453,7 @@ impl Error for InputSearchError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Io(error) => Some(error),
-            Self::Encoding(_) | Self::MatchLimitExceeded { .. } => None,
+            Self::Encoding(_) => None,
         }
     }
 }
@@ -465,12 +461,6 @@ impl Error for InputSearchError {
 impl SinkError for InputSearchError {
     fn error_message<T: Display>(message: T) -> Self {
         let message = message.to_string();
-        if let Some(limit) = message
-            .strip_prefix("matches per line exceed limit ")
-            .and_then(|limit| limit.parse().ok())
-        {
-            return Self::MatchLimitExceeded { limit };
-        }
         if let Some(error) = message.strip_prefix("invalid input encoding: ") {
             return Self::Encoding(error.to_owned());
         }
@@ -777,15 +767,31 @@ mod tests {
     }
 
     #[test]
-    fn line_match_metadata_stops_at_the_configured_limit() {
-        let matcher = matcher("권한");
-        let error = line_matcher::collect_line_matches(&matcher, "권한 권한 권한".as_bytes(), 2)
-            .unwrap_err();
-
-        assert!(matches!(
-            error,
-            InputSearchError::MatchLimitExceeded { limit: 2 }
-        ));
+    fn dense_records_preserve_verified_matches_and_continue_searching() {
+        let plan = matcher("권한");
+        let limit = line_matcher::MAX_MATCHES_PER_RECORD;
+        for scope in [InputScope::Raw, InputScope::Text] {
+            for (count, enumeration) in [
+                (limit, SearchEnumeration::Complete),
+                (limit + 1, SearchEnumeration::Limited),
+            ] {
+                let input = format!("{}권한.\n\n권한.\n", "권한 ".repeat(count - 1));
+                let result = search_reader(
+                    &plan,
+                    PathBuf::from("long.md"),
+                    input.as_bytes(),
+                    InputOptions {
+                        format: InputFormatSelection::Scope(scope),
+                        ..InputOptions::default()
+                    },
+                )
+                .unwrap();
+                assert_eq!(result.progress.enumeration, enumeration);
+                assert_eq!(result.progress.verification, SearchStatus::Complete);
+                assert_eq!(result.matched_spans, Some(limit as u64 + 1));
+                assert_eq!(result.matching_lines, 2);
+            }
+        }
     }
 
     #[test]
