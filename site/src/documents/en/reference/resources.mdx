@@ -6,7 +6,7 @@
 
 Full-POS `lexicon.bin` supplies broad lemmas and detailed POS; enriched TSV supplies verified predicate alternation and derivation. Compact KFC lets a `smart` plan verify same-POS component spans inside source tokens and adjacent-token structure.
 
-Predicate frames are available separately as `kfind-predicate-frames-VERSION.tar.gz` in the GitHub Release. The archive contains `krdict.kfpf` (about 1.6 MiB), `MANIFEST.json` with the dictionary snapshot, validated engine version and SHA-256, and `NOTICE.md`. For Frame Precision, verify the checksum and pass the bytes to `PredicateFrameResource` from the same package instance. Syntax Precision reads the component resource for local structure. [Predicate-frame license](/reference/licenses#distribution)
+The npm `createKfind()` and CLI validate the bundled `krdict.kfpf` predicate frames when compiling a Precise query. GitHub Releases also offer `kfind-predicate-frames-VERSION.tar.gz` for native installations. The archive contains the data, a `MANIFEST.json` with the dictionary snapshot and SHA-256, and `NOTICE.md`. [Predicate-frame license](/reference/licenses#distribution)
 
 ## npm asset exports [#npm-assets]
 
