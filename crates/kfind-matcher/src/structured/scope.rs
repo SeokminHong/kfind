@@ -203,6 +203,11 @@ impl InputView {
         (literal && !self.restrict_to_comments) || (!self.auto && self.format == InputFormat::Raw)
     }
 
+    pub(super) fn fits_auto_parser_budget(self, source: &str) -> bool {
+        self.format != InputFormat::Markdown
+            || markdown::fits_auto_parser_budget(source, self.line_local)
+    }
+
     pub(super) fn presentation(self, source: &str, literal: bool) -> Option<Self> {
         if !self.auto || literal {
             return None;

@@ -26,6 +26,8 @@ try {
 
 `progress.enumeration`은 열거 완료(`complete`), 결과 제한 도달(`limited`), 콜백 중단(`stopped`)을 표시합니다. `progress.verification`은 종료 시점까지 수행한 검증의 상태입니다.
 
+Auto 검색의 Markdown 영역이 파서 예산을 초과하면 `progress.presentationLimited`가 참이 됩니다. 원문 검색에서 확인한 일치는 반환합니다.
+
 실행 옵션 `details: true`는 각 atom의 형태 분석 출처와 복구 편집을 반환합니다. 복구 근거에는 질의 atom 번호, 관측 표기, 교정 표기, 원문 편집 범위, 규칙 ID, 비용과 문맥 검증 상태가 포함됩니다. 원문 편집 범위도 UTF-16 좌표를 사용합니다. 관측한 통사 구성으로 복구를 검증한 경우 `construction`에 구성의 조건과 근거, 원문 앵커와 분석 범위를 담습니다.
 
 상세 설정과 관계없이 일치 범위, atom, 질의 경로, 복구 여부와 검색의 `progress`는 동일합니다. Precise의 `match.precision`은 atom별 상세 관찰 상태와 해석을 담습니다. 각 해석은 통사 역할, 용언과 품사, 질의 출처의 지지 여부, 문형 판정과 원문의 주어·목적어 조각을 포함합니다.

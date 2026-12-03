@@ -35,6 +35,8 @@ printf '// 답이 아니**다면** 고칩니다.\n' |
 
 네이티브 CLI는 이미 확인한 일치를 출력하고 검증이 미완료된 파일의 경로와 상태(`partial`, `missing-resource`, `verification-limit` 등)를 표준 오류에 기록합니다. `--quiet`는 일치가 확인되면 열거를 제한합니다.
 
+Auto 검색의 Markdown 영역이 파서 예산을 초과하면 CLI는 표준 오류에 `presentation-limit`를 표시합니다. 요청한 출력 형식으로 원문 일치 범위를 출력하고 종료 코드 2를 반환합니다.
+
 ## npm CLI [#npm]
 
 Node.js 20 이상에서 `@kfind/kfind`의 `kfind` 명령을 사용합니다. `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, `--json`을 지원합니다. 품사는 `v:걷다`처럼 질의 안에서 지정합니다.

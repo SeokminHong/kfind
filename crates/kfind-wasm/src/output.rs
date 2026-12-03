@@ -187,6 +187,7 @@ pub fn serialize_projected_matches(
 struct ProgressOutput {
     enumeration: &'static str,
     verification: &'static str,
+    presentation_limited: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     precision_profile: Option<&'static str>,
 }
@@ -196,6 +197,7 @@ impl From<SearchProgress> for ProgressOutput {
         Self {
             enumeration: progress.enumeration.as_str(),
             verification: progress.verification.as_str(),
+            presentation_limited: progress.presentation_limited,
             precision_profile: progress
                 .precision_profile
                 .map(kfind::PrecisionProfile::as_str),
