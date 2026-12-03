@@ -141,7 +141,9 @@ process.stdout.write(
 function headingIds(source) {
   const structuralSource = withoutFencedCode(source);
   const ids = [
-    ...structuralSource.matchAll(/^## .+ \[#(?<id>[a-z][a-z0-9-]*)\]\s*$/gmu),
+    ...structuralSource.matchAll(
+      /^#{2,3} .+ \[#(?<id>[a-z][a-z0-9-]*)\]\s*$/gmu,
+    ),
   ].map((match) => match.groups?.id);
 
   if (ids.some((id) => id === undefined) || new Set(ids).size !== ids.length) {
