@@ -20,6 +20,34 @@ pub struct ProjectedMatch {
     pub fragments: Vec<Range<usize>>,
     pub atoms: Vec<AtomFragments>,
     pub recovered: bool,
+    pub recoveries: Vec<ProjectedRecovery>,
+}
+
+/// An edit used to recover one query atom. Source ranges use UTF-8 bytes.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProjectedRecovery {
+    pub query_atom_index: usize,
+    pub rule: &'static str,
+    pub supporting_rules: Vec<&'static str>,
+    pub cost: u8,
+    pub observed: String,
+    pub corrected: String,
+    pub source_edits: Vec<Range<usize>>,
+    pub verification: &'static str,
+    pub contextual_incomplete: bool,
+    pub contextual_ranges: Vec<Range<usize>>,
+    #[cfg(feature = "contextual-evidence")]
+    pub construction: Option<ProjectedConstruction>,
+}
+
+/// The observed local construction supporting recovery, in physical UTF-8 coordinates.
+#[cfg(feature = "contextual-evidence")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProjectedConstruction {
+    pub requirement: crate::ContextualConstructionRequirement,
+    pub support: crate::ContextualConstructionSupport,
+    pub anchor: Vec<Range<usize>>,
+    pub analyzed: Vec<Range<usize>>,
 }
 
 /// One independent logical search region and its physical coordinate map.
@@ -154,6 +182,52 @@ impl<'a> LogicalRegion<'a> {
             fragments,
             atoms,
             recovered: false,
+            recoveries: Vec::new(),
+        }
+    }
+
+    #[cfg(feature = "robust")]
+    pub(super) fn project_recovery(
+        &self,
+        query_atom_index: usize,
+        observed: Range<usize>,
+        evidence: &crate::robust::RecoveryEvidence,
+    ) -> ProjectedRecovery {
+        use crate::robust::RecoveryVerification;
+        ProjectedRecovery {
+            query_atom_index,
+            rule: evidence.rule.id(),
+            supporting_rules: evidence
+                .supporting_rules
+                .iter()
+                .map(|rule| rule.id())
+                .collect(),
+            cost: evidence.edit_cost,
+            observed: self.text[observed].to_owned(),
+            corrected: evidence.analysis_input[evidence.analysis_match.span.clone()].to_owned(),
+            source_edits: self
+                .source_ranges(evidence.raw_edit.clone())
+                .unwrap_or_default(),
+            verification: match evidence.verification {
+                RecoveryVerification::Morphology => "morphology",
+                RecoveryVerification::SyntaxPrecision => "syntax",
+                RecoveryVerification::FramePrecision => "syntax-and-frames",
+            },
+            contextual_incomplete: evidence.contextual_incomplete,
+            contextual_ranges: evidence
+                .raw_contextual_range
+                .as_ref()
+                .and_then(|range| self.source_ranges(range.clone()))
+                .unwrap_or_default(),
+            #[cfg(feature = "contextual-evidence")]
+            construction: evidence.raw_construction.as_ref().and_then(|construction| {
+                Some(ProjectedConstruction {
+                    requirement: construction.requirement,
+                    support: construction.support,
+                    anchor: self.source_ranges(construction.anchor.clone())?,
+                    analyzed: self.source_ranges(construction.analyzed.clone())?,
+                })
+            }),
         }
     }
 

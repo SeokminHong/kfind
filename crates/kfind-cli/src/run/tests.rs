@@ -120,6 +120,16 @@ fn advanced_file_search_reports_recovered_fragments_and_verification_status() {
     assert_eq!(span["recovered"], true);
     assert_eq!(span["surface"], "아니**다면");
     assert_eq!(span["token_fragments"].as_array().unwrap().len(), 2);
+    let edit = &span["recoveries"][0];
+    assert_eq!(edit["observed"], "아니다면");
+    assert_eq!(edit["corrected"], "아니라면");
+    assert_eq!(edit["cost"], 1);
+    let source = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";
+    let offset = source.find("다면").unwrap();
+    assert_eq!(
+        edit["absolute_source_edits"],
+        serde_json::json!([{"start": offset, "end": offset + "다".len()}])
+    );
     let (status, output, stderr) = run_file("adj:아니다 v:고치다");
     assert_eq!(
         status,

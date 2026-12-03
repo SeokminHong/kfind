@@ -8,6 +8,7 @@ use kfind_data::PredicateFrames;
 #[cfg(feature = "robust")]
 use super::advanced::AdvancedSearch;
 use super::{ComponentRequirement, InputView, ProjectedMatch, SearchFeatures};
+use crate::morph::MatchMetadata;
 use crate::{MorphMatcher, MorphMatcherBuildError, SearchDiagnostics, SearchStatus};
 use kfind_query::QueryPlan;
 
@@ -17,6 +18,13 @@ pub struct SearchProgram {
     standard: Arc<MorphMatcher>,
     #[cfg(feature = "robust")]
     advanced: Option<Arc<AdvancedSearch>>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProjectionDetails {
+    Spans,
+    Origins,
+    All,
 }
 
 /// Contextual analysis selected at compile time by a Precise search's resource profile.
@@ -141,20 +149,48 @@ impl SearchProgram {
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
+        emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus) {
+        self.visit_in_scope(source, view, diagnostics, ProjectionDetails::Origins, emit)
+    }
+
+    pub fn visit_source_matches(
+        &self,
+        source: &str,
+        view: InputView,
+        diagnostics: &SearchDiagnostics,
+        details: bool,
+        emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus) {
+        let details = if details {
+            ProjectionDetails::All
+        } else {
+            ProjectionDetails::Spans
+        };
+        self.visit_in_scope(source, view, diagnostics, details, emit)
+    }
+
+    fn visit_in_scope(
+        &self,
+        source: &str,
+        view: InputView,
+        diagnostics: &SearchDiagnostics,
+        details: ProjectionDetails,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let Some(presentation) = view.presentation(source, self.standard.plan().explicit_literal)
         else {
-            return self.visit_prepared(source, view, diagnostics, emit);
+            return self.visit_projected(source, view, diagnostics, details, emit);
         };
 
         let mut formatted = Vec::new();
-        let (_, formatted_status) = self.visit_prepared(source, presentation, diagnostics, |hit| {
-            formatted.push(hit);
-            true
-        });
+        let (_, formatted_status) =
+            self.visit_projected(source, presentation, diagnostics, details, |hit| {
+                formatted.push(hit);
+                true
+            });
         let mut formatted = formatted.into_iter().peekable();
-        let (finished, status) = self.visit_prepared(source, view, diagnostics, |hit| {
+        let (finished, status) = self.visit_projected(source, view, diagnostics, details, |hit| {
             let span = &hit.routed.matched.span;
             while formatted.peek().is_some_and(|other| {
                 let range = &other.routed.matched.span;
@@ -178,21 +214,46 @@ impl SearchProgram {
         )
     }
 
-    fn visit_prepared(
+    fn visit_projected(
         &self,
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
-        emit: impl FnMut(ProjectedMatch) -> bool,
+        details: ProjectionDetails,
+        #[cfg_attr(not(feature = "robust"), allow(unused_mut))] mut emit: impl FnMut(
+            ProjectedMatch,
+        ) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
         #[cfg(feature = "robust")]
         if let Some(advanced) = &self.advanced {
-            return advanced.visit(source, view, diagnostics, emit);
+            return advanced.visit(
+                source,
+                view,
+                diagnostics,
+                details == ProjectionDetails::All,
+                |mut hit| {
+                    if details == ProjectionDetails::Spans {
+                        for atom in &mut hit.routed.matched.atoms {
+                            atom.origins.clear();
+                        }
+                    }
+                    emit(hit)
+                },
+            );
         }
         (
-            self.standard
-                .visit_structured_matches(source, view, diagnostics, emit),
+            self.standard.visit_projected(
+                source,
+                view,
+                diagnostics,
+                if details == ProjectionDetails::Spans {
+                    MatchMetadata::SpanOnly
+                } else {
+                    MatchMetadata::Provenance
+                },
+                emit,
+            ),
             SearchStatus::Complete,
         )
     }
@@ -209,13 +270,17 @@ impl SearchProgram {
             .presentation(source, self.standard.plan().explicit_literal)
             .is_some()
         {
-            return self.visit_matches(source, view, diagnostics, |hit| {
-                emit(hit.routed.matched.span)
-            });
+            return self.visit_in_scope(
+                source,
+                view,
+                diagnostics,
+                ProjectionDetails::Spans,
+                |hit| emit(hit.routed.matched.span),
+            );
         }
         #[cfg(feature = "robust")]
         if let Some(advanced) = &self.advanced {
-            return advanced.visit(source, view, diagnostics, |hit| {
+            return advanced.visit(source, view, diagnostics, false, |hit| {
                 emit(hit.routed.matched.span)
             });
         }

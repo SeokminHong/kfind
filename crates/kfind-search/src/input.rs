@@ -4,7 +4,9 @@ use grep_searcher::{
     SinkError, SinkMatch,
 };
 use kfind_matcher::SearchStatus;
-use kfind_matcher::structured::{AtomFragments, InputFormat, InputScope, InputView, SearchProgram};
+use kfind_matcher::structured::{
+    AtomFragments, InputFormat, InputScope, InputView, ProjectedRecovery, SearchProgram,
+};
 use kfind_query::PhraseMatch;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -59,6 +61,7 @@ pub struct InputOptions {
     pub before_context: usize,
     pub after_context: usize,
     pub capture_records: bool,
+    pub capture_details: bool,
     pub stop_after_first_match: bool,
 }
 
@@ -70,6 +73,7 @@ impl Default for InputOptions {
             before_context: 0,
             after_context: 0,
             capture_records: true,
+            capture_details: false,
             stop_after_first_match: false,
         }
     }
@@ -92,7 +96,13 @@ pub struct SearchLine {
     pub matches: Vec<PhraseMatch>,
     pub query_atom_indices: Vec<Vec<usize>>,
     pub atom_fragments: Vec<Vec<AtomFragments>>,
-    pub recovered_match_indices: Vec<usize>,
+    pub recovered_matches: Vec<FileRecovery>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FileRecovery {
+    pub match_index: usize,
+    pub edits: Vec<ProjectedRecovery>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -358,7 +368,7 @@ where
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
-            recovered_match_indices: Vec::new(),
+            recovered_matches: Vec::new(),
         }))
     }
 }
@@ -388,7 +398,7 @@ where
                 matches,
                 query_atom_indices,
                 atom_fragments: Vec::new(),
-                recovered_match_indices: Vec::new(),
+                recovered_matches: Vec::new(),
             })));
         }
         Ok(true)

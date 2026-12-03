@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
@@ -91,6 +91,7 @@ impl CompoundSearch {
         diagnostics: &SearchDiagnostics,
         #[cfg_attr(not(feature = "contextual-evidence"), allow(unused_variables))] precise: bool,
         #[cfg(feature = "contextual-evidence")] frames: Option<&PredicateFrames>,
+        details: bool,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let plan = self.matcher.plan();
@@ -106,7 +107,7 @@ impl CompoundSearch {
             .collect::<Vec<_>>();
         let complete = self.visit_regions(source, view, |region| {
             let text = region.text();
-            let mut recovered = HashSet::new();
+            let mut recovered = HashMap::new();
             let candidates = verified_atoms(&self.matcher, text, &representatives, diagnostics);
             let mut atoms: Vec<Vec<_>> = Vec::with_capacity(candidates.len());
             for (index, (atom, canonical)) in self.atoms.iter().zip(candidates).enumerate() {
@@ -134,8 +135,13 @@ impl CompoundSearch {
                 let mut spans = Vec::with_capacity(matches.len());
                 for hit in matches {
                     for span in hit.matched.atoms {
-                        if hit.recovery.is_some() {
-                            recovered.insert((index, span.token.clone(), span.core.clone()));
+                        if let Some(evidence) = &hit.recovery {
+                            recovered.insert(
+                                (index, span.token.clone(), span.core.clone()),
+                                details.then(|| {
+                                    region.project_recovery(index, span.token.clone(), evidence)
+                                }),
+                            );
                         }
                         spans.push(span);
                     }
@@ -154,18 +160,28 @@ impl CompoundSearch {
                 if route.is_empty() {
                     route.extend(0..matched.atoms.len());
                 }
-                let used_recovery = route.iter().zip(&matched.atoms).any(|(&index, span)| {
-                    recovered.contains(&(
+                let mut used_recovery = false;
+                let mut recoveries = Vec::new();
+                for (&index, span) in route.iter().zip(&matched.atoms) {
+                    if let Some(recovery) = recovered.get(&(
                         representatives[index],
                         span.token.clone(),
                         span.core.clone(),
-                    ))
-                });
+                    )) {
+                        used_recovery = true;
+                        if let Some(evidence) = recovery {
+                            let mut evidence = evidence.clone();
+                            evidence.query_atom_index = index;
+                            recoveries.push(evidence);
+                        }
+                    }
+                }
                 let mut hit = region.project_match(RoutedMatch {
                     matched,
                     query_atom_indices: route,
                 });
                 hit.recovered = used_recovery;
+                hit.recoveries = recoveries;
                 emit(hit)
             });
             if finished {

@@ -1,5 +1,7 @@
 use kfind::expert::QueryPlan;
-use kfind::{PhraseMatch, ProjectedMatch, RoutedMatch, RuleId, ScopedSearchResult, SearchProgress};
+use kfind::{
+    CoarsePos, PhraseMatch, ProjectedMatch, RoutedMatch, RuleId, ScopedSearchResult, SearchProgress,
+};
 use serde::{Serialize, Serializer};
 use wasm_bindgen::{JsError, JsValue};
 
@@ -15,6 +17,36 @@ struct MatchOutput<'a> {
     fragments: Vec<SpanOutput>,
     #[serde(skip_serializing_if = "Option::is_none")]
     recovered: Option<bool>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    recoveries: Vec<RecoveryOutput<'a>>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RecoveryOutput<'a> {
+    query_atom_index: usize,
+    rule: &'static str,
+    supporting_rules: &'a [&'static str],
+    cost: u8,
+    observed: &'a str,
+    corrected: &'a str,
+    source_edits: Vec<SpanOutput>,
+    verification: &'static str,
+    contextual_incomplete: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    contextual_ranges: Vec<SpanOutput>,
+    #[cfg(feature = "contextual-evidence")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    construction: Option<ConstructionOutput>,
+}
+
+#[cfg(feature = "contextual-evidence")]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+struct ConstructionOutput {
+    requirement: &'static str,
+    support: &'static str,
+    anchor: Vec<SpanOutput>,
+    analyzed: Vec<SpanOutput>,
 }
 
 pub fn serialize_matches(
@@ -213,6 +245,7 @@ fn convert_routed_matches<'a>(
 struct AtomOutput<'a> {
     core: SpanOutput,
     token: SpanOutput,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     origins: Vec<OriginOutput<'a>>,
     #[serde(rename = "coreFragments", skip_serializing_if = "Vec::is_empty")]
     core_fragments: Vec<SpanOutput>,
@@ -232,6 +265,8 @@ struct OriginOutput<'a> {
     analysis_index: u16,
     #[serde(skip_serializing_if = "Option::is_none")]
     lemma: Option<&'a str>,
+    pos: &'static str,
+    source: &'static str,
     #[serde(serialize_with = "serialize_rule_path")]
     rule_path: &'a [RuleId],
 }
@@ -305,6 +340,31 @@ fn convert_match<'a>(
                 query_atom_indices: if plan.graph.is_some() { route } else { None },
                 fragments: fragments(projection.map_or(&[], |matched| matched.fragments.as_slice()))?,
                 recovered: projection.is_some_and(|matched| matched.recovered).then_some(true),
+                recoveries: projection.into_iter().flat_map(|hit| &hit.recoveries)
+                    .map(|recovery| {
+                        Ok(RecoveryOutput {
+                            query_atom_index: recovery.query_atom_index,
+                            rule: recovery.rule,
+                            supporting_rules: &recovery.supporting_rules,
+                            cost: recovery.cost,
+                            observed: &recovery.observed,
+                            corrected: &recovery.corrected,
+                            source_edits: fragments(&recovery.source_edits)?,
+                            verification: recovery.verification,
+                            contextual_incomplete: recovery.contextual_incomplete,
+                            contextual_ranges: fragments(&recovery.contextual_ranges)?,
+                            #[cfg(feature = "contextual-evidence")]
+                            construction: recovery.construction.as_ref().map(|construction| -> Result<_, String> {
+                                Ok(ConstructionOutput {
+                                    requirement: construction.requirement.as_str(),
+                                    support: construction.support.as_str(),
+                                    anchor: fragments(&construction.anchor)?,
+                                    analyzed: fragments(&construction.analyzed)?,
+                                })
+                            }).transpose()?,
+                        })
+                    })
+                    .collect::<Result<_, String>>()?,
                 atoms: matched
                     .atoms
                     .iter()
@@ -327,10 +387,7 @@ fn convert_match<'a>(
                                 .origins
                                 .iter()
                                 .map(|origin| {
-                                    let lemma = if origin.rule_path.is_empty() {
-                                        None
-                                    } else {
-                                        let analysis = plan
+                                    let analysis = plan
                                             .atoms
                                             .get(atom_index)
                                             .and_then(|atom| {
@@ -343,11 +400,11 @@ fn convert_match<'a>(
                                                     origin.analysis_index
                                                 )
                                             })?;
-                                        Some(analysis.lemma.as_ref())
-                                    };
                                     Ok(OriginOutput {
                                         analysis_index: origin.analysis_index,
-                                        lemma,
+                                        lemma: (analysis.coarse_pos != CoarsePos::Literal).then_some(analysis.lemma.as_ref()),
+                                        pos: analysis.coarse_pos.as_str(),
+                                        source: analysis.source.as_str(),
                                         rule_path: &origin.rule_path,
                                     })
                                 })
@@ -387,6 +444,29 @@ impl Utf16Offsets {
                         .flat_map(|atom| atom.core.iter().chain(&atom.token)),
                 );
                 byte_offsets.extend(ranges.flat_map(|range| [range.start, range.end]));
+                byte_offsets.extend(
+                    projection
+                        .recoveries
+                        .iter()
+                        .flat_map(|recovery| {
+                            recovery
+                                .source_edits
+                                .iter()
+                                .chain(&recovery.contextual_ranges)
+                        })
+                        .flat_map(|range| [range.start, range.end]),
+                );
+                #[cfg(feature = "contextual-evidence")]
+                byte_offsets.extend(
+                    projection
+                        .recoveries
+                        .iter()
+                        .filter_map(|recovery| recovery.construction.as_ref())
+                        .flat_map(|construction| {
+                            construction.anchor.iter().chain(&construction.analyzed)
+                        })
+                        .flat_map(|range| [range.start, range.end]),
+                );
             }
         }
         Self::from_byte_offsets_at(text, byte_offsets, cursor)

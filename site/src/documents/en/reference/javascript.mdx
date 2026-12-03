@@ -26,6 +26,8 @@ Use `fuzzy: true` for spelling recovery with Smart or Exact. Use `precise: true`
 
 `progress.enumeration` reports whether enumeration finished (`complete`), reached the match limit (`limited`), or stopped at the callback's request (`stopped`). `progress.verification` reports the checks performed up to that point.
 
+Set `details: true` on a search to include morphological origins and recovery edits. Recovery details include the query atom, observed and corrected spelling, physical edit ranges, rule ID, cost, and contextual verification status. The source edit ranges also use UTF-16 offsets. When an observed construction supports recovery, `construction` includes its requirement, supporting evidence, and the source ranges for the anchor and analysis.
+
 Search retains recovered source ranges when precision lacks context or cannot project supporting spans. The result reports `verification-limit` for analysis window limits, `missing-resource` for missing component data, and `partial` for other incomplete checks.
 
 `@kfind/kfind` provides Core and the lightweight CLI. The separate `@kfind/contextual` package provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.
