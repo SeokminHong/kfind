@@ -1,5 +1,6 @@
 //! Optional, query-conditioned recovery of nonstandard source text.
 
+mod aspiration;
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
 mod coordinates;
@@ -58,6 +59,7 @@ pub enum RecoveryRule {
     DubeolsikTransposeKeys,
     RegionalPoliteEnding,
     DubeolsikRepeatedEndingKeys,
+    AspiratedPredicateEnding,
 }
 
 impl RecoveryRule {
@@ -84,6 +86,7 @@ impl RecoveryRule {
             Self::DubeolsikTransposeKeys => "dubeolsik.transpose-keys",
             Self::RegionalPoliteEnding => "regional-morphology.polite-ending",
             Self::DubeolsikRepeatedEndingKeys => "dubeolsik.repeated-ending-keys",
+            Self::AspiratedPredicateEnding => "phonetic-spelling.aspirated-predicate-ending",
         }
     }
 }
@@ -386,7 +389,8 @@ impl RobustMatcher {
                                   rule,
                                   word_break: Option<WordBreak>,
                                   target| {
-                    let Some(repair) = RecoveredWindow::new(&window, edit.clone(), replacement)
+                    let Some(repair) =
+                        RecoveredWindow::for_rule(&window, edit.clone(), replacement, rule)
                     else {
                         diagnostics.window_rejections += 1;
                         site.record_window(RecoveryTraceStage::EditedWindow, rule, &window, edit);
@@ -592,6 +596,56 @@ impl RobustMatcher {
                                 verify(anchor.clone(), replacement, rule, None, EditTarget::Match);
                             }
                         }
+                        RecoveryBranch::AspiratedEnding(standard_final) => {
+                            if anchor.start != 0 {
+                                continue;
+                            }
+                            let text = window.normalized();
+                            let Some(observed_ending) = text[anchor.end..].chars().next() else {
+                                continue;
+                            };
+                            let Some(standard_ending) =
+                                aspiration::standard_ending(observed_ending)
+                            else {
+                                continue;
+                            };
+                            if self.component.is_none() {
+                                status = status.max(RecoverySearchStatus::MissingResource);
+                                continue;
+                            }
+                            let edit = anchor.end - standard_final.len_utf8()
+                                ..anchor.end + observed_ending.len_utf8();
+                            let rule = RecoveryRule::AspiratedPredicateEnding;
+                            if has_source_competitor()
+                                || source_resolver.as_ref().is_some_and(|resolver| {
+                                    resolver.has_attested_predicate_ending_path(text)
+                                        || resolver
+                                            .has_attested_nominal_with_verified_particles(text)
+                                        || resolver.has_explicit_copula_after_nominal(text)
+                                        || resolver.has_reduced_copula_after_nominal(text)
+                                })
+                            {
+                                site.record_window(
+                                    RecoveryTraceStage::AttestedSourceCompetition,
+                                    rule,
+                                    &window,
+                                    edit,
+                                );
+                                continue;
+                            }
+                            let mut replacement = String::new();
+                            replacement.push(*standard_final);
+                            replacement.push(standard_ending);
+                            verify(
+                                edit,
+                                &replacement,
+                                rule,
+                                None,
+                                EditTarget::AspiratedEnding {
+                                    stem_end: anchor.end,
+                                },
+                            );
+                        }
                         RecoveryBranch::ParticleTail => {
                             if standard.contains_span(&window.raw_span()) {
                                 continue;
@@ -753,6 +807,7 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
 enum EditTarget {
     Match,
     PredicateEnding,
+    AspiratedEnding { stem_end: usize },
 }
 
 fn verify_repair<const CHECK_SOURCE: bool>(
@@ -782,6 +837,21 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
         let uses_edit = match (target, rule) {
+            (EditTarget::AspiratedEnding { stem_end }, _) => {
+                let [atom] = analysis_match.atoms.as_slice() else {
+                    continue;
+                };
+                span.start == 0
+                    && span.end == repair.analysis().len()
+                    && atom.core.end == stem_end
+                    && atom.origins.iter().any(|origin| {
+                        matches!(
+                            matcher.plan().atoms[0].analyses[usize::from(origin.analysis_index)]
+                                .coarse_pos,
+                            CoarsePos::Verb | CoarsePos::Adjective
+                        )
+                    })
+            }
             (EditTarget::PredicateEnding, _) => {
                 span.start == 0
                     && span.end == repair.analysis().len()

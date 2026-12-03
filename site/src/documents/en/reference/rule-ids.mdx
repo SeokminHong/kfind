@@ -15,6 +15,8 @@ For two-syllable nouns, the matcher verifies the whole word even when the swap c
 `repeated-ending-keys` identifies a repeated keystroke sequence in a predicate ending.
 After removing the repeat and recomposing the syllables, the matcher checks competing source analyses and the complete repaired form.
 
+`phonetic-spelling.aspirated-predicate-ending` identifies a spelling that writes the pronunciation of a stem-final ㅎ combined with the next ending consonant. The edit records both syllables and preserves the stem boundary in the source.
+
 ## Rule paths [#composition]
 
 The origin for `걷다→걸어` contains `lexical.d-to-l` followed by `ending.aoeo`, preserving assembly order.

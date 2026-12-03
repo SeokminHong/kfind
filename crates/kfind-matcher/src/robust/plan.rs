@@ -26,6 +26,7 @@ pub(super) enum RecoveryBranch {
     ParticleTail,
     Edit(ExactEdit),
     WholeTransposition(Box<str>),
+    AspiratedEnding(char),
     Local(SurfaceBranch),
 }
 
@@ -81,12 +82,28 @@ impl RobustPlan {
         {
             let mut surfaces = BTreeSet::new();
             let mut nominal_surfaces = BTreeSet::new();
+            let mut aspirated_stems = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
                     continue;
                 };
                 if !anchor.chars().all(is_hangul_syllable) || anchor.is_empty() {
                     continue;
+                }
+                let stem = match program.core_mapping {
+                    CoreMapping::WholeAnchor => anchor,
+                    CoreMapping::PrefixBytes(end) => &anchor[..end],
+                };
+                if predicate_ending_variants
+                    && super::aspiration::has_aspirating_final(stem)
+                    && program.origins.iter().any(|origin| {
+                        matches!(
+                            atom.analyses[usize::from(origin.analysis_index)].coarse_pos,
+                            CoarsePos::Verb | CoarsePos::Adjective
+                        )
+                    })
+                {
+                    aspirated_stems.insert(stem);
                 }
                 if matches!(
                     program.consumption,
@@ -183,6 +200,17 @@ impl RobustPlan {
                             )
                         },
                     ) {
+                        limited = true;
+                        break;
+                    }
+                }
+            }
+            if !limited {
+                for stem in aspirated_stems {
+                    if let Some(observed) = super::aspiration::observed_stem(stem)
+                        && let Some(last) = stem.chars().next_back()
+                        && !registry.add_surface(&observed, RecoveryBranch::AspiratedEnding(last))
+                    {
                         limited = true;
                         break;
                     }
