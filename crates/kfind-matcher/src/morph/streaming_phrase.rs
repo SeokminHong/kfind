@@ -1,4 +1,6 @@
 use std::cmp::Ordering;
+#[cfg(feature = "robust")]
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap};
 use std::rc::Rc;
 
@@ -57,7 +59,7 @@ pub(super) fn select_each<'a>(
         &matcher.plan,
         &phrase_join_text(haystack),
         at,
-        |group| candidates.next_group(group),
+        |group| candidates.next_group(group, |_| true),
         emit,
     )
 }
@@ -104,6 +106,7 @@ fn select_groups(
 pub(crate) fn verified_atoms(
     matcher: &MorphMatcher,
     text: &str,
+    representatives: &[usize],
     diagnostics: &SearchDiagnostics,
 ) -> Vec<Vec<PhraseMatch>> {
     let mut candidates = CandidateStream::new(
@@ -115,7 +118,10 @@ pub(crate) fn verified_atoms(
     );
     let mut atoms = vec![Vec::new(); matcher.plan.atoms.len()];
     let mut group = Vec::new();
-    while candidates.next_group(&mut group).is_some() {
+    while candidates
+        .next_group(&mut group, |index| representatives[index] == index)
+        .is_some()
+    {
         for candidate in group.drain(..) {
             atoms[candidate.atom_index].push(super::single_atom_phrase(candidate.span));
         }
@@ -130,39 +136,42 @@ pub(crate) fn select_verified(
     atoms: Vec<Vec<VerifiedSpan>>,
     emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
 ) -> bool {
-    let mut candidates: Vec<_> = atoms
+    let mut atoms: Vec<_> = atoms
         .into_iter()
+        .map(|spans| spans.into_iter().enumerate().peekable())
+        .collect();
+    let mut queue: BinaryHeap<_> = atoms
+        .iter_mut()
         .enumerate()
-        .flat_map(|(atom_index, spans)| {
+        .filter_map(|(index, spans)| {
             spans
-                .into_iter()
-                .enumerate()
-                .map(move |(sequence, span)| IndexedCandidate {
-                    atom_index,
-                    sequence,
-                    span,
-                })
+                .peek()
+                .map(|(_, span)| Reverse((span.token.start, index)))
         })
         .collect();
-    candidates.sort_unstable_by_key(|candidate| {
-        (
-            candidate.span.token.start,
-            candidate.atom_index,
-            candidate.sequence,
-        )
-    });
-    let mut candidates = candidates.into_iter().peekable();
     select_groups(
         plan,
         text,
         0,
         |group| {
-            let start = candidates.peek()?.span.token.start;
-            while candidates
-                .peek()
-                .is_some_and(|candidate| candidate.span.token.start == start)
-            {
-                group.extend(candidates.next());
+            let Reverse((start, _)) = *queue.peek()?;
+            while queue.peek().is_some_and(|next| next.0.0 == start) {
+                let Reverse((_, atom_index)) = queue.pop().expect("queued candidate");
+                let spans = &mut atoms[atom_index];
+                while spans
+                    .peek()
+                    .is_some_and(|(_, span)| span.token.start == start)
+                {
+                    let (sequence, span) = spans.next().expect("queued span");
+                    group.push(IndexedCandidate {
+                        atom_index,
+                        sequence,
+                        span,
+                    });
+                }
+                if let Some((_, span)) = spans.peek() {
+                    queue.push(Reverse((span.token.start, atom_index)));
+                }
             }
             Some(start)
         },
@@ -230,7 +239,11 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
         }
     }
 
-    fn next_group(&mut self, candidates: &mut Vec<IndexedCandidate>) -> Option<usize> {
+    fn next_group(
+        &mut self,
+        candidates: &mut Vec<IndexedCandidate>,
+        includes: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
         candidates.clear();
         loop {
             // Anchor hits are end-ordered. Once the next hit ends beyond this window,
@@ -252,6 +265,9 @@ impl<'matcher, 'haystack> CandidateStream<'matcher, 'haystack> {
             let hit = self.next_hit.take()?;
             self.next_hit = self.hits.next();
             for branch_ref in self.matcher.anchor_programs.get(hit.anchor_index) {
+                if !includes(branch_ref.atom_index) {
+                    continue;
+                }
                 let atom = &self.matcher.plan.atoms[branch_ref.atom_index];
                 let branch = &atom.programs[branch_ref.program_index];
                 if let Some(span) = self.matcher.execute_program_with_metadata(

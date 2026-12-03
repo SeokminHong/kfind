@@ -2,13 +2,14 @@ use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
+use grep_matcher::{LineTerminator, Matcher};
 use kfind_data::ComponentResource;
 #[cfg(feature = "contextual-evidence")]
 use kfind_data::PredicateFrames;
 use kfind_morph::CoarsePos;
 use kfind_query::{AtomPlan, QueryComposition, QueryPlan, RoutedMatch};
 
-use super::{InputView, ProjectedMatch};
+use super::{InputView, LogicalRegion, ProjectedMatch};
 use crate::morph::streaming_phrase::{select_verified, verified_atoms};
 use crate::robust::{RobustMatcher, RobustnessPolicy};
 use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
@@ -16,7 +17,13 @@ use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
 #[derive(Debug)]
 pub(super) struct CompoundSearch {
     matcher: Arc<MorphMatcher>,
-    atoms: Vec<AtomSearch>,
+    atoms: Vec<AtomSlot>,
+}
+
+#[derive(Debug)]
+enum AtomSlot {
+    Own(AtomSearch),
+    SameAs(usize),
 }
 
 #[derive(Debug)]
@@ -36,13 +43,17 @@ impl CompoundSearch {
         let atoms = plan
             .atoms
             .iter()
-            .map(|atom| {
+            .enumerate()
+            .map(|(index, atom)| {
+                if let Some(first) = plan.atoms[..index].iter().position(|other| other == atom) {
+                    return AtomSlot::SameAs(first);
+                }
                 if atom
                     .analyses
                     .iter()
                     .all(|analysis| analysis.coarse_pos == CoarsePos::Literal)
                 {
-                    return AtomSearch::Standard;
+                    return AtomSlot::Own(AtomSearch::Standard);
                 }
                 let atom = standalone(plan, atom);
                 let atom = if let Some(resource) = &component {
@@ -50,12 +61,12 @@ impl CompoundSearch {
                 } else {
                     MorphMatcher::new(atom)
                 };
-                match atom {
+                AtomSlot::Own(match atom {
                     Ok(atom) => {
                         AtomSearch::Advanced(RobustMatcher::new(atom, policy, component.clone()))
                     }
                     Err(_) => AtomSearch::Failed,
-                }
+                })
             })
             .collect();
         Self { matcher, atoms }
@@ -65,9 +76,9 @@ impl CompoundSearch {
         self.atoms
             .iter()
             .map(|atom| match atom {
-                AtomSearch::Standard => SearchStatus::Complete,
-                AtomSearch::Advanced(matcher) => matcher.initial_recovery_status(),
-                AtomSearch::Failed => SearchStatus::Failed,
+                AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.initial_recovery_status(),
+                AtomSlot::Own(AtomSearch::Failed) => SearchStatus::Failed,
+                AtomSlot::Own(AtomSearch::Standard) | AtomSlot::SameAs(_) => SearchStatus::Complete,
             })
             .max()
             .unwrap_or_default()
@@ -84,13 +95,26 @@ impl CompoundSearch {
     ) -> (bool, SearchStatus) {
         let plan = self.matcher.plan();
         let mut status = self.initial_status();
-        let complete = view.visit(source, plan.explicit_literal, |region| {
+        let representatives = self
+            .atoms
+            .iter()
+            .enumerate()
+            .map(|(index, slot)| match slot {
+                AtomSlot::Own(_) => index,
+                AtomSlot::SameAs(first) => *first,
+            })
+            .collect::<Vec<_>>();
+        let complete = self.visit_regions(source, view, |region| {
             let text = region.text();
             let mut recovered = HashSet::new();
-            let candidates = verified_atoms(&self.matcher, text, diagnostics);
-            let mut atoms = Vec::with_capacity(candidates.len());
+            let candidates = verified_atoms(&self.matcher, text, &representatives, diagnostics);
+            let mut atoms: Vec<Vec<_>> = Vec::with_capacity(candidates.len());
             for (index, (atom, canonical)) in self.atoms.iter().zip(candidates).enumerate() {
-                let AtomSearch::Advanced(matcher) = atom else {
+                if let AtomSlot::SameAs(first) = atom {
+                    atoms.push(atoms[*first].clone());
+                    continue;
+                }
+                let AtomSlot::Own(AtomSearch::Advanced(matcher)) = atom else {
                     atoms.push(canonical.into_iter().flat_map(|hit| hit.atoms).collect());
                     continue;
                 };
@@ -131,7 +155,11 @@ impl CompoundSearch {
                     route.extend(0..matched.atoms.len());
                 }
                 let used_recovery = route.iter().zip(&matched.atoms).any(|(&index, span)| {
-                    recovered.contains(&(index, span.token.clone(), span.core.clone()))
+                    recovered.contains(&(
+                        representatives[index],
+                        span.token.clone(),
+                        span.core.clone(),
+                    ))
                 });
                 let mut hit = region.project_match(RoutedMatch {
                     matched,
@@ -150,6 +178,33 @@ impl CompoundSearch {
             status = status.max(SearchStatus::Partial);
         }
         (complete.is_continue(), status)
+    }
+
+    fn visit_regions<B>(
+        &self,
+        source: &str,
+        view: InputView,
+        mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        if !view.uses_raw_source(self.matcher.plan().explicit_literal)
+            || self.matcher.line_terminator() != Some(LineTerminator::byte(b'\n'))
+        {
+            return view.visit(source, self.matcher.plan().explicit_literal, visit);
+        }
+        const TARGET_BYTES: usize = 64 * 1024;
+        let mut start = 0;
+        let mut end = 0;
+        for line in source.split_inclusive('\n') {
+            end += line.len();
+            if end - start >= TARGET_BYTES {
+                visit(LogicalRegion::identity(&source[start..end], start))?;
+                start = end;
+            }
+        }
+        if start < end {
+            visit(LogicalRegion::identity(&source[start..end], start))?;
+        }
+        ControlFlow::Continue(())
     }
 }
 

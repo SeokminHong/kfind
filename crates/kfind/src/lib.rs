@@ -547,6 +547,48 @@ mod tests {
     }
 
     #[test]
+    fn advanced_phrase_preserves_raw_ranges_across_batches() {
+        let mut engine = test_engine();
+        engine
+            .load_component_resource(component_resource())
+            .unwrap();
+        let matcher = engine
+            .compile_search(
+                "n:사용자 n:사용자",
+                SearchQueryOptions {
+                    fuzzy: true,
+                    ..SearchQueryOptions::default()
+                },
+            )
+            .unwrap();
+        let hit = "사용자가 사용자가";
+        let mut source = format!("{hit}.\n{}", "x\n".repeat(32_768));
+        source.push_str("사용자가\n사용자가\n");
+        let last = source.len();
+        source.push_str(hit);
+        let raw = SourceOptions {
+            scope: InputScope::Raw,
+            ..SourceOptions::default()
+        };
+        let all = matcher.search(&source, raw);
+        assert_eq!(
+            all.matches
+                .iter()
+                .map(|hit| hit.routed.matched.span.clone())
+                .collect::<Vec<_>>(),
+            [0..hit.len(), last..last + hit.len()]
+        );
+        let first = matcher.search(
+            &source,
+            SourceOptions {
+                limit: Some(1),
+                ..raw
+            },
+        );
+        assert_eq!(first.matches, all.matches[..1]);
+    }
+
+    #[test]
     fn phrase_alternatives_and_nested_groups_keep_one_result_per_span() {
         let engine = test_engine();
         let options = CompileOptions {
