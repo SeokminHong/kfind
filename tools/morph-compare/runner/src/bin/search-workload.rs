@@ -126,7 +126,6 @@ fn main() -> Result<()> {
         full_pos: full_pos.as_deref(),
         component,
         enriched_predicates: enriched.as_deref().map(std::str::from_utf8).transpose()?,
-        ..ResourceBundle::default()
     })?;
     if let Some(bytes) = &frame_bytes {
         engine.load_predicate_frames(bytes)?;
