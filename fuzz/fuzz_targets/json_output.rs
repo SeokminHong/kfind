@@ -25,6 +25,7 @@ fuzz_target!(|data: &[u8]| {
                 bytes: data.to_vec(),
                 matches,
                 query_atom_indices: Vec::new(),
+                atom_fragments: Vec::new(),
             }),
             SearchRecord::ContextBreak,
         ],

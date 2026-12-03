@@ -1,6 +1,9 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+use kfind_data::{
+    COMPONENT_RESOURCE_SOURCE_DIGEST, MecabSourceMorphologyEntry, encode_component_resource,
+};
 use serde_json::{Value, json};
 
 #[test]
@@ -56,7 +59,31 @@ fn markdown_auto_reports_source_fragments_and_keeps_raw_literal_queries() {
 
 #[test]
 fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
+    // The Smart phrase requires a component profile even when the POS lexicon is embedded.
+    let resources = tempfile::tempdir().unwrap();
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[MecabSourceMorphologyEntry {
+            surface: "입력".to_owned(),
+            pos: "NNG".to_owned(),
+            left_id: 1,
+            right_id: 1,
+            word_cost: 0,
+            analysis_type: "*".to_owned(),
+            start_pos: "*".to_owned(),
+            end_pos: "*".to_owned(),
+            expression: "*".to_owned(),
+        }],
+    )
+    .unwrap();
+    std::fs::write(
+        resources.path().join("morphology-component-compact.kfc"),
+        component,
+    )
+    .unwrap();
     let mut child = Command::new(env!("CARGO_BIN_EXE_kfind"))
+        .arg("--data-dir")
+        .arg(resources.path())
         .args([
             "--embedded",
             "--json",
@@ -70,6 +97,7 @@ fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let source = "앞줄\r\n/// 입력을\r\n\t/// 검증했다.\r\n뒷줄\r\n";
@@ -77,7 +105,11 @@ fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
     encoded.extend(source.encode_utf16().flat_map(u16::to_le_bytes));
     child.stdin.take().unwrap().write_all(&encoded).unwrap();
     let out = child.wait_with_output().unwrap();
-    assert!(out.status.success());
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let json = String::from_utf8(out.stdout)
         .unwrap()
         .lines()
