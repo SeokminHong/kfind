@@ -49,12 +49,11 @@ for target in "${targets[@]}"; do
   fi
 
   echo "running fuzz target $target for ${seconds}s"
-  # Keep code generation parallel without a local thin LTO pass.
-  CARGO_PROFILE_RELEASE_LTO=off \
-    cargo +"$toolchain" fuzz run --codegen-units 16 "$target" "$corpus_dir" -- \
-      -max_total_time="$seconds" \
-      -timeout="$timeout" \
-      -rss_limit_mb="$rss_limit_mb" \
-      -verbosity=0 \
-      -print_final_stats=1
+  # Optimized code generation can exhaust the CI job budget before fuzzing starts.
+  cargo +"$toolchain" fuzz run --dev "$target" "$corpus_dir" -- \
+    -max_total_time="$seconds" \
+    -timeout="$timeout" \
+    -rss_limit_mb="$rss_limit_mb" \
+    -verbosity=0 \
+    -print_final_stats=1
 done
