@@ -1,0 +1,306 @@
+use std::borrow::Cow;
+use std::ops::{ControlFlow, Range};
+
+use kfind_query::RoutedMatch;
+
+/// Discontinuous source segments of a matched atom, in UTF-8 bytes.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AtomFragments {
+    pub core: Vec<Range<usize>>,
+    pub token: Vec<Range<usize>>,
+}
+
+/// A match with physical covering spans and optional discontinuous source fragments.
+///
+/// An empty fragment list uses the corresponding continuous covering span.
+/// `atoms` is empty when all atoms have continuous source spans.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProjectedMatch {
+    pub routed: RoutedMatch,
+    pub fragments: Vec<Range<usize>>,
+    pub atoms: Vec<AtomFragments>,
+}
+
+/// One independent logical search region and its physical coordinate map.
+pub struct LogicalRegion<'a> {
+    text: Cow<'a, str>,
+    runs: Vec<SourceMapping>,
+    identity_start: usize,
+}
+
+/// Correspondence between logical and physical UTF-8 byte ranges.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SourceMapping {
+    pub logical: Range<usize>,
+    pub source: Range<usize>,
+    /// Copied text maps by offset. A replacement maps to its entire source range.
+    pub verbatim: bool,
+}
+
+impl<'a> LogicalRegion<'a> {
+    pub(super) fn identity(text: &'a str, start: usize) -> Self {
+        Self {
+            text: Cow::Borrowed(text),
+            runs: Vec::new(),
+            identity_start: start,
+        }
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Visits map entries in increasing logical and source order.
+    pub fn mappings(&self) -> impl Iterator<Item = SourceMapping> + '_ {
+        let identity = self.runs.is_empty().then(|| SourceMapping {
+            logical: 0..self.text.len(),
+            source: self.identity_start..self.identity_start + self.text.len(),
+            verbatim: true,
+        });
+        identity.into_iter().chain(self.runs.iter().cloned())
+    }
+
+    /// Projects a logical UTF-8 byte range to ordered physical byte ranges.
+    ///
+    /// Returns `None` for reversed, out-of-bounds, or non-character boundaries.
+    pub fn source_ranges(&self, logical: Range<usize>) -> Option<Vec<Range<usize>>> {
+        self.text.get(logical.clone())?;
+        let (cover, fragments) = self.project(logical);
+        Some(if fragments.is_empty() {
+            vec![cover]
+        } else {
+            fragments
+        })
+    }
+
+    /// Projects a match produced by a matcher running on this region.
+    pub(super) fn project_match(&self, mut routed: RoutedMatch) -> ProjectedMatch {
+        let (span, fragments) = self.project(routed.matched.span);
+        routed.matched.span = span;
+        let mut atoms = Vec::new();
+        for (index, atom) in routed.matched.atoms.iter_mut().enumerate() {
+            let (core, core_parts) = self.project(atom.core.clone());
+            let (token, token_parts) = self.project(atom.token.clone());
+            atom.core = core;
+            atom.token = token;
+            if !(core_parts.is_empty() && token_parts.is_empty()) || !atoms.is_empty() {
+                atoms.resize_with(index, || AtomFragments {
+                    core: Vec::new(),
+                    token: Vec::new(),
+                });
+                atoms.push(AtomFragments {
+                    core: core_parts,
+                    token: token_parts,
+                });
+            }
+        }
+        ProjectedMatch {
+            routed,
+            fragments,
+            atoms,
+        }
+    }
+
+    pub(super) fn cover(&self, logical: Range<usize>) -> Range<usize> {
+        if self.runs.is_empty() {
+            return logical.start + self.identity_start..logical.end + self.identity_start;
+        }
+        if logical.is_empty() {
+            return self.project(logical).0;
+        }
+        let first = &self.runs[self
+            .runs
+            .partition_point(|run| run.logical.end <= logical.start)];
+        let last = &self.runs[self
+            .runs
+            .partition_point(|run| run.logical.end < logical.end)];
+        let start = if first.verbatim {
+            first.source.start + (logical.start - first.logical.start)
+        } else {
+            first.source.start
+        };
+        let end = if last.verbatim {
+            last.source.start + (logical.end - last.logical.start)
+        } else {
+            last.source.end
+        };
+        start..end
+    }
+
+    fn project(&self, logical: Range<usize>) -> (Range<usize>, Vec<Range<usize>>) {
+        if self.runs.is_empty() {
+            return (
+                logical.start + self.identity_start..logical.end + self.identity_start,
+                Vec::new(),
+            );
+        }
+        let index = self
+            .runs
+            .partition_point(|run| run.logical.end <= logical.start);
+        if logical.is_empty() {
+            let position = match self.runs.get(index) {
+                Some(run) if run.verbatim => run.source.start + logical.start - run.logical.start,
+                Some(run) => run.source.start,
+                None => self.runs.last().expect("nonempty runs").source.end,
+            };
+            return (position..position, Vec::new());
+        }
+        let mut pieces = self.runs[index..]
+            .iter()
+            .take_while(|run| run.logical.start < logical.end)
+            .map(|run| {
+                if !run.verbatim {
+                    return run.source.clone();
+                }
+                let start = run.logical.start.max(logical.start) - run.logical.start;
+                let end = run.logical.end.min(logical.end) - run.logical.start;
+                run.source.start + start..run.source.start + end
+            });
+        let mut current = pieces.next().expect("nonempty ranges intersect a run");
+        let cover_start = current.start;
+        let mut fragments = Vec::new();
+        for next in pieces {
+            if current.end >= next.start {
+                current.end = current.end.max(next.end);
+            } else {
+                fragments.push(current);
+                current = next;
+            }
+        }
+        let cover = cover_start..current.end;
+        if !fragments.is_empty() {
+            fragments.push(current);
+        }
+        (cover, fragments)
+    }
+}
+
+struct Piece<'a> {
+    source: Range<usize>,
+    replacement: Option<Cow<'a, str>>,
+}
+
+pub(super) struct RegionBuilder<'a> {
+    source: &'a str,
+    pieces: Vec<Piece<'a>>,
+    space: Option<Range<usize>>,
+}
+
+impl<'a> RegionBuilder<'a> {
+    pub(super) fn new(source: &'a str) -> Self {
+        Self {
+            source,
+            pieces: Vec::new(),
+            space: None,
+        }
+    }
+
+    pub(super) fn source(&mut self, range: Range<usize>) {
+        let mut start = range.start;
+        let mut whitespace = false;
+        for (offset, ch) in self.source[range.clone()].char_indices() {
+            let at = range.start + offset;
+            if whitespace != ch.is_whitespace() {
+                self.push_run(start..at, whitespace);
+                start = at;
+                whitespace = !whitespace;
+            }
+        }
+        self.push_run(start..range.end, whitespace);
+    }
+
+    pub(super) fn space(&mut self, range: Range<usize>) {
+        if let Some(space) = &mut self.space {
+            // Keep the physical whitespace contiguous, even across erased markup.
+            if space.end == range.start {
+                space.end = range.end;
+            }
+        } else if !self.pieces.is_empty() {
+            self.space = Some(range);
+        }
+    }
+
+    pub(super) fn replacement(&mut self, range: Range<usize>, text: Cow<'a, str>) {
+        if text.chars().all(char::is_whitespace) {
+            self.space(range);
+        } else {
+            self.push(range, Some(text));
+        }
+    }
+
+    fn push_run(&mut self, range: Range<usize>, whitespace: bool) {
+        if range.is_empty() {
+            return;
+        }
+        if whitespace {
+            self.space(range);
+        } else {
+            self.push(range, None);
+        }
+    }
+
+    fn push(&mut self, range: Range<usize>, replacement: Option<Cow<'a, str>>) {
+        if let Some(space) = self.space.take() {
+            let replacement = (self.source[space.clone()] != *" ").then_some(Cow::Borrowed(" "));
+            self.append(space, replacement);
+        }
+        self.append(range, replacement);
+    }
+
+    fn append(&mut self, range: Range<usize>, replacement: Option<Cow<'a, str>>) {
+        if replacement.is_none()
+            && let Some(last) = self.pieces.last_mut()
+            && last.replacement.is_none()
+            && last.source.end == range.start
+        {
+            last.source.end = range.end;
+        } else {
+            self.pieces.push(Piece {
+                source: range,
+                replacement,
+            });
+        }
+    }
+
+    pub(super) fn flush<B>(
+        &mut self,
+        visit: &mut impl FnMut(LogicalRegion<'a>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        self.space = None;
+        match self.pieces.as_slice() {
+            [] => ControlFlow::Continue(()),
+            [piece] if piece.replacement.is_none() => {
+                let range = piece.source.clone();
+                self.pieces.clear();
+                visit(LogicalRegion::identity(
+                    &self.source[range.clone()],
+                    range.start,
+                ))
+            }
+            _ => {
+                let mut text = String::new();
+                let mut runs = Vec::with_capacity(self.pieces.len());
+                for piece in self.pieces.drain(..) {
+                    let start = text.len();
+                    let verbatim = piece.replacement.is_none();
+                    text.push_str(
+                        piece
+                            .replacement
+                            .as_deref()
+                            .unwrap_or(&self.source[piece.source.clone()]),
+                    );
+                    runs.push(SourceMapping {
+                        logical: start..text.len(),
+                        source: piece.source,
+                        verbatim,
+                    });
+                }
+                visit(LogicalRegion {
+                    text: Cow::Owned(text),
+                    runs,
+                    identity_start: 0,
+                })
+            }
+        }
+    }
+}

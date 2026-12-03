@@ -1,0 +1,303 @@
+use std::io::Read;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
+
+use grep_matcher::{Match, Matcher, NoCaptures, NoError};
+use grep_searcher::{Searcher, Sink, SinkContext};
+use kfind_matcher::structured::{InputFormat, ProjectedMatch};
+use kfind_matcher::{MorphMatcher, SearchDiagnostics};
+
+use super::{
+    FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
+    SearchLineKind, SearchRecord, decoding_searcher, line_matcher::MAX_MATCHES_PER_LINE,
+};
+
+impl InputFormatSelection {
+    pub(super) fn resolve(self, matcher: &MorphMatcher, path: &Path) -> InputFormat {
+        if matcher.plan().explicit_literal {
+            return InputFormat::Raw;
+        }
+        match self {
+            Self::Explicit(format) => format,
+            Self::Auto => path
+                .extension()
+                .and_then(|value| value.to_str())
+                .map_or(InputFormat::Raw, InputFormat::for_extension),
+        }
+    }
+}
+
+pub(super) struct StructuredSearcher {
+    decoder: Searcher,
+    options: InputOptions,
+}
+
+impl StructuredSearcher {
+    pub(super) fn new(options: InputOptions) -> Result<Self, InputSearchError> {
+        Ok(Self {
+            decoder: decoding_searcher(options.encoding)?.passthru(true).build(),
+            options,
+        })
+    }
+
+    pub(super) fn search(
+        &mut self,
+        matcher: &MorphMatcher,
+        path: PathBuf,
+        reader: impl Read,
+        format: InputFormat,
+        emit: impl FnMut(SearchRecord) -> bool,
+    ) -> Result<FileSearchResult, InputSearchError> {
+        let mut decoded = DecodedSource::default();
+        self.decoder
+            .search_reader(NeverMatch, reader, &mut decoded)?;
+        let source = std::str::from_utf8(&decoded.bytes)
+            .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
+        let diagnostics = SearchDiagnostics::default();
+        let mut records = Records {
+            source: source.as_bytes(),
+            starts: decoded.line_starts,
+            options: self.options,
+            emit,
+            pending: None,
+            last_match_end: None,
+            next_line: 0,
+            result: FileSearchResult {
+                path,
+                records: Vec::new(),
+                matching_lines: 0,
+                matched_spans: self.options.capture_records.then_some(0),
+                binary_byte_offset: decoded.binary_offset,
+                structural_verification_incomplete: false,
+            },
+        };
+        let mut failed = None;
+        let finished = if self.options.capture_records {
+            matcher.visit_structured_matches(source, format, &diagnostics, |matched| {
+                let span = matched.routed.matched.span.clone();
+                match records.push(span, Some(matched)) {
+                    Ok(keep_reading) => keep_reading,
+                    Err(error) => {
+                        failed = Some(error);
+                        false
+                    }
+                }
+            })
+        } else if self.options.stop_after_first_match {
+            matcher.visit_structured_spans(source, format, &diagnostics, |_| {
+                records.result.matching_lines = 1;
+                false
+            })
+        } else {
+            matcher.visit_structured_spans(source, format, &diagnostics, |span| {
+                records
+                    .push(span, None)
+                    .expect("summary records do not collect match metadata")
+            })
+        };
+        if let Some(error) = failed {
+            return Err(error);
+        }
+        if finished && records.flush() {
+            records.after_context(records.starts.len());
+        }
+        records.result.structural_verification_incomplete =
+            diagnostics.structural_verification_incomplete();
+        Ok(records.result)
+    }
+}
+
+struct NeverMatch;
+
+impl Matcher for NeverMatch {
+    type Captures = NoCaptures;
+    type Error = NoError;
+
+    fn find_at(&self, _: &[u8], _: usize) -> Result<Option<Match>, NoError> {
+        Ok(None)
+    }
+
+    fn new_captures(&self) -> Result<NoCaptures, NoError> {
+        Ok(NoCaptures::new())
+    }
+}
+
+#[derive(Default)]
+struct DecodedSource {
+    bytes: Vec<u8>,
+    line_starts: Vec<usize>,
+    binary_offset: Option<u64>,
+}
+
+impl Sink for DecodedSource {
+    type Error = InputSearchError;
+
+    fn matched(
+        &mut self,
+        _: &Searcher,
+        _: &grep_searcher::SinkMatch<'_>,
+    ) -> Result<bool, Self::Error> {
+        unreachable!("the input decoder receives every physical line as context")
+    }
+
+    fn context(&mut self, _: &Searcher, context: &SinkContext<'_>) -> Result<bool, Self::Error> {
+        self.line_starts.push(self.bytes.len());
+        self.bytes.extend_from_slice(context.bytes());
+        Ok(true)
+    }
+
+    fn binary_data(&mut self, _: &Searcher, offset: u64) -> Result<bool, Self::Error> {
+        self.binary_offset = Some(offset);
+        Ok(false)
+    }
+}
+
+struct Pending {
+    lines: Range<usize>,
+    matches: Vec<ProjectedMatch>,
+}
+
+struct Records<'a, F> {
+    source: &'a [u8],
+    starts: Vec<usize>,
+    options: InputOptions,
+    emit: F,
+    pending: Option<Pending>,
+    last_match_end: Option<usize>,
+    next_line: usize,
+    result: FileSearchResult,
+}
+
+impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
+    fn push(
+        &mut self,
+        span: Range<usize>,
+        matched: Option<ProjectedMatch>,
+    ) -> Result<bool, InputSearchError> {
+        let first = self.starts.partition_point(|start| *start <= span.start) - 1;
+        let end = self.starts.partition_point(|start| *start < span.end);
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.lines.end <= first)
+            && !self.flush()
+        {
+            return Ok(false);
+        }
+        if self.options.stop_after_first_match && self.result.has_match() {
+            self.after_context(first);
+            return Ok(false);
+        }
+        let pending = self.pending.get_or_insert_with(|| Pending {
+            lines: first..end,
+            matches: Vec::new(),
+        });
+        pending.lines.end = pending.lines.end.max(end);
+        if let Some(matched) = matched {
+            if pending.matches.len() == MAX_MATCHES_PER_LINE {
+                return Err(InputSearchError::MatchLimitExceeded {
+                    limit: MAX_MATCHES_PER_LINE,
+                });
+            }
+            pending.matches.push(matched);
+        }
+        Ok(true)
+    }
+
+    fn flush(&mut self) -> bool {
+        let Some(pending) = self.pending.take() else {
+            return true;
+        };
+        self.result.matching_lines += 1;
+        if !self.options.capture_records {
+            return true;
+        }
+        let first = pending.lines.start;
+        if !self.after_context(first) {
+            return false;
+        }
+        let before = first
+            .saturating_sub(self.options.before_context)
+            .max(self.next_line);
+        if self.last_match_end.is_some()
+            && self.next_line < before
+            && (self.options.before_context != 0 || self.options.after_context != 0)
+            && !(self.emit)(SearchRecord::ContextBreak)
+        {
+            return false;
+        }
+        if !self.context(before..first, SearchLineKind::BeforeContext) {
+            return false;
+        }
+        let start = self.starts[first];
+        let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
+        for mut matched in pending.matches {
+            relative(&mut matched.routed.matched.span, start);
+            for atom in &mut matched.routed.matched.atoms {
+                relative(&mut atom.core, start);
+                relative(&mut atom.token, start);
+            }
+            for atom in &mut matched.atoms {
+                for span in atom.core.iter_mut().chain(&mut atom.token) {
+                    relative(span, start);
+                }
+            }
+            record.matches.push(matched.routed.matched);
+            record
+                .query_atom_indices
+                .push(matched.routed.query_atom_indices);
+            record.atom_fragments.push(matched.atoms);
+        }
+        if let Some(total) = &mut self.result.matched_spans {
+            *total += record.matches.len() as u64;
+        }
+        self.next_line = pending.lines.end;
+        self.last_match_end = Some(self.next_line);
+        (self.emit)(SearchRecord::Line(record))
+    }
+
+    fn after_context(&mut self, until: usize) -> bool {
+        if !self.options.capture_records {
+            return true;
+        }
+        let Some(end) = self.last_match_end else {
+            return true;
+        };
+        let end = end.saturating_add(self.options.after_context).min(until);
+        if !self.context(self.next_line..end, SearchLineKind::AfterContext) {
+            return false;
+        }
+        self.next_line = end;
+        true
+    }
+
+    fn context(&mut self, lines: Range<usize>, kind: SearchLineKind) -> bool {
+        lines.into_iter().all(|line| {
+            let record = self.line(line..line + 1, kind);
+            (self.emit)(SearchRecord::Line(record))
+        })
+    }
+
+    fn line(&self, lines: Range<usize>, kind: SearchLineKind) -> SearchLine {
+        let start = self.starts[lines.start];
+        let end = self
+            .starts
+            .get(lines.end)
+            .copied()
+            .unwrap_or(self.source.len());
+        SearchLine {
+            kind,
+            line_number: Some(lines.start as u64 + 1),
+            absolute_byte_offset: start as u64,
+            bytes: self.source[start..end].to_vec(),
+            matches: Vec::new(),
+            query_atom_indices: Vec::new(),
+            atom_fragments: Vec::new(),
+        }
+    }
+}
+
+fn relative(span: &mut Range<usize>, base: usize) {
+    span.start -= base;
+    span.end -= base;
+}

@@ -22,6 +22,21 @@ These charts show results at the revisions and inputs named in their snapshots. 
 
 <MorphologyEvidence workload="robustness" />
 
+## Structured search performance [#structured-search]
+
+In 33 controlled native CLI cases, exact source-token fragment matches rose from 2/21 to 21/21. In 33 cases from pinned open-source files, recall rose from 62.07% to 82.76%, with two false positives in both runs. Neither evaluation introduced a new false positive.
+
+| Input                | Median elapsed time (ms) | Median peak RSS (MiB) |   Match records |
+| -------------------- | -----------------------: | --------------------: | --------------: |
+| Empty-input startup  |            26.02 → 25.89 |         43.50 → 43.89 |           0 → 0 |
+| Raw 2 MiB            |          267.94 → 267.26 |         44.58 → 44.86 | 41,121 → 41,121 |
+| Markdown 2 MiB       |            31.69 → 55.56 |         43.84 → 54.88 |         0 → 955 |
+| Rust comments 2 MiB  |            28.59 → 44.00 |         43.78 → 49.66 |         0 → 737 |
+| Markdown 16 MiB      |           71.84 → 260.23 |        43.83 → 118.42 |       0 → 7,640 |
+| Rust comments 16 MiB |           47.83 → 171.49 |         43.78 → 82.86 |       0 → 5,889 |
+
+Both versions received the same bytes on stdin. The baseline used raw search and the candidate used the input mode shown. Structured modes keep a decoded file in memory. [Measurements and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-structured-search.md)
+
 ## Raw observations [#retention]
 
 The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.

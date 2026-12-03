@@ -1,0 +1,1595 @@
+{
+  "baselineRevision": "307ee18c7a7acbff85bcccb496a4c1c5c98b3061",
+  "candidateRevision": "cef6e385ec10ec83208bed6a472febe40fc5b0b2",
+  "samplesPerMode": 5,
+  "quality": {
+    "controlled": {
+      "count": 33,
+      "sha256": "ce5b6cadaa8388242a9f87cb9690145d739d23569ae028682590ad6d8968827a",
+      "baseline": {
+        "tp": 2,
+        "fp": 2,
+        "tn": 10,
+        "fn": 19,
+        "precision": 0.5,
+        "recall": 0.09523809523809523,
+        "f1": 0.16,
+        "exactRangeHits": 2,
+        "unexpectedHits": 4
+      },
+      "candidate": {
+        "tp": 21,
+        "fp": 0,
+        "tn": 12,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "exactRangeHits": 21,
+        "unexpectedHits": 0
+      },
+      "recovered": [
+        "same-line",
+        "prose-wrap",
+        "hash-wrap",
+        "c-wrap",
+        "rust-doc-wrap",
+        "rust-inner-doc-wrap",
+        "sql-wrap",
+        "semicolon-wrap",
+        "block-wrap",
+        "html-wrap",
+        "markdown-wrap",
+        "strong-inner",
+        "nested",
+        "inline-code",
+        "html-inline",
+        "entity",
+        "nfd"
+      ],
+      "newFalsePositives": [],
+      "changes": {
+        "same-line": {
+          "gold": [
+            [
+              [
+                13,
+                22
+              ]
+            ],
+            [
+              [
+                25,
+                37
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  13,
+                  22
+                ]
+              ],
+              [
+                [
+                  25,
+                  37
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "prose-wrap": {
+          "gold": [
+            [
+              [
+                13,
+                22
+              ]
+            ],
+            [
+              [
+                26,
+                38
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  13,
+                  22
+                ]
+              ],
+              [
+                [
+                  26,
+                  38
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "hash-wrap": {
+          "gold": [
+            [
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                16,
+                28
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  2,
+                  11
+                ]
+              ],
+              [
+                [
+                  16,
+                  28
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "c-wrap": {
+          "gold": [
+            [
+              [
+                3,
+                12
+              ]
+            ],
+            [
+              [
+                17,
+                29
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  3,
+                  12
+                ]
+              ],
+              [
+                [
+                  17,
+                  29
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "rust-doc-wrap": {
+          "gold": [
+            [
+              [
+                4,
+                13
+              ]
+            ],
+            [
+              [
+                19,
+                31
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  4,
+                  13
+                ]
+              ],
+              [
+                [
+                  19,
+                  31
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "rust-inner-doc-wrap": {
+          "gold": [
+            [
+              [
+                4,
+                13
+              ]
+            ],
+            [
+              [
+                18,
+                30
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  4,
+                  13
+                ]
+              ],
+              [
+                [
+                  18,
+                  30
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "sql-wrap": {
+          "gold": [
+            [
+              [
+                3,
+                12
+              ]
+            ],
+            [
+              [
+                16,
+                28
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  3,
+                  12
+                ]
+              ],
+              [
+                [
+                  16,
+                  28
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "semicolon-wrap": {
+          "gold": [
+            [
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                14,
+                26
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  2,
+                  11
+                ]
+              ],
+              [
+                [
+                  14,
+                  26
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "block-wrap": {
+          "gold": [
+            [
+              [
+                7,
+                16
+              ]
+            ],
+            [
+              [
+                20,
+                32
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  7,
+                  16
+                ]
+              ],
+              [
+                [
+                  20,
+                  32
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "html-wrap": {
+          "gold": [
+            [
+              [
+                5,
+                14
+              ]
+            ],
+            [
+              [
+                16,
+                28
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  5,
+                  14
+                ]
+              ],
+              [
+                [
+                  16,
+                  28
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "markdown-wrap": {
+          "gold": [
+            [
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                14,
+                26
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  2,
+                  11
+                ]
+              ],
+              [
+                [
+                  14,
+                  26
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "strong-inner": {
+          "gold": [
+            [
+              [
+                5,
+                11
+              ],
+              [
+                13,
+                19
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  5,
+                  11
+                ],
+                [
+                  13,
+                  19
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "nested": {
+          "gold": [
+            [
+              [
+                3,
+                9
+              ],
+              [
+                14,
+                20
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  3,
+                  9
+                ],
+                [
+                  14,
+                  20
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "particle": {
+          "gold": [
+            [
+              [
+                2,
+                11
+              ],
+              [
+                13,
+                16
+              ]
+            ]
+          ],
+          "baseline": [
+            [
+              [
+                [
+                  2,
+                  11
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  2,
+                  11
+                ],
+                [
+                  13,
+                  16
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "link": {
+          "gold": [
+            [
+              [
+                1,
+                10
+              ],
+              [
+                16,
+                19
+              ]
+            ]
+          ],
+          "baseline": [
+            [
+              [
+                [
+                  1,
+                  10
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  1,
+                  10
+                ],
+                [
+                  16,
+                  19
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "inline-code": {
+          "gold": [
+            [
+              [
+                1,
+                7
+              ],
+              [
+                8,
+                11
+              ]
+            ],
+            [
+              [
+                12,
+                24
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  1,
+                  7
+                ],
+                [
+                  8,
+                  11
+                ]
+              ],
+              [
+                [
+                  12,
+                  24
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "html-inline": {
+          "gold": [
+            [
+              [
+                0,
+                9
+              ],
+              [
+                17,
+                26
+              ],
+              [
+                35,
+                41
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  0,
+                  9
+                ],
+                [
+                  17,
+                  26
+                ],
+                [
+                  35,
+                  41
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "entity": {
+          "gold": [
+            [
+              [
+                0,
+                11
+              ],
+              [
+                13,
+                19
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  0,
+                  11
+                ],
+                [
+                  13,
+                  19
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "nfd": {
+          "gold": [
+            [
+              [
+                0,
+                18
+              ],
+              [
+                20,
+                35
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  0,
+                  18
+                ],
+                [
+                  20,
+                  35
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "link-destination": {
+          "gold": [],
+          "baseline": [
+            [
+              [
+                [
+                  30,
+                  39
+                ]
+              ]
+            ]
+          ],
+          "candidate": [],
+          "overlapGold": false
+        },
+        "c-string": {
+          "gold": [],
+          "baseline": [
+            [
+              [
+                [
+                  24,
+                  36
+                ]
+              ]
+            ]
+          ],
+          "candidate": [],
+          "overlapGold": false
+        }
+      }
+    },
+    "natural": {
+      "count": 33,
+      "sha256": "20e783c74455a321cf6ab80ec6f6055ee53c625027576c1012fbb69b8df4590d",
+      "baseline": {
+        "tp": 18,
+        "fp": 2,
+        "tn": 2,
+        "fn": 11,
+        "precision": 0.9,
+        "recall": 0.6206896551724138,
+        "f1": 0.7346938775510204,
+        "exactRangeHits": 14,
+        "unexpectedHits": 2
+      },
+      "candidate": {
+        "tp": 24,
+        "fp": 2,
+        "tn": 2,
+        "fn": 5,
+        "precision": 0.9230769230769231,
+        "recall": 0.8275862068965517,
+        "f1": 0.8727272727272727,
+        "exactRangeHits": 20,
+        "unexpectedHits": 2
+      },
+      "recovered": [
+        "exercises/11_hashmaps/hashmaps2.rs:2-3:n:이름 v:나타내다",
+        "exercises/20_threads/threads1.rs:2-3:n:스레드 v:끝나다",
+        "exercises/06_move_semantics/move_semantics2.rs:17-18:v:접근하다 v:고치다",
+        "content/ko/docs/concepts/containers/cri.md:39-40:v:실패하다 에러를 v:보고하다",
+        "content/ko/docs/tasks/debug/debug-cluster/crictl.md:17-18:검사하고 디버그하다",
+        "content/ko/docs/concepts/policy/limit-range.md:67-67:v:확인하다 v:않다"
+      ],
+      "newFalsePositives": [],
+      "changes": {
+        "spacing-error-01": {
+          "gold": [
+            [
+              [
+                45,
+                54
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [],
+          "overlapGold": true
+        },
+        "spacing-error-02": {
+          "gold": [
+            [
+              [
+                26,
+                38
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [],
+          "overlapGold": true
+        },
+        "spacing-error-04": {
+          "gold": [
+            [
+              [
+                63,
+                69
+              ]
+            ]
+          ],
+          "baseline": [
+            [
+              [
+                [
+                  63,
+                  72
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  63,
+                  72
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": true
+        },
+        "spacing-error-05": {
+          "gold": [
+            [
+              [
+                56,
+                71
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [],
+          "overlapGold": true
+        },
+        "mixed-script-number-02": {
+          "gold": [
+            [
+              [
+                62,
+                68
+              ]
+            ]
+          ],
+          "baseline": [
+            [
+              [
+                [
+                  62,
+                  71
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  62,
+                  71
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": true
+        },
+        "homonym-04": {
+          "gold": [
+            [
+              [
+                75,
+                78
+              ]
+            ]
+          ],
+          "baseline": [
+            [
+              [
+                [
+                  75,
+                  84
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  75,
+                  84
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": true
+        },
+        "homonym-05": {
+          "gold": [],
+          "baseline": [
+            [
+              [
+                [
+                  12,
+                  15
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  12,
+                  15
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": true
+        },
+        "compound-substring-03": {
+          "gold": [],
+          "baseline": [
+            [
+              [
+                [
+                  19,
+                  25
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  19,
+                  25
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": true
+        },
+        "compound-substring-04": {
+          "gold": [
+            [
+              [
+                40,
+                43
+              ]
+            ]
+          ],
+          "baseline": [
+            [
+              [
+                [
+                  40,
+                  49
+                ]
+              ]
+            ]
+          ],
+          "candidate": [
+            [
+              [
+                [
+                  40,
+                  49
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": true
+        },
+        "exercises/11_hashmaps/hashmaps2.rs:2-3:이름을 나타내다": {
+          "gold": [
+            [
+              [
+                89,
+                98
+              ]
+            ],
+            [
+              [
+                102,
+                114
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [],
+          "overlapGold": false
+        },
+        "exercises/20_threads/threads1.rs:2-3:스레드가 끝나다": {
+          "gold": [
+            [
+              [
+                98,
+                110
+              ]
+            ],
+            [
+              [
+                114,
+                120
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [],
+          "overlapGold": false
+        },
+        "exercises/11_hashmaps/hashmaps2.rs:2-3:n:이름 v:나타내다": {
+          "gold": [
+            [
+              [
+                89,
+                98
+              ]
+            ],
+            [
+              [
+                102,
+                114
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  89,
+                  98
+                ]
+              ],
+              [
+                [
+                  102,
+                  114
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "exercises/20_threads/threads1.rs:2-3:n:스레드 v:끝나다": {
+          "gold": [
+            [
+              [
+                98,
+                110
+              ]
+            ],
+            [
+              [
+                114,
+                120
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  98,
+                  110
+                ]
+              ],
+              [
+                [
+                  114,
+                  120
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "exercises/06_move_semantics/move_semantics2.rs:17-18:v:접근하다 v:고치다": {
+          "gold": [
+            [
+              [
+                54,
+                63
+              ]
+            ],
+            [
+              [
+                128,
+                137
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  54,
+                  63
+                ]
+              ],
+              [
+                [
+                  128,
+                  137
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "content/ko/docs/concepts/containers/cri.md:39-40:v:실패하다 에러를 v:보고하다": {
+          "gold": [
+            [
+              [
+                91,
+                103
+              ]
+            ],
+            [
+              [
+                105,
+                114
+              ]
+            ],
+            [
+              [
+                115,
+                127
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  91,
+                  103
+                ]
+              ],
+              [
+                [
+                  105,
+                  114
+                ]
+              ],
+              [
+                [
+                  115,
+                  127
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "content/ko/docs/tasks/debug/debug-cluster/crictl.md:17-18:검사하고 디버그하다": {
+          "gold": [
+            [
+              [
+                77,
+                89
+              ]
+            ],
+            [
+              [
+                90,
+                105
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  77,
+                  89
+                ]
+              ],
+              [
+                [
+                  90,
+                  105
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        },
+        "content/ko/docs/concepts/policy/limit-range.md:67-67:v:확인하다 v:않다": {
+          "gold": [
+            [
+              [
+                58,
+                70
+              ]
+            ],
+            [
+              [
+                73,
+                82
+              ]
+            ]
+          ],
+          "baseline": [],
+          "candidate": [
+            [
+              [
+                [
+                  58,
+                  70
+                ]
+              ],
+              [
+                [
+                  73,
+                  82
+                ]
+              ]
+            ]
+          ],
+          "overlapGold": false
+        }
+      }
+    }
+  },
+  "performance": {
+    "startup": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "query": "입력을 검증하다",
+      "baseline": [
+        {
+          "elapsedMs": 26.076833,
+          "rssBytes": 45580288,
+          "count": 0
+        },
+        {
+          "elapsedMs": 26.024,
+          "rssBytes": 45613056,
+          "count": 0
+        },
+        {
+          "elapsedMs": 26.317792,
+          "rssBytes": 45678592,
+          "count": 0
+        },
+        {
+          "elapsedMs": 25.712875,
+          "rssBytes": 45613056,
+          "count": 0
+        },
+        {
+          "elapsedMs": 25.814458,
+          "rssBytes": 45711360,
+          "count": 0
+        }
+      ],
+      "candidate": [
+        {
+          "elapsedMs": 25.791625,
+          "rssBytes": 46104576,
+          "count": 0
+        },
+        {
+          "elapsedMs": 25.886125,
+          "rssBytes": 46022656,
+          "count": 0
+        },
+        {
+          "elapsedMs": 26.048916,
+          "rssBytes": 46022656,
+          "count": 0
+        },
+        {
+          "elapsedMs": 25.913791,
+          "rssBytes": 45973504,
+          "count": 0
+        },
+        {
+          "elapsedMs": 25.619833,
+          "rssBytes": 46137344,
+          "count": 0
+        }
+      ]
+    },
+    "raw": {
+      "bytes": 2097171,
+      "sha256": "2bde384ba6d6e8bce9bd42ae5f71d8db92fc07655b287ed9f6b49f024aaa7e1b",
+      "query": "입력을 검증하다",
+      "baseline": [
+        {
+          "elapsedMs": 273.987417,
+          "rssBytes": 46743552,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 264.983167,
+          "rssBytes": 46661632,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 267.942917,
+          "rssBytes": 46825472,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 270.20325,
+          "rssBytes": 46825472,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 266.7425,
+          "rssBytes": 46727168,
+          "count": 41121
+        }
+      ],
+      "candidate": [
+        {
+          "elapsedMs": 267.255917,
+          "rssBytes": 46972928,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 265.626,
+          "rssBytes": 47038464,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 265.1885,
+          "rssBytes": 46891008,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 276.900333,
+          "rssBytes": 47136768,
+          "count": 41121
+        },
+        {
+          "elapsedMs": 272.512625,
+          "rssBytes": 47153152,
+          "count": 41121
+        }
+      ]
+    },
+    "markdown": {
+      "bytes": 2097180,
+      "sha256": "55cc095bd88a8055b0ad292cda9926ddab3faee081e8340ca09c979778290697",
+      "query": "v:실패하다 에러를 v:보고하다",
+      "baseline": [
+        {
+          "elapsedMs": 31.691417,
+          "rssBytes": 45989888,
+          "count": 0
+        },
+        {
+          "elapsedMs": 31.736583,
+          "rssBytes": 45957120,
+          "count": 0
+        },
+        {
+          "elapsedMs": 31.817083,
+          "rssBytes": 45957120,
+          "count": 0
+        },
+        {
+          "elapsedMs": 31.510375,
+          "rssBytes": 45973504,
+          "count": 0
+        },
+        {
+          "elapsedMs": 31.50825,
+          "rssBytes": 45973504,
+          "count": 0
+        }
+      ],
+      "candidate": [
+        {
+          "elapsedMs": 55.18675,
+          "rssBytes": 57556992,
+          "count": 955
+        },
+        {
+          "elapsedMs": 55.564125,
+          "rssBytes": 57458688,
+          "count": 955
+        },
+        {
+          "elapsedMs": 55.457542,
+          "rssBytes": 57540608,
+          "count": 955
+        },
+        {
+          "elapsedMs": 55.562708,
+          "rssBytes": 57540608,
+          "count": 955
+        },
+        {
+          "elapsedMs": 55.946792,
+          "rssBytes": 57458688,
+          "count": 955
+        }
+      ]
+    },
+    "rust-comments": {
+      "bytes": 2099713,
+      "sha256": "b23ebf399cd3af72ca96b8e2242c3034d8ce00a93d9efef7ddc264869491993c",
+      "query": "n:이름 v:나타내다",
+      "baseline": [
+        {
+          "elapsedMs": 30.147625,
+          "rssBytes": 45858816,
+          "count": 0
+        },
+        {
+          "elapsedMs": 30.030791,
+          "rssBytes": 45891584,
+          "count": 0
+        },
+        {
+          "elapsedMs": 28.5875,
+          "rssBytes": 45924352,
+          "count": 0
+        },
+        {
+          "elapsedMs": 28.357667,
+          "rssBytes": 45940736,
+          "count": 0
+        },
+        {
+          "elapsedMs": 28.236583,
+          "rssBytes": 45907968,
+          "count": 0
+        }
+      ],
+      "candidate": [
+        {
+          "elapsedMs": 45.589791,
+          "rssBytes": 52068352,
+          "count": 737
+        },
+        {
+          "elapsedMs": 44.446334,
+          "rssBytes": 52068352,
+          "count": 737
+        },
+        {
+          "elapsedMs": 43.997541,
+          "rssBytes": 52084736,
+          "count": 737
+        },
+        {
+          "elapsedMs": 43.552,
+          "rssBytes": 52068352,
+          "count": 737
+        },
+        {
+          "elapsedMs": 43.547417,
+          "rssBytes": 52150272,
+          "count": 737
+        }
+      ]
+    },
+    "markdown-large": {
+      "bytes": 16777440,
+      "sha256": "c21cb6268d11823199e9d97754ee42b7bc7ed5e39a747127a1657f050fd2c743",
+      "query": "v:실패하다 에러를 v:보고하다",
+      "baseline": [
+        {
+          "elapsedMs": 72.466042,
+          "rssBytes": 45973504,
+          "count": 0
+        },
+        {
+          "elapsedMs": 72.701417,
+          "rssBytes": 45957120,
+          "count": 0
+        },
+        {
+          "elapsedMs": 71.838417,
+          "rssBytes": 45907968,
+          "count": 0
+        },
+        {
+          "elapsedMs": 71.659667,
+          "rssBytes": 46022656,
+          "count": 0
+        },
+        {
+          "elapsedMs": 71.205833,
+          "rssBytes": 45907968,
+          "count": 0
+        }
+      ],
+      "candidate": [
+        {
+          "elapsedMs": 260.231916,
+          "rssBytes": 124157952,
+          "count": 7640
+        },
+        {
+          "elapsedMs": 261.362417,
+          "rssBytes": 124174336,
+          "count": 7640
+        },
+        {
+          "elapsedMs": 258.84025,
+          "rssBytes": 124190720,
+          "count": 7640
+        },
+        {
+          "elapsedMs": 258.692541,
+          "rssBytes": 124223488,
+          "count": 7640
+        },
+        {
+          "elapsedMs": 267.800125,
+          "rssBytes": 124125184,
+          "count": 7640
+        }
+      ]
+    },
+    "rust-comments-large": {
+      "bytes": 16777761,
+      "sha256": "98dadf310a211779c7c2d366d69dabde43db3355ecb6dba1448a9a0fcff151ae",
+      "query": "n:이름 v:나타내다",
+      "baseline": [
+        {
+          "elapsedMs": 47.750042,
+          "rssBytes": 45907968,
+          "count": 0
+        },
+        {
+          "elapsedMs": 48.636,
+          "rssBytes": 45924352,
+          "count": 0
+        },
+        {
+          "elapsedMs": 47.833208,
+          "rssBytes": 45924352,
+          "count": 0
+        },
+        {
+          "elapsedMs": 48.759166,
+          "rssBytes": 45891584,
+          "count": 0
+        },
+        {
+          "elapsedMs": 47.563167,
+          "rssBytes": 45907968,
+          "count": 0
+        }
+      ],
+      "candidate": [
+        {
+          "elapsedMs": 171.989375,
+          "rssBytes": 86867968,
+          "count": 5889
+        },
+        {
+          "elapsedMs": 172.648625,
+          "rssBytes": 86884352,
+          "count": 5889
+        },
+        {
+          "elapsedMs": 171.492709,
+          "rssBytes": 86884352,
+          "count": 5889
+        },
+        {
+          "elapsedMs": 171.322834,
+          "rssBytes": 86949888,
+          "count": 5889
+        },
+        {
+          "elapsedMs": 170.858708,
+          "rssBytes": 86851584,
+          "count": 5889
+        }
+      ]
+    }
+  }
+}

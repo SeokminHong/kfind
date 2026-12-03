@@ -4,6 +4,7 @@ use std::path::Path;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use kfind_matcher::structured::AtomFragments;
 use kfind_query::{QueryPlan, VerifiedSpan};
 use kfind_search::{FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
 use serde::Serialize;
@@ -70,6 +71,8 @@ struct JsonLine {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     spans: Vec<JsonSpan>,
     offset_unit: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    absolute_byte_offset: Option<u64>,
 }
 
 impl JsonLine {
@@ -92,6 +95,8 @@ impl JsonLine {
             text: JsonText::new(content),
             spans: json_spans(line, plan),
             offset_unit,
+            absolute_byte_offset: (!line.atom_fragments.is_empty())
+                .then_some(line.absolute_byte_offset),
         }
     }
 }
@@ -162,6 +167,10 @@ struct JsonSpan {
     atom: usize,
     core: JsonRange,
     token: JsonRange,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    core_fragments: Vec<JsonRange>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    token_fragments: Vec<JsonRange>,
     surface: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     surface_base64: Option<String>,
@@ -171,7 +180,13 @@ struct JsonSpan {
 }
 
 impl JsonSpan {
-    fn new(atom_index: usize, span: &VerifiedSpan, bytes: &[u8], plan: &QueryPlan) -> Self {
+    fn new(
+        atom_index: usize,
+        span: &VerifiedSpan,
+        fragments: Option<&AtomFragments>,
+        bytes: &[u8],
+        plan: &QueryPlan,
+    ) -> Self {
         let surface_bytes = bytes.get(span.token.clone()).unwrap_or_default();
         let (surface, surface_base64, surface_encoding) = match std::str::from_utf8(surface_bytes) {
             Ok(surface) => (Some(surface.to_owned()), None, None),
@@ -201,6 +216,12 @@ impl JsonSpan {
             atom: atom_index,
             core: JsonRange::from(span.core.clone()),
             token: JsonRange::from(span.token.clone()),
+            core_fragments: fragments.map_or_else(Vec::new, |parts| {
+                parts.core.iter().cloned().map(JsonRange::from).collect()
+            }),
+            token_fragments: fragments.map_or_else(Vec::new, |parts| {
+                parts.token.iter().cloned().map(JsonRange::from).collect()
+            }),
             surface,
             surface_base64,
             surface_encoding,
@@ -226,10 +247,15 @@ fn json_spans(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonSpan> {
                             .copied()
                             .unwrap_or(position),
                         span,
+                        line.atom_fragments
+                            .get(match_index)
+                            .and_then(|atoms| atoms.get(position)),
                     )
                 })
         })
-        .map(|(atom_index, span)| JsonSpan::new(atom_index, span, &line.bytes, plan))
+        .map(|(atom_index, span, fragments)| {
+            JsonSpan::new(atom_index, span, fragments, &line.bytes, plan)
+        })
         .collect()
 }
 

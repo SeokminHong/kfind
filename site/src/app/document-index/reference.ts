@@ -19,6 +19,7 @@ export const referenceGroup: DocumentGroupIndex = {
           [
             ['native', 'native CLI', 'Native CLI'],
             ['npm', 'npm CLI', 'npm CLI'],
+            ['input-formats', '입력 형식', 'Input formats'],
             ['differences', '기능 차이', 'Feature differences'],
           ],
         ),

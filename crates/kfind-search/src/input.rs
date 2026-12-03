@@ -8,11 +8,25 @@ use grep_searcher::{
     SinkError, SinkMatch,
 };
 use kfind_matcher::MorphMatcher;
+use kfind_matcher::structured::{AtomFragments, InputFormat};
 use kfind_query::PhraseMatch;
 
 use self::line_matcher::LineMatcher;
 
 mod line_matcher;
+mod structured;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum InputFormatSelection {
+    Explicit(InputFormat),
+    Auto,
+}
+
+impl Default for InputFormatSelection {
+    fn default() -> Self {
+        Self::Explicit(InputFormat::Raw)
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum InputEncoding {
@@ -39,6 +53,7 @@ impl InputEncoding {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct InputOptions {
     pub encoding: InputEncoding,
+    pub format: InputFormatSelection,
     pub before_context: usize,
     pub after_context: usize,
     pub capture_records: bool,
@@ -49,6 +64,7 @@ impl Default for InputOptions {
     fn default() -> Self {
         Self {
             encoding: InputEncoding::Auto,
+            format: InputFormatSelection::default(),
             before_context: 0,
             after_context: 0,
             capture_records: true,
@@ -73,6 +89,7 @@ pub struct SearchLine {
     pub bytes: Vec<u8>,
     pub matches: Vec<PhraseMatch>,
     pub query_atom_indices: Vec<Vec<usize>>,
+    pub atom_fragments: Vec<Vec<AtomFragments>>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -104,6 +121,7 @@ impl FileSearchResult {
 /// scratch buffers without sharing mutable state between workers.
 pub struct InputSearcher {
     searcher: Searcher,
+    structured: Option<structured::StructuredSearcher>,
     options: InputOptions,
 }
 
@@ -111,6 +129,7 @@ impl InputSearcher {
     pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
         Ok(Self {
             searcher: build_searcher(options)?,
+            structured: None,
             options,
         })
     }
@@ -153,6 +172,16 @@ impl InputSearcher {
     where
         F: FnMut(SearchRecord) -> bool,
     {
+        let format = self.options.format.resolve(matcher, path);
+        if format != InputFormat::Raw {
+            return self.structured()?.search(
+                matcher,
+                path.to_path_buf(),
+                std::fs::File::open(path)?,
+                format,
+                emit,
+            );
+        }
         let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
         let mut sink = MatchSink::new(
             path.to_path_buf(),
@@ -174,6 +203,12 @@ impl InputSearcher {
     where
         F: FnMut(SearchRecord) -> bool,
     {
+        let format = self.options.format.resolve(matcher, &display_path);
+        if format != InputFormat::Raw {
+            return self
+                .structured()?
+                .search(matcher, display_path, reader, format, emit);
+        }
         let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
         let mut sink = MatchSink::new(
             display_path,
@@ -184,6 +219,16 @@ impl InputSearcher {
         self.searcher
             .search_reader(&line_matcher, reader, &mut sink)?;
         Ok(sink.finish())
+    }
+
+    fn structured(&mut self) -> Result<&mut structured::StructuredSearcher, InputSearchError> {
+        if self.structured.is_none() {
+            self.structured = Some(structured::StructuredSearcher::new(self.options)?);
+        }
+        Ok(self
+            .structured
+            .as_mut()
+            .expect("structured searcher is initialized"))
     }
 }
 
@@ -205,23 +250,28 @@ pub fn search_reader(
 }
 
 fn build_searcher(options: InputOptions) -> Result<Searcher, InputSearchError> {
-    let encoding = options
-        .encoding
+    let mut builder = decoding_searcher(options.encoding)?;
+    builder
+        .line_number(true)
+        .multi_line(true)
+        .before_context(options.before_context)
+        .after_context(options.after_context)
+        .max_matches(options.stop_after_first_match.then_some(1));
+    Ok(builder.build())
+}
+
+fn decoding_searcher(encoding: InputEncoding) -> Result<SearcherBuilder, InputSearchError> {
+    let explicit = encoding
         .label()
         .map(Encoding::new)
         .transpose()
         .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
     let mut builder = SearcherBuilder::new();
     builder
-        .line_number(true)
-        .multi_line(true)
-        .before_context(options.before_context)
-        .after_context(options.after_context)
         .binary_detection(BinaryDetection::quit(b'\0'))
-        .encoding(encoding)
-        .bom_sniffing(options.encoding == InputEncoding::Auto)
-        .max_matches(options.stop_after_first_match.then_some(1));
-    Ok(builder.build())
+        .encoding(explicit)
+        .bom_sniffing(encoding == InputEncoding::Auto);
+    Ok(builder)
 }
 
 struct MatchSink<'a, F> {
@@ -273,6 +323,7 @@ where
             bytes: context.bytes().to_vec(),
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
+            atom_fragments: Vec::new(),
         }))
     }
 }
@@ -305,6 +356,7 @@ where
                 bytes: matched.bytes().to_vec(),
                 matches,
                 query_atom_indices,
+                atom_fragments: Vec::new(),
             })));
         }
         Ok(true)

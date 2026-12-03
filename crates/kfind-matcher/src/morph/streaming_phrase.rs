@@ -32,6 +32,26 @@ pub(super) fn select_with_diagnostics<'a>(
     limit: PhraseMatchLimit,
     diagnostics: Option<&'a SearchDiagnostics>,
 ) -> PhraseSelection {
+    let mut selection = empty_selection();
+    select_each(
+        matcher,
+        haystack,
+        at,
+        metadata,
+        diagnostics,
+        |matched, route| collect_match(&mut selection, limit, matched, route),
+    );
+    selection
+}
+
+pub(super) fn select_each<'a>(
+    matcher: &MorphMatcher,
+    haystack: &'a [u8],
+    at: usize,
+    metadata: MatchMetadata,
+    diagnostics: Option<&'a SearchDiagnostics>,
+    mut emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+) -> bool {
     let text = phrase_join_text(haystack);
     let mut candidates = CandidateStream::new(matcher, haystack, at, metadata, diagnostics);
     let mut group = Vec::new();
@@ -40,15 +60,14 @@ pub(super) fn select_with_diagnostics<'a>(
         matcher.plan.atoms.len(),
         matcher.plan.graph.as_ref(),
         matcher.plan.phrase_policy,
-        limit,
         at,
     );
 
     while let Some(group_start) = candidates.next_group(&mut group) {
         let start = metrics.advance_to(group_start);
         selector.advance_to(start);
-        if selector.settle() {
-            return selector.finish();
+        if !selector.settle(true, &mut emit) {
+            return false;
         }
         for candidate in group.drain(..) {
             let Some(token) = text.get(candidate.span.token.clone()) else {
@@ -58,13 +77,37 @@ pub(super) fn select_with_diagnostics<'a>(
             selector.push(candidate, end);
         }
         selector.finish_group(&text, group_start, start);
-        if selector.settle() {
-            return selector.finish();
+        if !selector.settle(true, &mut emit) {
+            return false;
         }
     }
 
-    selector.settle_with_input(false);
-    selector.finish()
+    selector.settle(false, &mut emit)
+}
+
+fn empty_selection() -> PhraseSelection {
+    PhraseSelection {
+        matches: Vec::new(),
+        routes: Vec::new(),
+        limit_exceeded: false,
+    }
+}
+
+fn collect_match(
+    selection: &mut PhraseSelection,
+    limit: PhraseMatchLimit,
+    matched: PhraseMatch,
+    route: Vec<usize>,
+) -> bool {
+    if matches!(limit, PhraseMatchLimit::Bounded(maximum) if selection.matches.len() == maximum) {
+        selection.limit_exceeded = true;
+        return false;
+    }
+    selection.matches.push(matched);
+    if !route.is_empty() {
+        selection.routes.push(route);
+    }
+    limit != PhraseMatchLimit::First
 }
 
 struct CandidateStream<'matcher, 'haystack> {
@@ -281,35 +324,29 @@ impl<'text> MetricCursor<'text> {
     }
 }
 
-struct StreamingSelector {
-    graph: Option<QueryGraph>,
+struct StreamingSelector<'a> {
+    graph: Option<&'a QueryGraph>,
     policy: PhrasePolicy,
-    limit: PhraseMatchLimit,
     layers: Vec<ActiveLayer>,
     completed: BTreeMap<usize, PathState>,
-    matches: Vec<PhraseMatch>,
-    routes: Vec<Vec<usize>>,
     // Candidates are harvested only after a group remains beyond a pending match end.
     // They let a cursor advance recover prefixes that lost to an overlapping match.
     history: Vec<HistoryCandidate>,
     history_floor: Option<usize>,
     position: Position,
     cursor: usize,
-    limit_exceeded: bool,
 }
 
-impl StreamingSelector {
+impl<'a> StreamingSelector<'a> {
     fn new(
         atom_count: usize,
-        graph: Option<&QueryGraph>,
+        graph: Option<&'a QueryGraph>,
         policy: PhrasePolicy,
-        limit: PhraseMatchLimit,
         at: usize,
     ) -> Self {
         Self {
-            graph: graph.cloned(),
+            graph,
             policy,
-            limit,
             layers: (0..if graph.is_some() {
                 atom_count
             } else {
@@ -318,13 +355,10 @@ impl StreamingSelector {
                 .map(|_| ActiveLayer::default())
                 .collect(),
             completed: BTreeMap::new(),
-            matches: Vec::new(),
-            routes: Vec::new(),
             history: Vec::new(),
             history_floor: None,
             position: Position::default(),
             cursor: at,
-            limit_exceeded: false,
         }
     }
 
@@ -439,14 +473,14 @@ impl StreamingSelector {
         self.position = start;
     }
 
-    fn settle(&mut self) -> bool {
-        self.settle_with_input(true)
-    }
-
-    fn settle_with_input(&mut self, has_more_input: bool) -> bool {
+    fn settle(
+        &mut self,
+        has_more_input: bool,
+        emit: &mut impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+    ) -> bool {
         loop {
             let Some((&complete_start, _)) = self.completed.first_key_value() else {
-                return false;
+                return true;
             };
             if has_more_input
                 && self
@@ -456,7 +490,7 @@ impl StreamingSelector {
                     .min()
                     .is_some_and(|active| active <= complete_start)
             {
-                return false;
+                return true;
             }
 
             let Some(path) = self.completed.remove(&complete_start) else {
@@ -465,29 +499,17 @@ impl StreamingSelector {
             if complete_start < self.cursor {
                 continue;
             }
-            if matches!(self.limit, PhraseMatchLimit::Bounded(maximum) if self.matches.len() == maximum)
-            {
-                self.limit_exceeded = true;
-                return true;
-            }
-            if self.graph.is_some() {
-                self.routes.push(path.atom_indices());
-            }
+            let route = if self.graph.is_some() {
+                path.atom_indices()
+            } else {
+                Vec::new()
+            };
             let matched = path.into_match();
             self.cursor = matched.span.end;
-            self.matches.push(matched);
-            if self.limit == PhraseMatchLimit::First {
-                return true;
+            if !emit(matched, route) {
+                return false;
             }
             self.rebuild_from_history();
-        }
-    }
-
-    fn finish(self) -> PhraseSelection {
-        PhraseSelection {
-            matches: self.matches,
-            routes: self.routes,
-            limit_exceeded: self.limit_exceeded,
         }
     }
 
@@ -1022,7 +1044,9 @@ pub(super) fn select_verified_spans(
     });
     let mut next_sequence = vec![0; atom_spans.len()];
     let mut metrics = MetricCursor::new(text);
-    let mut selector = StreamingSelector::new(atom_spans.len(), None, policy, limit, 0);
+    let mut selector = StreamingSelector::new(atom_spans.len(), None, policy, 0);
+    let mut selection = empty_selection();
+    let mut emit = |matched, route| collect_match(&mut selection, limit, matched, route);
     let offset = 0;
     while offset < candidates.len() {
         let start_byte = candidates[offset].span.token.start;
@@ -1031,8 +1055,8 @@ pub(super) fn select_verified_spans(
                 .partition_point(|candidate| candidate.span.token.start == start_byte);
         let start = metrics.advance_to(start_byte);
         selector.advance_to(start);
-        if selector.settle() {
-            return selector.finish();
+        if !selector.settle(true, &mut emit) {
+            return selection;
         }
         for candidate in candidates.drain(offset..end_offset) {
             let sequence = next_sequence[candidate.atom_index];
@@ -1051,10 +1075,10 @@ pub(super) fn select_verified_spans(
             );
         }
         selector.finish_group(text, start_byte, start);
-        if selector.settle() {
-            return selector.finish();
+        if !selector.settle(true, &mut emit) {
+            return selection;
         }
     }
-    selector.settle_with_input(false);
-    selector.finish()
+    selector.settle(false, &mut emit);
+    selection
 }

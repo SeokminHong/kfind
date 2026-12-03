@@ -54,6 +54,10 @@ try {
 `findAt(text, offset)`은 지정한 UTF-16 위치 이후 첫 일치 또는 `null`을 반환합니다.
 `findAllWithDiagnostics(text)`는 일치 목록과 `structuralVerificationIncomplete`를 반환합니다.
 
+`findAllStructured(text, 'markdown', maxMatches?)`도 진단을 반환합니다. `검증**했다**`의 일치 범위는 원문에서 두 부분을 포괄하며, `fragments`와 atom의 `tokenFragments`는 실제 강조할 UTF-16 조각을 제공합니다. [입력 형식](/reference/cli#input-formats)
+
+`structuredRegions(text, format)`은 각 영역의 `text`와 `mappings`를 반환합니다. 영역별 Syntax·Frame·Robustness 결과의 UTF-16 위치는 이 매핑으로 원문에 투영합니다. `verbatim`이 참이면 조각 내부 상대 위치가 일치하고, 거짓이면 HTML entity나 공백 등 치환한 표현의 원문 범위 전체에 대응합니다.
+
 ### 문맥 검색과 입력 복구 [#contextual-api]
 
 `compileContextual(query, options)`으로 만든 매처는 `findAllSyntaxPrecision(text)`와 `findAllPrecision(text, frames)`로 기본 일치를 반환합니다. `findAllSyntaxSummary(text, true)`와 `findAllSummary(text, frames, true)`는 정밀 판정을 적용한 요약을, `findAllWithSyntax(text, true)`와 `findAll(text, frames, true)`는 상세 근거를 반환합니다. 요약·상세의 정밀 인자를 생략하면 기본 Smart 결과에서 문맥 판정을 조사할 수 있습니다.

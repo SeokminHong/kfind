@@ -54,6 +54,10 @@ try {
 `findAt(text, offset)` returns the first match at or after a UTF-16 offset, or `null`.
 `findAllWithDiagnostics(text)` returns the matches and `structuralVerificationIncomplete`.
 
+`findAllStructured(text, 'markdown', maxMatches?)` also returns diagnostics. For `검증**했다**`, the match covers both parts of the source. `fragments` and each atom's `tokenFragments` give the UTF-16 ranges to highlight. [Input formats](/reference/cli#input-formats)
+
+`structuredRegions(text, format)` returns each region's `text` and `mappings`. Use these maps to project UTF-16 Syntax, Frame, and Robustness ranges back to the source. A `verbatim` mapping preserves relative offsets. A replacement, such as an HTML entity or collapsed whitespace, maps to its entire source range.
+
 ### Contextual search and input recovery [#contextual-api]
 
 On a matcher created with `compileContextual(query, options)`, `findAllSyntaxPrecision(text)` and `findAllPrecision(text, frames)` return basic matches. `findAllSyntaxSummary(text, true)` and `findAllSummary(text, frames, true)` return filtered summaries. `findAllWithSyntax(text, true)` and `findAll(text, frames, true)` return detailed evidence. Omit the precision argument on summary and evidence calls to inspect contextual decisions on the basic Smart results.

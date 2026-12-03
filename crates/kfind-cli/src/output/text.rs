@@ -114,7 +114,7 @@ fn terminal_match_line(
     let mut prefixes = Vec::with_capacity(line.matches.len());
     let mut matches = Vec::with_capacity(line.matches.len());
 
-    for matched in &line.matches {
+    for (index, matched) in line.matches.iter().enumerate() {
         let span = safe.range(&matched.span)?;
         if span.start == span.end {
             return None;
@@ -133,7 +133,9 @@ fn terminal_match_line(
         let tokens = matched
             .atoms
             .iter()
-            .filter_map(|atom| safe.range(&atom.token))
+            .enumerate()
+            .flat_map(|(position, atom)| source_tokens(line, index, position, &atom.token))
+            .filter_map(|token| safe.range(token))
             .filter(|range| range.start < range.end)
             .collect();
         matches.push(PagerMatch { span, tokens });
@@ -283,9 +285,16 @@ fn token_ranges(line: &SearchLine, content_len: usize) -> Vec<Range<usize>> {
     let mut ranges = line
         .matches
         .iter()
-        .flat_map(|matched| matched.atoms.iter())
-        .filter(|atom| atom.token.start < atom.token.end && atom.token.end <= content_len)
-        .map(|atom| atom.token.clone())
+        .enumerate()
+        .flat_map(|(index, matched)| {
+            matched
+                .atoms
+                .iter()
+                .enumerate()
+                .flat_map(move |(position, atom)| source_tokens(line, index, position, &atom.token))
+        })
+        .filter(|token| token.start < token.end && token.end <= content_len)
+        .cloned()
         .collect::<Vec<_>>();
     ranges.sort_by_key(|range| (range.start, range.end));
 
@@ -302,6 +311,19 @@ fn token_ranges(line: &SearchLine, content_len: usize) -> Vec<Range<usize>> {
         }
     }
     merged
+}
+
+fn source_tokens<'a>(
+    line: &'a SearchLine,
+    matched: usize,
+    atom: usize,
+    token: &'a Range<usize>,
+) -> &'a [Range<usize>] {
+    line.atom_fragments
+        .get(matched)
+        .and_then(|atoms| atoms.get(atom))
+        .filter(|parts| !parts.token.is_empty())
+        .map_or(std::slice::from_ref(token), |parts| parts.token.as_slice())
 }
 
 fn write_highlighted(
@@ -425,6 +447,7 @@ mod tests {
             bytes,
             matches,
             query_atom_indices: Vec::new(),
+            atom_fragments: Vec::new(),
         };
         let options = OutputOptions {
             filename: FilenameMode::Always,

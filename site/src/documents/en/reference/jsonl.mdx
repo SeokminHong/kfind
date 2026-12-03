@@ -14,6 +14,8 @@ The native `offset_unit` is `utf8-bytes` for UTF-8 text and `bytes` for binary i
 
 Core covers the query lemma; token may extend through consumed particles and endings.
 
+Native logical search returns an `absolute_byte_offset` for the start of the record and preserves physical line breaks in multiline `text`. When present, `core_fragments` and `token_fragments` give record-relative UTF-8 locations. The npm CLI uses UTF-16 `fragments`, `coreFragments`, and `tokenFragments`.
+
 ## Provenance [#provenance]
 
 An atom can have several origins. Native records provide `analysis_index`, `lemma`, `pos`, and `rules` for each origin. npm records provide `analysisIndex` and `rulePath`.

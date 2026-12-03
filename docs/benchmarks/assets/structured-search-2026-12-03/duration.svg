@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" role="img" aria-labelledby="title description">
+  <title id="title">구조화 텍스트 검색 실행 시간</title>
+  <desc id="description">입력별 네이티브 CLI 기준선과 후보의 중앙값. 단위는 밀리초다.</desc>
+  <rect width="720" height="420" fill="#fff"/>
+  <g fill="#253449" font-family="system-ui, sans-serif" font-size="14">
+    <text x="20" y="29" font-size="18">CLI 실행 시간 중앙값 (ms)</text>
+    <rect x="198" y="47" width="12" height="12" fill="#667a93"/><text x="218" y="58">기준선</text>
+    <rect x="295" y="47" width="12" height="12" fill="#166d71"/><text x="315" y="58">후보</text>
+    <text x="20" y="98">빈 입력 시작</text>
+    <rect x="198" y="82" width="42.42" height="15" fill="#667a93"/>
+    <text x="248.42" y="94">26.02</text>
+    <rect x="198" y="100" width="42.19" height="15" fill="#166d71"/>
+    <text x="248.19" y="112">25.89</text>
+    <text x="20" y="152">원문 2 MiB</text>
+    <rect x="198" y="136" width="436.75" height="15" fill="#667a93"/>
+    <text x="642.75" y="148">267.94</text>
+    <rect x="198" y="154" width="435.63" height="15" fill="#166d71"/>
+    <text x="641.63" y="166">267.26</text>
+    <text x="20" y="206">Markdown 2 MiB</text>
+    <rect x="198" y="190" width="51.66" height="15" fill="#667a93"/>
+    <text x="257.66" y="202">31.69</text>
+    <rect x="198" y="208" width="90.57" height="15" fill="#166d71"/>
+    <text x="296.57" y="220">55.56</text>
+    <text x="20" y="260">Rust 주석 2 MiB</text>
+    <rect x="198" y="244" width="46.60" height="15" fill="#667a93"/>
+    <text x="252.60" y="256">28.59</text>
+    <rect x="198" y="262" width="71.72" height="15" fill="#166d71"/>
+    <text x="277.72" y="274">44.00</text>
+    <text x="20" y="314">Markdown 16 MiB</text>
+    <rect x="198" y="298" width="117.10" height="15" fill="#667a93"/>
+    <text x="323.10" y="310">71.84</text>
+    <rect x="198" y="316" width="424.18" height="15" fill="#166d71"/>
+    <text x="630.18" y="328">260.23</text>
+    <text x="20" y="368">Rust 주석 16 MiB</text>
+    <rect x="198" y="352" width="77.97" height="15" fill="#667a93"/>
+    <text x="283.97" y="364">47.83</text>
+    <rect x="198" y="370" width="279.53" height="15" fill="#166d71"/>
+    <text x="485.53" y="382">171.49</text>
+  </g>
+</svg>

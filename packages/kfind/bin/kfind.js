@@ -2,11 +2,11 @@
 
 import { createRequire } from "node:module";
 import { lstat, readFile, readdir } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
 const require = createRequire(import.meta.url);
-const { Kfind } = require("../node/kfind.js");
+const { Kfind, inputFormatForExtension } = require("../node/kfind.js");
 
 const packageRoot = new URL("../", import.meta.url);
 const componentResourceUrl = new URL(
@@ -47,6 +47,7 @@ function usage() {
   --pos <auto|noun|pronoun|numeral|verb|adjective|determiner|adverb|particle|interjection|literal>
   --normalization <nfc|canonical|none>
   --max-gap <정수>
+  --input-format <raw|auto|prose|markdown|c-comments|rust-comments|hash-comments|sql-comments|semicolon-comments|html-comments>
   --literal                 --expand literal 단축 옵션
   --json                    match마다 JSON object 한 줄 출력
   -h, --help                도움말 출력
@@ -71,6 +72,7 @@ function parseArguments(arguments_) {
   const compileOptions = {};
   const positional = [];
   let json = false;
+  let inputFormat = "raw";
   let optionsEnabled = true;
 
   for (let index = 0; index < arguments_.length; index += 1) {
@@ -101,6 +103,10 @@ function parseArguments(arguments_) {
     const equals = argument.indexOf("=");
     const name = equals === -1 ? argument : argument.slice(0, equals);
     const inlineValue = equals === -1 ? undefined : argument.slice(equals + 1);
+    if (name === "--input-format") {
+      [inputFormat, index] = optionValue(arguments_, index, name, inlineValue);
+      continue;
+    }
     if (
       name === "--expand" ||
       name === "--boundary" ||
@@ -140,7 +146,7 @@ function parseArguments(arguments_) {
   if (query === undefined || query.length === 0) {
     throw new UsageError("검색 질의가 필요합니다.");
   }
-  return { kind: "search", compileOptions, json, paths, query };
+  return { kind: "search", compileOptions, inputFormat, json, paths, query };
 }
 
 function isExcludedDirectory(root, directory) {
@@ -269,6 +275,7 @@ function writeMatches(path, text, matches, json) {
           end: match.end,
           surface,
           atoms: match.atoms,
+          fragments: match.fragments,
         })}\n`,
       );
     } else {
@@ -317,6 +324,15 @@ async function runSearch(command) {
     command.compileOptions,
   );
   let matchCount = 0;
+  function findMatches(text, file = "") {
+    const format =
+      command.inputFormat === "auto"
+        ? inputFormatForExtension(extname(file).slice(1))
+        : command.inputFormat;
+    return format === "raw"
+      ? matcher.findAll(text)
+      : matcher.findAllStructured(text, format).matches;
+  }
 
   try {
     if (stdinRequested) {
@@ -325,7 +341,7 @@ async function runSearch(command) {
         matchCount += writeMatches(
           "<stdin>",
           text,
-          matcher.findAll(text),
+          findMatches(text),
           command.json,
         );
       }
@@ -337,7 +353,7 @@ async function runSearch(command) {
         matchCount += writeMatches(
           path,
           text,
-          matcher.findAll(text),
+          findMatches(text, file),
           command.json,
         );
       }

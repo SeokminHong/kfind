@@ -1,0 +1,416 @@
+use std::ops::{ControlFlow, Range};
+
+use super::{InputFormat, LogicalRegion, RegionBuilder};
+
+pub(super) fn visit<B>(
+    source: &str,
+    format: InputFormat,
+    mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let mut region = RegionBuilder::new(source);
+    let mut previous = None;
+    let mut lexer = Comments {
+        source,
+        format,
+        at: 0,
+    };
+    while let Some(comment) = lexer.next() {
+        let continues = previous.take().is_some_and(|(end, marker)| {
+            if comment.line_marker != Some(marker) || !comment.full_line {
+                return false;
+            }
+            let between = &source[end..comment.start];
+            let newline = if between.starts_with("\r\n") { 2 } else { 1 };
+            if between.starts_with(['\r', '\n'])
+                && between[newline..]
+                    .bytes()
+                    .all(|byte| matches!(byte, b' ' | b'\t'))
+            {
+                region.space(end..end + newline);
+                true
+            } else {
+                false
+            }
+        });
+        if !continues {
+            region.flush(&mut visit)?;
+        }
+        if comment.nested {
+            let mut start = comment.body.start;
+            while let Some(relative) = source.as_bytes()[start..comment.body.end]
+                .windows(2)
+                .position(|pair| matches!(pair, b"/*" | b"*/"))
+            {
+                let delimiter = start + relative;
+                append_body(source, start..delimiter, true, &mut region, &mut visit)?;
+                region.flush(&mut visit)?;
+                start = delimiter + 2;
+            }
+            append_body(
+                source,
+                start..comment.body.end,
+                true,
+                &mut region,
+                &mut visit,
+            )?;
+        } else {
+            append_body(
+                source,
+                comment.body.clone(),
+                comment.line_marker.is_none(),
+                &mut region,
+                &mut visit,
+            )?;
+        }
+        if comment.body.is_empty() || comment.line_marker.is_none() || !comment.full_line {
+            region.flush(&mut visit)?;
+        } else if let Some(marker) = comment.line_marker {
+            previous = Some((comment.body.end, marker));
+        }
+    }
+    region.flush(&mut visit)
+}
+
+fn append_body<'a, B>(
+    source: &'a str,
+    range: Range<usize>,
+    block: bool,
+    region: &mut RegionBuilder<'a>,
+    visit: &mut impl FnMut(LogicalRegion<'a>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let mut start = range.start;
+    let mut first = true;
+    for line in source[range].split_inclusive('\n') {
+        let end = start + line.len();
+        let trimmed = line.trim_start_matches([' ', '\t']);
+        let mut content = end - trimmed.len();
+        if block && !first {
+            let after_star = trimmed.trim_start_matches('*');
+            if after_star.starts_with([' ', '\t', '\r', '\n']) || after_star.is_empty() {
+                content = end - after_star.len();
+            }
+        }
+        let body = source[content..end].trim();
+        if body.is_empty()
+            || body
+                .chars()
+                .all(|ch| matches!(ch, '*' | '/' | '-' | '=' | '#'))
+        {
+            region.flush(visit)?;
+        } else {
+            if let Some(tag) = body
+                .strip_prefix('@')
+                .and_then(|body| body.split_whitespace().next())
+                && !tag.is_empty()
+                && tag
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            {
+                region.flush(visit)?;
+                content += 1 + tag.len();
+            }
+            region.source(content..end);
+        }
+        start = end;
+        first = false;
+    }
+    ControlFlow::Continue(())
+}
+
+struct Comment<'a> {
+    start: usize,
+    body: Range<usize>,
+    line_marker: Option<&'a str>,
+    full_line: bool,
+    nested: bool,
+}
+
+struct Comments<'a> {
+    source: &'a str,
+    format: InputFormat,
+    at: usize,
+}
+
+impl<'a> Comments<'a> {
+    fn next(&mut self) -> Option<Comment<'a>> {
+        if self.format == InputFormat::HtmlComments {
+            return self.html_comment();
+        }
+        let (line, block) = match self.format {
+            InputFormat::CComments | InputFormat::RustComments => ("//", true),
+            InputFormat::HashComments => ("#", false),
+            InputFormat::SqlComments => ("--", true),
+            InputFormat::SemicolonComments => (";", false),
+            _ => unreachable!("comment formats have their own lexer"),
+        };
+        while self.at < self.source.len() {
+            let tail = &self.source[self.at..];
+            match tail.as_bytes()[0] {
+                b'/' | b'-' | b'#' | b';' if tail.starts_with(line) => {
+                    return Some(self.line(line));
+                }
+                b'/' if block && tail.starts_with("/*") => {
+                    let nested = matches!(
+                        self.format,
+                        InputFormat::RustComments | InputFormat::SqlComments
+                    );
+                    return Some(self.block("/*", "*/", nested));
+                }
+                b'r' if self.format == InputFormat::RustComments => {
+                    let hashes = tail.as_bytes()[1..]
+                        .iter()
+                        .take_while(|byte| **byte == b'#')
+                        .count();
+                    if tail.as_bytes().get(1 + hashes) == Some(&b'"') {
+                        let closing = format!("\"{}", &tail[1..1 + hashes]);
+                        self.skip_delimited(2 + hashes, &closing);
+                    } else {
+                        self.at += 1;
+                    }
+                }
+                b'R' if self.format == InputFormat::CComments && tail.starts_with("R\"") => {
+                    if let Some(open) = tail.as_bytes()[2..]
+                        .iter()
+                        .take(17)
+                        .position(|byte| *byte == b'(')
+                        && let Some(delimiter) = tail.get(2..2 + open)
+                        && delimiter
+                            .bytes()
+                            .all(|byte| byte.is_ascii_graphic() && !matches!(byte, b')' | b'\\'))
+                    {
+                        let closing = format!("){delimiter}\"");
+                        self.skip_delimited(3 + delimiter.len(), &closing);
+                    } else {
+                        self.at += 1;
+                    }
+                }
+                b'$' if self.format == InputFormat::SqlComments => {
+                    let name = tail[1..]
+                        .bytes()
+                        .take_while(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+                        .count();
+                    if tail.as_bytes().get(name + 1) == Some(&b'$')
+                        && (name == 0 || !tail.as_bytes()[1].is_ascii_digit())
+                    {
+                        let delimiter = &tail[..name + 2];
+                        self.skip_delimited(delimiter.len(), delimiter);
+                    } else {
+                        self.at += 1;
+                    }
+                }
+                b'\'' | b'"' | b'|' if self.quote_is_string(tail) => self.skip_quote(tail),
+                _ => self.at += tail.chars().next().expect("nonempty tail").len_utf8(),
+            }
+        }
+        None
+    }
+
+    fn quote_is_string(&self, tail: &str) -> bool {
+        match (tail.as_bytes()[0], self.format) {
+            (b'|', _) => self.format == InputFormat::SemicolonComments,
+            (b'\'', InputFormat::SemicolonComments) => false,
+            (b'\'', InputFormat::RustComments) => {
+                let mut following = tail[1..].chars();
+                following.next() == Some('\\') || following.next() == Some('\'')
+            }
+            (b'\'', InputFormat::CComments) => {
+                let previous = self.source[..self.at].chars().next_back();
+                !(previous.is_some_and(|ch| ch.is_ascii_hexdigit())
+                    && tail.as_bytes().get(1).is_some_and(u8::is_ascii_hexdigit))
+            }
+            _ => true,
+        }
+    }
+
+    fn skip_quote(&mut self, tail: &str) {
+        let quote = tail.as_bytes()[0];
+        let bytes = tail.as_bytes();
+        let triple = self.format == InputFormat::HashComments
+            && bytes.get(1) == Some(&quote)
+            && bytes.get(2) == Some(&quote);
+        let escapes = self.format != InputFormat::SqlComments
+            || (quote == b'\''
+                && self.source[..self.at].ends_with(['E', 'e'])
+                && !self.source[..self.at - 1]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|ch| ch.is_alphanumeric() || ch == '_'));
+        let mut index = if triple { 3 } else { 1 };
+        while index < bytes.len() {
+            match bytes[index] {
+                b'\\' if escapes => {
+                    index += 1;
+                    if let Some(ch) = tail[index..].chars().next() {
+                        index += ch.len_utf8();
+                    }
+                }
+                byte if byte == quote => {
+                    if triple && bytes.get(index..index + 3) == Some(&[quote; 3]) {
+                        index += 3;
+                        break;
+                    }
+                    if self.format == InputFormat::SqlComments
+                        && bytes.get(index + 1) == Some(&quote)
+                    {
+                        index += 2;
+                    } else {
+                        index += 1;
+                        if !triple {
+                            break;
+                        }
+                    }
+                }
+                b'\n'
+                    if !triple
+                        && matches!(
+                            self.format,
+                            InputFormat::HashComments | InputFormat::CComments
+                        ) =>
+                {
+                    break;
+                }
+                _ => index += 1,
+            }
+        }
+        self.at += index;
+    }
+
+    fn skip_delimited(&mut self, open: usize, close: &str) {
+        let from = self.at + open;
+        self.at = self.source[from..]
+            .find(close)
+            .map_or(self.source.len(), |index| from + index + close.len());
+    }
+
+    fn line(&mut self, marker: &str) -> Comment<'a> {
+        let start = self.at;
+        let rest = &self.source[start + marker.len()..];
+        let decoration = match marker {
+            "//" => {
+                rest.bytes().take_while(|byte| *byte == b'/').count()
+                    + usize::from(rest.starts_with('!'))
+            }
+            "#" => rest.bytes().take_while(|byte| *byte == b'#').count(),
+            ";" => rest.bytes().take_while(|byte| *byte == b';').count(),
+            _ => 0,
+        };
+        let body_start = start + marker.len() + decoration;
+        let end = body_start
+            + self.source[body_start..]
+                .find('\n')
+                .unwrap_or(self.source.len() - body_start);
+        self.at = end;
+        let end = end - usize::from(self.source[body_start..end].ends_with('\r'));
+        let leading = self.source[..start]
+            .rsplit_once('\n')
+            .map_or(&self.source[..start], |(_, line)| line);
+        Comment {
+            start,
+            body: body_start..end,
+            line_marker: Some(&self.source[start..body_start]),
+            full_line: leading.bytes().all(|byte| matches!(byte, b' ' | b'\t')),
+            nested: false,
+        }
+    }
+
+    fn block(&mut self, open: &str, close: &str, nested: bool) -> Comment<'a> {
+        let start = self.at;
+        let body_start = start + open.len();
+        let mut from = body_start;
+        let mut depth = 1;
+        let mut end = self.source.len();
+        if nested {
+            while let Some(relative) = self.source.as_bytes()[from..]
+                .windows(2)
+                .position(|pair| matches!(pair, b"/*" | b"*/"))
+            {
+                let delimiter = from + relative;
+                if self.source[delimiter..].starts_with(open) {
+                    depth += 1;
+                } else {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = delimiter;
+                        break;
+                    }
+                }
+                from = delimiter + 2;
+            }
+        } else if let Some(relative) = self.source[from..].find(close) {
+            end = from + relative;
+        }
+        self.at = if end == self.source.len() {
+            end
+        } else {
+            end + close.len()
+        };
+        let content = if open == "/*" && self.source[body_start..end].starts_with(['*', '!']) {
+            body_start + 1
+        } else {
+            body_start
+        };
+        Comment {
+            start,
+            body: content..end,
+            line_marker: None,
+            full_line: false,
+            nested,
+        }
+    }
+
+    fn html_comment(&mut self) -> Option<Comment<'a>> {
+        while let Some(relative) = self.source[self.at..].find('<') {
+            self.at += relative;
+            let tail = &self.source[self.at..];
+            if tail.starts_with("<!--") {
+                return Some(self.block("<!--", "-->", false));
+            }
+            let name = tail[1..]
+                .bytes()
+                .take_while(|byte| byte.is_ascii_alphanumeric())
+                .count();
+            if name == 0 && !tail.starts_with("</") && !tail.starts_with("<!") {
+                self.at += 1;
+                continue;
+            }
+            let mut quote = None;
+            let end = tail
+                .bytes()
+                .enumerate()
+                .skip(1)
+                .find_map(|(index, byte)| {
+                    match quote {
+                        Some(open) if byte == open => quote = None,
+                        None if matches!(byte, b'\'' | b'"') => quote = Some(byte),
+                        None if byte == b'>' => return Some(index + 1),
+                        _ => {}
+                    }
+                    None
+                })
+                .unwrap_or(tail.len());
+            self.at += end;
+            let name = &tail[1..1 + name];
+            if ["script", "style", "textarea", "title"]
+                .iter()
+                .any(|tag| name.eq_ignore_ascii_case(tag))
+            {
+                self.at = self.source[self.at..]
+                    .match_indices("</")
+                    .find_map(|(relative, _)| {
+                        let close = self.at + relative + 2;
+                        let tail = &self.source[close..];
+                        (tail
+                            .get(..name.len())
+                            .is_some_and(|tag| tag.eq_ignore_ascii_case(name))
+                            && tail
+                                .as_bytes()
+                                .get(name.len())
+                                .is_some_and(|byte| byte.is_ascii_whitespace() || *byte == b'>'))
+                        .then_some(close - 2)
+                    })
+                    .unwrap_or(self.source.len());
+            }
+        }
+        None
+    }
+}

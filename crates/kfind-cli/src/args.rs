@@ -56,6 +56,38 @@ pub enum EncodingArg {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+pub enum InputFormatArg {
+    Raw,
+    Auto,
+    Prose,
+    Markdown,
+    CComments,
+    RustComments,
+    HashComments,
+    SqlComments,
+    SemicolonComments,
+    HtmlComments,
+}
+
+impl From<InputFormatArg> for kfind_search::InputFormatSelection {
+    fn from(arg: InputFormatArg) -> Self {
+        use kfind_search::{InputFormat, InputFormatSelection};
+        InputFormatSelection::Explicit(match arg {
+            InputFormatArg::Raw => InputFormat::Raw,
+            InputFormatArg::Auto => return InputFormatSelection::Auto,
+            InputFormatArg::Prose => InputFormat::Prose,
+            InputFormatArg::Markdown => InputFormat::Markdown,
+            InputFormatArg::CComments => InputFormat::CComments,
+            InputFormatArg::RustComments => InputFormat::RustComments,
+            InputFormatArg::HashComments => InputFormat::HashComments,
+            InputFormatArg::SqlComments => InputFormat::SqlComments,
+            InputFormatArg::SemicolonComments => InputFormat::SemicolonComments,
+            InputFormatArg::HtmlComments => InputFormat::HtmlComments,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum ColorArg {
     Auto,
     Always,
@@ -124,6 +156,10 @@ pub struct Args {
 
     #[arg(long, value_enum, default_value_t = EncodingArg::Auto)]
     pub encoding: EncodingArg,
+
+    /// Search the raw source, logical text, or source comments. Auto uses the path extension.
+    #[arg(long, value_enum, default_value_t = InputFormatArg::Raw)]
+    pub input_format: InputFormatArg,
 
     #[arg(long, value_name = "GLOB", action = ArgAction::Append)]
     pub glob: Vec<String>,
@@ -215,6 +251,7 @@ pub struct Args {
             "max_gap",
             "unicode_normalization",
             "encoding",
+            "input_format",
             "glob",
             "file_type",
             "type_add",
@@ -258,6 +295,7 @@ pub struct Args {
             "max_gap",
             "unicode_normalization",
             "encoding",
+            "input_format",
             "glob",
             "file_type",
             "type_add",
@@ -302,6 +340,7 @@ pub struct Args {
             "max_gap",
             "unicode_normalization",
             "encoding",
+            "input_format",
             "glob",
             "file_type",
             "type_add",

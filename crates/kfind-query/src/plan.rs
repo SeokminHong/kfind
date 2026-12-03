@@ -18,6 +18,8 @@ use crate::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryPlan {
     pub raw_query: Box<str>,
+    /// Explicit literal matching uses the physical source of structured inputs.
+    pub explicit_literal: bool,
     pub atoms: Vec<AtomPlan>,
     pub composition: QueryComposition,
     pub graph: Option<QueryGraph>,

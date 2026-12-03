@@ -163,6 +163,11 @@ export const benchmarksGroup: DocumentGroupIndex = {
           [
             ['reports', '보고서 구조', 'Report structure'],
             ['snapshots', '보관된 품질 차트', 'Archived quality charts'],
+            [
+              'structured-search',
+              '구조화 검색 성능',
+              'Structured search performance',
+            ],
             ['retention', '원시 관측의 범위', 'Raw observations'],
           ],
         ),
