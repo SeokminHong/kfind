@@ -53,6 +53,8 @@ install -m 0644 \
   "$search_baseline_snapshot" \
   "$benchmark_dir/site-search-baseline.json"
 
+install -m 0644 "$repo_root/docs/benchmarks/site-dubeolsik.json" "$benchmark_dir/site-dubeolsik.json"
+
 node "$site_dir/scripts/render-benchmark-charts.mjs" "$benchmark_dir"
 
 pages_file_limit=$((25 * 1024 * 1024))

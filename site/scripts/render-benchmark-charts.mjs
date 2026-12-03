@@ -5,13 +5,14 @@ import { init } from 'echarts';
 const [directory] = process.argv.slice(2);
 const chartDirectory = join(directory, 'charts');
 const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
-const [labels, morphology, search, workflows] = await Promise.all([
+const [labels, morphology, search, workflows, dubeolsik] = await Promise.all([
   readJson(
     new URL('../src/components/mdx/benchmark-labels.json', import.meta.url),
   ),
   readJson(join(directory, 'site-morphology.json')),
   readJson(join(directory, 'site-search-baseline.json')),
   readJson(join(directory, 'site-search-workflows.json')),
+  readJson(join(directory, 'site-dubeolsik.json')),
 ]);
 const themes = {
   light: {
@@ -72,6 +73,28 @@ for (const [theme, palette] of Object.entries(themes)) {
         ),
       );
     }
+    save(
+      'dubeolsik',
+      126,
+      bars(
+        labels.dubeolsik[locale],
+        [
+          {
+            name: modes[0],
+            data: [dubeolsik.baseline.rawF1, dubeolsik.keyboard.rawF1],
+          },
+          {
+            name: modes[1],
+            data: [
+              dubeolsik.baseline.adjustedF1,
+              dubeolsik.keyboard.adjustedF1,
+            ],
+          },
+        ],
+        '%',
+        100,
+      ),
+    );
     const qualityNames = search.quality.map(
       (row) => labels.search[locale][row.id] ?? row.id,
     );

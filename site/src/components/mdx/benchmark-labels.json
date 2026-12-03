@@ -1,4 +1,8 @@
 {
+  "dubeolsik": {
+    "en": ["Jamo edits", "With Dubeolsik"],
+    "ko": ["자모 편집", "두벌식 포함"]
+  },
   "morphology": {
     "kfind-embedded-any": "kfind embedded · any",
     "kfind-embedded-smart": "kfind embedded · smart",
