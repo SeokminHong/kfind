@@ -37,6 +37,10 @@ In 33 controlled native CLI cases, exact source-token fragment matches rose from
 
 Both versions received the same bytes on stdin. The baseline used raw search and the candidate used the input mode shown. Structured modes keep a decoded file in memory. [Measurements and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-structured-search.md)
 
+## Markdown in comments [#comment-markdown]
+
+With the same comment mode in both runs, exact source fragments rose from 1/6 to 6/6 across nine controlled cases and false positives fell from two to zero. Returned ranges stayed identical across 66 existing controlled and natural-source cases. Median runtime for 16 MiB of Rust comments rose from 169.38 ms to 175.04 ms. [Measurement conditions and full results](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-comment-markdown.md)
+
 ## Raw observations [#retention]
 
 The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.
