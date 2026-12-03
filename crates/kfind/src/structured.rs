@@ -1,11 +1,9 @@
 use kfind_matcher::structured::{InputFormat, ProjectedMatch};
 #[cfg(feature = "robust")]
-use std::ops::ControlFlow;
-#[cfg(feature = "robust")]
 use std::sync::Arc;
 
 #[cfg(feature = "robust")]
-use crate::{RobustMatcher, RobustnessPolicy, RoutedMatch};
+use kfind_matcher::structured::AdvancedSearch;
 
 use crate::{
     BoundaryPolicy, CompileMatcherError, CompileOptions, Engine, ExpandMode, InputScope,
@@ -79,20 +77,12 @@ impl Engine {
             if options.precise && !cfg!(feature = "contextual-evidence") {
                 return Err(CompileMatcherError::SearchFeatureUnavailable("precise"));
             }
-            let policy = if options.fuzzy {
-                RobustnessPolicy::Exploratory
-            } else {
-                RobustnessPolicy::Off
-            };
-            let advanced = AdvancedSearch {
-                matcher: RobustMatcher::new(
-                    Arc::clone(&matcher.inner),
-                    policy,
-                    self.component_resource.clone(),
-                ),
-                #[cfg(feature = "contextual-evidence")]
-                precise: options.precise,
-            };
+            let advanced = AdvancedSearch::new(
+                Arc::clone(&matcher.inner),
+                self.component_resource.clone(),
+                options.fuzzy,
+                options.precise,
+            );
             Ok(Matcher {
                 advanced: Some(advanced),
                 ..matcher
@@ -137,14 +127,6 @@ pub struct ScopedSearchResult {
     pub status: SearchStatus,
 }
 
-#[cfg(feature = "robust")]
-#[derive(Debug)]
-pub(super) struct AdvancedSearch {
-    matcher: RobustMatcher,
-    #[cfg(feature = "contextual-evidence")]
-    precise: bool,
-}
-
 impl Matcher {
     /// Searches the selected source regions and returns original UTF-8 ranges.
     #[must_use]
@@ -153,29 +135,37 @@ impl Matcher {
         let diagnostics = SearchDiagnostics::default();
         let mut matches = Vec::new();
         let limit = options.limit.unwrap_or(usize::MAX);
+        let mut emit = |hit| {
+            if matches.len() == limit {
+                return false;
+            }
+            matches.push(hit);
+            true
+        };
         #[cfg(feature = "robust")]
-        if let Some(advanced) = &self.advanced {
-            return advanced.search(source, view, limit, &diagnostics);
-        }
-        let complete = self
-            .inner
-            .visit_structured_matches(source, view, &diagnostics, |hit| {
-                if matches.len() == limit {
-                    return false;
-                }
-                matches.push(hit);
-                true
-            });
+        let advanced = self
+            .advanced
+            .as_ref()
+            .map(|search| search.visit(source, view, &diagnostics, &mut emit));
+        #[cfg(not(feature = "robust"))]
+        let advanced = None;
+        let (complete, status) = advanced.unwrap_or_else(|| {
+            let complete = self
+                .inner
+                .visit_structured_matches(source, view, &diagnostics, emit);
+            let status = if diagnostics.structural_verification_incomplete() {
+                SearchStatus::Partial
+            } else {
+                SearchStatus::Complete
+            };
+            (complete, status)
+        });
         let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
         ScopedSearchResult {
             matches,
             limit_reached: !complete,
             structural_verification_incomplete,
-            status: if structural_verification_incomplete {
-                SearchStatus::Partial
-            } else {
-                SearchStatus::Complete
-            },
+            status,
         }
     }
 
@@ -193,63 +183,5 @@ impl Matcher {
     ) -> Result<Vec<ProjectedMatch>, MatchLimitExceeded> {
         self.inner
             .find_all_structured(source, format, max_matches, diagnostics)
-    }
-}
-
-#[cfg(feature = "robust")]
-impl AdvancedSearch {
-    fn search(
-        &self,
-        source: &str,
-        view: kfind_matcher::structured::InputView,
-        limit: usize,
-        diagnostics: &SearchDiagnostics,
-    ) -> ScopedSearchResult {
-        let mut matches = Vec::new();
-        let mut status = self.matcher.initial_recovery_status();
-        let complete = view.visit(source, self.matcher.plan().explicit_literal, |region| {
-            #[cfg(feature = "contextual-evidence")]
-            let evaluated = if self.precise {
-                self.matcher
-                    .find_all_precision_with_report(region.text(), None)
-            } else {
-                Ok(self
-                    .matcher
-                    .find_all_with_structural_diagnostics(region.text(), diagnostics))
-            };
-            #[cfg(not(feature = "contextual-evidence"))]
-            let evaluated = Ok::<_, ()>(
-                self.matcher
-                    .find_all_with_structural_diagnostics(region.text(), diagnostics),
-            );
-
-            let Ok((hits, report)) = evaluated else {
-                status = status.max(SearchStatus::Unsupported);
-                return ControlFlow::Continue(());
-            };
-            status = status.max(report.status);
-            for hit in hits {
-                if matches.len() == limit {
-                    return ControlFlow::Break(());
-                }
-                let mut physical = region.project_match(RoutedMatch {
-                    query_atom_indices: (0..hit.matched.atoms.len()).collect(),
-                    matched: hit.matched,
-                });
-                physical.recovered = hit.recovery.is_some();
-                matches.push(physical);
-            }
-            ControlFlow::Continue(())
-        });
-        let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
-        if structural_verification_incomplete {
-            status = status.max(SearchStatus::Partial);
-        }
-        ScopedSearchResult {
-            matches,
-            limit_reached: complete.is_break(),
-            structural_verification_incomplete,
-            status,
-        }
     }
 }

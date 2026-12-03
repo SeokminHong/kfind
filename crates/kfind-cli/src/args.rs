@@ -152,6 +152,14 @@ pub struct Args {
     #[arg(long, conflicts_with_all = ["expand", "literal"])]
     pub derived: bool,
 
+    /// Recover nonstandard spelling and keystroke errors.
+    #[arg(long, conflicts_with = "literal")]
+    pub fuzzy: bool,
+
+    /// Verify candidates using local syntax evidence.
+    #[arg(long, conflicts_with = "literal")]
+    pub precise: bool,
+
     /// Search the exact characters of the query anywhere in the source.
     #[arg(long, conflicts_with_all = ["boundary", "max_gap", "unicode_normalization"])]
     pub literal: bool,
@@ -275,6 +283,8 @@ pub struct Args {
             "exact",
             "broad",
             "derived",
+            "fuzzy",
+            "precise",
             "literal",
             "embedded",
             "max_gap",
@@ -323,6 +333,8 @@ pub struct Args {
             "exact",
             "broad",
             "derived",
+            "fuzzy",
+            "precise",
             "literal",
             "embedded",
             "max_gap",
@@ -372,6 +384,8 @@ pub struct Args {
             "exact",
             "broad",
             "derived",
+            "fuzzy",
+            "precise",
             "literal",
             "embedded",
             "max_gap",

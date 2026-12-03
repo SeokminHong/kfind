@@ -1,5 +1,7 @@
 //! Logical search regions and their mapping to the physical UTF-8 source.
 
+#[cfg(feature = "robust")]
+mod advanced;
 mod comments;
 mod markdown;
 mod projection;
@@ -9,6 +11,8 @@ use std::fmt;
 use std::ops::{ControlFlow, Range};
 use std::str::FromStr;
 
+#[cfg(feature = "robust")]
+pub use self::advanced::AdvancedSearch;
 use self::projection::RegionBuilder;
 pub use self::projection::{AtomFragments, LogicalRegion, ProjectedMatch, SourceMapping};
 pub use self::scope::{InputScope, InputView};

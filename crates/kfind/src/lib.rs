@@ -291,7 +291,7 @@ impl ContextualMatcher {
 pub struct Matcher {
     inner: Arc<MorphMatcher>,
     #[cfg(feature = "robust")]
-    advanced: Option<structured::AdvancedSearch>,
+    advanced: Option<kfind_matcher::structured::AdvancedSearch>,
 }
 
 impl Matcher {

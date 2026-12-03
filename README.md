@@ -170,6 +170,8 @@ TUI를 사용합니다. 화살표 또는 `j`/`k`로 이동하고 `q` 또는 `Esc
 ```sh
 kfind --text 'v:검증하다' README.md
 kfind --comments --max-gap 1 '입력을 검증하다' src
+kfind --fuzzy '안내소' docs
+kfind --precise '살다' docs
 ```
 
 `--comments`는 파일 확장자를 주석 구분자 선택에 사용합니다. `--literal`과 함께

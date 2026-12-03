@@ -69,6 +69,95 @@ fn piped_stdin_is_the_default_and_sets_match_exit_status() {
 }
 
 #[test]
+fn advanced_file_search_reports_recovered_fragments_and_verification_status() {
+    let temp = TempDir::new();
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[
+            component_entry("아니", "VCN", 0),
+            component_entry("라", "EC", 0),
+        ],
+    )
+    .unwrap();
+    temp.write_bytes(COMPONENT_RESOURCE_FILE, &component);
+    let path = temp.write(
+        "example.rs",
+        "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n",
+    );
+    let run_file = |query| {
+        let args = Args::try_parse_from([
+            "kfind",
+            "--embedded",
+            "--data-dir",
+            temp.0.to_str().unwrap(),
+            "--fuzzy",
+            "--precise",
+            "--comments",
+            "--json",
+            "--sort",
+            "path",
+            query,
+            path.to_str().unwrap(),
+        ])
+        .unwrap();
+        run(args, b"", false)
+    };
+    let (status, output, stderr) = run_file("adj:아니다");
+    assert_eq!(
+        status,
+        ExitStatus::Match,
+        "{}",
+        String::from_utf8_lossy(&stderr)
+    );
+    let output = String::from_utf8(output).unwrap();
+    let records: Vec<serde_json::Value> = output
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(records.len(), 2);
+    assert!(records[0]["spans"][0].get("recovered").is_none());
+    let span = &records[1]["spans"][0];
+    assert_eq!(span["recovered"], true);
+    assert_eq!(span["surface"], "아니**다면");
+    assert_eq!(span["token_fragments"].as_array().unwrap().len(), 2);
+    let (status, _, stderr) = run_file("adj:아니다 v:고치다");
+    assert_eq!(status, ExitStatus::Error);
+    assert!(String::from_utf8(stderr).unwrap().contains("unsupported"));
+}
+
+#[test]
+fn predicate_frames_are_only_loaded_for_precision_search() {
+    let temp = TempDir::new();
+    // A deliberately invalid frame fixture exercises the loader only on precision searches.
+    let path = temp.write(PREDICATE_FRAMES_FILE, "invalid frame header");
+    let arguments = [
+        "kfind",
+        "--embedded",
+        "--data-dir",
+        temp.0.to_str().unwrap(),
+    ];
+    let args = Args::try_parse_from(arguments.into_iter().chain(["v:걷다"])).unwrap();
+    let input = "길을 걸었다.".as_bytes();
+    assert_eq!(run(args, input, false).0, ExitStatus::Match);
+
+    let args = Args::try_parse_from(arguments.into_iter().chain(["--precise", "v:걷다"])).unwrap();
+    let mut output = Vec::new();
+    let result = run_with_io(
+        &args,
+        Language::English,
+        input,
+        &mut output,
+        &mut Vec::new(),
+        false,
+        false,
+    );
+    assert!(
+        matches!(result, Err(CliError::Frames { path: invalid, source: PredicateFrameError::Schema }) if invalid == path)
+    );
+    assert!(output.is_empty());
+}
+
+#[test]
 fn no_match_hints_preserve_results_and_exit_status() {
     let args = Args::try_parse_from(["kfind", "--embedded", "--explain-no-match", "걷다"]).unwrap();
     let (status, stdout, stderr) = run(args, "대상이 없습니다.\n".as_bytes(), false);
