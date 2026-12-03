@@ -64,6 +64,8 @@ at the first match. These output modes use neither a line-offset table nor detai
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
+With `--quiet` or `--files-with-matches`, a match in a fully delimited comment in the first input batch stops further decoding.
+
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |
 | Anchor scan                                  | Byte search                | Anchor hit                              |

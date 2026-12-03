@@ -517,6 +517,18 @@ mod tests {
 
     use super::*;
 
+    struct TailReadError(std::io::Cursor<Vec<u8>>);
+
+    impl Read for TailReadError {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            let read = self.0.read(buffer)?;
+            if read == 0 {
+                return Err(io::Error::other("unexpected read beyond the test prefix"));
+            }
+            Ok(read)
+        }
+    }
+
     fn matcher(query: &str) -> MorphMatcher {
         let lexicons = Arc::new(Lexicons::embedded().unwrap());
         let analyzer = LexiconQueryAnalyzer::new(lexicons);
@@ -549,18 +561,6 @@ mod tests {
 
     #[test]
     fn raw_recovery_stops_reading_after_the_first_match_for_quiet_search() {
-        struct TailReadError(std::io::Cursor<Vec<u8>>);
-
-        impl Read for TailReadError {
-            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-                let read = self.0.read(buffer)?;
-                if read == 0 {
-                    return Err(io::Error::other("unexpected read beyond the test prefix"));
-                }
-                Ok(read)
-            }
-        }
-
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let plan = compile_query("adj:아니다", &CompileOptions::default(), &analyzer).unwrap();
         let matcher = Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap());
@@ -582,6 +582,38 @@ mod tests {
                 TailReadError(std::io::Cursor::new(input.clone())),
             );
             if quiet {
+                assert_eq!(result.unwrap().matching_lines, 1);
+            } else {
+                assert!(
+                    matches!(result, Err(InputSearchError::Io(error)) if error.to_string().contains("unexpected read beyond the test prefix"))
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn quiet_comment_search_only_stops_on_a_closed_region() {
+        let code = "let value = 0;\n".repeat(8192);
+        let continued = "/// 아직 끝나지 않은 주석이다.\n".repeat(8192);
+        for (input, closes_before_tail) in [
+            (format!("// 다시 **걸었다**.\n{code}"), true),
+            (format!("/** 다시 **걸었다**. */\n{code}"), true),
+            (format!("/* 다시 걸었다.\n{code}"), false),
+            (format!("/// 다시 걸었다.\n{continued}"), false),
+            (format!("let text = r#\"// 다시 걸었다.\"#;\n{code}"), false),
+        ] {
+            let result = search_reader(
+                &matcher("걷다"),
+                PathBuf::from("source.rs"),
+                TailReadError(std::io::Cursor::new(input.into_bytes())),
+                InputOptions {
+                    format: InputFormatSelection::Scope(InputScope::Comments),
+                    capture_records: false,
+                    stop_after_first_match: true,
+                    ..InputOptions::default()
+                },
+            );
+            if closes_before_tail {
                 assert_eq!(result.unwrap().matching_lines, 1);
             } else {
                 assert!(

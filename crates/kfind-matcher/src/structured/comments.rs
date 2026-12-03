@@ -6,6 +6,7 @@ use super::{InputFormat, LogicalRegion, RegionBuilder, markdown};
 pub(super) fn visit_physical<B>(
     source: &str,
     format: InputFormat,
+    complete_source: bool,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut lexer = Comments {
@@ -14,6 +15,9 @@ pub(super) fn visit_physical<B>(
         at: 0,
     };
     while let Some(comment) = lexer.next() {
+        if !complete_source && !comment.ends_before_unknown_input(&lexer) {
+            break;
+        }
         let end = if comment.line_marker.is_some() {
             comment.body.end
         } else {
@@ -30,6 +34,7 @@ pub(super) fn visit_physical<B>(
 pub(super) fn visit<B>(
     source: &str,
     format: InputFormat,
+    complete_source: bool,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut region = CommentRegion::new(source, format);
@@ -59,6 +64,9 @@ pub(super) fn visit<B>(
         });
         if !continues {
             region.flush(&mut visit)?;
+        }
+        if !complete_source && !comment.ends_before_unknown_input(&lexer) {
+            return ControlFlow::Continue(());
         }
         if comment.nested {
             let mut start = comment.body.start;
@@ -93,7 +101,17 @@ pub(super) fn visit<B>(
             previous = Some((comment.body.end, marker));
         }
     }
-    region.flush(&mut visit)
+    if complete_source
+        || previous.is_some_and(|(end, _)| {
+            // A complete following physical line cannot be added to this region.
+            source[end..]
+                .split_once('\n')
+                .is_some_and(|(_, tail)| tail.contains('\n'))
+        })
+    {
+        region.flush(&mut visit)?;
+    }
+    ControlFlow::Continue(())
 }
 
 fn append_body<B>(
@@ -218,6 +236,12 @@ struct Comment<'a> {
     line_marker: Option<&'a str>,
     full_line: bool,
     nested: bool,
+}
+
+impl Comment<'_> {
+    fn ends_before_unknown_input(&self, lexer: &Comments<'_>) -> bool {
+        lexer.at < lexer.source.len() || (self.line_marker.is_none() && self.body.end < lexer.at)
+    }
 }
 
 struct Comments<'a> {
