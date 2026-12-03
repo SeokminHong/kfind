@@ -22,6 +22,7 @@ fuzz_target!(|data: &[u8]| {
             recovered: true,
             edits: Vec::new(),
             precision: Vec::new(),
+            alternatives: Vec::new(),
         }]
     } else {
         Vec::new()
