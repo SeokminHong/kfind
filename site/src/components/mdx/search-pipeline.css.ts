@@ -3,9 +3,22 @@ import { createVar, style } from '@vanilla-extract/css';
 import { vars } from '../../theme.css';
 import * as frame from '../figure.css';
 
+const controlEdge = createVar();
+const focusRing = style({
+  selectors: {
+    '&:focus-visible': { outlineColor: frame.accent },
+  },
+});
+
 export const figure = style({
+  vars: { [controlEdge]: vars.color.subtle },
   display: 'grid',
   gap: vars.space.medium,
+  '@media': {
+    '(prefers-color-scheme: dark)': {
+      vars: { [controlEdge]: frame.edge },
+    },
+  },
 });
 
 export const controls = style({
@@ -25,15 +38,18 @@ export const field = style({
   fontWeight: 600,
 });
 
-export const select = style({
-  minHeight: '2.75rem',
-  maxWidth: '100%',
-  paddingInline: vars.space.small,
-  border: `1px solid ${frame.edge}`,
-  borderRadius: vars.radius.small,
-  color: frame.ink,
-  background: frame.surface,
-});
+export const select = style([
+  focusRing,
+  {
+    minHeight: '2.75rem',
+    maxWidth: '100%',
+    paddingInline: vars.space.small,
+    border: `1px solid ${controlEdge}`,
+    borderRadius: vars.radius.small,
+    color: frame.ink,
+    background: frame.surface,
+  },
+]);
 
 export const query = style({
   display: 'flex',
@@ -52,24 +68,27 @@ export const modes = style({
   gap: vars.space.xsmall,
 });
 
-export const button = style({
-  minHeight: '2.75rem',
-  padding: `${vars.space.xsmall} ${vars.space.small}`,
-  border: `1px solid ${frame.edge}`,
-  borderRadius: vars.radius.small,
-  background: frame.surface,
-  color: frame.ink,
-  fontSize: '0.875rem',
-  selectors: {
-    '&:hover': { background: frame.panel },
-    '&[aria-pressed="true"]': {
-      borderColor: frame.accent,
-      color: frame.accent,
-      background: frame.panel,
-      boxShadow: `inset 0 -2px ${frame.accent}`,
+export const button = style([
+  focusRing,
+  {
+    minHeight: '2.75rem',
+    padding: `${vars.space.xsmall} ${vars.space.small}`,
+    border: `1px solid ${controlEdge}`,
+    borderRadius: vars.radius.small,
+    background: frame.surface,
+    color: frame.ink,
+    fontSize: '0.875rem',
+    selectors: {
+      '&:hover': { background: frame.panel },
+      '&[aria-pressed="true"]': {
+        borderColor: frame.accent,
+        color: frame.accent,
+        background: frame.panel,
+        boxShadow: `inset 0 -2px ${frame.accent}`,
+      },
     },
   },
-});
+]);
 
 const stageGap = createVar();
 
