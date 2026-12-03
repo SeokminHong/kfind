@@ -7,7 +7,10 @@ use kfind_data::ParticleTransitionRule;
 use crate::RuleId;
 use crate::hangul::{decompose_syllable, has_final, has_rieul_final};
 
-const CONTRACTED_CASE_TOPICS: [(&str, &str, &str); 6] = [
+const CONTRACTED_CASE_TOPICS: &[(&str, &str, &str)] = &[
+    ("에겐", "에게", "particle.dative"),
+    ("한텐", "한테", "particle.dative"),
+    ("껜", "께", "particle.dative"),
     ("엔", "에", "particle.locative"),
     ("에선", "에서", "particle.source"),
     ("선", "서", "particle.source"),
@@ -242,6 +245,8 @@ impl Default for ParticleChainModel {
             allomorph(Object, Case, "를", Vowel, "object"),
             allomorph(Comitative, Case, "과", Consonant, "comitative"),
             allomorph(Comitative, Case, "와", Vowel, "comitative"),
+            allomorph(ParticleKind::Catalog, Case, "아", Consonant, "vocative"),
+            allomorph(ParticleKind::Catalog, Case, "야", Vowel, "vocative"),
             allomorph(InformalComitative, Case, "하고", Any, "comitative.hago"),
             allomorph(Connector, Case, "이면", Consonant, "connector-myeon"),
             allomorph(Connector, Case, "면", Vowel, "connector-myeon"),
@@ -610,6 +615,7 @@ fn default_particle_transitions() -> Arc<[ParticleTransition]> {
                 "particle.subject",
                 "particle.subject.honorific",
                 "particle.object",
+                "particle.vocative",
                 "particle.topic",
                 "particle.comitative",
                 "particle.comitative.irang-rang",
@@ -662,6 +668,7 @@ fn default_particle_transitions() -> Arc<[ParticleTransition]> {
             ],
         ),
         transition("particle.connector-myeon", &[]),
+        transition("particle.vocative", &[]),
         transition(
             "particle.direction",
             &[
@@ -1181,6 +1188,37 @@ mod tests {
         assert_eq!(matched.token_end, "사용자들에게".len());
         assert_eq!(matched.rule_path[0].as_str(), "particle.plural");
         assert_eq!(matched.rule_path[1].as_str(), "particle.dative");
+    }
+
+    #[test]
+    fn preserves_vocative_and_contracted_dative_topic_paths() {
+        let verifier = ParticleVerifier::default();
+        for (host, suffix) in [("거북", "아"), ("아기", "야"), ("친구", "들아")] {
+            let matched = verifier.verify_exact(host, suffix).unwrap();
+            assert_eq!(
+                matched.rule_path.last().unwrap().as_str(),
+                "particle.vocative"
+            );
+        }
+        for suffix in ["에겐", "한텐", "껜", "들에겐"] {
+            let matched = verifier.verify_exact("친구", suffix).unwrap();
+            let [.., dative, topic] = matched.rule_path.as_slice() else {
+                panic!("expected dative-topic chain for {suffix}");
+            };
+            assert_eq!(dative.as_str(), "particle.dative");
+            assert_eq!(topic.as_str(), "particle.topic");
+        }
+        for (host, suffix) in [
+            ("거북", "야"),
+            ("아기", "아"),
+            ("친구", "들야"),
+            ("친구", "야가"),
+        ] {
+            assert!(
+                verifier.verify_exact(host, suffix).is_none(),
+                "{host}{suffix}"
+            );
+        }
     }
 
     #[test]
