@@ -4,6 +4,7 @@ import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
   fullPosFileUrl,
+  predicateFramesFileUrl,
 } from "@kfind/kfind/assets";
 
 async function get(url: URL) {
@@ -45,15 +46,36 @@ try {
   engine.free();
 }
 
+const fetchAsset = globalThis.fetch;
+const searchAssets = [fullPosFileUrl, enrichedPredicatesFileUrl, componentResourceFileUrl, predicateFramesFileUrl];
+const requests = new Map<string, number>();
+globalThis.fetch = (input, init) => {
+  const href = input instanceof URL ? input.href : String(input);
+  if (searchAssets.some((asset) => asset.href === href)) {
+    requests.set(href, (requests.get(href) ?? 0) + 1);
+  }
+  return fetchAsset(input, init);
+};
 const search = await createKfind();
 try {
+  await search.search("🙂 literal", "literal", { mode: "literal" });
+  if (requests.size !== 0) throw new Error("literal fetched morphology resources");
+  const standard = await search.search("길을 걸었다.", "v:걷다", { mode: "exact" });
+  const exactAssets = searchAssets.filter(({ href }) => requests.has(href));
+  if (standard.matches.length !== 1 || exactAssets.length !== 2 ||
+      !exactAssets.includes(fullPosFileUrl) || !exactAssets.includes(enrichedPredicatesFileUrl)) {
+    throw new Error("unexpected Exact resource profile");
+  }
   const source = "// 답이 아니**다면** 고친다.";
-  const { matches, progress } = search.search(source, "adj:아니다", {
-    scope: "comments",
-    fuzzy: true,
-    precise: true,
-    limit: 1,
-  });
+  const policies = { fuzzy: true, precise: true };
+  const [prepared, { matches, progress }] = await Promise.all([
+    search.compile("adj:아니다", policies),
+    search.search(source, "adj:아니다", { ...policies, scope: "comments", limit: 1 }),
+  ]);
+  prepared.free();
+  if (searchAssets.some(({ href }) => requests.get(href) !== 1)) {
+    throw new Error("expected one request per installed resource");
+  }
   const match = matches[0];
   if (!match?.recovered || progress.verification !== "complete" ||
       progress.enumeration !== "limited" || match.fragments?.length !== 2) {
@@ -63,5 +85,6 @@ try {
   paragraph.textContent = match.fragments.map(({ start, end }) => source.slice(start, end)).join("");
   document.body.append(paragraph);
 } finally {
+  globalThis.fetch = fetchAsset;
   search.free();
 }

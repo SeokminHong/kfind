@@ -175,6 +175,11 @@ impl Engine {
         self.analyzer.load_full_pos(bytes)
     }
 
+    /// Validates and installs predicate metadata for subsequently compiled queries.
+    pub fn load_enriched_predicates(&mut self, input: &str) -> Result<(), DataError> {
+        self.analyzer.load_enriched_predicates(input)
+    }
+
     /// Reports whether this engine includes enriched predicate metadata.
     #[must_use]
     pub fn enriched_predicates_loaded(&self) -> bool {

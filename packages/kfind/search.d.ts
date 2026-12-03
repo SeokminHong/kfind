@@ -22,8 +22,8 @@ export type {
 } from "./generated/kfind.js";
 
 export interface SearchEngine {
-  compile(query: string, options?: SearchQueryOptions): SearchMatcher;
-  search(text: string, query: string, options?: SearchOptions): ScopedSearchResult;
+  compile(query: string, options?: SearchQueryOptions): Promise<SearchMatcher>;
+  search(text: string, query: string, options?: SearchOptions): Promise<ScopedSearchResult>;
   free(): void;
 }
 
