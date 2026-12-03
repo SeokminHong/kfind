@@ -10,7 +10,7 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 `Matcher::find_all_limit(input, max_matches)` collects matches up to the limit and returns `MatchLimitExceeded` if another match exists. A zero limit returns an empty result only when the input has no matches.
 
-`Matcher::find_all_with_diagnostics(input, &diagnostics)` records unavailable structural verification in `SearchDiagnostics::structural_verification_incomplete()`. Create diagnostics per search scope. Reusing a scope accumulates its state; do not share it between workers.
+`Matcher::find_all_with_diagnostics(input, &diagnostics)` records incomplete structural verification in `SearchDiagnostics::structural_verification_incomplete()`. Create a diagnostics object for each search scope within each worker. Reusing the same object accumulates the state across searches.
 
 `find_all_with_routes` and its offset, limit, and diagnostic variants return a `RoutedMatch` with the original query atom index chosen for each matched atom. Use it to inspect the selected path in a grouped query.
 

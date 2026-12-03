@@ -4,11 +4,11 @@
 
 ## 파생 모드 [#modes]
 
-`inflection`은 원래 품사를 유지하고 `derivation`은 등록된 새 표제어와 그 활용을 포함합니다. Literal 질의에서는 파생을 사용하지 않습니다.
+`inflection`은 원래 품사의 활용형을 검색합니다. `derivation`은 등록된 파생 표제어와 그 활용형도 검색합니다. `literal`은 입력 문자열을 검색합니다.
 
 파생 결과도 일반 프로그램으로 컴파일되며 같은 anchor·boundary와 provenance 계약을 따릅니다.
 
-`n:안정`은 `--expand derivation --boundary smart`에서 `안정되었다`의 명사 구성 요소와 일치합니다. `--expand inflection`에서는 noun을 파생 용언 내부로 확장하지 않으므로 같은 원문과 일치하지 않습니다.
+`n:안정`은 `--expand derivation --boundary smart`에서 `안정되었다`의 명사 성분과 일치합니다. `--expand inflection`에서 이 후보가 탈락하는 이유는 파생 용언 내부의 명사 성분을 찾으려면 파생 규칙이 필요하기 때문입니다.
 
 ## 파생 접미사 [#suffixes]
 

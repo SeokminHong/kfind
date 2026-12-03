@@ -12,7 +12,7 @@ kfind confines morphology to [query](/reference/glossary#query) compilation and 
 
 The query lane parses and normalizes the input, resolves [lexicon](/reference/glossary#lexicon) analyses, and compiles candidate programs. Each program carries a fixed anchor, source-core mapping, suffix consumption, and a decision constraint. Files reuse the same plan.
 
-The corpus lane walks files in parallel and scans byte anchors. Regions without an anchor do not run morphological analysis or Unicode-scalar iteration. UTF-8 boundaries, particles, endings, token boundaries, and optional component conditions are checked only at an anchor hit.
+The search walks files in parallel and scans for byte anchors. At each anchor hit, the matcher checks UTF-8 boundaries, particles, endings, token boundaries, and any required component conditions.
 
 <SearchLanes
   labels={['Compile query', 'Scan source anchors', 'Verify locally']}
@@ -61,7 +61,7 @@ Single-atom `|` alternatives compile into one logical atom; grouped and phrase a
 
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning.
 
-Default output never collects the entire corpus result. Only `--sort path` buffers all file streams for deterministic path order. A broken pipe caused by the consumer closing is a normal exit.
+Default output streams results by file. `--sort path` buffers results from all files to emit them in path order. The CLI exits normally when the reader closes the pipe.
 
 ## Execution-surface responsibilities [#execution-surfaces]
 

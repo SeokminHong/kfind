@@ -2,7 +2,7 @@
 
 # Skill installation
 
-You can invoke the native CLI without installing an integration. Use `--init` to add session instructions and a pre-execution hook to a project. The npm CLI does not support this option.
+Use the native CLI's `--init` to add session instructions and a pre-execution hook to a project. You can run searches before configuring the agent integration.
 
 ## Installation location [#installation]
 
@@ -18,7 +18,7 @@ kfind --init --agent codex
 | Claude Code | `.claude/skills/kfind/SKILL.md` |
 | Gemini CLI  | `.gemini/skills/kfind/SKILL.md` |
 
-The installer also registers project hooks for each selected agent. It preserves existing settings and does not overwrite skills without kfind ownership markers.
+The installer registers project hooks for each selected agent. It preserves existing settings and updates existing skill files marked as managed by kfind.
 
 ## Invocation [#invocation]
 
@@ -31,7 +31,7 @@ kfind --boundary any --pos verb --json 걷다 src
 kfind --uninstall --agent codex
 ```
 
-Read the source around each span to check its meaning. Follow [results and diagnostics](/cli/diagnostics) to distinguish execution failures from no matches. Do not hide a resource error by automatically switching to `any`.
+Read the source around each match to check its meaning. For resource errors, check the file or setting identified by the diagnostic. See [results and diagnostics](/cli/diagnostics) for exit codes and retry steps.
 
 ## Maintenance [#maintenance]
 

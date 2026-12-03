@@ -6,13 +6,13 @@
 
 `smart` consumes particle and ending transitions after the core and verifies the POS sequence of source components when required. A compact resource is mandatory when the query program declares structural capability.
 
-It preserves completed tokens and permitted internal components while rejecting substrings that accidentally occur inside another POS. It does not resolve semantic ambiguity.
+It returns completed tokens and internal spans verified as components of the requested POS. When several analyses are grammatical for the same range, it preserves their evidence.
 
 ## Token boundary [#token]
 
 `token` requires Unicode word boundaries at the core start and the end of all consumed material. It excludes component-internal matches and suits independent-token checks.
 
-The matcher checks the boundary after consuming permitted particles or endings. It does not simply stop at the end of the lemma string.
+The matcher consumes permitted particles or endings and then checks the token boundary.
 
 ## Any boundary [#any]
 
@@ -26,4 +26,4 @@ Searches for `것` and `거` can match `겁니다` and `겁니까` when the prec
 
 The same resource verifies auxiliaries attached after an `-아/-어` connective and returns the entire word form. For example, `v:고치다` returns `고쳐주신다`.
 
-Relaxing boundaries does not change the morphology rules. Combine `--literal --boundary any` for literal substring search.
+Combine `--literal --boundary any` for literal substring search. The expansion option controls which forms the matcher searches for.

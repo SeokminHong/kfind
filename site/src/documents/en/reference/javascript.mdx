@@ -14,7 +14,7 @@ Static assets are exported through raw subpaths and the `@kfind/kfind/assets` mo
 
 `componentResourceFileUrl` points to the morphological-component verification asset from the exact installed package version. A browser bundler such as Vite emits it as a same-origin static asset in the SPA deployment. A Node.js server can pass the same export as a `file:` URL to `createReadStream`.
 
-This compact index lets a `smart` plan verify same-POS component spans inside a source token and adjacent-token structure. It is not a whole-sentence analyzer or a full-POS dictionary for query expansion. The resolver does not choose a browser fetch or server route.
+The component index supplies detailed POS tags, internal component spans, and adjacent-token structure for Smart verification. A separate lexicon supplies query POS candidates and inflection data.
 
 - [Asset self-hosting operations](/reference/resources#npm-assets)
 
@@ -33,7 +33,7 @@ const engine = Kfind.withResources({
 
 `Kfind.withResources(&#123; fullPos?, enrichedPredicates?, component? })` creates a complete profile. `compile(query, options)` returns a reusable `Matcher`.
 
-The API never guesses filesystem paths or URLs. Callers pass resource strings or `Uint8Array` values.
+Callers read resources and pass them as strings or `Uint8Array` values.
 
 The defaults are Smart, Inflection, and NFC. This example uses the embedded lexicon. Applications can pass external dictionaries and component data to `Kfind.withResources` and reuse the engine.
 
@@ -100,7 +100,7 @@ Fetch the complete original text for each candidate ID from the same snapshot an
 
 ## UTF-16 spans [#spans]
 
-Match and atom start and end positions use UTF-16 code units and can be passed directly to JavaScript `slice`. An offset after an emoji is not a code-point count.
+Match and atom start and end positions use UTF-16 code units and can be passed directly to JavaScript `slice`. An emoji outside the Basic Multilingual Plane takes two code units.
 `findAt` rejects an offset inside a surrogate pair.
 
 Every atom preserves core, token, and all `analysisIndex` and `rulePath` origins.

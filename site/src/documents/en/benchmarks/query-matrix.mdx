@@ -16,10 +16,10 @@ The evaluator aligns backend candidates to cases and distinguishes partial spans
 
 Aggregate F1 is accompanied by per-dimension TP, FP, and FN so a missing rule remains identifiable.
 
-The query matrix is a diagnostic workload and neither replaces nor merges with the Canonical regression baseline.
+The query matrix diagnoses errors by grammatical condition. Canonical tracks regressions on standard sentences.
 
 ## Disposition ledger [#disposition-ledger]
 
 Raw and adjusted matrices use the same predictions. The registry stores confirmed, reclassified, and excluded reasons by case ID in version control.
 
-FNᶜ = 0 means there is no classified in-contract false negative. Raw FN and unclassified counts remain visible.
+FNᶜ counts missed matches in cases classified as in scope. Reports list raw FN and unclassified cases separately.

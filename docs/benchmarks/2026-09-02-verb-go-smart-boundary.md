@@ -36,7 +36,7 @@ contract-adjusted 품질은 기준과 후보가 같았다. 직접 구조 판정 
 
 변경된 예측은 새 `가다` hard-negative 다섯 건의 full-POS `smart` 결과뿐이다. Embedded는
 component 판정으로 앞의 네 건을 이미 거부했지만, full-POS의 정확한 whole predicate 분석이
-필요한 `가진`은 recall-first 후보로 유지한다. 새 fixture에는 contract review annotation이
+필요한 `가진`은 재현율을 우선하는 판단에 따라 후보에 포함한다. 새 fixture에는 contract review annotation이
 없으므로 다섯 건은 strict와 contract-adjusted 모두 negative다.
 
 나머지 품질 projection은 다음 영역에서 기준과 후보가 같았다.

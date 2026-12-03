@@ -36,7 +36,7 @@ contract-adjusted 품질 projection은 기준과 후보가 같았다. 직접 구
 | full-POS smart | contract-adjusted | 5 / 2 / 33 / 0 | 5 / 1 / 34 / 0 |
 
 변경된 예측은 `hard:surface:hammer-beat`의 full-POS `smart` 한 건뿐이다. Embedded는 같은
-surface를 후보로 유지하고 full-POS `boundary=any`도 매칭한다. Contract review annotation을
+표면형을 후보에 포함하고 full-POS의 `boundary=any`도 일치로 판정한다. Contract review annotation을
 추가하지 않았으므로 이 건은 strict와 contract-adjusted 모두 negative다.
 
 나머지 품질 projection은 다음 영역을 포함한다.

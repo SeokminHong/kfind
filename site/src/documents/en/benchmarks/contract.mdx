@@ -4,20 +4,18 @@
 
 ## Raw matrix [#raw]
 
-Raw TP, FP, TN, and FN compare backend predictions directly with strict fixture gold. They do not include post-hoc interpretations of data quality or product scope.
-
-Raw metrics show the corpus task and remain visible even when an adjusted view exists.
+Raw scoring compares each backend's predictions with the fixture's original gold labels to count TP, FP, TN, and FN. Quality tables show raw and adjusted metrics together so readers can see results for both the corpus task and the product contract.
 
 ## Contract-adjusted matrix [#contract-adjusted]
 
-Contract-adjusted applies dispositions fixed before execution to the same predictions. Indistinguishable homographs, source-supported components, and gold-span errors may be reclassified.
+Contract-adjusted scoring applies case decisions fixed before execution to the same predictions. The search contract can justify reclassifying homographic analyses that both fit the morphology and syntax of the same source span, components supported by the source text, and gold-span errors.
 
-The contract-adjusted confusion matrix adds a superscript c to each raw abbreviation: TPᶜ, FPᶜ, TNᶜ, and FNᶜ. FNᶜ means an in-contract false negative.
+The adjusted confusion matrix uses TPᶜ, FPᶜ, TNᶜ, and FNᶜ. FNᶜ counts missed matches required by the search contract.
 
-A nonstandard input may be excluded only when it is explicitly outside the product input contract. Difficult or unsupported grammar remains in the denominator.
+Nonstandard inputs qualify for exclusion from adjusted scoring when they fall outside the explicit product input contract. Grammar covered by that contract belongs in the denominator at every stage of implementation because it defines the scope the product is evaluated against.
 
-## Dispositions [#dispositions]
+## Case decisions [#dispositions]
 
-Four raw FNs and FNᶜ = 0 evaluate the same execution result under two contracts. The four remain strict-gold failures, while the registry places them outside the product objective or recognizes them as positive under the product contract.
+For example, suppose a run misses four targets under the original gold labels. If review classifies each case as outside the evaluation scope or as a valid match under the product contract, that run has four raw FNs and zero adjusted FNᶜ.
 
-Every adjustment records case ID, reason, and review status in a ledger. Unclassified cases retain raw labels so adjusted metrics cannot hide omissions.
+The ledger records the case ID, reason, and review status for each adjustment. Cases without a registered adjustment retain their raw labels.

@@ -18,6 +18,6 @@ The structural verifier consults the compact index only when a whole-token analy
 
 When several programs succeed at one start, the completed-token length and deterministic program keys produce non-overlapping results while preserving all origins.
 
-Phrase mode retains atom candidates before applying order and gap. This prevents the longest single-atom match from hiding the next atom.
+Phrase search collects candidates for each atom before checking order and gap. Shorter candidates stay eligible for a join with the next atom.
 
 The matcher scans all alternative anchors together. Grouped paths join verified atom candidates without rescanning the source or listing every combination.

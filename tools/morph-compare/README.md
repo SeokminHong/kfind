@@ -1,8 +1,8 @@
 # 독립 형태 품질·성능 벤치마크
 
 동일한 held-out 사례에서 kfind의 embedded/full-POS profile과 Kiwi, Lindera,
-MeCab-ko, KOMORAN의 고정 adapter 결과를 비교합니다. 외부 분석기와 corpus는 제품
-binary와 기본 검색 경로에 포함되지 않습니다.
+MeCab-ko, KOMORAN의 고정 adapter 결과를 비교합니다. 외부 분석기와 말뭉치는 이
+독립 벤치마크에서 사용합니다.
 
 ## 평가 fixture
 
@@ -16,8 +16,8 @@ split에서 생성합니다. URL, SHA-256과 CC BY-SA 4.0 라이선스는 `sourc
 - Robust는 검토한 Korean-KSL 실제 오류 문장의 positive 250개와 negative 250개입니다.
 - Real corpus는 고정 revision의 한국어 README, source comment와 기술 문서 excerpt를 사용합니다.
 
-Canonical, Query matrix, Robust와 Human untagged는 기대값과 입력 계약이 다르므로
-점수를 합치지 않습니다.
+Canonical, Query matrix, Robust와 Human untagged는 각 입력 계약과 정답을 기준으로
+점수를 따로 집계합니다.
 
 규칙은 dev에서 선택하고 고정 test와 hard-negative에서 회귀를 확인합니다.
 교정 GSD처럼 개발 중 예문을 반복 검토한 양성 집합의 정확 범위 일치율은 회귀 지표입니다.
@@ -275,9 +275,10 @@ Raw의 TP, TN, FP, FN은 원본 corpus gold를 그대로 사용합니다. Contra
 TPᶜ, TNᶜ, FPᶜ, FNᶜ는 실행 전에 고정한 계약 기대값을 같은 예측에 적용합니다.
 러너는 구 검색에서 제품이 반환한 각 구의 전체 바이트 범위를 기록합니다.
 
-Registry는 형태·통사 구조로 구분할 수 없는 동형이의, source에 정렬된 내부 성분과 gold span
-오류를 재분류하며 제품 입력 계약 밖의 비표준 사례를 제외할 수 있습니다. 구현이
-어렵거나 지원하지 않는 표준 문법은 제외하지 않습니다.
+판정 기록에는 원문에서 형태·통사 구조가 모두 성립하는 동형이의 분석, 원문에서 확인한
+내부 성분과 정답 범위 오류의 재분류를 기록합니다. 제품 입력 계약 밖의 비표준 사례는 보정
+평가에서 제외할 수 있습니다. 표준 문법은 제품이 처리해야 할 범위이므로 구현 상태와 관계없이
+분모에 포함합니다.
 
 같은 표면에 유효한 형태 분석이 둘 이상 있고 어느 뜻인지 문장 의미로만 가릴 수 있으면,
 문맥 gold와 형태 검색 계약을 모두 기록합니다. 유효한 질의 분석을 contract-positive로
@@ -297,8 +298,8 @@ raw 양성·음성 쌍을 `*-context-cases.jsonl`에 연결할 수 있습니다.
 `python3 -m unittest test_contract_contrast`를 실행합니다.
 
 Review registry가 없는 fixture도 두 지표를 모두 기록합니다. 이 경우 raw confusion
-matrix를 contract-adjusted 값으로 사용하고 `reviewed_cases=0`을 명시합니다.
-Contract-adjusted 값만 표시하거나 raw 오류를 숨기지 않습니다.
+matrix를 contract-adjusted 값으로 사용하고 `reviewed_cases=0`을 명시합니다. 두 지표는
+원본 정답과 제품 계약에서 확인한 오류를 각각 보여 줍니다.
 
 예를 들어 raw FN이 4이고 FNᶜ가 0이면 원본 gold 기준 누락이 네 건입니다. 계약 평가에서는
 네 건 모두 음성으로 교정되었거나 제외되었습니다.
@@ -388,10 +389,9 @@ snapshot과 맞지 않으면 갱신 명령을 안내하고 실패합니다.
 - source/POS/noise scope별 결과와 case-level failure cause
 - kfind resource version과 artifact SHA-256
 
-성능 보고서는 fresh process의 initialization, cases/s, p95 latency와 peak RSS를
-기록합니다. warm-up 수, 측정 수, median/min/max를 함께 남깁니다. 품질과 성능을
-하나의 점수로 합치지 않습니다. Agent, User와 외부 adapter의 입력 조건도 각 행에
-명시합니다.
+성능 보고서는 새 프로세스에서 초기화 시간, 초당 사례 처리량, p95 지연 시간과 최대 RSS를
+측정합니다. 예열과 측정 횟수, 중앙값·최솟값·최댓값을 기록합니다. 각 지표는 고유 단위로
+표시하고 각 행에 Agent, User와 외부 어댑터의 입력 조건을 적습니다.
 
 Query matrix raw FN disposition은 report의 fixture hash, backend, case ID, 질의,
 품사, gold byte span과 failure cause가 모두 맞아야 합니다.

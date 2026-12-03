@@ -12,7 +12,7 @@ Predicate frames are available separately as `kfind-predicate-frames-VERSION.tar
 
 `@kfind/kfind/assets` exposes `fullPosFileUrl`, `enrichedPredicatesFileUrl`, and `componentResourceFileUrl` as static asset URLs in the same package. Copy-based tools can use `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, and `@kfind/kfind/assets/morphology-component-compact.kfc`.
 
-The resolver neither downloads files nor creates routes. The application serves only the resources it needs and passes the KFC bytes and TSV text to `Kfind.withResources`.
+The resolver returns the locations of packaged resource files. The application chooses how to serve and read the files it needs, then passes the KFC bytes and TSV text to `Kfind.withResources`.
 
 ## SPA bundling [#spa-bundling]
 
@@ -92,4 +92,4 @@ TSV and TOML builds validate NFC, tags, rule IDs, duplicates, and conflicts.
 
 The component package version must exactly match the engine. Schema or source-digest mismatch rejects loading.
 
-A package upgrade replaces JavaScript, WASM, and resources in one deployment. A stale cached KFC passed to a new engine must fail rather than weaken the boundary. Full and compact projections agree on cost-free exact and common-prefix hits, POS, and spans.
+A package upgrade replaces JavaScript, WASM, and resources in one deployment. If a cached KFC fails validation in the new engine, initialization returns an error. Full and compact projections must agree on exact and common-prefix hits, POS, and spans.

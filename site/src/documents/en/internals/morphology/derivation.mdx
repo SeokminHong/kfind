@@ -4,11 +4,11 @@
 
 ## Derivation mode [#modes]
 
-`inflection` preserves the original POS; `derivation` includes registered derived lemmas and their inflection. Literal queries disable derivation.
+`inflection` searches forms of the original POS. `derivation` also searches registered derived lemmas and their inflected forms. `literal` searches the input string.
 
 A derived result uses the same program, anchor, boundary, and provenance contract.
 
-`n:안정` with `--expand derivation --boundary smart` matches the nominal component in `안정되었다`. With `--expand inflection`, the noun is not expanded into a derived predicate and does not match that source.
+`n:안정` with `--expand derivation --boundary smart` matches the nominal component in `안정되었다`. This candidate fails under `--expand inflection` because finding a noun inside a derived predicate requires a derivation rule.
 
 ## Derivational suffixes [#suffixes]
 

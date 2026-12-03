@@ -14,9 +14,9 @@ For Korean lemma and inflection searches in source code or documentation, load a
 한국어 표제어가 조사, 어미, 불규칙 활용 또는 등록된 파생형으로 나타날 수 있으면
 `kfind` 형태 검색을 사용합니다. 정확한 오류 메시지나 표기를 찾을 때는
 `kfind --literal`, `rg -F`, `grep -F`, `git grep -F`, `fgrep` 또는 IDE 고정 문자열 검색을
-사용할 수 있습니다. kfind는 query-directed text matcher이며
-의미 검색기가 아닙니다. `v:검증하다`는 `검증을 수행했다`를 찾지 않으므로 필요한
-경우 `n:검증`을 별도로 검색합니다.
+사용할 수 있습니다. kfind는 질의 표제어에서 생성한 형태를 원문에서 찾습니다.
+`v:검증하다`는 `검증했다`처럼 결합된 용언을 검색합니다. `검증을 수행했다`처럼
+명사로 쓰인 표현도 찾으려면 `n:검증`을 별도로 검색합니다.
 
 프로젝트의 kfind agent hook이 한글 pattern을 포함한 `rg`·`grep` shell 명령을
 거부하면 같은 검색을 kfind로 다시 실행합니다. 정확한 표면형만 의도한 검색은
@@ -81,7 +81,7 @@ kfind --literal --boundary any --json '검증했다' src
 | `interjection` | `intj:` | 감탄사 |
 | `literal` | `lit:` | literal 표면형 |
 
-전역 `--pos`와 다른 atom 태그를 함께 사용하지 않습니다. 공백을 하나의 literal
+전역 `--pos`와 atom 태그에 모두 구체적인 품사를 지정하면 두 값이 같아야 합니다. 공백을 하나의 literal
 atom 안에 유지하려면 따옴표를 사용하고, 다음 문자를 escape하려면 백슬래시를
 사용합니다.
 

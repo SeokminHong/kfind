@@ -6,7 +6,7 @@
 
 The public values are `noun`, `pronoun`, `numeral`, `verb`, `adjective`, `determiner`, `adverb`, `particle`, `interjection`, and `literal`. Internal NNG and NNP map to noun, while VV maps to verb.
 
-`auto` preserves every compatible lexicon analysis. It does not choose one preferred interpretation, so a homographic lemma can produce several programs.
+`auto` preserves every compatible lexicon analysis. A homographic lemma can therefore produce several programs.
 
 ## Selection rules [#selection-order]
 
@@ -18,4 +18,4 @@ When an atom tag and global `--pos` are both concrete, they must agree. A mismat
 
 Query-side POS ambiguity remains a set of candidate programs. Under `smart`, detailed source analyses from the compact resource are checked against the structural constraints.
 
-Ambiguity that morphology cannot resolve remains in the results. kfind does not invent a frequency or language-model ranking.
+When nominal and predicate analyses are both grammatical in the source, the result preserves both.

@@ -10,9 +10,9 @@ Record the actual arguments after shell quoting. A natural-language description 
 
 ## Output contract [#output-contract]
 
-A match span uses source coordinates, and each atom preserves its core, token, and every origin. `rulePath` identifies candidate-generation rules, not semantic labels.
+A match span uses source coordinates. Each atom records its core span, token span, and all origins. `rulePath` identifies the rules that generated the candidate.
 
-Identify a result by its path and span, not its JSON Lines order. Completion order across files can vary with parallel execution settings.
+Identify a result by its path and span because parallel execution can change the order in which files finish.
 
 ## Failure contract [#failure-contract]
 

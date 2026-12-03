@@ -12,7 +12,7 @@ metadata, 단일 `h1`, 두 locale의 sitemap과 route 집합, `404.html`의 `noi
 검사합니다.
 
 한국어와 영어를 별도 정적 HTML로 prerender합니다. Pages Function은 `?hl=en`
-요청을 영어 산출물로 연결하며 browser와 crawler를 구분하지 않습니다. 언어
+요청은 브라우저와 크롤러 모두 영어 정적 HTML로 연결합니다. 언어
 control은 query를 바꾸고 선택한 언어를 `kfind-document-locale` cookie에도
 저장합니다. Query가 없는 URL에서는 cookie가 hydration 뒤 사용자 언어를 복원합니다.
 공통 interface와 metadata는 i18next catalog를 사용하고, 기술 문서 본문과 단어장은

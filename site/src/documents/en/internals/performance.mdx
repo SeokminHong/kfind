@@ -65,7 +65,7 @@ Resource bytes must pass schema, release version, source SHA-256, section digest
 | Normalization                                | Direct NFC anchor search   | Canonical mapping or suffix consumption |
 | [Phrase](/reference/glossary#phrase)         | Collect atom spans once    | Every atom has candidates               |
 
-Verified overlaps use leftmost-longest, non-overlapping resolution over core and token spans. Default output does not allocate provenance objects.
+The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 
 ## Performance-metric boundaries [#metric-boundaries]
 

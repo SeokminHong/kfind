@@ -6,15 +6,15 @@
 
 EP marks honorific `시`, past `었/았`, retrospective `더`, and conjectural `겠` before final endings. `먹었겠지만` is `먹/VV+었/EP+겠/EP+지만/EC`.
 
-A transition table bounds their order. Repeated EP does not permit arbitrary permutations.
+Sequences of prefinal endings follow the order defined in the transition table.
 
-`v:먹다` matches `먹었겠지만`, where past precedes conjectural, but not the reversed `먹겠었지만`, which has no generated transition path.
+`v:먹다` matches `먹었겠지만`, where past precedes conjectural. The table rejects `먹겠었지만` because that form requires a transition from conjectural to past.
 
 ## Final endings [#final]
 
 EF terminates, EC connects, ETN nominalizes, and ETM adnominalizes. `먹는다`, `먹으면`, `먹기`, and `먹는` close in different final states.
 
-After a final ending closes the chain, only permitted particles or punctuation boundaries may follow. Ending concatenation is bounded.
+After a final ending closes the chain, the matcher checks for permitted particles or a punctuation boundary.
 
 ## Ending chains [#chains]
 

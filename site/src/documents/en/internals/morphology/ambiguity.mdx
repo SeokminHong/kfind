@@ -6,7 +6,7 @@
 
 Several POS or rule paths for one lemma and surface form remain as separate origins. Only analyses with identical execution conditions share a program body.
 
-Auto POS does not select the most frequent analysis. An explicit POS defines the user’s intended scope.
+Auto POS uses all analyses compatible with the query. An explicit POS selects analyses in the specified category.
 
 ## Structural rejection [#structural-rejection]
 
@@ -14,7 +14,7 @@ A substring candidate is rejected when whole-token component spans and POS paths
 
 Competing independent and compound analyses are compared by exact whole-token paths and query-required component conditions.
 
-`v:가다` under `--boundary smart` matches `간다` in `집에 간다`, but not the particle `가/JKS` in `친구가 왔다`.
+With `--boundary smart`, `v:가다` verifies `간다` in `집에 간다` as a verb form. The nominative particle `가/JKS` in `친구가 왔다` fails the verb POS check.
 
 <TechnicalList
   kind="competition"

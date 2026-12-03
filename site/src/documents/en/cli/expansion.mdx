@@ -12,12 +12,10 @@ Normalization still applies. With `canonical`, NFC and NFD forms are searched as
 
 The default `inflection` mode generates POS-preserving particle attachment and predicate inflection. It includes coda-conditioned allomorphs, ending chains, irregulars, and registered contractions.
 
-POS-changing paths such as noun-to-predicate `하다` derivation are excluded.
-
 ## Derivation [#derivation]
 
-`derivation` adds productive paths from versioned rule data. These paths include noun plus `하다`, selected affixes, and subsequent inflection.
+`derivation` includes inflection and searches for derived forms that change POS. Use it for a noun plus `하다`, registered prefixes and suffixes, and inflected forms of derived predicates.
 
 With the enriched predicate resource loaded, this mode also matches dictionary-attested derived nouns with their particles. `v:울다` matches `욺을` in inflection mode and also matches `울음을` in derivation mode.
 
-It does not combine every plausible affix. A path becomes a program only when its lexicon POS, source components, and rule-specific structural constraints are complete.
+A derivation path requires matching lexicon POS, source components, and the structural conditions of its rule.

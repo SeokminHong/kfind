@@ -30,8 +30,7 @@ integrity 오류를 구분합니다.
 analysis hit, checksum과 peak RSS를 기록합니다.
 
 각 storage/index 조합은 첫 open process인 `cold`와 두 번째 process인 `warm`에서
-실행합니다. 운영체제 page cache를 비우지 않으므로 cold 수치는 물리 disk cold-cache가
-아니라 first-open 측정으로 설명해야 합니다.
+실행합니다. `cold`는 운영체제 페이지 캐시를 그대로 둔 첫 파일 열기의 측정값입니다.
 
 File-backed mapping은 read-only로 엽니다. Memory mapping API의 안전 계약에 따라
 probe process가 살아 있는 동안 생성된 `.kfm` 파일은 변경하지 않습니다.

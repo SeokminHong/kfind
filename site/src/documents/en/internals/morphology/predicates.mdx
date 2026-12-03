@@ -6,7 +6,7 @@
 
 Removing dictionary-form `-다` from VV verbs and VA adjectives produces the base stem. Lexicon entries provide regular or irregular substitution classes and vowel-harmony information.
 
-A stem surface form is not a fixed prefix because it can change with the ending environment.
+A stem can take different surface forms depending on the ending it combines with.
 
 ## Inflection classes [#classes]
 
@@ -14,7 +14,7 @@ Regular inflection combines final consonant, last vowel, and ending onset. Irreg
 
 When a lemma permits both regular and irregular forms, the engine retains both programs.
 
-`v:먹다` matches `먹는다`, `먹었지만`, and `먹기`. It does not match the derived noun `먹거리`, which is not a predicate-ending transition.
+`v:먹다` matches `먹는다`, `먹었지만`, and `먹기`. The suffix `-거리` in `먹거리` forms a noun, so it fails the predicate-ending check.
 
 ## Copulas [#copulas]
 

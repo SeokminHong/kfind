@@ -3,7 +3,7 @@
 `프로파일러·프로파일링·프로필·프로그램·프로모션`의 첫 두 음절과
 `아이웨어·아이섀도`의 첫 두 음절은 원어의 철자를 옮긴 부분이다.
 `프로야구·프로복싱`의 `프로`는 직업 선수를 뜻하는 성분이며, 독립
-명사 `아이`와 `와이어`도 검색 결과에 남는다.
+명사 `아이`와 `와이어`도 검색 결과에 포함된다.
 [국립국어원 프로파일러·프로파일링 용례](https://www.korean.go.kr/nkview/nklife/2015_1/25_0110.pdf) ·
 [한국어기초사전 프로필](https://krdict.korean.go.kr/kor/dicSearch/SearchView?ParaWordNo=84502) ·
 [표준국어대사전 프로그램](https://stdict.korean.go.kr/search/searchView.do?word_no=498449) ·

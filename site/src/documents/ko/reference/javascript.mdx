@@ -33,7 +33,7 @@ const engine = Kfind.withResources({
 
 `Kfind.withResources(&#123; fullPos?, enrichedPredicates?, component? })`는 전체 profile을 생성합니다. `compile(query, options)`은 재사용 가능한 `Matcher`를 반환합니다.
 
-API는 filesystem과 URL을 추정하지 않습니다. 호출자가 리소스 문자열이나 `Uint8Array`를 전달합니다.
+호출자가 리소스를 읽어 문자열이나 `Uint8Array`로 전달합니다.
 
 기본값은 Smart, Inflection, NFC입니다. 다음 예제는 내장 사전으로 질의를 컴파일합니다. 외부 사전이나 성분 리소스를 쓰는 서비스는 이를 `Kfind.withResources`에 전달해 엔진을 재사용할 수 있습니다.
 
