@@ -12,6 +12,58 @@ fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> St
 }
 
 #[test]
+fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
+    let engine = Engine::new().unwrap();
+    let source = "걸었다. 걸었다. **걸었다**";
+    let exact = SearchQueryOptions {
+        mode: SearchMode::Exact,
+        ..SearchQueryOptions::default()
+    };
+    let options = SourceOptions {
+        limit: Some(2),
+        ..SourceOptions::default()
+    };
+    let prepared = engine
+        .compile_search("v:걷다", exact)
+        .unwrap()
+        .search(source, options);
+    let one_shot = engine.search(source, "v:걷다", exact, options).unwrap();
+    assert_eq!(one_shot.matches, prepared.matches);
+    assert_eq!(
+        one_shot
+            .matches
+            .iter()
+            .map(|hit| &source[hit.routed.matched.span.clone()])
+            .collect::<Vec<_>>(),
+        ["걸었다", "걸었다"]
+    );
+    assert!(one_shot.limit_reached);
+
+    let literal = SearchQueryOptions {
+        mode: SearchMode::Literal,
+        ..SearchQueryOptions::default()
+    };
+    let hit = engine
+        .search(source, "**걸었다**", literal, options)
+        .unwrap();
+    assert_eq!(hit.matches.len(), 1);
+    assert_eq!(
+        &source[hit.matches[0].routed.matched.span.clone()],
+        "**걸었다**"
+    );
+    assert!(matches!(
+        engine.compile_search(
+            "걸어",
+            SearchQueryOptions {
+                derived: true,
+                ..literal
+            }
+        ),
+        Err(CompileMatcherError::LiteralSearchOptions)
+    ));
+}
+
+#[test]
 fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine

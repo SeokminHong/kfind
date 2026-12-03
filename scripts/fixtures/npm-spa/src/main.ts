@@ -1,4 +1,4 @@
-import { Kfind, type CandidatePlan } from "@kfind/kfind";
+import { createKfind, Kfind, type CandidatePlan } from "@kfind/kfind";
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
@@ -42,4 +42,22 @@ try {
   }
 } finally {
   engine.free();
+}
+
+const search = await createKfind();
+try {
+  const source = "// 검증**했다**.";
+  const { matches, limitReached } = search.search(source, "검증하다", {
+    scope: "comments",
+    limit: 1,
+  });
+  const match = matches[0];
+  if (!match || limitReached || match.fragments?.length !== 2) {
+    throw new Error("unexpected comment search result");
+  }
+  const paragraph = document.createElement("p");
+  paragraph.textContent = match.fragments.map(({ start, end }) => source.slice(start, end)).join("");
+  document.body.append(paragraph);
+} finally {
+  search.free();
 }
