@@ -1,4 +1,4 @@
-use kfind_morph::hangul::decompose_syllable;
+use kfind_morph::hangul::{Syllable, compose_syllable, decompose_syllable};
 use std::ops::Range;
 
 use super::RecoveryRule;
@@ -34,17 +34,8 @@ impl Keys {
             if final_index == 0 {
                 continue;
             }
-            if let Some([left, right]) =
-                char::from_u32(0x11A7 + u32::from(syllable.jongseong)).and_then(final_cluster)
-            {
-                let key = |coda| {
-                    let index = usize::try_from(u32::from(coda).checked_sub(0x11A7)?).ok()?;
-                    FINALS.get(index).copied()
-                };
-                keys.extend(&[key(left)?, key(right)?])?;
-            } else {
-                keys.extend(&[FINALS[final_index]])?;
-            }
+            let (finals, len) = final_keys(final_index)?;
+            keys.extend(&finals[..len])?;
         }
         Some(keys)
     }
@@ -96,6 +87,125 @@ impl Keys {
                     && other_right.first() == Some(&first)
                     && right[1..] == other_right[1..])
                     .then_some(RecoveryRule::DubeolsikTransposeKeys)
+            }
+        }
+    }
+}
+
+fn final_keys(index: usize) -> Option<([u8; 2], usize)> {
+    if let Some([left, right]) =
+        char::from_u32(0x11A7 + u32::try_from(index).ok()?).and_then(final_cluster)
+    {
+        let key = |coda| {
+            let index = usize::try_from(u32::from(coda).checked_sub(0x11A7)?).ok()?;
+            FINALS.get(index).copied()
+        };
+        Some(([key(left)?, key(right)?], 2))
+    } else {
+        Some(([*FINALS.get(index)?, 0], 1))
+    }
+}
+
+fn compose_keys(mut keys: &[u8]) -> Option<String> {
+    let mut text = String::new();
+    let starts_vowel = |tail: &[u8]| VOWELS.iter().any(|vowel| tail.starts_with(vowel));
+    while let Some((&first, rest)) = keys.split_first() {
+        let onset = ONSETS.iter().position(|&onset| onset == first)?;
+        let (vowel, vowel_keys) = VOWELS
+            .iter()
+            .enumerate()
+            .filter(|(_, vowel)| rest.starts_with(vowel))
+            .max_by_key(|(_, vowel)| vowel.len())?;
+        let rest = &rest[vowel_keys.len()..];
+        let (coda, coda_len) = (1..FINALS.len())
+            .filter_map(|index| {
+                let (candidate, len) = final_keys(index)?;
+                let following = rest.strip_prefix(&candidate[..len])?;
+                // The last consonant moves to the next onset before a vowel.
+                (!starts_vowel(following)).then_some((index, len))
+            })
+            .max_by_key(|(_, len)| *len)
+            .unwrap_or((0, 0));
+        text.push(compose_syllable(Syllable {
+            choseong: u8::try_from(onset).ok()?,
+            jungseong: u8::try_from(vowel).ok()?,
+            jongseong: u8::try_from(coda).ok()?,
+        })?);
+        keys = &rest[coda_len..];
+    }
+    Some(text)
+}
+
+pub(super) fn extra_ending_keys(
+    text: &str,
+    after: usize,
+    mut emit: impl FnMut(Range<usize>, &str, RecoveryRule) -> bool,
+) {
+    let tail = &text[after..];
+    let start = after
+        + tail
+            .char_indices()
+            .rev()
+            .nth(2)
+            .map_or(0, |(index, _)| index);
+    let observed = &text[start..];
+    let Some(keys) = Keys::from_surface(observed) else {
+        return;
+    };
+    let raw = &keys.bytes[..keys.len];
+    if compose_keys(raw).as_deref() != Some(observed) {
+        return;
+    }
+    for left in 0..raw.len() {
+        for width in 1..=raw.len() - left {
+            let right = left + width;
+            let deleted = &raw[left..right];
+            let repeated = raw[..left].ends_with(deleted) || raw[right..].starts_with(deleted);
+            if width > 1 && !repeated {
+                continue;
+            }
+            if width == 1 && left > 0 && raw[left - 1] == raw[left] {
+                continue;
+            }
+            let mut edited = keys.bytes;
+            edited.copy_within(right..raw.len(), left);
+            let Some(replacement) = compose_keys(&edited[..raw.len() - width]) else {
+                continue;
+            };
+            if replacement.is_empty() {
+                continue;
+            }
+            let rule = if width > 1 {
+                RecoveryRule::DubeolsikRepeatedEndingKeys
+            } else {
+                let expected = Keys {
+                    bytes: edited,
+                    len: raw.len() - width,
+                };
+                let Some(rule) = expected.edit_from(&keys) else {
+                    continue;
+                };
+                rule
+            };
+            let common_prefix = observed
+                .chars()
+                .zip(replacement.chars())
+                .take_while(|(left, right)| left == right)
+                .map(|(ch, _)| ch.len_utf8())
+                .sum::<usize>();
+            let common_suffix = observed[common_prefix..]
+                .chars()
+                .rev()
+                .zip(replacement[common_prefix..].chars().rev())
+                .take_while(|(left, right)| left == right)
+                .map(|(ch, _)| ch.len_utf8())
+                .sum::<usize>();
+            if !emit(
+                start + common_prefix..text.len() - common_suffix,
+                &replacement[common_prefix..replacement.len() - common_suffix],
+                rule,
+            ) {
+                return;
             }
         }
     }

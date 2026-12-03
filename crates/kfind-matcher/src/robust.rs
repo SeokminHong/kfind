@@ -314,7 +314,9 @@ impl RobustMatcher {
             && let Some(anchors) = &plan.anchors
         {
             let standard = StandardSpans::new(&canonical);
-            let particle_resolver = if CHECK_SOURCE && !plan.particle_keys.is_empty() {
+            let source_resolver = if CHECK_SOURCE
+                && (!plan.particle_keys.is_empty() || plan.predicate_ending_variants)
+            {
                 self.component
                     .as_ref()
                     .cloned()
@@ -378,9 +380,10 @@ impl RobustMatcher {
                     })
                 };
                 let mut verify = |edit: Range<usize>,
-                                  replacement,
+                                  replacement: &str,
                                   rule,
-                                  word_break: Option<WordBreak>| {
+                                  word_break: Option<WordBreak>,
+                                  target| {
                     let Some(repair) = RecoveredWindow::new(&window, edit.clone(), replacement)
                     else {
                         diagnostics.window_rejections += 1;
@@ -401,7 +404,7 @@ impl RobustMatcher {
                         matcher,
                         &standard,
                         &site,
-                        (&repair, matches),
+                        (&repair, matches, target),
                         rule,
                         word_break,
                         &mut recovered,
@@ -444,8 +447,50 @@ impl RobustMatcher {
                                             edit,
                                         );
                                     } else {
-                                        verify(edit, replacement, rule, None);
+                                        verify(
+                                            edit,
+                                            replacement,
+                                            rule,
+                                            None,
+                                            EditTarget::PredicateEnding,
+                                        );
                                     }
+                                }
+                                if self.component.is_some() {
+                                    let mut source_ending = None;
+                                    dubeolsik::extra_ending_keys(
+                                        text,
+                                        anchor.end,
+                                        |edit, replacement, rule| {
+                                            if has_source_competitor()
+                                                || *source_ending.get_or_insert_with(|| {
+                                                    source_resolver.as_ref().is_some_and(|resolver| {
+                                                        resolver.has_attested_predicate_ending_path(text)
+                                                            || resolver.has_nominal_with_optional_particles(text)
+                                                            || resolver.has_explicit_copula_after_nominal(text)
+                                                            || resolver.has_reduced_copula_after_nominal(text)
+                                                    })
+                                                })
+                                            {
+                                                site.record_window(
+                                                    RecoveryTraceStage::AttestedSourceCompetition,
+                                                    rule,
+                                                    &window,
+                                                    edit,
+                                                );
+                                                false
+                                            } else {
+                                                verify(
+                                                    edit,
+                                                    replacement,
+                                                    rule,
+                                                    None,
+                                                    EditTarget::PredicateEnding,
+                                                );
+                                                true
+                                            }
+                                        },
+                                    );
                                 }
                             }
                             if anchor.start == 0
@@ -453,7 +498,7 @@ impl RobustMatcher {
                                 && let Some(edit) = surface::trailing_compatibility_jamo(text)
                             {
                                 trailing_jamo_window_start = Some(hit.span.start);
-                                verify(edit, "", RecoveryRule::RemoveJamo, None);
+                                verify(edit, "", RecoveryRule::RemoveJamo, None, EditTarget::Match);
                             }
                             if standard.overlaps(&hit.span) {
                                 site.record_anchor(RecoveryTraceStage::StandardOverlap);
@@ -485,6 +530,7 @@ impl RobustMatcher {
                                         " ",
                                         RecoveryRule::InsertWordSpace,
                                         Some(word_break),
+                                        EditTarget::Match,
                                     );
                                 }
                             }
@@ -515,6 +561,7 @@ impl RobustMatcher {
                                 &edit.replacement,
                                 edit.rule,
                                 None,
+                                EditTarget::Match,
                             );
                         }
                         RecoveryBranch::ParticleTail => {
@@ -526,7 +573,7 @@ impl RobustMatcher {
                                 window.normalized(),
                                 &anchor,
                                 &plan.particle_keys,
-                                particle_resolver.as_ref(),
+                                source_resolver.as_ref(),
                                 |edit, replacement, rule| {
                                     if has_source_competitor() {
                                         site.record_window(
@@ -536,7 +583,7 @@ impl RobustMatcher {
                                             edit,
                                         );
                                     } else {
-                                        verify(edit, replacement, rule, None);
+                                        verify(edit, replacement, rule, None, EditTarget::Match);
                                     }
                                 },
                             );
@@ -578,7 +625,7 @@ impl RobustMatcher {
                                             edit,
                                         );
                                     } else {
-                                        verify(edit, replacement, rule, None);
+                                        verify(edit, replacement, rule, None, EditTarget::Match);
                                     }
                                 },
                             );
@@ -674,16 +721,22 @@ impl<T: RecoveryTrace> RecoverySite<'_, T> {
     }
 }
 
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum EditTarget {
+    Match,
+    PredicateEnding,
+}
+
 fn verify_repair<const CHECK_SOURCE: bool>(
     matcher: &MorphMatcher,
     standard: &StandardSpans<'_>,
     site: &RecoverySite<'_, impl RecoveryTrace>,
-    verification: (&RecoveredWindow<'_>, &[PhraseMatch]),
+    verification: (&RecoveredWindow<'_>, &[PhraseMatch], EditTarget),
     rule: RecoveryRule,
     word_break: Option<WordBreak>,
     recovered: &mut BTreeMap<(usize, usize), RobustMatch>,
 ) {
-    let (repair, analysis_matches) = verification;
+    let (repair, analysis_matches, target) = verification;
     let edit = repair.analysis_edit();
     let record = |stage, candidate: Option<&Range<usize>>| {
         site.trace.record(|| RecoveryTraceEvent {
@@ -700,18 +753,8 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     }
     for analysis_match in analysis_matches {
         let span = &analysis_match.span;
-        let uses_edit = match rule {
-            RecoveryRule::InsertWordSpace => word_break
-                .is_some_and(|boundary| boundary.supports(matcher.plan(), analysis_match, &edit)),
-            RecoveryRule::RemoveInternalSpace | RecoveryRule::RemoveIntrusivePunctuation => {
-                span.start < edit.start && edit.end < span.end
-            }
-            RecoveryRule::NegativeCopulaConditional
-            | RecoveryRule::PredicateEndingHarmony
-            | RecoveryRule::OeAdnominalVowelConfusion => {
-                span.start <= edit.start && edit.end <= span.end
-            }
-            RecoveryRule::RegionalPoliteEnding | RecoveryRule::DubeolsikRepeatedEndingKeys => {
+        let uses_edit = match (target, rule) {
+            (EditTarget::PredicateEnding, _) => {
                 span.start == 0
                     && span.end == repair.analysis().len()
                     && analysis_match.atoms.iter().any(|atom| {
@@ -726,23 +769,34 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                             })
                     })
             }
-            RecoveryRule::ReplaceJamo
-            | RecoveryRule::InsertJamo
-            | RecoveryRule::RemoveJamo
-            | RecoveryRule::DubeolsikMissingKey
-            | RecoveryRule::DubeolsikDuplicateKey
-            | RecoveryRule::DubeolsikExtraKey
-            | RecoveryRule::DubeolsikSubstituteKey
-            | RecoveryRule::DubeolsikTransposeKeys
-                if span.end < repair.analysis().len() =>
-            {
-                site.supports_nominal_copula_edit::<CHECK_SOURCE>(
+            (_, RecoveryRule::InsertWordSpace) => word_break
+                .is_some_and(|boundary| boundary.supports(matcher.plan(), analysis_match, &edit)),
+            (_, RecoveryRule::RemoveInternalSpace | RecoveryRule::RemoveIntrusivePunctuation) => {
+                span.start < edit.start && edit.end < span.end
+            }
+            (
+                _,
+                RecoveryRule::NegativeCopulaConditional
+                | RecoveryRule::PredicateEndingHarmony
+                | RecoveryRule::OeAdnominalVowelConfusion,
+            ) => span.start <= edit.start && edit.end <= span.end,
+            (
+                _,
+                RecoveryRule::ReplaceJamo
+                | RecoveryRule::InsertJamo
+                | RecoveryRule::RemoveJamo
+                | RecoveryRule::DubeolsikMissingKey
+                | RecoveryRule::DubeolsikDuplicateKey
+                | RecoveryRule::DubeolsikExtraKey
+                | RecoveryRule::DubeolsikSubstituteKey
+                | RecoveryRule::DubeolsikTransposeKeys,
+            ) if span.end < repair.analysis().len() => site
+                .supports_nominal_copula_edit::<CHECK_SOURCE>(
                     matcher,
                     repair,
                     analysis_match,
                     &edit,
-                )
-            }
+                ),
             _ => span.start == 0 && span.end == repair.analysis().len(),
         };
         if !uses_edit {
@@ -887,9 +941,16 @@ fn project_match(
     if attach_trailing_jamo && matched.span.end != repair.analysis_edit().start {
         return None;
     }
+    let attach_trailing_keys = matches!(
+        rule,
+        RecoveryRule::DubeolsikDuplicateKey
+            | RecoveryRule::DubeolsikExtraKey
+            | RecoveryRule::DubeolsikRepeatedEndingKeys
+    ) && repair.analysis_edit() == (matched.span.end..matched.span.end)
+        && repair.ends_at_raw_token_boundary();
     let project_token = |range: Range<usize>| {
         let mut raw = repair.raw_span(range.clone())?;
-        if attach_trailing_jamo && range.end == matched.span.end {
+        if (attach_trailing_jamo || attach_trailing_keys) && range.end == matched.span.end {
             raw.end = repair.raw_edit().end;
         }
         Some(raw)
