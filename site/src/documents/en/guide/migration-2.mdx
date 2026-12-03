@@ -1,66 +1,44 @@
 <Eyebrow>GET STARTED · MIGRATION</Eyebrow>
 
-# Migration from 1.1.0 to 2.0
+# Migration to kfind 2.0
 
-## Defaults and compatibility [#compatibility]
+## Search calls [#compatibility]
 
-Omit `--boundary smart`, use `--exact` for `--boundary token`, and use
-`--broad` for `--boundary any`. Omit `--expand inflection` for inflected
-forms or choose `--derived` for related derived words. Both CLIs still accept the previous flags.
-
-Use `--raw` for `--input-format raw`, `--text` for `--input-format markdown`,
-and `--comments` for language-specific comment formats. Existing `--input-format auto`
-calls still work when a scan selects between whole-source and comment search by extension.
-
-Use `--explain query`, `--explain match`, or `--explain no-match` for the corresponding
-`--explain-query`, `--explain-match`, and `--explain-no-match` options.
-
-Replace `--pos verb 걷다` with `v:걷다`. In a phrase, add the tag to each term whose part of speech should be fixed. An untagged term uses automatic inference.
-
-Default CLI search uses Inflection and Smart and finds both NFC and NFD forms. Scripts targeting NFC sources can use `--unicode-normalization nfc` on the native CLI or `--normalization nfc` on npm. POS tags, phrase search, CLI exit codes 0, 1, and 2, and the existing text and JSON output contracts still apply. Existing calls to Rust’s `Engine::compile` or JavaScript’s `Kfind.compile` and `Matcher.findAll` work as before. Updated morphology rules and dictionary entries can change the spans returned for some inputs.
-
-The native CLI and Rust report byte offsets. JavaScript and the npm CLI report UTF-16 code-unit offsets. JavaScript’s new `candidatePlan()` returns candidate conditions in `version: 1` format. Use your source index to find candidates and verify them against the same source text.
-
-Unquoted parentheses group phrases and alternatives in a regular query. To find a parenthesis character, use `--literal '('`. If an earlier `--literal` call used phrase or alternative syntax, tag its literal atoms, as in `lit:사과 | lit:배`.
+Smart search checks parts of speech and inflection and finds NFC and NFD together. In a phrase, tag each term whose part of speech should be fixed, as in `v:걷다`. Use `--exact` for word boundaries, `--broad` for broader morphological candidate coverage, `--derived` for derived forms, and `--literal` for source substrings.
 
 ```bash
 printf '길을 걸었다.\n' | kfind v:걷다
 printf '(괄호)\n' | kfind --literal '('
 ```
 
-```javascript
-import { Kfind } from '@kfind/kfind/expert';
+Use `createKfind()` in Node.js and the browser. Prepare repeated queries with `engine.compile(query, options)`. Rust applies the same policies through `Engine::search` and `Engine::compile`.
 
-const engine = new Kfind();
+```javascript
+import { createKfind } from '@kfind/kfind';
+
+const engine = await createKfind();
 try {
-  const matcher = engine.compile('걷다', { pos: 'verb' });
-  try {
-    const text = '길을 걸었다.';
-    console.log(
-      matcher.findAll(text).map(({ start, end }) => text.slice(start, end)),
-    );
-  } finally {
-    matcher.free();
-  }
+  const result = engine.search('길을 걸었다.', 'v:걷다');
+  console.log(result.matches);
 } finally {
   engine.free();
 }
 ```
 
-## Package and resource upgrades [#resources]
+## Package and resources [#resources]
 
-- `@kfind/kfind` remains the package for the JavaScript API and npm CLI. Core embeds its base lexicon. Full POS, enriched predicates, and the compact component resource are separate assets. The published 1.1.0 npm package did not include a full-POS asset. The new package provides `fullPosFileUrl`.
-- `@kfind/contextual` is a separate package for Node.js and browser bundlers. Core and Contextual can share input bytes. Engines, matchers, and decoded frames belong to the WASM instance that created them.
-- The compact component header must match the engine version. Upgrade the binary and its resources together. The browser cache downloads a compatible component resource when needed. Verify the KFPF format and published SHA-256 for predicate frames.
+`@kfind/kfind` provides the JavaScript API and npm CLI. Use the same release of the native binary and its external assets. Check the native installation with `kfind --version` and `kfind --check-data`. Browser bundlers can use the resource URLs from `@kfind/kfind/assets`.
 
-For a native installation, check `kfind --version` and `kfind --check-data`. In a browser bundler, serve the assets you need using URLs from `@kfind/kfind/assets`. [Resource loading and offsets](/reference/resources)
+[Resource profiles](/reference/resources) · [Rust API](/reference/rust) · [JavaScript API](/reference/javascript)
 
-## Precision search and experimental recovery [#contextual]
+## Presentation and verification [#contextual]
 
-Replace `conservative` with `off` to keep running standard search.
+The default scope searches the original input and recognizes common Markdown and comment formatting. Use `--raw` for the original input alone, `--text` for document prose, and `--comments` for source code comments.
 
-The `@kfind/contextual` package adds Syntax and Frame Precision for single Smart atoms. The [JavaScript example](/reference/javascript#contextual-api) covers both calls and the lifetime of the frame resource. Rust exposes the `contextual-evidence` and `robust` features. [Rust API](/reference/rust#resources) · [Native examples](/reference/cli#optional-search)
+`--fuzzy` recovers spelling errors, and `--precise` checks syntax and predicate-frame evidence. The result's `progress` records enumeration and verification separately. Rust and the native CLI use UTF-8 byte offsets. JavaScript and the npm CLI use UTF-16 code-unit offsets.
+
+[Input formats and search options](/reference/cli) · [Results and detailed evidence](/reference/javascript#contextual-api)
 
 ## Runtime costs [#cost]
 
-Precision search examines local structure, and Frame also initializes a separate dictionary resource. Recovery verifies edited candidates. [Performance measurements](/benchmarks/performance) break down initialization, compilation, search, and result collection.
+Precision checks local structure around candidates, and recovery verifies edited candidates. The [performance measurements](/benchmarks/performance) distinguish engine initialization, resource loading, query preparation, and execution.

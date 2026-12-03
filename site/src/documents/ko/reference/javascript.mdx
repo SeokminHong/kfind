@@ -32,8 +32,6 @@ Precise와 함께 상세 근거를 요청하면 `match.precision`에 atom별 검
 
 복구한 원문 범위는 정밀 검증에 필요한 문맥이나 상세 좌표를 확보하지 못해도 반환합니다. 분석 창 한도는 `verification-limit`, 성분 자원 부재는 `missing-resource`, 그 밖의 미완료 판정은 `partial`로 표시합니다.
 
-`@kfind/kfind`는 Core와 경량 CLI를 제공합니다. 별도 패키지 `@kfind/contextual`은 엔진의 `compileContextual`과 `PredicateFrameResource` 클래스를 제공합니다. 각 바인딩에서 객체를 만들고 리소스 bytes를 공유합니다. 직접 빌드한 web WASM 바인딩은 기본 export인 초기화 함수를 먼저 호출한 뒤 `Kfind`를 생성합니다.
-
 정적 asset은 raw subpath와 `new URL(relative, import.meta.url)` 기반의 `@kfind/kfind/assets` module로 export합니다. Node.js에서는 설치된 패키지의 `file:` URL을, 이를 지원하는 브라우저 bundler에서는 content hash가 붙은 정적 asset URL을 반환합니다.
 
 `createKfind()`는 확장 용언을 초기화합니다. Node.js는 Full POS 사전, 성분 리소스와 용언 문형을 각각 처음 사용하는 질의에서 읽습니다. 브라우저는 동기 컴파일에 쓸 바이트를 미리 받아 필요한 시점에 검증합니다. Precise 결과의 `progress.precisionProfile`에는 질의가 선택한 `syntax` 또는 `syntax-and-frames`가 표시됩니다.
@@ -61,72 +59,30 @@ const engine = Kfind.withResources({
 });
 ```
 
-## Kfind와 Matcher [#engine]
-
-`Kfind.withResources(&#123; fullPos?, enrichedPredicates?, component? })`는 전체 profile을 생성합니다. `compile(query, options)`은 재사용 가능한 `Matcher`를 반환합니다.
-`compileLiteral(text)`는 공백과 기호를 포함한 원문 부분 문자열의 매처를 만듭니다.
-
-호출자가 리소스를 읽어 문자열이나 `Uint8Array`로 전달합니다.
-
-저수준 `Kfind.compile`의 기본값은 Smart, Inflection, NFC입니다. 다음 예제는 내장 사전으로 질의를 컴파일합니다. 외부 사전이나 성분 리소스를 쓰는 서비스는 이를 `Kfind.withResources`에 전달해 엔진을 재사용할 수 있습니다.
+## 컴파일된 매처 [#engine]
 
 ```javascript
-import { Kfind } from '@kfind/kfind/expert';
+import { createKfind } from '@kfind/kfind';
 
-const engine = new Kfind();
-const matcher = engine.compile('v:걷다');
+const engine = await createKfind();
+const matcher = engine.compile('v:검증하다', { precise: true });
 try {
-  console.log(matcher.findAllWithDiagnostics('길을 걸어 갔다.'));
+  console.log(
+    matcher.search('입력을 검증**했다**.', { scope: 'text', limit: 20 }),
+  );
 } finally {
   matcher.free();
   engine.free();
 }
 ```
 
-`findAllLimit(text, maxMatches)`는 결과 수가 상한을 초과하면 오류를 던집니다.
-`findAt(text, offset)`은 지정한 UTF-16 위치 이후 첫 일치 또는 `null`을 반환합니다.
-`findAllWithDiagnostics(text)`는 일치 목록과 `structuralVerificationIncomplete`를 반환합니다.
-
 `matcher.search(text, { scope: 'text', limit: 20 })`는 Markdown을 해석해 20개까지 일치를 수집합니다. `scope: 'comments'`는 주석을 검색하며 `extension: 'ts'`와 같이 형식 힌트를 전달할 수 있습니다. `검증**했다**`의 일치 범위는 원문에서 두 부분을 포괄하며, `fragments`와 atom의 `tokenFragments`는 실제 강조할 UTF-16 조각을 제공합니다. [입력 형식](/reference/cli#input-formats)
 
-`structuredRegions(text, format)`은 각 영역의 `text`와 `mappings`를 반환합니다. 영역별 Syntax·Frame·Robustness 결과의 UTF-16 위치는 이 매핑으로 원문에 투영합니다. `verbatim`이 참이면 조각 내부 상대 위치가 일치하고, 거짓이면 HTML entity나 공백 등 치환한 표현의 원문 범위 전체에 대응합니다.
+### 정밀 검증과 표기 복구 [#contextual-api]
 
-### 문맥 검색과 입력 복구 [#contextual-api]
+`engine.compile('v:걷다', { fuzzy: true, precise: true })`로 두 정책을 함께 준비합니다. `matcher.search(text, { details: true })`에서 원문 범위와 편집, 정밀 검증 단계에서 관찰한 해석을 확인합니다. `searchFirst`와 `visitMatches`도 컴파일한 정책을 적용합니다.
 
-`compileContextual(query, options)`으로 만든 매처는 `findAllSyntaxPrecision(text)`와 `findAllPrecision(text, frames)`로 기본 일치를 반환합니다. `findAllSyntaxSummary(text, true)`와 `findAllSummary(text, frames, true)`는 정밀 판정을 적용한 요약을, `findAllWithSyntax(text, true)`와 `findAll(text, frames, true)`는 상세 근거를 반환합니다. 요약·상세의 정밀 인자를 생략하면 기본 Smart 결과에서 문맥 판정을 조사할 수 있습니다.
-
-Robust 또는 All을 직접 빌드한 WASM은 `compileRobust(query, 'exploratory', options)`와 `findAll(text, true)`로 복구된 범위와 편집 근거를 제공하며, All은 Syntax·Frame 결합도 제공합니다. [자원 수명과 빌드 프로필](/internals/resources)
-
-복구 검색 결과의 `recoveryStatus`에는 완료(`complete`), 일부 창 미검증(`partial`), 조합 미지원(`unsupported`), 성분 자원 부재(`missing-resource`), 계획 또는 분석 창 한도(`verification-limit`), 탐색기 초기화 실패(`failed`)가 표시됩니다. 초기화 오류가 기록되면 `recoveryPlanError`에서 이유를 확인할 수 있습니다.
-
-다음 Node.js 예제는 Core 패키지의 성분 리소스를 읽어 Syntax를 실행한 뒤, `krdict.kfpf`를 적재해 Frame 요약을 반환합니다.
-
-```javascript
-import { readFile } from 'node:fs/promises';
-import { Kfind, PredicateFrameResource } from '@kfind/contextual';
-import { componentResourceFileUrl } from '@kfind/kfind/assets';
-
-const engine = Kfind.withResources({
-  component: await readFile(componentResourceFileUrl),
-});
-try {
-  const matcher = engine.compileContextual('v:먹다');
-  try {
-    const text = '사과를 먹고 밥을 먹었다.';
-    console.log(matcher.findAllSyntaxPrecision(text));
-    const frames = new PredicateFrameResource(await readFile('./krdict.kfpf'));
-    try {
-      console.log(matcher.findAllSummary(text, frames, true));
-    } finally {
-      frames.free();
-    }
-  } finally {
-    matcher.free();
-  }
-} finally {
-  engine.free();
-}
-```
+[리소스 프로파일](/reference/resources) · [구조 검증](/internals/structural-verification)
 
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 
@@ -140,7 +96,5 @@ try {
 ## UTF-16 범위 [#spans]
 
 일치와 각 질의 단위의 `start`와 `end`는 UTF-16 코드 단위입니다. JavaScript `slice(start, end)`에 바로 사용할 수 있습니다.
-`findAt`은 surrogate pair의 중간 위치를 거절합니다.
-
-각 atom에는 core, token과 모든 `analysisIndex`, `rulePath` origin을 보존합니다.
+각 atom에는 core와 token 범위가 있으며, 상세 결과에는 `analysisIndex`와 `rulePath` 출처가 담깁니다.
 괄호 또는 구 대안을 사용한 일치에는 선택된 원본 쿼리 atom 번호를 `queryAtomIndices`로 제공합니다.

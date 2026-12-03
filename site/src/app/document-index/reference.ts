@@ -134,7 +134,7 @@ export const referenceGroup: DocumentGroupIndex = {
           [
             ['exports', '패키지 공개 경로', 'Package exports'],
             ['asset-self-hosting', 'asset 직접 서빙', 'Asset self-hosting'],
-            ['engine', 'Kfind와 Matcher', 'Kfind and Matcher'],
+            ['engine', '컴파일된 매처', 'Compiled matcher'],
             ['spans', 'UTF-16 범위', 'UTF-16 spans'],
           ],
         ),

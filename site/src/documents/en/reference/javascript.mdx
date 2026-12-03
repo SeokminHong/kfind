@@ -32,8 +32,6 @@ Detailed Precise results include `match.precision` with each atom's verification
 
 Search retains recovered source ranges when precision lacks context or cannot project supporting spans. The result reports `verification-limit` for analysis window limits, `missing-resource` for missing component data, and `partial` for other incomplete checks.
 
-`@kfind/kfind` provides Core and the lightweight CLI. The separate `@kfind/contextual` package provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.
-
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
 
 `createKfind()` initializes enriched predicates. Node.js reads the full POS lexicon, component data, and predicate frames when the first query needs each resource. The browser fetches their bytes before exposing synchronous compilation and validates them on demand. Precise results include `progress.precisionProfile`, which identifies selection of `syntax` or `syntax-and-frames` for the query.
@@ -61,72 +59,30 @@ const engine = Kfind.withResources({
 });
 ```
 
-## Kfind and Matcher [#engine]
-
-`Kfind.withResources(&#123; fullPos?, enrichedPredicates?, component? })` creates a complete profile. `compile(query, options)` returns a reusable `Matcher`.
-`compileLiteral(text)` compiles a source substring, including its whitespace and punctuation.
-
-Callers read resources and pass them as strings or `Uint8Array` values.
-
-The defaults are Smart, Inflection, and NFC. This example uses the embedded lexicon. Applications can pass external dictionaries and component data to `Kfind.withResources` and reuse the engine.
+## Compiled matcher [#engine]
 
 ```javascript
-import { Kfind } from '@kfind/kfind/expert';
+import { createKfind } from '@kfind/kfind';
 
-const engine = new Kfind();
-const matcher = engine.compile('v:걷다');
+const engine = await createKfind();
+const matcher = engine.compile('v:검증하다', { precise: true });
 try {
-  console.log(matcher.findAllWithDiagnostics('길을 걸어 갔다.'));
+  console.log(
+    matcher.search('입력을 검증**했다**.', { scope: 'text', limit: 20 }),
+  );
 } finally {
   matcher.free();
   engine.free();
 }
 ```
 
-`findAllLimit(text, maxMatches)` throws if more matches exist than the limit.
-`findAt(text, offset)` returns the first match at or after a UTF-16 offset, or `null`.
-`findAllWithDiagnostics(text)` returns the matches and `structuralVerificationIncomplete`.
-
 `matcher.search(text, { scope: 'text', limit: 20 })` interprets Markdown and collects up to 20 matches. `scope: 'comments'` searches comments and accepts a format hint such as `extension: 'ts'`. For `검증**했다**`, the match covers both parts of the source. `fragments` and each atom's `tokenFragments` give the UTF-16 ranges to highlight. [Input formats](/reference/cli#input-formats)
 
-`structuredRegions(text, format)` returns each region's `text` and `mappings`. Use these maps to project UTF-16 Syntax, Frame, and Robustness ranges back to the source. A `verbatim` mapping preserves relative offsets. A replacement, such as an HTML entity or collapsed whitespace, maps to its entire source range.
+### Precision and spelling recovery [#contextual-api]
 
-### Contextual search and input recovery [#contextual-api]
+Prepare both policies with `engine.compile('v:걷다', { fuzzy: true, precise: true })`. Call `matcher.search(text, { details: true })` to inspect edit ranges and the interpretations observed during precision checks. `searchFirst` and `visitMatches` use the same compiled policy.
 
-On a matcher created with `compileContextual(query, options)`, `findAllSyntaxPrecision(text)` and `findAllPrecision(text, frames)` return basic matches. `findAllSyntaxSummary(text, true)` and `findAllSummary(text, frames, true)` return filtered summaries. `findAllWithSyntax(text, true)` and `findAll(text, frames, true)` return detailed evidence. Omit the precision argument on summary and evidence calls to inspect contextual decisions on the basic Smart results.
-
-Self-built Robust and All WASM profiles expose `compileRobust(query, 'exploratory', options)` and `findAll(text, true)` for recovered ranges and edit evidence. All also supports combining recovery with Syntax or Frame. [Resource lifecycle and build profiles](/internals/resources)
-
-`recoveryStatus` reports completion (`complete`), incomplete window verification (`partial`), an unsupported combination (`unsupported`), a missing component resource (`missing-resource`), a plan or analysis window limit (`verification-limit`), or a recovery searcher initialization failure (`failed`). A recorded initialization error includes details in `recoveryPlanError`.
-
-The Node.js example reads the component resource from the Core package, runs Syntax, and then loads `krdict.kfpf` to return a Frame summary.
-
-```javascript
-import { readFile } from 'node:fs/promises';
-import { Kfind, PredicateFrameResource } from '@kfind/contextual';
-import { componentResourceFileUrl } from '@kfind/kfind/assets';
-
-const engine = Kfind.withResources({
-  component: await readFile(componentResourceFileUrl),
-});
-try {
-  const matcher = engine.compileContextual('v:먹다');
-  try {
-    const text = '사과를 먹고 밥을 먹었다.';
-    console.log(matcher.findAllSyntaxPrecision(text));
-    const frames = new PredicateFrameResource(await readFile('./krdict.kfpf'));
-    try {
-      console.log(matcher.findAllSummary(text, frames, true));
-    } finally {
-      frames.free();
-    }
-  } finally {
-    matcher.free();
-  }
-} finally {
-  engine.free();
-}
-```
+[Resource profiles](/reference/resources) · [Structural verification](/internals/structural-verification)
 
 ## Candidate retrieval [#candidate-plan]
 
@@ -140,7 +96,5 @@ Fetch the complete original text for each candidate ID from the same snapshot an
 ## UTF-16 spans [#spans]
 
 Match and atom start and end positions use UTF-16 code units and can be passed directly to JavaScript `slice`. An emoji outside the Basic Multilingual Plane takes two code units.
-`findAt` rejects an offset inside a surrogate pair.
-
-Every atom preserves core, token, and all `analysisIndex` and `rulePath` origins.
+Each atom has core and token ranges. Detailed results include `analysisIndex` and `rulePath` origins.
 Matches from grouped or phrase alternatives include `queryAtomIndices`, identifying the original query atom chosen for each matched atom.

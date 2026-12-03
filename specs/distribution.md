@@ -2,7 +2,7 @@
 
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 
-Core와 Contextual npm은 공통 검색 API의 `fuzzy`와 `precise`를 지원한다. Native CLI는
+`@kfind/kfind`의 공통 검색 API는 `fuzzy`와 `precise`를 지원한다. Native CLI는
 `kfind --fuzzy`와 `kfind --precise`로 같은 정책을 선택하며, 설치한 문형 리소스를
 정밀 검증에 사용한다. Native의 JSON Lines는 UTF-8 바이트 좌표를 제공하고 npm은
 UTF-16 코드 단위 좌표를 제공한다. 결과 범위는 원문을 기준으로 한다.
@@ -470,7 +470,7 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   해당 package에 연결된 별도 Trusted Publisher 설정이 필요하다.
 
 - npm package 이름은 public organization-scoped `@kfind/kfind`다. prerelease는
-  `npm install @kfind/kfind@next`, 고정 버전은 `npm install @kfind/kfind@1.1.0`로
+  `npm install @kfind/kfind@next`, 고정 버전은 패키지 이름 뒤에 버전을 지정해
   설치한다. `wasm-pack`의 `bundler` target으로 browser bundler용 ESM JavaScript glue,
   WASM binary와 TypeScript declaration을 생성한다.
 - package의 `bin`은 `kfind` 이름으로 Node.js CLI를 제공한다. Node.js 20 이상에서

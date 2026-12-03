@@ -66,10 +66,13 @@ Rust 1.97 이상에서는 현재 source를 설치할 수 있습니다.
 cargo install --locked --path crates/kfind-cli
 ```
 
-JavaScript와 TypeScript에서는 WebAssembly 패키지를 설치합니다.
+JavaScript와 TypeScript에서 이 소스의 2.0 패키지를 쓰려면 저장소에서 WASM과 npm
+배포물을 빌드합니다. 생성한 tarball을 사용할 프로젝트에 설치합니다.
 
 ```sh
-npm install @kfind/kfind@1.1.0
+bash scripts/build-npm-package.sh
+npm pack ./packages/kfind
+npm install /path/to/kfind/kfind-kfind-2.0.0.tgz
 ```
 
 `createKfind()`는 패키지의 사전 리소스로 재사용할 검색 엔진을 준비합니다.
@@ -91,17 +94,14 @@ try {
 }
 ```
 
-npm 경량 CLI는 설치 없이도 실행할 수 있습니다. `yarn dlx`는 Yarn 2 이상을
-사용합니다.
+npm 경량 CLI는 설치한 패키지의 명령으로 실행합니다.
 
 ```sh
-npx @kfind/kfind 걷다 README.md
-pnpm dlx @kfind/kfind 걷다 README.md
-yarn dlx @kfind/kfind 걷다 README.md
+npm exec -- kfind 걷다 README.md
 ```
 
-npm match offset은 UTF-16 code unit 기준입니다. 리소스를 직접 구성하는 경우
-`Kfind.withResources`에 읽은 데이터를 전달합니다.
+npm의 원문 좌표는 UTF-16 코드 단위입니다. 직접 리소스를 구성하는 바인딩은
+`@kfind/kfind/expert`에서 제공합니다.
 `@kfind/kfind/assets`의 `componentResourceFileUrl`은 Vite 같은 browser
 bundler에서 content hash가 붙은 same-origin 정적 asset URL로 변환되고, Node.js에서는
 설치 package의 `file:` URL이 됩니다. SPA와 Node.js 서버 모두 같은 package 버전의

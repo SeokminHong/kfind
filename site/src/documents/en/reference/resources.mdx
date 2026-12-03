@@ -10,15 +10,15 @@ The npm `createKfind()` and CLI validate the bundled `krdict.kfpf` predicate fra
 
 ## npm asset exports [#npm-assets]
 
-`@kfind/kfind/assets` exposes `fullPosFileUrl`, `enrichedPredicatesFileUrl`, and `componentResourceFileUrl` as static asset URLs in the same package. Copy-based tools can use `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, and `@kfind/kfind/assets/morphology-component-compact.kfc`.
+`@kfind/kfind/assets` exposes `fullPosFileUrl`, `enrichedPredicatesFileUrl`, `componentResourceFileUrl`, and `predicateFramesFileUrl` as static asset URLs in the same package. Copy-based tools can use `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, and `@kfind/kfind/assets/morphology-component-compact.kfc`.
 
-The resolver returns the locations of packaged resource files. The application chooses how to serve and read the files it needs, then passes the KFC bytes and TSV text to `Kfind.withResources`.
+`createKfind()` reads resources from these URLs. To configure resources directly, pass KFC bytes and TSV text to `Kfind.withResources` from `@kfind/kfind/expert`.
 
 ## SPA bundling [#spa-bundling]
 
 A bundler such as Vite that supports `new URL(relative, import.meta.url)` emits the files referenced by the resolver as content-hashed assets in the SPA deployment. The default URL shares the JavaScript origin, so it requires no separate CORS policy.
 
-The component KFC is about 36 MiB and can be fetched lazily when a view needs `smart` structural verification. An initialized engine reuses the resource across matchers.
+In the browser, `createKfind()` fetches the bytes for synchronous compilation. The engine validates each resource when a query needs it and shares it across matchers. The example uses the research binding to load the resources directly.
 
 ```javascript
 import {

@@ -10,15 +10,15 @@ npm의 `createKfind()`와 CLI는 패키지의 용언 문형 `krdict.kfpf`를 Pre
 
 ## npm 리소스 공개 경로 [#npm-assets]
 
-`@kfind/kfind/assets`는 `fullPosFileUrl`, `enrichedPredicatesFileUrl`, `componentResourceFileUrl`을 같은 패키지의 정적 asset URL로 제공합니다. 파일 복사 방식은 `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, `@kfind/kfind/assets/morphology-component-compact.kfc`를 사용할 수 있습니다.
+`@kfind/kfind/assets`는 `fullPosFileUrl`, `enrichedPredicatesFileUrl`, `componentResourceFileUrl`, `predicateFramesFileUrl`을 같은 패키지의 정적 리소스 URL로 제공합니다. 파일 복사 방식은 `@kfind/kfind/assets/full-pos.bin`, `@kfind/kfind/assets/predicates.enriched.tsv`, `@kfind/kfind/assets/morphology-component-compact.kfc`를 사용할 수 있습니다.
 
-Resolver는 배포된 리소스 파일의 위치를 반환합니다. 애플리케이션에서 필요한 파일을 제공할 경로와 읽는 방법을 정하고, KFC 바이트 배열과 TSV 텍스트를 `Kfind.withResources`에 전달합니다.
+`createKfind()`는 이 URL에서 리소스를 읽습니다. 직접 구성하는 경우 `@kfind/kfind/expert`의 `Kfind.withResources`에 KFC 바이트 배열과 TSV 텍스트를 전달합니다.
 
 ## SPA 번들링 [#spa-bundling]
 
 Vite처럼 `new URL(relative, import.meta.url)`을 지원하는 번들러는 resolver가 가리키는 파일을 SPA 배포물에 콘텐츠 해시가 붙은 자산으로 출력합니다. 기본 URL은 JavaScript와 같은 origin에서 제공됩니다.
 
-Component KFC는 약 36 MiB이므로 `smart` 구조 판정이 필요한 화면에서 지연 fetch할 수 있습니다. 한 번 만든 engine은 여러 matcher에서 리소스를 재사용합니다.
+브라우저의 `createKfind()`는 동기 컴파일에 사용할 파일의 바이트를 받아 둡니다. 초기화한 엔진은 질의에 필요한 자료를 검증하고 여러 매처에서 공유합니다. 다음 구성은 직접 리소스를 읽는 조사용 바인딩입니다.
 
 ```javascript
 import {
