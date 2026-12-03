@@ -367,7 +367,7 @@ impl RobustMatcher {
                                 None,
                             );
                         }
-                        RecoveryBranch::ParticleAllomorph => {
+                        RecoveryBranch::ParticleTail => {
                             if has_same_standard_span(&canonical, &window.raw_span()) {
                                 continue;
                             }

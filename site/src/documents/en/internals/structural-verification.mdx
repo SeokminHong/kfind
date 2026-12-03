@@ -36,6 +36,8 @@ Frame Precision adds [Korean Basic Dictionary patterns](/internals/resources#res
 
 Exploratory runs standard search and uses exact anchors outside the edited portion to propose local edits. Supported edits include space insertion and removal, jamo differences, repetition reduction, syllable transposition, and particle allomorphs. The existing Smart matcher checks the completed form after editing. A complete nominal–particle or predicate path in the original word supplies competing evidence against the applicable edit.
 
+Exploratory verifies the particle chain after collapsing an immediate repeat of a one-syllable particle, as in `이것은은`. The source token span includes both copies, and the core span covers `이것`.
+
 Jamo recovery counts the two consonants in a final cluster individually. The final consonants in `잇습니다` and `있습니다` differ by one jamo. Changing either to the `ㄺ` in `읽습니다` takes more than one edit.
 
 Core and token ranges are projected back through the edit and normalization. An inserted space maps to a zero-length source range. A match that crosses a removed space includes that space in the original. A result requires unambiguous boundary projection, and a standard match takes precedence for the same atom and range. When precision is enabled, the same Syntax or Frame judgment runs on a recovered window with neighboring context. [Policy combinations and usage](/guide/workflows) · [Playground](/playground)

@@ -462,6 +462,105 @@ fn robust_recovery_preserves_attested_nominals_with_a_copula() {
 }
 
 #[test]
+fn collapses_an_adjacent_repeated_particle_and_projects_the_whole_token() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("이것", "NP"),
+                component_entry("외국인", "NNG"),
+                component_entry("집", "NNG"),
+                component_entry("수은", "NNG"),
+                component_entry("의사", "NNG"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    for (pos, lemma, surface, core, reduced, duplicated) in [
+        (
+            CoarsePos::Pronoun,
+            "이것",
+            "이것은은",
+            "이것",
+            "이것은",
+            "은은",
+        ),
+        (
+            CoarsePos::Pronoun,
+            "이것",
+            "이것은은",
+            "이것",
+            "이것은",
+            "은은",
+        ),
+        (
+            CoarsePos::Noun,
+            "외국인",
+            "외국인은은",
+            "외국인",
+            "외국인은",
+            "은은",
+        ),
+        (
+            CoarsePos::Noun,
+            "집",
+            "집에서도도",
+            "집",
+            "집에서도",
+            "도도",
+        ),
+        (CoarsePos::Noun, "집", "집에에는", "집", "집에는", "에에"),
+    ] {
+        let options = CompileOptions::resolve(CompileOptionOverrides {
+            pos: Some(pos),
+            normalization: Some(NormalizationMode::Canonical),
+            ..CompileOptionOverrides::default()
+        })
+        .unwrap();
+        let matcher = engine
+            .compile_robust(lemma, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let input = format!("🙂 {surface}.");
+        let start = "🙂 ".len();
+        let (matches, _) = matcher.find_all(&input);
+        let [found] = matches.as_slice() else {
+            panic!("expected one particle recovery for {surface}, got {matches:?}");
+        };
+        assert_eq!(found.matched.span, start..start + surface.len());
+        assert_eq!(&input[found.matched.atoms[0].core.clone()], core);
+        let evidence = found.recovery.as_ref().expect("particle repetition");
+        assert_eq!(evidence.rule, RecoveryRule::CollapseRepeatedSyllable);
+        assert_eq!(evidence.analysis_input, reduced);
+        assert_eq!(&input[evidence.raw_edit.clone()], duplicated);
+    }
+
+    let options = CompileOptions::resolve(CompileOptionOverrides {
+        pos: Some(CoarsePos::Noun),
+        ..CompileOptionOverrides::default()
+    })
+    .unwrap();
+    for (lemma, input) in [
+        ("수은", "수은은 다르다."),
+        ("의사", "의사에서서 난 소리다."),
+    ] {
+        let standard = engine.compile(lemma, &options).unwrap();
+        let exploratory = engine
+            .compile_robust(lemma, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (matches, _) = exploratory.find_all(input);
+        assert!(matches.iter().all(|found| found.recovery.is_none()));
+        assert_eq!(
+            matches
+                .into_iter()
+                .map(|found| found.matched)
+                .collect::<Vec<_>>(),
+            standard.find_all(input.as_bytes()),
+        );
+    }
+}
+
+#[test]
 fn exact_variants_report_the_full_raw_edit() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     for (query, pos, raw, canonical, rule) in [

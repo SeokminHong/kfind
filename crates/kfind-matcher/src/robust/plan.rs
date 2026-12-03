@@ -23,7 +23,7 @@ pub(super) struct ExactEdit {
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum RecoveryBranch {
     BoundaryEdit,
-    ParticleAllomorph,
+    ParticleTail,
     Edit(ExactEdit),
     Local(SurfaceBranch),
 }
@@ -81,7 +81,7 @@ impl RobustPlan {
                 if matches!(
                     program.consumption,
                     CandidateConsumption::NominalParticleChain { .. }
-                ) && !registry.add_surface(anchor, RecoveryBranch::ParticleAllomorph)
+                ) && !registry.add_surface(anchor, RecoveryBranch::ParticleTail)
                 {
                     limited = true;
                     break;

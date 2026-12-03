@@ -230,8 +230,8 @@ impl MorphMatcher {
     }
 
     #[cfg(feature = "robust")]
-    pub(crate) fn has_valid_particle_chain(&self, stem: &str, suffix: &str) -> bool {
-        self.particle_verifier.verify_exact(stem, suffix).is_some()
+    pub(crate) fn particle_verifier(&self) -> &ParticleVerifier {
+        &self.particle_verifier
     }
 
     /// Finds the next non-overlapping query match without morphology provenance.
