@@ -167,11 +167,31 @@ export const benchmarksGroup: DocumentGroupIndex = {
           'Source reports with measured revisions and baseline comparisons.',
           [
             ['reports', '보고서 구조', 'Report structure'],
+            [
+              'prepared-native',
+              '준비된 Native 검색 지연',
+              'Prepared native search latency',
+            ],
+            [
+              'natural-git',
+              '공개 기술 원문의 자연 교정',
+              'Natural corrections in technical sources',
+            ],
             ['snapshots', '보관된 품질 차트', 'Archived quality charts'],
             [
               'structured-search',
               '구조화 검색 성능',
               'Structured search performance',
+            ],
+            [
+              'comment-markdown',
+              '주석 내부 Markdown 검색',
+              'Markdown in comments',
+            ],
+            [
+              'local-markdown',
+              '큰 Markdown의 지역 검색',
+              'Local search in large Markdown',
             ],
             ['retention', '원시 관측의 범위', 'Raw observations'],
           ],
