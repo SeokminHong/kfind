@@ -44,7 +44,7 @@ CandidateProgram
 
 An anchor hit is only a candidate. The engine checks its UTF-8 [boundary](/reference/glossary#boundary), the core’s left boundary, suffix-state transitions, the completed token’s right boundary, and structural constraints in that order.
 
-A `smart` structural decision reads aligned fine-[POS](/reference/glossary#part-of-speech) components for the candidate token. It verifies only the lexical identity and adjacency required by the query. Unlike a general morphological analyzer, kfind does not build a full analysis graph for every corpus token.
+When a `smart` candidate requires structural verification, the [component resource](/reference/glossary#component-resource) supplies fine-grained POS and source ranges for the current word. The verifier evaluates complete paths through that word and any necessary neighboring relations. [Component lattice and structural verification](/internals/structural-verification)
 
 ## [Phrase](/reference/glossary#phrase)-span join [#phrase-spans]
 
@@ -65,6 +65,15 @@ An ignore-aware parallel walker distributes files. Each worker uses a separate s
 Default output never collects the entire corpus result. Only `--sort path` buffers all file streams for deterministic path order. A broken pipe caused by the consumer closing is a normal exit.
 
 ## Execution-surface responsibilities [#execution-surfaces]
+
+```text
+kfind-cli → kfind-search → kfind-matcher → kfind-morph
+kfind-wasm → kfind ──┬──→ kfind-matcher
+kfind-sqlite → kfind └──→ kfind-query → kfind-morph
+                             kfind-data → lexicons, components, frames
+```
+
+`kfind-query` parses and analyzes queries and builds candidate programs. `kfind-morph` provides forward morphology rules and bounded source lattices. `kfind-matcher` connects the two for verification, and `kfind-data` reads dictionaries and structural resources. `kfind-search` handles native traversal and line search. `kfind` exposes reusable library APIs, which `kfind-wasm` binds for JavaScript. `kfind-sqlite` verifies source text from index candidates with the same matcher.
 
 | Surface      | Responsibility                                 | Resource policy                              |
 | ------------ | ---------------------------------------------- | -------------------------------------------- |

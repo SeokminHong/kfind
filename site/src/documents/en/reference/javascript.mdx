@@ -6,11 +6,13 @@
 
 The browser condition selects bundler ESM WASM; the Node condition selects the CommonJS WASM target. Both share the same TypeScript declarations.
 
+`@kfind/kfind` provides Core and the lightweight CLI. The separate 2.0 candidate package `@kfind/contextual` provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.
+
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
 
 ## Asset self-hosting [#asset-self-hosting]
 
-`componentResourceFileUrl` points to the 35.4 MiB morphological-component verification asset from the exact installed package version. A browser bundler such as Vite emits it as a same-origin static asset in the SPA deployment. A Node.js server can pass the same export as a `file:` URL to `createReadStream`.
+`componentResourceFileUrl` points to the morphological-component verification asset from the exact installed package version. A browser bundler such as Vite emits it as a same-origin static asset in the SPA deployment. A Node.js server can pass the same export as a `file:` URL to `createReadStream`.
 
 This compact index lets a `smart` plan verify same-POS component spans inside a source token and adjacent-token structure. It is not a whole-sentence analyzer or a full-POS dictionary for query expansion. The resolver does not choose a browser fetch or server route.
 
@@ -51,6 +53,12 @@ try {
 `findAllLimit(text, maxMatches)` throws if more matches exist than the limit.
 `findAt(text, offset)` returns the first match at or after a UTF-16 offset, or `null`.
 `findAllWithDiagnostics(text)` returns the matches and `structuralVerificationIncomplete`.
+
+### Contextual search and input recovery [#contextual-api]
+
+On a matcher created with `compileContextual(query, options)`, `findAllSyntaxPrecision(text)` and `findAllPrecision(text, frames)` return basic matches. `findAllSyntaxSummary(text, true)` and `findAllSummary(text, frames, true)` return filtered summaries. `findAllWithSyntax(text, true)` and `findAll(text, frames, true)` return detailed evidence. Omit the precision argument on summary and evidence calls to inspect contextual decisions on the basic Smart results.
+
+Self-built Robust and All WASM profiles expose `compileRobust(query, 'exploratory', options)` and `findAll(text, true)` for recovered ranges and edit evidence. All also supports combining recovery with Syntax or Frame. [Runnable examples](/guide/migration-2#contextual) · [Resource lifecycle and build profiles](/internals/resources)
 
 ## Candidate retrieval [#candidate-plan]
 

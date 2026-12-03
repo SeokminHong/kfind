@@ -12,7 +12,7 @@ Unquoted parentheses group phrases and alternatives in 2.0. To search for a pare
 
 ```bash
 printf '길을 걸었다.\n' | kfind --pos verb 걷다
-printf '(괄호)\n' | kfind 'lit:"("'
+printf '(괄호)\n' | kfind --boundary any 'lit:"("'
 ```
 
 ```javascript

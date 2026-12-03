@@ -4,7 +4,17 @@
 
 ## Exploration [#exploration]
 
-Start with a lemma and the default `inflection` and `smart` settings. If no result appears, relax structural boundaries with `--boundary any`; specify `--pos` when the lemma is POS-ambiguous.
+Start with a lemma and the default Inflection and Smart settings. Use a tag such as `v:걷다` to select the verb when a spelling has several parts of speech. Use `--boundary any` to inspect word-internal candidates.
+
+| Choice                        | Default                           | Use case                                                                                                      |
+| ----------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Expansion                     | Inflection                        | Literal finds commands and exact identifiers. Derivation finds `울다` and its dictionary-derived noun `울음`. |
+| Boundary                      | Smart                             | Token requires complete word boundaries. Any includes word-internal candidates.                               |
+| Part of speech and phrase gap | Auto · 24                         | `v:걷다` selects the verb. `--max-gap` controls the distance between adjacent phrase atoms.                   |
+| Normalization                 | NFC · Canonical in the Playground | Canonical matches equivalent NFC and NFD forms of modern Korean. None uses input without normalization.       |
+| Contextual precision          | Basic morphology search           | Syntax uses local syntax. Frame also compares observed relations with dictionary patterns.                    |
+| Input recovery                | Off                               | Conservative currently behaves like Off. Exploratory tries local edits to supported nonstandard input.        |
+| Result detail                 | Basic                             | Summary provides decisions and reasons for deferral. Evidence adds syntactic, frame, or edit details.         |
 
 Constrain directories before filtering extensions. Inspect each surface and its nearby context before changing the query.
 
@@ -14,9 +24,9 @@ For a precise search, fix the atom-level POS tags, phrase order, and `--max-gap`
 
 Use Contextual Syntax Precision to examine local structure for a single Smart atom. With a predicate frame resource, Frame Precision adds recorded patterns from the Korean Basic Dictionary. Lemmas, parts of speech, and frame support describe possible analyses.
 
-The matcher does not remove semantic ambiguity that morphology cannot distinguish. Resolve those candidates from surrounding code or sentence context.
+Syntax and Frame apply to a single Smart atom with Inflection or Derivation. Same-position alternatives qualify when they compile to one atom. Precision calls reject Token, Any, and compound phrases. A single Smart literal retains its original ranges. Precision also works with normalization set to None.
 
-Use experimental Exploratory recovery for nonstandard input. In the [Playground](/playground), turn on recovery and select the desired result detail to inspect the original text and evidence for each edit. [Installation and runnable examples](/guide/migration-2#contextual)
+Exploratory also applies to a single Smart morphology atom. Literal, Token, Any, compound phrases, and normalization set to None use basic search. When combined with precision, standard and recovered hits follow the same precision policy. In the [Playground](/playground), enter `아니다` and `답이 아니다면 고칩니다.`, then select Exploratory and Evidence to inspect the edit. [Runnable examples](/guide/migration-2#contextual) · [Verification design](/internals/structural-verification)
 
 ## Automation [#automation]
 

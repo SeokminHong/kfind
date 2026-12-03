@@ -18,7 +18,7 @@ function transformHeadingIds(tree: MarkdownNode): void {
   const headingIds = new Set<string>();
 
   visit(tree, (node) => {
-    if (node.type !== 'heading' || node.depth !== 2) {
+    if (node.type !== 'heading' || (node.depth !== 2 && node.depth !== 3)) {
       return;
     }
 
@@ -28,7 +28,10 @@ function transformHeadingIds(tree: MarkdownNode): void {
         : node.children[node.children.length - 1];
     const match = lastChild?.value?.match(headingIdPattern);
     if (lastChild === undefined || match === null || match === undefined) {
-      throw new Error('MDX h2 headings require a stable [#heading-id]');
+      if (node.depth === 2) {
+        throw new Error('MDX h2 headings require a stable [#heading-id]');
+      }
+      return;
     }
 
     const headingId = match.groups?.headingId;

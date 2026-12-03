@@ -18,7 +18,7 @@ Resolver는 파일을 다운로드하거나 route를 만들지 않습니다. 애
 
 Vite처럼 `new URL(relative, import.meta.url)`을 지원하는 bundler는 resolver가 가리키는 파일을 SPA 배포물에 content-hashed asset으로 출력합니다. 기본 URL은 JavaScript와 origin이 같으므로 별도 CORS가 필요하지 않습니다.
 
-Component KFC는 35.4 MiB이므로 `smart` 구조 판정이 필요한 화면에서 지연 fetch할 수 있습니다. 한 번 만든 engine은 여러 matcher에서 리소스를 재사용합니다.
+Component KFC는 약 36 MiB이므로 `smart` 구조 판정이 필요한 화면에서 지연 fetch할 수 있습니다. 한 번 만든 engine은 여러 matcher에서 리소스를 재사용합니다.
 
 ```javascript
 import { Kfind } from '@kfind/kfind';

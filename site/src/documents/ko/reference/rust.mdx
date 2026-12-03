@@ -32,6 +32,19 @@ Matcher는 UTF-8 byte slice를 검색하며 파일 순회·인코딩·출력은 
 
 `load_component_resource`는 전체 검증 뒤 구성 요소 리소스를 교체합니다. 검증에 실패하면 기존 리소스를 유지합니다.
 
+```rust
+use kfind::{CompileOptions, Engine};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let engine = Engine::new()?;
+    let matcher = engine.compile("v:걷다", &CompileOptions::default())?;
+    assert_eq!(matcher.find_all("길을 걸었다.".as_bytes()).len(), 1);
+    Ok(())
+}
+```
+
+`contextual-evidence`의 `Engine::compile_contextual`은 `find_all_syntax_precision(text)`와 `find_all_precision(text, &frames)`를 제공합니다. 후자는 `PredicateFrames::decode`로 읽은 문형을 사용합니다. `robust`에서는 `Engine::compile_robust(query, &options, RobustnessPolicy::Exploratory)`를 사용합니다. [소스 빌드와 실행 예제](/guide/migration-2#contextual)
+
 ## expert API [#expert]
 
 `kfind::expert`는 호출자가 구성한 `Lexicons`, `QueryPlan`과 matcher plan에 접근할 수 있게 합니다.

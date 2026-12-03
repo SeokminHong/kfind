@@ -2,7 +2,32 @@
 
 # 성능 측정
 
-앵커 검색이 빠르다는 사실은 형태 검색 전체가 ripgrep과 같은 속도라는 뜻은 아닙니다. kfind는 질의 컴파일·리소스 초기화·후보 구조 검증 비용을 추가로 부담합니다. [검색 전략 비교](/benchmarks#search-strategy-baseline)에서는 실행 시간과 검색 품질을 함께 읽어야 합니다.
+단발 CLI는 프로세스·리소스·컴파일·파일 검색·출력을 포함합니다. 준비된 매처의 반복 측정은 같은 질의를 재사용합니다. 새 질의 합계는 별도로 측정합니다.
+
+아래 표의 행은 서로 다른 workload입니다. Native 표준문 회차와 CLI는 최종 구조 수정 후보 `1b91f98c`, Chrome은 통합 RC의 측정 소스 `55be7ba4`입니다. Native는 Apple M1 Max에서, Chrome은 같은 탭에서 매처를 반복해 측정했습니다.
+
+| 작업                                    | 관측                                            |
+| --------------------------------------- | ----------------------------------------------- |
+| Native · 표준문 1,000건, Full POS Smart | 32,078 cases/s · p95 76.2 µs                    |
+| 단발 CLI · 100 MiB, 다빈도 Smart        | 3,755.60 ms                                     |
+| 단발 CLI · 1 GiB, Smart                 | 1,215.44 ms                                     |
+| Chrome · 1 MiB, Any · 메인              | 첫 검색 32.4 ms · 반복 p50 / p95 11.8 / 12.3 ms |
+| Chrome · 1 MiB, Any · Worker            | 첫 검색 32.5 ms · 반복 p50 / p95 11.8 / 12.2 ms |
+
+<DurationChart
+  title="Chrome Worker의 첫 검색과 반복 지연"
+  description="동일한 1 MiB 원문, Any, 전체 UTF-16 반환"
+  caption="Chrome Worker · 55be7ba4 · 941개 범위 · 검색 후 선형 메모리 5,177,344바이트"
+  rows={[
+    { label: '첫 검색', milliseconds: 32.5 },
+    { label: '반복 p50', milliseconds: 11.8 },
+    { label: '반복 p95', milliseconds: 12.2 },
+  ]}
+/>
+
+질의 컴파일 전용 시험에서 1,000개 Full POS Smart Derivation 질의의 준비 합계는 `55be7ba4`에서 217.86 ms였습니다. 4 KiB부터 1 GiB까지의 원문 규모·후보 밀도와 Native 초기화·RSS는 원본 보고서에서 확인할 수 있습니다.
+
+[최종 Native 검증](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [같은 조건의 대조와 원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-performance-20-final.md)
 
 ## Workload [#workloads]
 
@@ -12,7 +37,40 @@ Morphology는 fresh process initialization, cases/s, p95와 RSS를 측정합니�
 
 Lock 대기와 빌드 시간은 workload 시간에서 제외합니다. 실행 환경과 binary revision에는 포함해 기록합니다.
 
+### Native의 정책별 실행 비용 [#native-policies]
+
+측정 소스 `55be7ba4`에서 약 2 MiB 자연 원문을 문서별로 공급했습니다. 각 값은 독립 프로세스 5회의 중앙값입니다. 초기화는 자원 읽기와 분리했습니다. 질의 p50은 지원하는 질의의 컴파일, 전체 문서 검색과 결과 수집을 포함합니다. Syntax와 Frame은 미지원 복합 질의 한 건을 제외하므로 모드 간 처리량을 직접 비교할 수 없습니다.
+
+| 정책             | 초기화 (ms) | 질의 p50 (ms) | 질의/s | 최대 RSS (MiB) |
+| ---------------- | ----------: | ------------: | -----: | -------------: |
+| Smart Inflection |       35.96 |         42.77 |  15.83 |          65.61 |
+| Smart Derivation |       35.87 |         45.23 |  15.16 |          66.80 |
+| Exploratory      |       35.94 |         88.07 |   5.43 |          66.27 |
+| Syntax           |       35.87 |         36.32 |  16.15 |          65.91 |
+| Frame            |       47.11 |         47.73 |  12.49 |          87.34 |
+
+### WASM 반복 복구 [#wasm-recovery]
+
+별도의 `8e2fae3b` 관측은 95,744바이트 자연 원문에서 All의 Exploratory를 100회 반복했습니다. Node, Chrome 메인 스레드와 Worker에서 동일한 상세 반환 72개를 확인했습니다.
+
+| 런타임              | p50 (ms) | p95 (ms) |
+| ------------------- | -------: | -------: |
+| Node 26.11.1        |    5.360 |    6.665 |
+| Chrome 158 · 메인   |      5.6 |      6.6 |
+| Chrome 158 · Worker |      5.6 |      6.6 |
+
+자연 원문의 WASM 선형 메모리는 41,025,536바이트였습니다. Node 프로세스 최대 RSS 중앙값은 238,608 KiB였습니다. RSS에는 WASM 밖의 런타임과 반환 객체가 포함됩니다.
+
 ## 통계 [#statistics]
+
+배포 크기는 `62de1ed0`의 재현 빌드입니다. 바이트 단위이며 KFPF1 문형 1,681,104바이트와 나머지 사전은 WASM 크기에 포함되지 않습니다. Core·Contextual npm tarball은 각각 15,151,890·1,947,010바이트입니다.
+
+| WASM       |      원본 |      gzip | Brotli q5 |
+| ---------- | --------: | --------: | --------: |
+| Core       | 2,556,651 |   890,445 |   766,749 |
+| Contextual | 2,742,207 |   968,635 |   834,450 |
+| Robust     | 2,643,637 |   929,339 |   798,977 |
+| All        | 2,781,141 | 1,000,524 |   865,764 |
 
 형태 backend는 warm-up 1회 뒤 5회 측정합니다. 정규식 기준선은 warm-up 2회 뒤 10회 측정합니다. Median, min, max와 p95를 보고하며, 단발 실행이나 smoke test 성공은 성능 근거로 사용하지 않습니다.
 

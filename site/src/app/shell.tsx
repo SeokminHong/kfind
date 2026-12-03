@@ -16,7 +16,11 @@ import {
   RoutePath,
   routePathFromPathname,
 } from './navigation';
-import { currentDocumentVersion, siteAssetHref } from './site-build';
+import {
+  currentDocumentVersion,
+  isVersionedSiteBuild,
+  siteAssetHref,
+} from './site-build';
 import { VersionSelector } from './version-selector/version-selector';
 
 interface NavigationLocation {
@@ -395,7 +399,12 @@ function SiteFooter(): React.JSX.Element {
 
   return (
     <footer className="docs-footer">
-      <span>kfind {currentDocumentVersion}</span>
+      <span>
+        kfind{' '}
+        {isVersionedSiteBuild()
+          ? currentDocumentVersion
+          : t('common.version.development')}
+      </span>
       <a href="https://github.com/kfind-project/kfind/blob/main/README.md">
         README
       </a>

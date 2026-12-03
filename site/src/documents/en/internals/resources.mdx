@@ -4,7 +4,13 @@
 
 ## Resource layers [#resource-layers]
 
-Core, enriched, and full POS form the query-analysis lexicon layers. The compact component artifact indexes analyses and components for source surface forms.
+| Resource                                           | Stage                                                                  |
+| -------------------------------------------------- | ---------------------------------------------------------------------- |
+| Embedded lexicon, Full POS, enriched predicate TSV | Query analysis of lemma POS, inflection, and derivation                |
+| Compact component (KFC)                            | Lookup of source POS sequences and component ranges                    |
+| Korean Basic Dictionary frames (KFPF1)             | Frame lookup of senses and pattern slots by lemma and fine-grained POS |
+
+Frames retain entry and sense IDs, original patterns, slots and particle variants, optionality, and usage notes. Core, Robust, Contextual, and All WASM profiles provide base search, experimental recovery, contextual precision, and both extensions, respectively. npm distributes Core and Contextual separately. [Packages and APIs](/reference/javascript)
 
 Generation sources and checksums are pinned in manifests. The runtime never fetches resources over the network or updates them in the background.
 

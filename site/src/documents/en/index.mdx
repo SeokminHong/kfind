@@ -8,6 +8,8 @@ Search for `걷다` to find `걷고`, `걸어`, and `걸었다`. kfind collects 
 
 </Lead>
 
+See [migration to 2.0](/guide/migration-2) for API and resource differences between the public release and the development version.
+
 ```bash
 printf '길을 걸었다.\n' | kfind --pos verb 걷다
 ```
@@ -35,14 +37,12 @@ Use the [JavaScript API](/reference/javascript) or [Rust API](/reference/rust) t
 
 kfind finds nouns with particles, verb and adjective endings, irregular inflections, and ordered phrases with explicit parts of speech.
 
-**`걷다` and `걸다` share the inflected form `걸어`.** A search for `걷다` therefore returns both `길을 걸어` (walk along the road) and `전화를 걸어` (make a phone call) as candidates. kfind does not determine which lemma’s meaning the shared form expresses in context. Read the surrounding text to decide which results have the intended meaning.
+The default Smart boundary checks source components and how they combine. Syntax uses local grammatical relations to narrow competing analyses. Frame also tests whether dictionary patterns support attributing the observed arguments to a predicate. For example, `걷다` and `걸다` share the surface form `걸어`. Analyses remain candidates where the grammatical evidence is inconclusive.
 
-The default `smart` boundary uses structural evidence to reduce unwanted candidates, but it does not disambiguate the meaning of morphologically valid candidates such as `전화를 걸어`. The `any` boundary collects more word-internal candidates. [Boundary policies](/cli/boundaries) offer a precision–recall choice, not typo correction or guaranteed complete recall.
-
-Unsupported forms and structural limits can cause omissions. Read standard-text and error-containing results separately in the [benchmarks](/benchmarks), and verify queries on the documents you intend to search.
+See [search policies and use cases](/guide/workflows) for combinations of Literal, inflection and derivation, Token and Any, contextual precision, and experimental input recovery.
 
 ## Search engine structure [#search-directed-morphology]
 
-kfind analyzes a short query into a search plan, locates fixed strings in the source, and verifies only nearby candidates. It does not morphologically analyze the entire source. The [search pipeline](/internals/pipeline) explains compilation, scanning, and verification.
+kfind compiles inflection rules and fixed anchors from the query. It finds those anchors in the source, checks nearby particles, endings, and component relations, then returns matching source ranges. The [search pipeline](/internals/pipeline) walks through an example.
 
-Total execution cost includes query analysis, resource initialization, and structural verification. Interpret [performance measurements](/benchmarks/performance) for their inputs, settings, and quality constraints. Fixed-string scanning speed alone cannot predict total morphological search time.
+Reuse a matcher to run the same query across documents. Services with a persistent index can retrieve candidate documents using necessary conditions and verify the original text. [Architecture](/internals/architecture) · [Quality and execution costs](/benchmarks)

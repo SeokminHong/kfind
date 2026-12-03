@@ -44,7 +44,7 @@ CandidateProgram
 
 anchor 일치는 최종 결과가 아닌 검증 후보입니다. 엔진은 byte 위치의 UTF-8 경계, core 왼쪽 경계, suffix 상태 전이, 완성된 token의 오른쪽 경계와 구조 제약을 순서대로 검사합니다. 필요한 조건을 모두 통과한 후보만 원문 span으로 반환합니다.
 
-`smart` 경계의 구조 제약은 token 전체를 다시 분석하지 않습니다. [구성 요소 리소스](/reference/glossary#component-resource)에서 후보 token의 세부 품사와 정렬된 형태소 span을 읽고, 검색 질의가 요구한 lexical identity와 인접 구성 요소 관계만 판정합니다. 말뭉치의 모든 token에 전체 분석 그래프를 만드는 일반 형태소 분석기의 비용을 피할 수 있습니다.
+`smart`에서 구조 판정이 필요한 후보는 [구성 요소 리소스](/reference/glossary#component-resource)로 현재 어절의 세부 품사와 원문 범위를 조회합니다. 완성된 어절 경로와 필요한 인접 관계를 함께 평가합니다. [성분 격자와 구조 판정](/internals/structural-verification)
 
 ## 구 span 결합 [#phrase-spans]
 
@@ -65,6 +65,15 @@ ignore 규칙을 처리하는 병렬 walker가 파일을 worker에 분배합니�
 기본 출력은 파일 결과를 한곳에 모으지 않습니다. `--sort path`를 지정한 경우에만 일정한 경로 순서를 위해 전체 파일 스트림을 버퍼링합니다. 소비자가 pipe를 닫아 발생한 broken pipe는 정상 종료로 처리합니다.
 
 ## 실행 표면의 책임 [#execution-surfaces]
+
+```text
+kfind-cli → kfind-search → kfind-matcher → kfind-morph
+kfind-wasm → kfind ──┬──→ kfind-matcher
+kfind-sqlite → kfind └──→ kfind-query → kfind-morph
+                             kfind-data → 사전·성분·문형
+```
+
+`kfind-query`는 파싱·질의 분석·후보 프로그램을 맡고, `kfind-morph`는 정방향 형태 규칙과 제한된 원문 성분 격자를 제공합니다. `kfind-matcher`가 두 경로를 연결해 검증하고, `kfind-data`가 사전과 구조 자원을 읽습니다. `kfind-search`는 Native 파일 순회와 줄 검색을 맡습니다. `kfind`는 재사용 가능한 라이브러리 API를 노출하고, `kfind-wasm`이 이를 JavaScript로 전달합니다. `kfind-sqlite`는 인덱스 후보의 원문을 같은 매처로 검증합니다.
 
 | 표면         | 담당 범위                                | 리소스 정책                             |
 | ------------ | ---------------------------------------- | --------------------------------------- |

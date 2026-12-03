@@ -12,7 +12,15 @@ Quality reports include case-level dispositions and unclassified counts.
 
 The site exports only the fields consumed by charts into `site-morphology.json` and `site-search-baseline.json`. Each snapshot retains its source revision and report SHA-256.
 
-The current-results route reads that snapshot and does not copy dated report lists into the main narrative.
+The frozen morphology charts below use the revision shown in the snapshot. The [benchmark overview](/benchmarks) presents the release-validation cohorts.
+
+<BenchmarkSourceEvidence />
+
+<MorphologyEvidence workload="canonical" />
+
+<MorphologyEvidence workload="query_matrix" />
+
+<MorphologyEvidence workload="robustness" />
 
 ## Retention contract [#retention]
 

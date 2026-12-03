@@ -6,6 +6,8 @@
 
 ## 배포 구성 [#distribution-profiles]
 
+현재 공개된 [1.1.0 문서](https://kfind.pages.dev/versions/1.1.0/)에서 설치 배포물의 계약을 확인할 수 있습니다. 2.0의 Contextual 패키지와 새 자원은 검증한 후보 tarball 또는 개발 소스에서 사용합니다. [2.0 마이그레이션](/guide/migration-2)
+
 Homebrew 배포물은 native CLI와 `full-POS`, `enriched predicate`, `compact component` 리소스를 함께 설치합니다. Cargo 설치는 소스에서 native CLI를 빌드하며, 사용자가 배포 리소스 경로를 준비해야 합니다.
 
 npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니다. 배포물에 full POS, 보강 용언과 compact component가 포함됩니다. JavaScript API는 호출자가 전달한 자원을 사용하며, npm CLI는 full POS를 자동으로 로딩하지 않습니다.

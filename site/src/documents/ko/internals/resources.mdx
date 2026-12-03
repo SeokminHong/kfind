@@ -4,7 +4,13 @@
 
 ## 리소스 계층 [#resource-layers]
 
-Core·enriched·full POS는 질의 분석에 쓰는 lexicon 계층입니다. Compact component는 원문 표면형에서 분석과 구성 요소를 조회하는 구조 index입니다.
+| 자원                                   | 사용 단계                                          |
+| -------------------------------------- | -------------------------------------------------- |
+| Embedded 사전, Full POS, 보강 용언 TSV | 표제어의 품사 후보, 활용 특성과 파생의 질의 분석   |
+| Compact component (KFC)                | 원문 표면형의 세부 품사열과 성분 범위 조회         |
+| 한국어기초사전 문형 (KFPF1)            | 표제어·세부 품사별 뜻풀이와 문형 슬롯의 Frame 대조 |
+
+문형은 항목·뜻풀이 ID, 원문 문형, 슬롯과 조사 변이, 선택 여부와 용법 주석을 보존합니다. Core, Robust, Contextual, All WASM 프로필은 각각 기본 검색, 실험 복구, 문맥 정밀, 두 기능의 조합을 제공합니다. npm은 Core와 Contextual을 별도 배포합니다. [패키지와 API](/reference/javascript)
 
 생성에 사용한 원본과 checksum은 manifest에 고정합니다. 실행 중에는 네트워크에서 데이터를 가져오거나 배경에서 갱신하지 않습니다.
 
