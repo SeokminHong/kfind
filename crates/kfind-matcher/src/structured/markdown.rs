@@ -1,21 +1,21 @@
 use std::ops::{ControlFlow, Range};
 
-use pulldown_cmark::{BrokenLink, Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{BrokenLink, Event, LinkType, Options, Parser, Tag, TagEnd};
 
 use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
 pub(super) use chunks::independent_prefix;
+pub(super) use chunks::{changes_whitespace, local_batches};
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
 
 const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)
     .union(Options::ENABLE_TASKLISTS);
 
-/// Cap the input held by one Auto parser invocation. Independent source regions
-/// may each use the budget while the physical search continues over the source.
-pub(super) fn fits_auto_parser_budget(source: &str, line_local: bool) -> bool {
+/// Independent source regions may each use the parser's input budget.
+pub(super) fn fits_parser_budget(source: &str, line_local: bool) -> bool {
     const PARSER_INPUT_BYTES: usize = 4 * 1024 * 1024;
     if source.len() <= PARSER_INPUT_BYTES {
         return true;
@@ -84,6 +84,22 @@ fn visit<B>(
         Parser::new_ext(source, OPTIONS).into_offset_iter(),
         visit,
     )
+}
+
+pub(super) fn visit_local<B>(
+    source: &str,
+    emit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let parser = Parser::new_with_broken_link_callback(
+        source,
+        OPTIONS,
+        Some(|link: BrokenLink<'_>| {
+            // The explicit label is sufficient to identify the display text.
+            matches!(link.link_type, LinkType::Reference | LinkType::Collapsed)
+                .then(|| ("".into(), "".into()))
+        }),
+    );
+    visit_events(source, parser.into_offset_iter(), emit)
 }
 
 fn visit_events<'source, B>(

@@ -58,15 +58,22 @@ Resource bytes must pass schema, release version, source SHA-256, section digest
 ## Scan path [#scan-path]
 
 Line-local Fuzzy and Precise searches evaluate the physical source in batches ending at line boundaries.
-Native Auto searches process independent prefixes as the decoder reads them. Plain prefixes use Raw
-search. Inputs whose presentation spans an unresolved boundary can retain decoded source until a region is complete.
+Native Auto searches process independent prefixes as the decoder reads them. Plain prefixes can use Raw
+search when physical and presentation-aware whitespace distances agree. Inputs whose presentation spans an
+unresolved boundary can retain decoded source until a region is complete.
 `--count` counts physical lines from match ranges. `--quiet` and `--files-with-matches` stop reading once a verified
 match in an independent region satisfies the request. These modes work directly with ranges.
 For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
-Auto bounds input to one Markdown parser invocation. When a region exceeds that budget and cannot be split into independent batches, the physical search still runs and the result records the presentation limit.
+Auto and Text bound input to one Markdown parser invocation. An oversized region that cannot be split into
+independent batches is divided at blank lines or physical line endings when possible. Auto holds the
+presentation matches for one local region at a time and merges them with matches from the full physical
+source. The result records a presentation limit when constructs or references across regions may require
+further interpretation. The parser budget is separate from decoded source and results collected by the caller.
+Morphological verification retains position-specific data for the current word. The structured search
+releases the decoder's buffer once it has read the source.
 
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |

@@ -26,7 +26,7 @@ Use `fuzzy: true` for spelling recovery with Smart or Exact. Use `precise: true`
 
 `progress.enumeration` reports whether enumeration finished (`complete`), reached the match limit (`limited`), or stopped at the callback's request (`stopped`). `progress.verification` reports the checks performed up to that point.
 
-`progress.presentationLimited` is true when an Auto Markdown region exceeds the parsing budget. The physical search still contributes its matches.
+`progress.presentationLimited` is true when Markdown interpretation across regions is limited. Auto returns verified physical and presentation matches. Text returns verified presentation matches.
 
 Set `details: true` on a search to include morphological origins and recovery edits. Recovery details include the query atom, observed and corrected spelling, physical edit ranges, rule ID, cost, and contextual verification status. The source edit ranges also use UTF-16 offsets. When an observed construction supports recovery, `construction` includes its requirement, supporting evidence, and the source ranges for the anchor and analysis.
 

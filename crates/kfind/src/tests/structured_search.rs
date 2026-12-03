@@ -99,14 +99,18 @@ fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
 }
 
 #[test]
-fn auto_parser_budget_keeps_raw_matches_and_reports_the_omitted_presentation() {
+fn parser_budget_keeps_local_presentation_and_auto_keeps_raw_matches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine
         .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
         .unwrap();
     let physical = "사용자가 입력을 검증했다.";
     let formatted = "**사용자**가 입력을 검증**했다**.";
-    let source = format!("{physical}\n{formatted} {}", "text ".repeat(900_000));
+    let reference_link = "[사용자][entry]가 입력을 검증**했다**.";
+    let source = format!(
+        "{physical}\n{reference_link}\n{formatted} {}\n\n[entry]: /docs\n",
+        "text ".repeat(900_000)
+    );
     let options = SourceOptions {
         extension: "md",
         ..SourceOptions::default()
@@ -119,16 +123,28 @@ fn auto_parser_budget_keeps_raw_matches_and_reports_the_omitted_presentation() {
         },
     );
     let auto = matcher.search(&source, options);
-    assert_eq!(auto.matches, reference.matches);
+    assert_eq!(auto.matches.len(), 3);
+    assert_eq!(
+        auto.matches[0].routed.matched,
+        reference.matches[0].routed.matched
+    );
     assert_eq!(auto.progress.verification, reference.progress.verification);
     assert!(auto.progress.presentation_limited);
     assert!(!reference.progress.presentation_limited);
-    assert_eq!(auto.matches.len(), 1);
 
-    let short = format!("{physical}\n{formatted}");
+    let short = format!("{physical}\n{reference_link}\n{formatted}\n\n[entry]: /docs\n");
     let within_budget = matcher.search(&short, options);
-    assert_eq!(within_budget.matches.len(), 2);
+    assert_eq!(auto.matches, within_budget.matches);
     assert!(!within_budget.progress.presentation_limited);
+
+    let text = SourceOptions {
+        scope: InputScope::Text,
+        ..options
+    };
+    let text_large = matcher.search(&source, text);
+    let text_short = matcher.search(&short, text);
+    assert_eq!(text_large.matches, text_short.matches);
+    assert!(text_large.progress.presentation_limited);
 
     let independent = format!("{}\n{formatted}.\n", "한글을 검색한다.\n".repeat(260_000));
     let batched = matcher.search(&independent, options);

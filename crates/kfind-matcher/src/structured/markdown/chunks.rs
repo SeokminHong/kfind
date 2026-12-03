@@ -21,7 +21,8 @@ pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
                 .trim_end_matches(super::super::sentence::STOPS);
             if body.starts_with("//")
                 || body.starts_with("/*")
-                || body.contains(['*', '\t'])
+                || body.contains('*')
+                || changes_whitespace(body)
                 || sentence.contains(super::super::sentence::STOPS)
                 || !sentence.is_empty() && !ends_independent_sentence(body)
             {
@@ -34,6 +35,50 @@ pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
         }
     }
     cut
+}
+
+pub(in super::super) fn changes_whitespace(line: &str) -> bool {
+    line.as_bytes().windows(2).any(|pair| pair == b"  ")
+        || line.chars().any(|ch| ch != ' ' && ch.is_whitespace())
+}
+
+/// Bounds the parser's working input even when the document's block structure
+/// cannot be resolved incrementally. Prefer a paragraph boundary to a line cut.
+pub(in super::super) fn local_batches(source: &str) -> impl Iterator<Item = Range<usize>> + '_ {
+    let mut start = 0;
+    std::iter::from_fn(move || {
+        if start == source.len() {
+            return None;
+        }
+        let tail = &source[start..];
+        let len = if tail.len() <= TARGET_BLOCK_BYTES {
+            tail.len()
+        } else {
+            let window = &tail[..tail.floor_char_boundary(TARGET_BLOCK_BYTES)];
+            let mut line_end = 0;
+            let mut paragraph_end = None;
+            for line in window
+                .split_inclusive('\n')
+                .filter(|line| line.ends_with('\n'))
+            {
+                line_end += line.len();
+                if line.trim_matches([' ', '\t', '\r', '\n']).is_empty() {
+                    paragraph_end = Some(line_end);
+                }
+            }
+            paragraph_end
+                .or_else(|| (line_end > 0).then_some(line_end))
+                .or_else(|| {
+                    window.char_indices().rev().find_map(|(offset, ch)| {
+                        ch.is_whitespace().then_some(offset + ch.len_utf8())
+                    })
+                })
+                .unwrap_or(window.len())
+        };
+        let range = start..start + len;
+        start = range.end;
+        Some(range)
+    })
 }
 
 /// Batches paragraphs without reference links, block markup, or delimited content spanning lines.
