@@ -1,4 +1,5 @@
 use super::*;
+use crate::expert::{RecoveryRule, RecoverySearchStatus, RecoveryVerification, RobustMatch};
 
 #[test]
 fn recovery_status_distinguishes_unsupported_and_incomplete_searches() {
@@ -77,7 +78,7 @@ fn recovers_at_a_separate_location_and_preserves_standard_provenance() {
     .unwrap();
     let text = "학교에서 만났다. 🙂 학 교에서 만났다.";
     let canonical = engine
-        .compile("학교", &options)
+        .compile_morphology("학교", &options)
         .unwrap()
         .find_all(text.as_bytes());
 
@@ -435,7 +436,7 @@ fn generic_recovery_keeps_the_observed_ending_and_lexical_competitor() {
         })
         .unwrap();
         let off = engine
-            .compile(query, &options)
+            .compile_morphology(query, &options)
             .unwrap()
             .find_all(text.as_bytes());
         let (matches, _) = engine
@@ -562,7 +563,7 @@ fn particle_key_recovery_preserves_short_standard_and_full_repaired_ranges() {
             .unwrap();
         let (matches, _) = matcher.find_all(&text);
         let canonical = engine
-            .compile(query, &options)
+            .compile_morphology(query, &options)
             .unwrap()
             .find_all(text.as_bytes());
         assert_eq!(
@@ -781,7 +782,7 @@ fn collapses_an_adjacent_repeated_particle_and_projects_the_whole_token() {
         ("수은", "수은은 다르다."),
         ("의사", "의사에서서 난 소리다."),
     ] {
-        let standard = engine.compile(lemma, &options).unwrap();
+        let standard = engine.compile_morphology(lemma, &options).unwrap();
         let exploratory = engine
             .compile_robust(lemma, &options, RobustnessPolicy::Exploratory)
             .unwrap();

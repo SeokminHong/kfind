@@ -3,6 +3,7 @@ use std::ops::ControlFlow;
 use std::sync::Barrier;
 use std::time::Instant;
 
+use kfind::expert::EngineExt;
 use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode};
 use kfind_sqlite::{IndexedStore, SearchMode};
 use rusqlite::{Connection, OpenFlags};
@@ -42,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "(n:길 | n:사과) v:걷다",
         "이다",
     ] {
-        let matcher = engine.compile(query, &options)?;
+        let matcher = engine.compile_morphology(query, &options)?;
         let mut expected = Vec::new();
         store.search(&matcher, SearchMode::Scan, |document| {
             expected.push(document);
@@ -81,7 +82,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 fn concurrent(path: &str, engine: &Engine, options: &CompileOptions) -> Result<(), Box<dyn Error>> {
     const WORKERS: usize = 4;
     const SEARCHES_PER_WORKER: usize = 8;
-    let matcher = engine.compile("v:걷다", options)?;
+    let matcher = engine.compile_morphology("v:걷다", options)?;
     let mut expected_hits = None;
     for (mode, name) in [(SearchMode::Scan, "scan"), (SearchMode::Indexed, "indexed")] {
         let ready = Barrier::new(WORKERS + 1);

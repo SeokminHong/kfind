@@ -514,13 +514,13 @@ impl Utf16Offsets {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kfind::expert::MatcherExt;
+    use kfind::expert::{EngineExt, MatcherExt};
 
     #[test]
     fn grouped_matches_include_the_chosen_query_atom_indices() {
         let engine = kfind::Engine::new().unwrap();
         let matcher = engine
-            .compile(
+            .compile_morphology(
                 "(사과 | 배) 가격",
                 &kfind::CompileOptions {
                     expand: kfind::ExpandMode::Literal,
@@ -543,7 +543,7 @@ mod tests {
         let end = start + "걸어".len();
         let engine = kfind::Engine::new().unwrap();
         let matcher = engine
-            .compile("걷다", &kfind::CompileOptions::default())
+            .compile_morphology("걷다", &kfind::CompileOptions::default())
             .unwrap();
         let matched = [PhraseMatch {
             span: start..end,
@@ -560,7 +560,7 @@ mod tests {
         let text = "길을 걸었다.";
         let engine = kfind::Engine::new().unwrap();
         let matcher = engine
-            .compile("걷다", &kfind::CompileOptions::default())
+            .compile_morphology("걷다", &kfind::CompileOptions::default())
             .unwrap();
         let matched = matcher.find_all(text.as_bytes());
         let output = convert_matches(text, &matched, matcher.plan()).unwrap();
@@ -578,7 +578,7 @@ mod tests {
         let text = "기준표식";
         let engine = kfind::Engine::new().unwrap();
         let matcher = engine
-            .compile(
+            .compile_morphology(
                 "기준표식",
                 &kfind::CompileOptions {
                     boundary: kfind::BoundaryPolicy::Any,

@@ -1,3 +1,4 @@
+use kfind::expert::EngineExt;
 use kfind::{BoundaryPolicy, CompileOptions, Engine, ExpandMode, ResourceBundle};
 use kfind_data::{
     COMPONENT_RESOURCE_SOURCE_DIGEST, MecabSourceMorphologyEntry, encode_component_resource,
@@ -25,7 +26,7 @@ fn scalar_functions_preserve_routed_matches_and_accept_changing_query_parameters
             .query_row(params![body, query], |row| Ok((row.get(0)?, row.get(1)?)))
             .unwrap();
         let direct = engine
-            .compile(query, &options)
+            .compile_morphology(query, &options)
             .unwrap()
             .find_all_with_routes(body.as_bytes());
         let json: Value = serde_json::from_str(&json).unwrap();
@@ -161,7 +162,7 @@ fn scalar_and_indexed_search_surface_incomplete_structure() {
     store.upsert(1, &body).unwrap();
     let matcher = Engine::with_resources(resources)
         .unwrap()
-        .compile(query, &CompileOptions::default())
+        .compile_morphology(query, &CompileOptions::default())
         .unwrap();
     let status = store
         .search(&matcher, kfind_sqlite::SearchMode::Indexed, |_| {

@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use kfind::expert::MatcherExt;
+use kfind::expert::{EngineExt, MatcherExt};
 use kfind::{ContextualConstructionMatch, ContextualDisposition, PredicateFrames};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -97,7 +97,7 @@ impl PredicateFrameResource {
 }
 
 #[wasm_bindgen]
-pub struct ContextualMatcher(kfind::ContextualMatcher);
+pub struct ContextualMatcher(kfind::expert::ContextualMatcher);
 
 #[wasm_bindgen]
 impl Kfind {

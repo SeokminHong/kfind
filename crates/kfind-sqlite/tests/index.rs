@@ -1,6 +1,7 @@
 use std::ops::ControlFlow;
 
-use kfind::{BoundaryPolicy, CompileOptions, Engine, Matcher, NormalizationMode};
+use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
+use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode};
 use kfind_sqlite::{IndexedStore, SearchMode, SearchOptions, VerifiedDocument};
 use rusqlite::Connection;
 use rusqlite::limits::Limit;
@@ -63,7 +64,7 @@ fn indexed_results_match_the_original_bytes_under_all_fallbacks() {
             "j:이",
         ] {
             let matcher = engine
-                .compile(
+                .compile_morphology(
                     query,
                     &CompileOptions {
                         normalization,
@@ -91,7 +92,9 @@ fn indexed_results_match_the_original_bytes_under_all_fallbacks() {
         }
     }
 
-    let matcher = engine.compile("lit:사과 | lit:배", &options()).unwrap();
+    let matcher = engine
+        .compile_morphology("lit:사과 | lit:배", &options())
+        .unwrap();
     let expected = collect(&store, &matcher, SearchMode::Scan);
     for limit in [
         Limit::SQLITE_LIMIT_COMPOUND_SELECT,
@@ -113,7 +116,7 @@ fn backfill_updates_deletes_rollback_and_reopens_one_consistent_index() {
     let path = directory.path().join("documents.db");
     let matcher = Engine::new()
         .unwrap()
-        .compile("lit:원문", &options())
+        .compile_morphology("lit:원문", &options())
         .unwrap();
     let ids = |store: &IndexedStore<'_>| {
         collect(store, &matcher, SearchMode::Indexed)
@@ -167,7 +170,7 @@ fn corrupt_snapshot_and_unknown_format_are_reported() {
     assert!(store.check_integrity().is_err());
     let matcher = Engine::new()
         .unwrap()
-        .compile("lit:원문", &options())
+        .compile_morphology("lit:원문", &options())
         .unwrap();
     assert!(
         store
@@ -198,7 +201,7 @@ fn verified_pages_limits_and_interruptions_are_explicit() {
     };
     let matcher = Engine::new()
         .unwrap()
-        .compile("lit:원문", &options)
+        .compile_morphology("lit:원문", &options)
         .unwrap();
     let mut seen = Vec::new();
     let first = store

@@ -1,6 +1,8 @@
 use std::ops::{ControlFlow, Range};
 
 use super::*;
+#[cfg(feature = "robust")]
+use crate::expert::RecoveryRule;
 
 fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> String {
     let parts = if parts.is_empty() {
@@ -64,10 +66,10 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let query = "n:사용자 v:검증하다";
     let matcher = engine
-        .compile_search(query, SearchQueryOptions::default())
+        .compile(query, SearchQueryOptions::default())
         .unwrap();
     let whole = engine
-        .compile(
+        .compile_morphology(
             query,
             &CompileOptions {
                 normalization: NormalizationMode::Canonical,
@@ -139,7 +141,7 @@ fn shared_search_projects_recovered_and_standard_comments() {
         "아니다면"
     );
 
-    let matcher = engine.compile_search("adj:아니다", query_options).unwrap();
+    let matcher = engine.compile("adj:아니다", query_options).unwrap();
     assert_eq!(matcher.search(text, source_options).matches, result.matches);
     // A source where the first match itself requires recovery catches policy bypasses.
     let recovered_only = "/// 🙂 답이 아니**다면** 고친다.\n";
@@ -355,7 +357,7 @@ fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
         ..SourceOptions::default()
     };
     let prepared = engine
-        .compile_search("v:걷다", exact)
+        .compile("v:걷다", exact)
         .unwrap()
         .search(source, options);
     let one_shot = engine.search(source, "v:걷다", exact, options).unwrap();
@@ -383,7 +385,7 @@ fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
         "**걸었다**"
     );
     assert!(matches!(
-        engine.compile_search(
+        engine.compile(
             "걸어",
             SearchQueryOptions {
                 derived: true,
@@ -398,7 +400,7 @@ fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
 fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine
-        .compile_search("v:검증하다", SearchQueryOptions::default())
+        .compile("v:검증하다", SearchQueryOptions::default())
         .unwrap();
     let source = "const code = `// 검증했다`;\n// 🙂 검증**했다**.\n검증했다.\n";
     let by_scope = |scope| {
@@ -500,7 +502,7 @@ fn whitespace_and_comment_presentations_preserve_routes_and_origins() {
     };
     let plain = "사용자의 입력을 검증한 후 저장한다.";
     for query in ["입력을 검증하다", "n:입력 (v:확인하다 | v:검증하다)"] {
-        let matcher = engine.compile(query, &options).unwrap();
+        let matcher = engine.compile_morphology(query, &options).unwrap();
         let expected = matcher.find_all_with_routes(plain.as_bytes());
         assert_eq!(expected.len(), 1);
         let cases = [
@@ -618,7 +620,7 @@ fn markdown_inside_words_preserves_analysis_and_physical_fragments() {
         ..CompileOptions::default()
     };
     for &(query, logical_source, presentations) in cases {
-        let matcher = engine.compile(query, &options).unwrap();
+        let matcher = engine.compile_morphology(query, &options).unwrap();
         let expected = matcher.find_all(logical_source.as_bytes());
         assert_eq!(expected.len(), 1, "{query}: {logical_source}");
         for &(presentation, expected_parts) in presentations {
@@ -679,7 +681,7 @@ fn markdown_inside_words_preserves_analysis_and_physical_fragments() {
 fn markdown_in_comments_keeps_physical_fragments_and_region_boundaries() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine
-        .compile("n:사용자 v:검증하다", &CompileOptions::default())
+        .compile_morphology("n:사용자 v:검증하다", &CompileOptions::default())
         .unwrap();
     let cases = [
         (
@@ -752,7 +754,9 @@ fn structural_boundaries_and_literal_queries_remain_physical() {
         phrase: PhrasePolicy { max_gap: 1 },
         ..CompileOptions::default()
     };
-    let matcher = engine.compile("입력을 검증하다", &options).unwrap();
+    let matcher = engine
+        .compile_morphology("입력을 검증하다", &options)
+        .unwrap();
     for (format, source) in [
         (InputFormat::Markdown, "입력을\n\n검증했다."),
         (InputFormat::Markdown, "- [x] 입력을\n- [ ] 검증했다."),
@@ -777,7 +781,7 @@ fn structural_boundaries_and_literal_queries_remain_physical() {
         ..CompileOptions::default()
     };
     for query in ["\"검증**했다**\"", "lit:검증**했다**"] {
-        let matcher = engine.compile(query, &options).unwrap();
+        let matcher = engine.compile_morphology(query, &options).unwrap();
         let hits = matcher
             .find_all_structured(
                 literal_source,
@@ -854,7 +858,7 @@ fn source_markers_and_markdown_literals_keep_their_grammar() {
 fn derivation_uses_the_same_rules_when_the_suffix_is_marked_up() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine
-        .compile(
+        .compile_morphology(
             "n:검증",
             &CompileOptions {
                 expand: ExpandMode::Derivation,

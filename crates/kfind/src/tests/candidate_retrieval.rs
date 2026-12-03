@@ -11,7 +11,7 @@ use super::component_resource;
 fn grouped_conditions_share_prefixes_and_keep_alternative_paths() {
     let matcher = Engine::new()
         .unwrap()
-        .compile(
+        .compile_morphology(
             "(A | B) (C | (D E)) | F",
             &CompileOptions {
                 expand: ExpandMode::Literal,
@@ -60,7 +60,7 @@ fn active_fused_copula_does_not_require_a_fixed_anchor() {
         boundary: BoundaryPolicy::Any,
         ..CompileOptions::default()
     };
-    let standalone = engine.compile("이다", &options).unwrap();
+    let standalone = engine.compile_morphology("이다", &options).unwrap();
     let input = "의사야.".as_bytes();
     assert!(
         standalone
@@ -70,7 +70,7 @@ fn active_fused_copula_does_not_require_a_fixed_anchor() {
     );
     assert_eq!(standalone.candidate_plan().nodes(), &[CandidateExpr::All]);
 
-    let phrase = engine.compile("n:사과 이다", &options).unwrap();
+    let phrase = engine.compile_morphology("n:사과 이다", &options).unwrap();
     let plan = phrase.candidate_plan();
     assert!(plan.accepts("사과".as_bytes()));
     assert!(!plan.accepts(input));
@@ -84,10 +84,13 @@ fn optional_component_anchors_follow_the_installed_resource() {
     };
     let query = "pro:저";
     let input = "전 약간 비린 느낌이었어요.".as_bytes();
-    let bare = Engine::new().unwrap().compile(query, &options).unwrap();
+    let bare = Engine::new()
+        .unwrap()
+        .compile_morphology(query, &options)
+        .unwrap();
     let component = Engine::with_component_resource(component_resource())
         .unwrap()
-        .compile(query, &options)
+        .compile_morphology(query, &options)
         .unwrap();
     assert!(!bare.candidate_plan().accepts(input));
     assert!(!component.find_all_with_routes(input).is_empty());
@@ -119,7 +122,9 @@ fn full_pos_and_user_lexicon_share_the_string_candidate_contract() {
         boundary: BoundaryPolicy::Any,
         ..CompileOptions::default()
     };
-    let matcher = engine.compile("기록모음집 v:꿈묻다", &options).unwrap();
+    let matcher = engine
+        .compile_morphology("기록모음집 v:꿈묻다", &options)
+        .unwrap();
     let text = "기록모음집에 꿈물었다.";
     let matches = matcher.find_all_with_routes(text.as_bytes());
     assert_eq!(matches.len(), 1);

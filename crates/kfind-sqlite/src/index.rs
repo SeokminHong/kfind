@@ -1,7 +1,8 @@
 use std::fmt;
 use std::ops::ControlFlow;
 
-use kfind::{Matcher, RoutedMatch, SearchDiagnostics};
+use kfind::expert::MorphologyMatcher as Matcher;
+use kfind::{RoutedMatch, SearchDiagnostics};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OptionalExtension, Result, Rows, params, params_from_iter};

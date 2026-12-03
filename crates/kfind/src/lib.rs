@@ -1,6 +1,6 @@
 //! In-memory Korean lemma and inflection matching.
 //!
-//! [`Engine`] owns reusable lexicon state. Use [`Engine::compile_search`] to prepare
+//! [`Engine`] owns reusable lexicon state. Use [`Engine::compile`] to prepare
 //! a [`SearchMatcher`] that can search any number of UTF-8 sources.
 
 pub mod expert;
@@ -18,12 +18,13 @@ use kfind_data::{COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, decode_com
 use kfind_matcher::MorphMatcher;
 use kfind_query::{LexiconQueryAnalyzer, QueryPlan, compile_literal_query, compile_query};
 
-pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
-pub use kfind_data::{PredicateFrameError, PredicateFrames};
+#[cfg(feature = "contextual-evidence")]
+use expert::ContextualMatcher;
+use expert::MorphologyMatcher as Matcher;
 #[cfg(feature = "robust")]
-pub use kfind_matcher::robust::{
-    RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RecoverySearchReport,
-    RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, RobustnessPolicy,
+use expert::{RobustMatcher, RobustnessPolicy};
+pub use kfind_data::{
+    DataError, DataErrorKind, PredicateFrameError, PredicateFrames, SourceLocation,
 };
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_matcher::structured::ProjectedConstruction;
@@ -187,7 +188,7 @@ impl Engine {
     }
 
     /// Compiles a query into a matcher that can be reused across inputs.
-    pub fn compile(
+    pub(crate) fn compile_morphology(
         &self,
         query: &str,
         options: &CompileOptions,
@@ -209,20 +210,20 @@ impl Engine {
     }
 
     /// Compiles a physical substring. Whitespace and query syntax are ordinary characters.
-    pub fn compile_literal(&self, text: &str) -> Result<Matcher, CompileMatcherError> {
+    pub(crate) fn compile_literal(&self, text: &str) -> Result<Matcher, CompileMatcherError> {
         let plan = compile_literal_query(text, &self.analyzer)?;
         Ok(Matcher::from(MorphMatcher::new(Arc::new(plan))?))
     }
 
     /// Compiles a query with optional, experimental source recovery.
     #[cfg(feature = "robust")]
-    pub fn compile_robust(
+    pub(crate) fn compile_robust(
         &self,
         query: &str,
         options: &CompileOptions,
         policy: RobustnessPolicy,
     ) -> Result<RobustMatcher, CompileMatcherError> {
-        let matcher = self.compile(query, options)?;
+        let matcher = self.compile_morphology(query, options)?;
         Ok(RobustMatcher::new(
             matcher.inner,
             policy,
@@ -232,25 +233,18 @@ impl Engine {
 
     /// Compiles a Smart query for optional, source-derived contextual evidence.
     #[cfg(feature = "contextual-evidence")]
-    pub fn compile_contextual(
+    pub(crate) fn compile_contextual(
         &self,
         query: &str,
         options: &CompileOptions,
     ) -> Result<ContextualMatcher, CompileMatcherError> {
-        let matcher = self.compile(query, options)?;
+        let matcher = self.compile_morphology(query, options)?;
         let resolver = self
             .component_resource
             .as_ref()
             .map(|resource| kfind_morph::ConstraintResolver::new(Arc::clone(resource)));
         Ok(ContextualMatcher { matcher, resolver })
     }
-}
-
-#[cfg(feature = "contextual-evidence")]
-#[derive(Debug)]
-pub struct ContextualMatcher {
-    matcher: Matcher,
-    resolver: Option<kfind_morph::ConstraintResolver>,
 }
 
 #[cfg(feature = "contextual-evidence")]
@@ -313,12 +307,6 @@ impl ContextualMatcher {
     pub(crate) fn matcher(&self) -> &Matcher {
         &self.matcher
     }
-}
-
-/// A compiled query that searches UTF-8 byte slices.
-#[derive(Debug)]
-pub struct Matcher {
-    inner: Arc<MorphMatcher>,
 }
 
 impl Matcher {
@@ -494,7 +482,9 @@ mod tests {
     #[test]
     fn embedded_engine_compiles_and_reuses_a_matcher() {
         let engine = test_engine();
-        let matcher = engine.compile("걷다", &CompileOptions::default()).unwrap();
+        let matcher = engine
+            .compile_morphology("걷다", &CompileOptions::default())
+            .unwrap();
         let text = "길을 걸어 갔다. 다시 걸었다.";
 
         let matches = matcher.find_all(text.as_bytes());
@@ -512,7 +502,9 @@ mod tests {
     #[test]
     fn find_at_uses_an_absolute_byte_offset() {
         let engine = test_engine();
-        let matcher = engine.compile("걷다", &CompileOptions::default()).unwrap();
+        let matcher = engine
+            .compile_morphology("걷다", &CompileOptions::default())
+            .unwrap();
         let text = "걸었다. 걸었다.";
         let second_start = "걸었다. ".len();
 
@@ -532,7 +524,7 @@ mod tests {
             ..CompileOptions::default()
         };
         let matcher = engine
-            .compile("(사과 | 배) (가격 | 품질)", &options)
+            .compile_morphology("(사과 | 배) (가격 | 품질)", &options)
             .unwrap();
         let text = "사과 가격 배 품질 사과 품질 배 가격";
         let matches = matcher.find_all_with_routes(text.as_bytes());
@@ -601,7 +593,7 @@ mod tests {
             ..CompileOptions::default()
         };
         let matcher = engine
-            .compile("(사과 가격 | (배 | 배) 품질)", &options)
+            .compile_morphology("(사과 가격 | (배 | 배) 품질)", &options)
             .unwrap();
         let text = "사과 가격 배 품질";
         let routed = matcher.find_all_with_routes(text.as_bytes());
@@ -655,7 +647,7 @@ mod tests {
         assert!(engine.component_resource_loaded());
 
         let matcher = engine
-            .compile(
+            .compile_morphology(
                 "가깝다",
                 &CompileOptions {
                     boundary: BoundaryPolicy::Any,
@@ -717,7 +709,7 @@ mod tests {
             for pos in [None, Some(CoarsePos::Verb)] {
                 for expand in [ExpandMode::Inflection, ExpandMode::Derivation] {
                     let matcher = engine
-                        .compile(
+                        .compile_morphology(
                             query,
                             &CompileOptions {
                                 expand,
@@ -743,7 +735,9 @@ mod tests {
     #[test]
     fn invalid_query_preserves_the_compile_error() {
         let engine = test_engine();
-        let error = engine.compile("", &CompileOptions::default()).unwrap_err();
+        let error = engine
+            .compile_morphology("", &CompileOptions::default())
+            .unwrap_err();
 
         assert!(matches!(error, CompileMatcherError::Compile(_)));
     }
@@ -757,7 +751,7 @@ mod tests {
         })
         .unwrap();
 
-        let error = engine.compile("권한", &options).unwrap_err();
+        let error = engine.compile_morphology("권한", &options).unwrap_err();
 
         assert!(matches!(
             error,
@@ -767,7 +761,7 @@ mod tests {
         engine
             .load_component_resource(component_resource())
             .unwrap();
-        let matcher = engine.compile("권한", &options).unwrap();
+        let matcher = engine.compile_morphology("권한", &options).unwrap();
         assert_eq!(matcher.find_all("권한".as_bytes()).len(), 1);
     }
 
@@ -777,7 +771,7 @@ mod tests {
 
         for query in ["adv:빨리", "adv:매우"] {
             assert!(matches!(
-                engine.compile(query, &CompileOptions::default()),
+                engine.compile_morphology(query, &CompileOptions::default()),
                 Err(CompileMatcherError::ComponentResourceRequired)
             ));
         }
@@ -787,7 +781,7 @@ mod tests {
     fn smart_copula_rejects_a_non_predicate_whole_token_without_changing_any() {
         let without_component = Engine::new().unwrap();
         let error = without_component
-            .compile("이다", &CompileOptions::default())
+            .compile_morphology("이다", &CompileOptions::default())
             .unwrap_err();
         assert!(matches!(
             error,
@@ -796,14 +790,14 @@ mod tests {
 
         let with_component = Engine::with_component_resource(component_resource()).unwrap();
         let smart = with_component
-            .compile("이다", &CompileOptions::default())
+            .compile_morphology("이다", &CompileOptions::default())
             .unwrap();
         assert!(smart.find_all("매일".as_bytes()).is_empty());
         assert!(smart.find_all("그건 매일 수도 있어".as_bytes()).is_empty());
         assert_eq!(smart.find_all("학생일 수도 있어".as_bytes()).len(), 1);
 
         let any = without_component
-            .compile(
+            .compile_morphology(
                 "이다",
                 &CompileOptions {
                     boundary: BoundaryPolicy::Any,
@@ -828,7 +822,7 @@ mod tests {
                 true,
             ),
         ] {
-            let matcher = engine.compile("이다", &options).unwrap();
+            let matcher = engine.compile_morphology("이다", &options).unwrap();
             assert_eq!(
                 matcher
                     .find_all(input)
@@ -847,8 +841,10 @@ mod tests {
         };
         let engine = Engine::with_component_resource(component_resource()).unwrap();
         let resource_free = Engine::new().unwrap();
-        let matcher = engine.compile("pro:우리", &options).unwrap();
-        let without_resource = resource_free.compile("pro:우리", &options).unwrap();
+        let matcher = engine.compile_morphology("pro:우리", &options).unwrap();
+        let without_resource = resource_free
+            .compile_morphology("pro:우리", &options)
+            .unwrap();
         for (input, expected) in [
             ("울 아이가 먼저 나왔어요.", Some("울")),
             ("울 것 같다.", None),
@@ -878,9 +874,9 @@ mod tests {
             ..CompileOptions::default()
         };
         let engine = Engine::with_component_resource(component_resource()).unwrap();
-        let matcher = engine.compile("pro:저", &options).unwrap();
+        let matcher = engine.compile_morphology("pro:저", &options).unwrap();
         let plain_engine = Engine::new().unwrap();
-        let plain = plain_engine.compile("pro:저", &options).unwrap();
+        let plain = plain_engine.compile_morphology("pro:저", &options).unwrap();
         for (input, expected) in [
             ("전 약간 비린 느낌이었어요.", Some("전")),
             ("전 정권 인사를 조사했다.", Some("전")),
@@ -896,7 +892,7 @@ mod tests {
         }
         // "전" can modify "정권", and the uncontracted "저는" can precede
         // the independently complete object phrase "정권 인사를".
-        let determiner = engine.compile("det:전", &options).unwrap();
+        let determiner = engine.compile_morphology("det:전", &options).unwrap();
         let ambiguous = "전 정권 인사를 조사했다.";
         assert_eq!(
             determiner
@@ -949,7 +945,7 @@ mod tests {
     fn smart_context_ignores_invalid_utf8_outside_the_bounded_evidence() {
         let engine = contextual_engine();
         let matcher = engine
-            .compile("n:매일", &CompileOptions::default())
+            .compile_morphology("n:매일", &CompileOptions::default())
             .unwrap();
         let mut text = vec![0xff];
         text.extend(std::iter::repeat_n(b' ', 300));
@@ -969,7 +965,7 @@ mod tests {
     fn smart_context_rejects_invalid_utf8_inside_the_bounded_evidence() {
         let engine = contextual_engine();
         let matcher = engine
-            .compile("n:매일", &CompileOptions::default())
+            .compile_morphology("n:매일", &CompileOptions::default())
             .unwrap();
         let mut text = "매일 ".as_bytes().to_vec();
         text.push(0xff);
@@ -1032,7 +1028,7 @@ mod tests {
 
     fn matched_surfaces(engine: &Engine, query: &str, text: &str) -> Vec<String> {
         engine
-            .compile(query, &CompileOptions::default())
+            .compile_morphology(query, &CompileOptions::default())
             .unwrap()
             .find_all(text.as_bytes())
             .into_iter()

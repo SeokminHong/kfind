@@ -6,7 +6,7 @@ For a custom resource profile, load predicate frames with `Engine::load_predicat
 
 ## Stable facade [#facade]
 
-`Engine::search(source, query, SearchQueryOptions::default(), SourceOptions::default())` runs a query once. Use `Engine::compile_search` to prepare a `SearchMatcher` for repeated use. Morphological search finds both NFC and NFD forms by default. `SearchMode::Literal` searches for the query as a source substring.
+`Engine::search(source, query, SearchQueryOptions::default(), SourceOptions::default())` runs a query once. Use `Engine::compile` to prepare a `SearchMatcher` for repeated use. Morphological search finds both NFC and NFD forms by default. `SearchMode::Literal` searches for the query as a source substring. Research matchers are available through `kfind::expert::EngineExt`.
 
 The crate root exports `Engine`, `Matcher`, `ResourceBundle`, compile options, errors, and match-provenance types.
 
@@ -45,7 +45,7 @@ use kfind::{Engine, SearchQueryOptions, SourceOptions};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let engine = Engine::new()?;
-    let matcher = engine.compile_search("v:걷다", SearchQueryOptions::default())?;
+    let matcher = engine.compile("v:걷다", SearchQueryOptions::default())?;
     let result = matcher.search("길을 걸었다.", SourceOptions::default());
     assert_eq!(result.matches.len(), 1);
     Ok(())

@@ -1,6 +1,7 @@
 use std::ops::ControlFlow;
 
-use kfind::{BoundaryPolicy, CompileOptions, Engine, Matcher, NormalizationMode};
+use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
+use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode};
 use kfind_sqlite::{
     SourceIndex, SourceIndexSpec, VerifiedDocument, register_source_index_writer, verify_rows,
 };
@@ -91,7 +92,7 @@ fn existing_rows_fields_and_scope_share_the_matcher_contract() {
     };
     let engine = Engine::new().unwrap();
     for query in ["(n:사과 | n:배) v:먹다", "lit:\"앞\0뒤\"", "j:를", "이다"] {
-        let matcher = engine.compile(query, &options).unwrap();
+        let matcher = engine.compile_morphology(query, &options).unwrap();
         for (field, index) in [("body", &body), ("title", &title)] {
             assert_eq!(
                 run(&db, &matcher, Some(index), field, 10),
@@ -100,7 +101,9 @@ fn existing_rows_fields_and_scope_share_the_matcher_contract() {
             assert!(run(&db, &matcher, Some(index), field, 20).is_empty());
         }
     }
-    let matcher = engine.compile("(n:사과 | n:배) v:먹다", &options).unwrap();
+    let matcher = engine
+        .compile_morphology("(n:사과 | n:배) v:먹다", &options)
+        .unwrap();
     let filter = body
         .candidate_ids(&matcher.candidate_plan())
         .unwrap()
@@ -152,7 +155,7 @@ fn writers_replace_update_rowid_and_roll_back_with_the_index() {
     let index = SourceIndex::open(&tx, BODY.name).unwrap();
     let matcher = Engine::new()
         .unwrap()
-        .compile("lit:사과", &CompileOptions::default())
+        .compile_morphology("lit:사과", &CompileOptions::default())
         .unwrap();
     let old = run(&tx, &matcher, Some(&index), "body", 10);
     assert_eq!(old.len(), 1);
@@ -210,7 +213,7 @@ fn nested_set_conditions_and_sql_limits_preserve_scoped_results() {
         ..CompileOptions::default()
     };
     let matcher = engine
-        .compile("(lit:사과 lit:먹었다 | lit:배) lit:먹었다", &options)
+        .compile_morphology("(lit:사과 lit:먹었다 | lit:배) lit:먹었다", &options)
         .unwrap();
     let expected = run(&db, &matcher, None, "body", 10);
     let lowered = index

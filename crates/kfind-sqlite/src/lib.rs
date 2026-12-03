@@ -11,7 +11,8 @@ use std::error::Error;
 use std::fmt;
 use std::sync::Arc;
 
-use kfind::{CompileOptions, Engine, Matcher, ResourceBundle, RoutedMatch, SearchDiagnostics};
+use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
+use kfind::{CompileOptions, Engine, ResourceBundle, RoutedMatch, SearchDiagnostics};
 use rusqlite::functions::{Context, FunctionFlags};
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, Error as SqlError, Result};
@@ -75,7 +76,7 @@ fn evaluate<T>(
     }
     let body = body.as_str().map_err(user_error)?;
     let query = query.as_str().map_err(user_error)?;
-    let matcher = context.get_or_create_aux(1, |_| engine.compile(query, options))?;
+    let matcher = context.get_or_create_aux(1, |_| engine.compile_morphology(query, options))?;
     search(&matcher, body.as_bytes()).map(Some)
 }
 

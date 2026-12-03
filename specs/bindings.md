@@ -8,7 +8,7 @@
 
 ### 검색 정책과 조합
 
-Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
+Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exact`,
 `broad`, `literal` 모드와 파생형, 구 간격 설정으로 `SearchMatcher`를 만든다. 기본 형태
 검색은 NFC·NFD 앵커를 함께 사용한다. 단일 호출은 `Engine::search` 또는
 `Kfind.search`에서 같은 컴파일·검색 경로를 사용한다.
@@ -216,7 +216,7 @@ let engine = Engine::with_resources(ResourceBundle {
     component: Some(component_bytes),
 })?;
 
-let matcher = engine.compile("권한", &CompileOptions::default())?;
+let matcher = engine.compile_morphology("권한", &CompileOptions::default())?;
 let matches = matcher.find_all("사용자권한을 확인한다.".as_bytes());
 ```
 
