@@ -51,6 +51,14 @@ impl<'a> LogicalRegion<'a> {
         &self.text
     }
 
+    pub(super) fn shift_source(&mut self, offset: usize) {
+        self.identity_start += offset;
+        for run in &mut self.runs {
+            run.source.start += offset;
+            run.source.end += offset;
+        }
+    }
+
     /// Visits map entries in increasing logical and source order.
     pub fn mappings(&self) -> impl Iterator<Item = SourceMapping> + '_ {
         let identity = self.runs.is_empty().then(|| SourceMapping {

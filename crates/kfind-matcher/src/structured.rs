@@ -109,11 +109,20 @@ impl InputFormat {
     pub fn visit<B>(
         self,
         source: &str,
+        visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        self.visit_regions(source, false, visit)
+    }
+
+    fn visit_regions<B>(
+        self,
+        source: &str,
+        line_local: bool,
         mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         match self {
             Self::Raw => visit(LogicalRegion::identity(source, 0)),
-            Self::Markdown => markdown::visit(source, visit),
+            Self::Markdown => markdown::visit_regions(source, line_local, visit),
             Self::Prose => {
                 let mut region = RegionBuilder::new(source);
                 let mut offset = 0;
@@ -127,7 +136,7 @@ impl InputFormat {
                 }
                 region.flush(&mut visit)
             }
-            _ => comments::visit(source, self, true, visit),
+            _ => comments::visit(source, self, true, line_local, visit),
         }
     }
 }

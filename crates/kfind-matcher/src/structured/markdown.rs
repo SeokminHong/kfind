@@ -5,6 +5,28 @@ use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
+mod chunks;
+
+pub(super) fn visit_regions<B>(
+    source: &str,
+    line_local: bool,
+    mut emit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let Some(chunks) = line_local
+        .then(|| chunks::independent_blocks(source))
+        .flatten()
+    else {
+        return visit(source, emit);
+    };
+    for range in chunks {
+        visit(&source[range.clone()], |mut region| {
+            region.shift_source(range.start);
+            emit(region)
+        })?;
+    }
+    ControlFlow::Continue(())
+}
+
 pub(super) fn visit<B>(
     source: &str,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,

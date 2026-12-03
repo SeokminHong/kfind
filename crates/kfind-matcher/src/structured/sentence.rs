@@ -8,7 +8,11 @@ pub(super) struct SentenceText {
     after_stop: bool,
 }
 
-const STOPS: [char; 6] = ['.', '!', '?', '。', '！', '？'];
+pub(super) const STOPS: [char; 6] = ['.', '!', '?', '。', '！', '？'];
+
+pub(super) fn is_hangul(ch: char) -> bool {
+    matches!(ch, '가'..='힣' | '\u{1100}'..='\u{11FF}')
+}
 
 impl SentenceText {
     pub(super) fn source(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
@@ -58,6 +62,6 @@ impl SentenceText {
 
     fn observe(&mut self, ch: char) {
         self.after_stop = STOPS.contains(&ch) && (self.after_hangul || self.after_stop);
-        self.after_hangul = matches!(ch, '가'..='힣' | '\u{1100}'..='\u{11FF}');
+        self.after_hangul = is_hangul(ch);
     }
 }

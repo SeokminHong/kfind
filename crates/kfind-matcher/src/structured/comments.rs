@@ -35,9 +35,10 @@ pub(super) fn visit<B>(
     source: &str,
     format: InputFormat,
     complete_source: bool,
+    line_local: bool,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    let mut region = CommentRegion::new(source, format);
+    let mut region = CommentRegion::new(source, format, line_local);
     let mut previous = None;
     let mut lexer = Comments {
         source,
@@ -169,15 +170,17 @@ struct CommentRegion<'a> {
     ranges: Vec<Range<usize>>,
     has_markdown: bool,
     markdown_enabled: bool,
+    line_local: bool,
 }
 
 impl<'a> CommentRegion<'a> {
-    fn new(source: &'a str, format: InputFormat) -> Self {
+    fn new(source: &'a str, format: InputFormat, line_local: bool) -> Self {
         Self {
             builder: RegionBuilder::new(source),
             ranges: Vec::new(),
             has_markdown: false,
             markdown_enabled: format != InputFormat::SqlComments,
+            line_local,
         }
     }
 
@@ -213,7 +216,9 @@ impl<'a> CommentRegion<'a> {
                 self.builder.verbatim(range.end - text.len()..range.end);
             }
             self.builder.flush(&mut |body| {
-                markdown::visit(body.text(), |region| visit(body.compose(region)))
+                markdown::visit_regions(body.text(), self.line_local, |region| {
+                    visit(body.compose(region))
+                })
             })
         } else if self.markdown_enabled {
             let mut sentence = SentenceText::default();
