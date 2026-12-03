@@ -58,6 +58,28 @@ fn markdown_auto_reports_source_fragments_and_keeps_raw_literal_queries() {
 }
 
 #[test]
+fn structured_summary_counts_physical_lines_and_stops_after_a_hit() {
+    let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
+    file.write_all("검증**했다** 검증**하고**\r\n\r\n**검증했다**".as_bytes())
+        .unwrap();
+    let kfind = env!("CARGO_BIN_EXE_kfind");
+    let execute = |mode: &str, query: &str| {
+        Command::new(kfind)
+            .args(["--embedded", "--text", mode, query])
+            .arg(file.path())
+            .output()
+            .unwrap()
+    };
+    let count = execute("--count", "v:검증하다");
+    assert!(count.status.success());
+    assert_eq!(count.stdout, b"2\n");
+    let quiet = execute("--quiet", "v:검증하다");
+    assert!(quiet.status.success());
+    assert!(quiet.stdout.is_empty());
+    assert_eq!(execute("--quiet", "v:걷다").status.code(), Some(1));
+}
+
+#[test]
 fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
     // The Smart phrase requires a component profile even when the POS lexicon is embedded.
     let resources = tempfile::tempdir().unwrap();

@@ -47,53 +47,69 @@ impl StructuredSearcher {
         format: InputView,
         emit: impl FnMut(SearchRecord) -> bool,
     ) -> Result<FileSearchResult, InputSearchError> {
-        let mut decoded = DecodedSource::default();
+        let mut decoded = DecodedSource {
+            bytes: Vec::new(),
+            line_starts: self.options.capture_records.then(Vec::new),
+            binary_offset: None,
+        };
         self.decoder
             .search_reader(NeverMatch, reader, &mut decoded)?;
         let source = std::str::from_utf8(&decoded.bytes)
             .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
         let diagnostics = SearchDiagnostics::default();
+        let result = FileSearchResult {
+            path,
+            records: Vec::new(),
+            matching_lines: 0,
+            matched_spans: self.options.capture_records.then_some(0),
+            binary_byte_offset: decoded.binary_offset,
+            structural_verification_incomplete: false,
+        };
+        let Some(starts) = decoded.line_starts else {
+            let mut result = result;
+            let mut matched_line_end = 0;
+            matcher.visit_structured_spans(source, format, &diagnostics, |span| {
+                if span.start >= matched_line_end {
+                    result.matching_lines += 1;
+                }
+                if self.options.stop_after_first_match {
+                    return false;
+                }
+                if span.end > matched_line_end {
+                    // Include the line containing the last byte of the match.
+                    let last = span.end - 1;
+                    matched_line_end = source.as_bytes()[last..]
+                        .iter()
+                        .position(|byte| *byte == b'\n')
+                        .map_or(source.len(), |offset| last + offset + 1);
+                }
+                true
+            });
+            result.structural_verification_incomplete =
+                diagnostics.structural_verification_incomplete();
+            return Ok(result);
+        };
         let mut records = Records {
             source: source.as_bytes(),
-            starts: decoded.line_starts,
+            starts,
             options: self.options,
             emit,
             pending: None,
             last_match_end: None,
             next_line: 0,
-            result: FileSearchResult {
-                path,
-                records: Vec::new(),
-                matching_lines: 0,
-                matched_spans: self.options.capture_records.then_some(0),
-                binary_byte_offset: decoded.binary_offset,
-                structural_verification_incomplete: false,
-            },
+            result,
         };
         let mut failed = None;
-        let finished = if self.options.capture_records {
-            matcher.visit_structured_matches(source, format, &diagnostics, |matched| {
-                let span = matched.routed.matched.span.clone();
-                match records.push(span, Some(matched)) {
-                    Ok(keep_reading) => keep_reading,
-                    Err(error) => {
-                        failed = Some(error);
-                        false
-                    }
+        let finished =
+            matcher.visit_structured_matches(source, format, &diagnostics, |matched| match records
+                .push(matched)
+            {
+                Ok(keep_reading) => keep_reading,
+                Err(error) => {
+                    failed = Some(error);
+                    false
                 }
-            })
-        } else if self.options.stop_after_first_match {
-            matcher.visit_structured_spans(source, format, &diagnostics, |_| {
-                records.result.matching_lines = 1;
-                false
-            })
-        } else {
-            matcher.visit_structured_spans(source, format, &diagnostics, |span| {
-                records
-                    .push(span, None)
-                    .expect("summary records do not collect match metadata")
-            })
-        };
+            });
         if let Some(error) = failed {
             return Err(error);
         }
@@ -121,10 +137,9 @@ impl Matcher for NeverMatch {
     }
 }
 
-#[derive(Default)]
 struct DecodedSource {
     bytes: Vec<u8>,
-    line_starts: Vec<usize>,
+    line_starts: Option<Vec<usize>>,
     binary_offset: Option<u64>,
 }
 
@@ -140,7 +155,9 @@ impl Sink for DecodedSource {
     }
 
     fn context(&mut self, _: &Searcher, context: &SinkContext<'_>) -> Result<bool, Self::Error> {
-        self.line_starts.push(self.bytes.len());
+        if let Some(starts) = &mut self.line_starts {
+            starts.push(self.bytes.len());
+        }
         self.bytes.extend_from_slice(context.bytes());
         Ok(true)
     }
@@ -168,11 +185,8 @@ struct Records<'a, F> {
 }
 
 impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
-    fn push(
-        &mut self,
-        span: Range<usize>,
-        matched: Option<ProjectedMatch>,
-    ) -> Result<bool, InputSearchError> {
+    fn push(&mut self, matched: ProjectedMatch) -> Result<bool, InputSearchError> {
+        let span = &matched.routed.matched.span;
         let first = self.starts.partition_point(|start| *start <= span.start) - 1;
         let end = self.starts.partition_point(|start| *start < span.end);
         if self
@@ -192,14 +206,12 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
             matches: Vec::new(),
         });
         pending.lines.end = pending.lines.end.max(end);
-        if let Some(matched) = matched {
-            if pending.matches.len() == MAX_MATCHES_PER_LINE {
-                return Err(InputSearchError::MatchLimitExceeded {
-                    limit: MAX_MATCHES_PER_LINE,
-                });
-            }
-            pending.matches.push(matched);
+        if pending.matches.len() == MAX_MATCHES_PER_LINE {
+            return Err(InputSearchError::MatchLimitExceeded {
+                limit: MAX_MATCHES_PER_LINE,
+            });
         }
+        pending.matches.push(matched);
         Ok(true)
     }
 
@@ -208,9 +220,6 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
             return true;
         };
         self.result.matching_lines += 1;
-        if !self.options.capture_records {
-            return true;
-        }
         let first = pending.lines.start;
         if !self.after_context(first) {
             return false;
@@ -256,9 +265,6 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
     }
 
     fn after_context(&mut self, until: usize) -> bool {
-        if !self.options.capture_records {
-            return true;
-        }
         let Some(end) = self.last_match_end else {
             return true;
         };
