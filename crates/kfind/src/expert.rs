@@ -6,9 +6,19 @@
 
 use kfind_data::DataError;
 
-use crate::{Engine, Matcher};
+use crate::{Engine, Matcher, SearchCompileError, SearchQueryOptions};
 
+pub use crate::structured::{ComponentRequirement, PreparedSearchQuery};
 pub use kfind_query::{Lexicons, QueryComposition, QueryPlan};
+
+/// Plans a query before loading the component required by the distribution profile.
+pub fn prepare_search_query(
+    engine: &Engine,
+    query: &str,
+    options: SearchQueryOptions,
+) -> Result<PreparedSearchQuery, SearchCompileError> {
+    engine.prepare_search_query(query, options)
+}
 
 /// Opt-in constructors for caller-assembled lexicons.
 pub trait EngineExt: Sized {

@@ -139,6 +139,30 @@ fn advanced_file_search_reports_recovered_fragments_and_verification_status() {
 }
 
 #[test]
+fn rejects_advanced_exact_and_broad_before_search() {
+    for mode in ["--exact", "--broad"] {
+        for feature in ["--fuzzy", "--precise"] {
+            let args = Args::try_parse_from(["kfind", mode, feature, "v:걷다"]).unwrap();
+            let mut output = Vec::new();
+            let result = run_with_io(
+                &args,
+                Language::English,
+                "길을 걸었다.".as_bytes(),
+                &mut output,
+                &mut Vec::new(),
+                false,
+                false,
+            );
+            assert!(matches!(
+                result,
+                Err(CliError::Policy(SearchPolicyError::RequiresSmart))
+            ));
+            assert!(output.is_empty());
+        }
+    }
+}
+
+#[test]
 fn predicate_frames_are_only_loaded_for_precision_search() {
     let temp = TempDir::new();
     // A deliberately invalid frame fixture exercises the loader only on precision searches.

@@ -6,8 +6,8 @@
 pub mod expert;
 mod structured;
 pub use structured::{
-    ScopedSearchResult, SearchCompileError, SearchMatcher, SearchMode, SearchQueryOptions,
-    SearchVisitResult, SourceOptions,
+    ScopedSearchResult, SearchCompileError, SearchMatcher, SearchMode, SearchPolicyError,
+    SearchQueryOptions, SearchVisitResult, SourceOptions,
 };
 
 use std::error::Error;
@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use kfind_data::{COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, decode_component_resource};
 use kfind_matcher::MorphMatcher;
-use kfind_query::{LexiconQueryAnalyzer, compile_literal_query, compile_query};
+use kfind_query::{LexiconQueryAnalyzer, QueryPlan, compile_literal_query, compile_query};
 
 #[cfg(feature = "contextual-evidence")]
 pub use kfind_data::PredicateFrames;
@@ -170,7 +170,11 @@ impl Engine {
         query: &str,
         options: &CompileOptions,
     ) -> Result<Matcher, CompileMatcherError> {
-        let plan = Arc::new(compile_query(query, options, &self.analyzer)?);
+        self.compile_plan(Arc::new(compile_query(query, options, &self.analyzer)?))
+            .map(Matcher::from)
+    }
+
+    fn compile_plan(&self, plan: Arc<QueryPlan>) -> Result<MorphMatcher, CompileMatcherError> {
         let requires_component = plan.requires_component_resource();
         let matcher = match &self.component_resource {
             Some(resource) if requires_component || plan.has_optional_component_programs() => {
@@ -179,7 +183,7 @@ impl Engine {
             _ if requires_component => return Err(CompileMatcherError::ComponentResourceRequired),
             _ => MorphMatcher::new(plan),
         }?;
-        Ok(Matcher::from(matcher))
+        Ok(matcher)
     }
 
     /// Compiles a physical substring. Whitespace and query syntax are ordinary characters.
