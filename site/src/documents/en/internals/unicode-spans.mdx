@@ -19,3 +19,13 @@ CLI line and column values follow the contract of each execution surface. The np
 Normalization maps convert verified boundaries back to original offsets. Canonical search rejects an end before a medial or final jamo that completes the same Hangul syllable. The JavaScript API rejects starting offsets inside surrogate pairs.
 
 A phrase starts at the core of its first atom and ends at the last atom's consumed boundary. Each atom's `core` and `token` ranges use the same coordinate system.
+
+<TechnicalList
+  kind="projection"
+  labels={[
+    'Target byte range in the original UTF-8 input',
+    'Byte range if the same input is written in NFC',
+    'JavaScript result. slice(2, 4) reads the two original jamo',
+  ]}
+  legend="Half-open ranges for a canonical search for 가 after an emoji. The NFD anchor finds source bytes [4, 10), which JavaScript returns as UTF-16 [2, 4)."
+/>

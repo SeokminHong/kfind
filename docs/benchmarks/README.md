@@ -405,6 +405,11 @@ Site의 Canonical, query matrix와 Robust explicit-POS 절은 각각 kfind
 `embedded/full-POS × any/smart` 4개 profile과 외부 분석기 고정 설정을 같은 순서로 표시한다.
 각 절은 F1 chart, raw·contract-adjusted confusion matrix와 같은 fixture의 성능 표를 함께
 제공한다. Workload가 다른 행을 합치거나 성능 단위를 공통 점수로 환산하지 않는다.
+검색 워크플로 차트는 `site/scripts/export-workflow-charts.mjs`에서 보고서 JSON과
+압축된 원시 관측을 읽어 생성한다. `site/scripts/render-benchmark-charts.mjs`는 이 값과
+품질 스냅숏을 Apache ECharts로 렌더링해 공개 사이트의 SVG를 만든다. 원문 크기별 시간과 반복 비용은 보고서의 중앙값을
+사용하고, 지연 분포는 개별 질의 시간의 경험적 누적 분포를 사용한다. 한·영 사이트
+빌드가 동일한 차트 데이터를 사용한다.
 Canonical·hard-negative의 contract-positive 분모는 `PNᶜ = TPᶜ + FNᶜ`로 표기한다.
 Recall 개선 보고서는 `PNᶜ`, `FNᶜ`와 `recallᶜ = TPᶜ / PNᶜ`를 함께 기록한다.
 보고서의 `product_workflows`는 에이전트용 `embedded + any + 명시적 품사`와 사람용

@@ -14,29 +14,28 @@ The query lane parses and normalizes the input, resolves [lexicon](/reference/gl
 
 The corpus lane walks files in parallel and scans byte anchors. Regions without an anchor do not run morphological analysis or Unicode-scalar iteration. UTF-8 boundaries, particles, endings, token boundaries, and optional component conditions are checked only at an anchor hit.
 
-```text
-query lane
-  parse → normalize → analyze → compile programs
-                                         │
-corpus lane                              ▼
-  walk files → byte scan → anchor hit → local verify
-                                         │
-                                         ▼
-                              source span + provenance
-```
+<SearchLanes
+  labels={['Compile query', 'Scan source anchors', 'Verify locally']}
+  sourceOffset="Byte offset"
+  result="Source range and provenance"
+  legend="The compiled program and source byte position meet at the local verifier. Passing candidates retain source coordinates and provenance."
+/>
 
 ## Candidate programs [#candidate-programs]
 
 Enumerating every completed [inflection](/reference/glossary#inflection) would make matcher memory grow with [ending](/reference/glossary#ending) chains. `CandidateProgram` separates a fixed anchor from variable suffix consumption.
 
-```text
-CandidateProgram
-├─ anchor: "걸었"
-├─ core_mapping: source projection for 걷다
-├─ consumption: ending-continuation state
-├─ decision: boundary or structural constraint
-└─ origins: [ㄷ irregular, past prefinal ending]
-```
+<TechnicalList
+  kind="candidate"
+  labels={[
+    'Fixed bytes for the scan',
+    'Source range for the query component 걷다',
+    'State for consuming endings after the anchor',
+    'Boundary or structural constraint',
+    'ㄷ irregular and past prefinal ending',
+  ]}
+  legend="Fields of the 걸었 anchor program compiled for v:걷다"
+/>
 
 [Particle](/reference/glossary#particle) and ending continuations share a global DFA or trie. When multiple analyses produce one surface span, execution deduplicates the span and merges [provenance](/reference/glossary#provenance).
 
@@ -50,11 +49,11 @@ When a `smart` candidate requires structural verification, the [component resour
 
 A phrase verifies each [atom](/reference/glossary#atom) independently and joins the verified ranges in query order under `max-gap`. Where a path has an atom with no candidates, the join stops for that path.
 
-```text
-atom 0 spans ─┐
-atom 1 spans ─┼─ ordered join ─ max-gap ─ phrase span
-atom 2 spans ─┘
-```
+<TechnicalArc
+  kind="phrase"
+  labels={['Joined span']}
+  legend="For n:길 v:걷다 in ‘길을 걸었다.’, the matcher joins [0, 6) and [7, 16) in query order. It returns [0, 16) if the one-character gap (a space) satisfies max-gap. Numbers are UTF-8 byte boundaries."
+/>
 
 Single-atom `|` alternatives compile into one logical atom; grouped and phrase alternatives remain paths in an atom graph. One matcher scans unique anchors together and returns each span once.
 
@@ -66,12 +65,16 @@ Default output never collects the entire corpus result. Only `--sort path` buffe
 
 ## Execution-surface responsibilities [#execution-surfaces]
 
-```text
-kfind-cli → kfind-search → kfind-matcher → kfind-morph
-kfind-wasm → kfind ──┬──→ kfind-matcher
-kfind-sqlite → kfind └──→ kfind-query → kfind-morph
-                             kfind-data → lexicons, components, frames
-```
+<TechnicalList
+  kind="dependencies"
+  labels={[
+    'Native line search and file traversal',
+    'Source text through the shared library API',
+    'Query compilation, anchors, and local verification',
+    'Morphology rules, lexicons, and component data',
+  ]}
+  legend="The first line of each row names the caller crates. The second names their main dependencies."
+/>
 
 `kfind-query` parses and analyzes queries and builds candidate programs. `kfind-morph` provides forward morphology rules and bounded source lattices. `kfind-matcher` connects the two for verification, and `kfind-data` reads dictionaries and structural resources. `kfind-search` handles native traversal and line search. `kfind` exposes reusable library APIs, which `kfind-wasm` binds for JavaScript. `kfind-sqlite` verifies source text from index candidates with the same matcher.
 

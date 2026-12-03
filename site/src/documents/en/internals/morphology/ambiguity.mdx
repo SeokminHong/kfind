@@ -16,6 +16,15 @@ Competing independent and compound analyses are compared by exact whole-token pa
 
 `v:가다` under `--boundary smart` matches `간다` in `집에 간다`, but not the particle `가/JKS` in `친구가 왔다`.
 
+<TechnicalList
+  kind="competition"
+  labels={[
+    'Exact whole-nominal path is supported',
+    'The component resource supplies the 산–길 split, so Smart returns 길을 for n:길',
+  ]}
+  legend="Competing analyses for 산길을. The whole nominal path remains available, and the resource-backed 길 component also supports a match."
+/>
+
 ## Semantic limits [#semantic-limits]
 
 Homonyms with identical morphology remain in the result. No topic, sentiment, or agent role is inferred.

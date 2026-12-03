@@ -24,11 +24,15 @@ Multiple analyses for one lemma are preserved. Programs with identical execution
 
 Nominals do not enumerate every particle chain as a complete surface. After a core hit, a verifier reads the remaining suffix through a particle transition table. Vowel-final hosts select `는·가·를·로`, consonant-final hosts select `은·이·을·으로`, with a dedicated condition for `로` after final ㄹ.
 
-```text
-학교 + 에서 + 는  → 학교에서는
-길 + (으)로     → 길로
-집 + 로         → rejected
-```
+<TechnicalList
+  kind="particles"
+  labels={[
+    'Consume 는 after 에서',
+    'Accept 로 after final ㄹ',
+    'Reject 로 after final ㅂ',
+  ]}
+  legend="Particle consumption checks both the chain transition and the host’s final consonant."
+/>
 
 Only registered particle transitions are accepted. `smart` and `token` verify the token boundary after consumption.
 
@@ -37,6 +41,12 @@ Only registered particle transitions are accepted. `smart` and `token` verify th
 Predicate programs separate stem substitution from ending chains. Prefinal endings express tense, honorific meaning, and modality before connective or terminal endings. `먹었겠지만`, for example, is `먹/VV + 었/EP + 겠/EP + 지만/EC`. kfind represents `었` and `겠` as typed consumption states and closes the token with the permitted `지만` transition.
 
 The rule catalog includes present declaratives, adnominal and nominalizing endings, connectives, and bounded continuations. A chain that is absent from the versioned rule data is not inferred merely because it appears grammatically plausible.
+
+<TechnicalArc
+  kind="ending"
+  labels={[]}
+  legend="Ending transitions in 먹었겠지만. After the stem 먹 (VV), the verifier consumes past 었 and conjectural 겠 in order, then completes at the connective 지만."
+/>
 
 ## [Irregular conjugation](/reference/glossary#irregular-conjugation) and contraction [#irregulars-and-contractions]
 
@@ -50,7 +60,7 @@ Contractions such as `보아 → 봐` and `주어 → 줘` decompose and recombi
 
 Auxiliary and compound-internal search uses the same constraint. Internal `가다` in `들어가다` requires a preceding predicate and [connective ending](/reference/glossary#connective-ending), while particle `가` in `친구가` cannot become a verb candidate.
 
-A compound-noun decomposition is used when the source declares components for the complete particle host and no independent analysis competes on the same span. This finds `물` in `물/NNG + 줄기/NNG + 는/JX` but rejects `길` from an alternate decomposition that competes with an independent `산길/NNG` analysis.
+For compound nouns followed by particles, verification uses decompositions supported by the component resource. This finds `물` in `물/NNG + 줄기/NNG + 는/JX` and `길` in `산/NNG + 길/NNG + 을/JKO`.
 
 When the resource completes an auxiliary chain left by a generated program, the `VX + E*` path after the connective must be complete. A source path is used under any of these conditions.
 
@@ -68,4 +78,4 @@ These conditions retain `빼놓을`, `생겨났던`, and `극심해지겠지만`
 
 Because no corpus-wide tokenization is built, large-file scanning stays on the byte-search path. Source-proven internal components and particle-ending boundaries still make the result more precise than a plain substring search.
 
-For a nominal followed by particles, the exact whole-nominal path is selected first. `길` found only in an alternative decomposition of `산길을` is rejected, while the `주의` component declared by the whole analysis of `자본주의` is retained.
+For a nominal followed by particles, verification evaluates the exact whole-nominal path and resource-backed components. The `주의` component in `자본주의는` yields `주의는`, including the particle.

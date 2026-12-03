@@ -20,12 +20,15 @@ Programs share [particle](/reference/glossary#particle) and [ending](/reference/
 
 Each candidate program selects the longest fixed byte sequence that reduces verification work. A one-syllable [anchor](/reference/glossary#anchor) always carries a [boundary](/reference/glossary#boundary) or structural decision.
 
-```text
-걷다
-├─ 걷고 · 걷는 · 걷지 · 걷겠
-├─ 걸어 · 걸었
-└─ 걸으 · 걸은 · 걸을
-```
+<TechnicalList
+  kind="anchors"
+  labels={[
+    'Stem before consonant-initial endings',
+    '아/어 endings and past forms',
+    '으-family endings',
+  ]}
+  legend="Fixed anchors for 걷다. The scan uses bytes shared by the stem variant and its fixed ending material."
+/>
 
 One unique anchor uses `memmem::Finder`. Small multi-anchor inputs merge finder hits directly; larger cumulative scans build one reusable Aho-Corasick automaton. Both paths expose overlapping candidates in the same order.
 

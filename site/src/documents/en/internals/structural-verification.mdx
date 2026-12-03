@@ -8,6 +8,12 @@ A query pattern declares the core range, fine-grained POS, particle and ending t
 
 For example, `사용` in `사용가치를` lies on the complete path `사용 + 가치 + 를`. The two nominals and the following particle must reach the end of the same word to support that range. If a particle allomorph violates the final-consonant constraint, the violation belongs to that path. Other paths over the same span are judged on their own evidence.
 
+<TechnicalArc
+  kind="lattice"
+  labels={[]}
+  legend="The lattice for 산길을. Dots are UTF-8 byte boundaries relative to the token start. The full nominal edge 산길 (solid) and the split 산–길 (dashed) share the particle edge 을."
+/>
+
 ## Graph preparation [#graph-preparation]
 
 Verification shares fine-grained POS sequences from the resource. It computes reachability for nominal prefixes, ending suffixes, and connective boundaries once. Attached auxiliaries, compound predicates, nominalizations, and copulas reuse these morphological facts. It prepares the current word and neighbors as needed and stops at sentence-final punctuation or a newline.
@@ -20,11 +26,27 @@ Syntax Precision checks relations near a single Smart atom, including adnominal 
 
 Frame Precision adds [Korean Basic Dictionary patterns](/internals/resources#resource-layers). It looks up sense-level patterns by each NFC lemma and fine-grained POS supported by the same morphological path. It compares observed particles and clause markers with pattern slots and looks for stronger source evidence when predicates compete for the same object. It defers judgment when no pattern is recorded or no marker is observed. Detailed output exposes possible lemmas and POS tags, relations, and frame support.
 
+<TechnicalArc
+  kind="syntax"
+  labels={['Modifier', 'Object']}
+  legend="In ‘화가가 그린 아름다운 그림을 전시했다.’, 아름다운 modifies 그림, and 을 marks it as the object of 전시했다. The figure shows these two local relations."
+/>
+
 ### Input recovery and range projection [#recovery]
 
 Exploratory runs standard search and uses exact anchors outside the edited portion to propose local edits. Supported edits include space insertion and removal, jamo differences, repetition reduction, syllable transposition, and particle allomorphs. The existing Smart matcher checks the completed form after editing. A complete nominal–particle or predicate path in the original word supplies competing evidence against the applicable edit.
 
 Core and token ranges are projected back through the edit and normalization. An inserted space maps to a zero-length source range. A match that crosses a removed space includes that space in the original. A result requires unambiguous boundary projection, and a standard match takes precedence for the same atom and range. When precision is enabled, the same Syntax or Frame judgment runs on a recovered window with neighboring context. [Policy combinations and usage](/guide/workflows) · [Playground](/playground)
+
+<TechnicalList
+  kind="recovery"
+  labels={[
+    'Exploratory finds an internal space in the local window',
+    'Remove the space and verify noun and particle with Smart',
+    'Project core and token back over the original space',
+  ]}
+  legend="Internal spacing recovery for the query 학교. The analysis input is 학교에서 and the returned token comes from the source as 학 교에서."
+/>
 
 ## Verification failure [#failure]
 

@@ -1,14 +1,16 @@
-import type { DurationChartRow, QualityChartRow } from '../quality-chart';
-
 import { DocumentLocale, useDocumentLocale } from '../../app/i18n';
 import benchmarkSnapshotJson from '../../generated-benchmark/site-morphology.json';
 import searchBaselineSnapshotJson from '../../generated-benchmark/site-search-baseline.json';
-import { DurationChart, QualityChart } from '../quality-chart';
+
+import { BenchmarkChart } from './benchmark-chart';
+import labels from './benchmark-labels.json';
 
 type MorphologyWorkload = 'canonical' | 'query_matrix' | 'robustness';
 
 interface RawQuality {
   readonly f1_percent: number;
+  readonly precision_percent: number;
+  readonly recall_percent: number;
   readonly fn: number;
   readonly fp: number;
   readonly tn: number;
@@ -17,6 +19,8 @@ interface RawQuality {
 
 interface ContractQuality {
   readonly contract_f1_percent: number;
+  readonly contract_precision_percent: number;
+  readonly contract_recall_percent: number;
   readonly contract_fn: number;
   readonly contract_fp: number;
   readonly contract_tn: number;
@@ -51,18 +55,10 @@ interface BenchmarkSnapshot {
   };
 }
 
-interface SearchMetric {
-  readonly f1_percent: number;
-  readonly fn: number;
-  readonly fp: number;
-  readonly tn: number;
-  readonly tp: number;
-}
-
 interface SearchQuality {
-  readonly contract_adjusted: SearchMetric;
+  readonly contract_adjusted: RawQuality;
   readonly id: string;
-  readonly raw: SearchMetric;
+  readonly raw: RawQuality;
 }
 
 interface SearchPerformance {
@@ -89,46 +85,14 @@ const benchmarkSnapshot = benchmarkSnapshotJson as BenchmarkSnapshot;
 const searchBaselineSnapshot =
   searchBaselineSnapshotJson as SearchBaselineSnapshot;
 
-const backendLabels: Readonly<Record<string, string>> = {
-  'kfind-embedded-any': 'kfind embedded · any',
-  'kfind-embedded-smart': 'kfind embedded · smart',
-  'kfind-full-pos-any': 'kfind full POS · any',
-  'kfind-full-pos-smart': 'kfind full POS · smart',
-  kiwi: 'Kiwi',
-  komoran: 'KOMORAN',
-  lindera: 'Lindera',
-  'mecab-ko': 'MeCab-ko',
-};
-
+const backendLabels: Readonly<Record<string, string>> = labels.morphology;
 const searchLabels: Readonly<
   Record<DocumentLocale, Readonly<Record<string, string>>>
-> = {
-  en: {
-    grep_enumerated: 'grep · enumerated surfaces',
-    grep_stem: 'grep · short stems',
-    kfind_any: 'kfind full POS · any',
-    kfind_smart: 'kfind full POS · smart',
-    regex_enumerated: 'Enumerated-surface regex',
-    regex_stem: 'Short-stem regex',
-    rg_enumerated: 'rg · enumerated surfaces',
-    rg_stem: 'rg · short stems',
-  },
-  ko: {
-    grep_enumerated: 'grep · 활용형 열거',
-    grep_stem: 'grep · 짧은 어간',
-    kfind_any: 'kfind full POS · any',
-    kfind_smart: 'kfind full POS · smart',
-    regex_enumerated: '활용형 열거 정규식',
-    regex_stem: '짧은 어간 정규식',
-    rg_enumerated: 'rg · 활용형 열거',
-    rg_stem: 'rg · 짧은 어간',
-  },
-};
+> = labels.search;
 
 const copy = {
   en: {
-    adjusted: 'Contract-adjusted',
-    adjustedCounts: 'TPᶜ / TNᶜ / FPᶜ / FNᶜ',
+    adjustedCounts: 'Contract-adjusted · TP / TN / FP / FN · P / R / F1',
     backend: 'Profile or product',
     captions: {
       canonical:
@@ -146,13 +110,11 @@ const copy = {
     maximum: 'Maximum',
     median: 'Median',
     memory: 'Peak RSS',
-    metric: 'F1',
     minimum: 'Minimum',
     performance: 'Same-workload performance',
     performanceDescription:
       'Fresh processes run one warm-up followed by five measurements. Quality and cost remain separate.',
-    raw: 'Raw',
-    rawCounts: 'Raw TP / TN / FP / FN',
+    rawCounts: 'Raw · TP / TN / FP / FN · P / R / F1',
     searchCaption:
       'F1 from strict gold and fixed contract expectations on the same 112 cases.',
     searchChartDescription:
@@ -171,8 +133,7 @@ const copy = {
     },
   },
   ko: {
-    adjusted: 'Contract-adjusted',
-    adjustedCounts: 'TPᶜ / TNᶜ / FPᶜ / FNᶜ',
+    adjustedCounts: 'Contract-adjusted · TP / TN / FP / FN · P / R / F1',
     backend: '프로필·제품',
     captions: {
       canonical:
@@ -190,13 +151,11 @@ const copy = {
     maximum: '최댓값',
     median: '중앙값',
     memory: 'peak RSS',
-    metric: 'F1',
     minimum: '최솟값',
     performance: '동일 workload 성능',
     performanceDescription:
       'Fresh process에서 warm-up 1회 뒤 5회 측정합니다. 품질과 비용은 하나의 점수로 합치지 않습니다.',
-    raw: 'Raw',
-    rawCounts: 'Raw TP / TN / FP / FN',
+    rawCounts: 'Raw · TP / TN / FP / FN · P / R / F1',
     searchCaption:
       '같은 112개 case에 strict gold와 고정 contract expectation을 적용한 F1입니다.',
     searchChartDescription:
@@ -227,21 +186,11 @@ export function MorphologyEvidence({
 
   return (
     <>
-      <QualityChart
-        adjustedLabel={text.adjusted}
+      <BenchmarkChart
         caption={text.captions[workload]}
+        chart={workload}
         description={text.chartDescription}
-        metricLabel={text.metric}
-        rawLabel={text.raw}
-        rows={comparison.profiles.map((profile) => {
-          const result = requiredEntry(comparison.quality, profile);
-          return {
-            adjusted: adjusted(result).contract_f1_percent,
-            label: backendLabels[profile] ?? profile,
-            raw: result.overall.f1_percent,
-          };
-        })}
-        title={text.titles[workload]}
+        title={`${text.titles[workload]} · F1`}
       />
       <h3>{text.confusion}</h3>
       <div className="table-scroll">
@@ -260,10 +209,15 @@ export function MorphologyEvidence({
               return (
                 <tr key={profile}>
                   <th scope="row">{backendLabels[profile] ?? profile}</th>
-                  <td>{counts(result.overall)}</td>
+                  <td>{qualitySummary(result.overall)}</td>
                   <td>
                     {contract.contract_tp} / {contract.contract_tn} /{' '}
-                    {contract.contract_fp} / {contract.contract_fn}
+                    {contract.contract_fp} / {contract.contract_fn} ·{' '}
+                    {percentages(
+                      contract.contract_precision_percent,
+                      contract.contract_recall_percent,
+                      contract.contract_f1_percent,
+                    )}
                   </td>
                 </tr>
               );
@@ -307,28 +261,14 @@ export function MorphologyEvidence({
 export function SearchBaselineEvidence(): React.JSX.Element {
   const locale = useDocumentLocale();
   const text = copy[locale];
-  const qualityRows: readonly QualityChartRow[] =
-    searchBaselineSnapshot.quality.map((result) => ({
-      adjusted: result.contract_adjusted.f1_percent,
-      label: searchLabels[locale][result.id] ?? result.id,
-      raw: result.raw.f1_percent,
-    }));
-  const durationRows: readonly DurationChartRow[] =
-    searchBaselineSnapshot.performance.methods.map((result) => ({
-      label: searchLabels[locale][result.id] ?? result.id,
-      milliseconds: result.median_ms,
-    }));
 
   return (
     <>
-      <QualityChart
-        adjustedLabel={text.adjusted}
+      <BenchmarkChart
         caption={text.searchCaption}
+        chart="search-quality"
         description={text.searchChartDescription}
-        metricLabel={text.metric}
-        rawLabel={text.raw}
-        rows={qualityRows}
-        title={text.searchStrategy}
+        title={`${text.searchStrategy} · F1`}
       />
       <h3>{text.confusion}</h3>
       <div className="table-scroll">
@@ -346,18 +286,18 @@ export function SearchBaselineEvidence(): React.JSX.Element {
                 <th scope="row">
                   {searchLabels[locale][result.id] ?? result.id}
                 </th>
-                <td>{counts(result.raw)}</td>
-                <td>{counts(result.contract_adjusted)}</td>
+                <td>{qualitySummary(result.raw)}</td>
+                <td>{qualitySummary(result.contract_adjusted)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <h3>{text.searchPerformance}</h3>
-      <DurationChart
+      <BenchmarkChart
         caption={text.searchDurationCaption}
+        chart="search-duration"
         description={text.searchDurationDescription}
-        rows={durationRows}
         title={text.searchPerformance}
       />
       <div className="table-scroll">
@@ -439,6 +379,8 @@ function adjusted(result: QualityResult): ContractQuality {
   return (
     result.contract_adjusted?.overall ?? {
       contract_f1_percent: result.overall.f1_percent,
+      contract_precision_percent: result.overall.precision_percent,
+      contract_recall_percent: result.overall.recall_percent,
       contract_fn: result.overall.fn,
       contract_fp: result.overall.fp,
       contract_tn: result.overall.tn,
@@ -447,8 +389,12 @@ function adjusted(result: QualityResult): ContractQuality {
   );
 }
 
-function counts(result: RawQuality | SearchMetric): string {
-  return `${result.tp} / ${result.tn} / ${result.fp} / ${result.fn}`;
+function qualitySummary(result: RawQuality): string {
+  return `${result.tp} / ${result.tn} / ${result.fp} / ${result.fn} · ${percentages(result.precision_percent, result.recall_percent, result.f1_percent)}`;
+}
+
+function percentages(precision: number, recall: number, f1: number): string {
+  return `${precision.toFixed(2)}% / ${recall.toFixed(2)}% / ${f1.toFixed(2)}%`;
 }
 
 function requiredEntry<Value>(

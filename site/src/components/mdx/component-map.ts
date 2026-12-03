@@ -1,5 +1,3 @@
-import { DurationChart, QualityChart } from '../quality-chart';
-
 import {
   BenchmarkSourceEvidence,
   MorphologyEvidence,
@@ -17,6 +15,8 @@ import {
   Steps,
 } from './components';
 import { GlossaryIndex } from './glossary-index';
+import { SearchLanes, TechnicalArc, TechnicalList } from './technical-figure';
+import { WorkflowPerformance, WorkflowQuality } from './workflow-evidence';
 
 export const mdxComponents = {
   BenchmarkSourceEvidence,
@@ -24,12 +24,15 @@ export const mdxComponents = {
   CodeTitle,
   Eyebrow,
   GlossaryIndex,
-  DurationChart,
   Lead,
   MorphologyEvidence,
-  QualityChart,
   SearchBaselineEvidence,
+  SearchLanes,
   Steps,
+  TechnicalArc,
+  TechnicalList,
+  WorkflowPerformance,
+  WorkflowQuality,
   a: MdxLink,
   pre: MdxPre,
   table: MdxTable,
