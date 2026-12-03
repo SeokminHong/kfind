@@ -73,7 +73,8 @@ impl From<InputFormat> for InputView {
 }
 
 impl InputView {
-    pub(super) fn at(self, offset: usize) -> Self {
+    /// Shifts projected ranges by the decoded byte position of this source slice.
+    pub fn at(self, offset: usize) -> Self {
         Self {
             offset: self.offset + offset,
             ..self
@@ -128,6 +129,34 @@ impl InputView {
         } else {
             0
         }
+    }
+
+    pub(super) fn independent_auto_prefix(self, source: &str) -> Option<(usize, Self)> {
+        if !self.auto {
+            return None;
+        }
+        let (bytes, view) = match self.format {
+            InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments => {
+                (comments::independent_prefix(source), self)
+            }
+            InputFormat::Raw
+                if source
+                    .trim_start_matches([' ', '\t', '\r', '\n'])
+                    .starts_with("//") =>
+            {
+                (comments::independent_prefix(source), self)
+            }
+            InputFormat::Raw | InputFormat::Markdown => {
+                let plain = markdown::independent_prefix(source, true);
+                if plain > 0 || self.format == InputFormat::Raw {
+                    (plain, self.raw_pass())
+                } else {
+                    (markdown::independent_prefix(source, false), self)
+                }
+            }
+            _ => return None,
+        };
+        (bytes > 0).then_some((bytes, view))
     }
 
     pub(super) fn with_line_local_search(self, line_local: bool) -> Self {

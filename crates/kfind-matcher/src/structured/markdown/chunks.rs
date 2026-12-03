@@ -2,6 +2,40 @@ use std::ops::Range;
 
 const TARGET_BLOCK_BYTES: usize = 64 * 1024;
 
+pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
+    let mut cut = 0;
+    let mut end = 0;
+    for line in source.split_inclusive('\n') {
+        let Some(line) = line.strip_suffix('\n') else {
+            break;
+        };
+        let body = line.strip_suffix('\r').unwrap_or(line);
+        if !is_independent_line(body) {
+            break;
+        }
+        if plain {
+            // An unhinted prefix can be followed by Markdown. These physical
+            // lines would have the same searchable text and boundaries there.
+            let sentence = body
+                .trim_end()
+                .trim_end_matches(super::super::sentence::STOPS);
+            if body.starts_with("//")
+                || body.starts_with("/*")
+                || body.contains(['*', '\t'])
+                || sentence.contains(super::super::sentence::STOPS)
+                || !sentence.is_empty() && !ends_independent_sentence(body)
+            {
+                break;
+            }
+        }
+        end += line.len() + 1;
+        if ends_independent_sentence(body) {
+            cut = end;
+        }
+    }
+    cut
+}
+
 /// Batches paragraphs without reference links, block markup, or delimited content spanning lines.
 pub(in super::super) fn independent_blocks(
     source: &str,
@@ -142,7 +176,7 @@ pub(in super::super) fn ends_independent_sentence(line: &str) -> bool {
             .trim_end_matches('*')
             .chars()
             .next_back()
-            .is_some_and(super::super::sentence::is_hangul)
+            .is_some_and(super::super::sentence::is_sentence_word)
 }
 
 #[cfg(test)]
