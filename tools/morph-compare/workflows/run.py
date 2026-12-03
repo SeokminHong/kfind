@@ -30,6 +30,7 @@ RESOURCES = {
     "KFIND_FULL_POS_LEXICON": "full-pos.sha256",
     "KFIND_COMPONENT_RESOURCE": "morphology-component-compact.sha256",
     "KFIND_PREDICATE_FRAMES": "predicate-frames.sha256",
+    "KFIND_ENRICHED_PREDICATES": None,
 }
 SIZES = {
     "quick": [1024],
@@ -335,6 +336,16 @@ def summarize(adapter, dataset, documents, queries, supported, runs):
             "query_p95_ns": median(
                 item["query_ns"]["p95"] for item in metrics if "p95" in item["query_ns"]
             ),
+            "query_p99_ns": median(
+                item["query_ns"]["p99"] for item in metrics if "p99" in item["query_ns"]
+            ),
+            "query_stage_ns": {
+                stage: median(item[stage]["median"] for item in metrics if item[stage])
+                for stage in ("compile_ns", "search_ns", "result_ns")
+            },
+            "serialization_ns": median(
+                run["serialization_ns"] for run in successful if "serialization_ns" in run
+            ),
             "prepared_median_ns": median(
                 item["prepared_query_ns"]["median"]
                 for item in metrics
@@ -470,7 +481,7 @@ def main():
     for key, checksum in RESOURCES.items():
         if raw := os.environ.get(key):
             path = Path(raw).resolve()
-            if digest(path) != (ROOT / "data/generated" / checksum).read_text().strip():
+            if checksum and digest(path) != (ROOT / "data/generated" / checksum).read_text().strip():
                 parser.error(f"{key} does not match {checksum}")
             resources[key] = str(path)
     patterns = args.backend or ["literal-*", "native-*", "wasm-*"]

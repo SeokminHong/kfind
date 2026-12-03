@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>kfind 플랫폼 반환 검증</title>
+<pre id="results">실행 중</pre>
+<script type="module">
+  import { createKfind } from "/browser.js";
+  import initialize from "/generated/kfind.js";
+  import { exercise } from "./platform-workloads.mjs";
+  const output = document.querySelector("#results");
+  try {
+    const report = await exercise(createKfind);
+    const wasm = await initialize();
+    output.textContent = JSON.stringify({ ...report, linearMemory: wasm.memory.buffer.byteLength });
+    output.dataset.complete = "true";
+  } catch (error) {
+    output.textContent = String(error);
+    output.dataset.complete = "false";
+  }
+</script>
+</html>

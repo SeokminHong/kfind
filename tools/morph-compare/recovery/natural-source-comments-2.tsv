@@ -1,0 +1,4 @@
+id	kind	repo	pr	before_revision	after_revision	path	observed	corrected	query	pos	additional_tokens	observed_span	corrected_span
+unity-rotation	letter	Oh-Nahyun/SKKU-GA-Study03		d07db625df1fd8ef87c13780d6579caec592e572	53c8b82d1b4251a9d1399f5927a98889d8b3b2b2	Assets/02.Scripts/Camera/CameraRotate.cs	회저값을 카메라	회전값을 카메라	회전값	n
+python-resize	key-repetition	a66374707-code/oss_tartar-sauce		7eb6dd6cfa08bfa6ba64f2857310a62f211b74ff	d1f6416387ea1a80477ec9351ed3c2bc9dac0079	zone_grid_with_ball.py	바꾸엉야 할뜻	바꾸어야 할뜻	바꾸다	v
+script-webapp	letter	Baekshook/pickle-office		36ad49aa0887a98fd62c6f7cea2ed70264d3b0cd	bb5435a6a7393fbb696a49e0fdd936911e71fda2	server/Code.gs	웹앢 (v2)	웹앱 (v2)	웹앱	n
