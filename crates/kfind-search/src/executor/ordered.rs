@@ -7,7 +7,6 @@ use std::thread;
 
 use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
 use ignore::{DirEntry, Error as IgnoreError, WalkParallel, WalkState};
-use kfind_matcher::MorphMatcher;
 
 use super::writer::{FileMessage, FileStream, WorkerEvent, write_events};
 use super::{
@@ -37,7 +36,7 @@ struct FileJob {
 }
 
 pub(super) struct OrderedExecution<R> {
-    pub matcher: Arc<MorphMatcher>,
+    pub matcher: super::SearchMatcher,
     pub input_options: InputOptions,
     pub execution_options: ExecutionOptions,
     pub stdin_searcher: InputSearcher,
@@ -80,7 +79,7 @@ where
         let mut workers = Vec::with_capacity(worker_threads.max(1));
         for _ in 0..worker_threads.max(1) {
             let jobs = job_receiver.clone();
-            let matcher = Arc::clone(&matcher);
+            let matcher = matcher.clone();
             let cancelled = Arc::clone(&cancelled);
             workers
                 .push(scope.spawn(move || run_worker(jobs, &matcher, input_options, &cancelled)));
@@ -118,7 +117,7 @@ where
                     if let Some(stdin) = stdin.take() {
                         send_stdin(
                             &mut stdin_searcher,
-                            &matcher,
+                            &matcher.standard,
                             stdin,
                             &sender,
                             &cancelled,
@@ -203,11 +202,11 @@ fn collect_entry(entry: Result<DirEntry, IgnoreError>, sender: &Sender<OrderedSo
 
 fn run_worker(
     jobs: Receiver<FileJob>,
-    matcher: &MorphMatcher,
+    matcher: &super::SearchMatcher,
     input_options: InputOptions,
     cancelled: &AtomicBool,
 ) {
-    let mut searcher = match InputSearcher::new(input_options) {
+    let mut searcher = match matcher.searcher(input_options) {
         Ok(searcher) => searcher,
         Err(error) => {
             for job in jobs {
@@ -228,7 +227,7 @@ fn run_worker(
         }
         let FileJob { path, sender } = job;
         let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            searcher.search_path_stream(matcher, &path, |record| {
+            searcher.search_path_stream(&matcher.standard, &path, |record| {
                 send_file_message(&sender, cancelled, FileMessage::Record(record))
             })
         }));

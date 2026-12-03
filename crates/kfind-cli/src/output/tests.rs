@@ -48,6 +48,7 @@ fn match_line(line_number: u64, bytes: &[u8]) -> SearchLine {
         matches: vec![matched_span(start..start + "걸어".len())],
         query_atom_indices: Vec::new(),
         atom_fragments: Vec::new(),
+        recovered_match_indices: Vec::new(),
     }
 }
 
@@ -59,6 +60,7 @@ fn result(records: Vec<SearchRecord>, matching_lines: u64) -> FileSearchResult {
         matched_spans: Some(matching_lines),
         binary_byte_offset: None,
         structural_verification_incomplete: false,
+        status: kfind_matcher::SearchStatus::Complete,
     }
 }
 
@@ -73,6 +75,7 @@ fn standard_output_supports_prefixes_columns_context_and_safe_text() {
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
+            recovered_match_indices: Vec::new(),
         }),
         SearchRecord::ContextBreak,
         SearchRecord::Line(match_line(3, "길을 걸어 갔다.\n".as_bytes())),
@@ -181,6 +184,7 @@ fn json_uses_base64_for_non_utf8_text() {
         matches: Vec::new(),
         query_atom_indices: Vec::new(),
         atom_fragments: Vec::new(),
+        recovered_match_indices: Vec::new(),
     })];
     let options = OutputOptions {
         mode: OutputMode::JsonLines,

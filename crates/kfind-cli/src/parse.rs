@@ -49,6 +49,16 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "질의에 입력한 문자 그대로 원문에서 검색합니다.",
     ),
     (
+        "fuzzy",
+        "Recover nonstandard spelling and keystroke errors.",
+        "비표준 표기와 키 입력 오류를 복구합니다.",
+    ),
+    (
+        "precise",
+        "Verify candidates using local syntax evidence.",
+        "원문의 통사 근거로 후보를 검증합니다.",
+    ),
+    (
         "embedded",
         "Skip the full POS lexicon and use only the embedded lexicon.",
         "full POS lexicon을 건너뛰고 내장 사전만 사용합니다.",

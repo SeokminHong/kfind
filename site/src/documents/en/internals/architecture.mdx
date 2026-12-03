@@ -4,7 +4,7 @@
 
 <Lead>
 
-kfind confines morphology to [query](/reference/glossary#query) compilation and local candidate verification. Corpus-scale work remains byte-[anchor](/reference/glossary#anchor) scanning and bounded output.
+kfind confines morphology to [query](/reference/glossary#query) compilation and local candidate verification. The default native search scans for byte [anchors](/reference/glossary#anchor) a line at a time and streams results.
 
 </Lead>
 
@@ -78,8 +78,10 @@ Default output streams results by file. `--sort path` buffers results from all f
 
 `kfind-query` parses and analyzes queries and builds candidate programs. `kfind-morph` provides forward morphology rules and bounded source lattices. `kfind-matcher` connects the two for verification, and `kfind-data` reads dictionaries and structural resources. `kfind-search` handles native traversal and line search. `kfind` exposes reusable library APIs, which `kfind-wasm` binds for JavaScript. `kfind-sqlite` verifies source text from index candidates with the same matcher.
 
-| Surface      | Responsibility                                 | Resource policy                              |
-| ------------ | ---------------------------------------------- | -------------------------------------------- |
-| CLI          | Filesystem, input encoding, locale, and output | Discovers version-paired installed resources |
-| Rust library | Query compile and match over UTF-8 memory text | Caller supplies resource bytes               |
-| npm / WASM   | JavaScript strings and UTF-16 offsets          | Caller supplies asset bytes                  |
+`kfind-matcher` searches the raw source or logical document and comment regions, depending on the selected scope. For Markdown inside comments, it composes the two mappings and projects matches back to source byte fragments. Recovery and precision for single Smart atoms use the same regions and mapping. The native CLI buffers the decoded file for this path, and JavaScript bindings convert the physical byte ranges to UTF-16.
+
+| Surface      | Responsibility                                 | Resource policy                                                                                          |
+| ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| CLI          | Filesystem, input encoding, locale, and output | Discovers version-paired installed resources                                                             |
+| Rust library | Query compile and match over UTF-8 memory text | Caller supplies resource bytes                                                                           |
+| npm / WASM   | JavaScript strings and UTF-16 offsets          | The default npm factory reads packaged assets. Low-level bindings accept resource bytes from the caller. |

@@ -177,6 +177,8 @@ struct JsonSpan {
     #[serde(skip_serializing_if = "Option::is_none")]
     surface_encoding: Option<&'static str>,
     origins: Vec<JsonOrigin>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recovered: Option<bool>,
 }
 
 impl JsonSpan {
@@ -186,6 +188,7 @@ impl JsonSpan {
         fragments: Option<&AtomFragments>,
         bytes: &[u8],
         plan: &QueryPlan,
+        recovered: bool,
     ) -> Self {
         let surface_bytes = bytes.get(span.token.clone()).unwrap_or_default();
         let (surface, surface_base64, surface_encoding) = match std::str::from_utf8(surface_bytes) {
@@ -216,6 +219,7 @@ impl JsonSpan {
             atom: atom_index,
             core: JsonRange::from(span.core.clone()),
             token: JsonRange::from(span.token.clone()),
+            recovered: recovered.then_some(true),
             core_fragments: fragments.map_or_else(Vec::new, |parts| {
                 parts.core.iter().cloned().map(JsonRange::from).collect()
             }),
@@ -235,6 +239,10 @@ fn json_spans(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonSpan> {
         .iter()
         .enumerate()
         .flat_map(|(match_index, matched)| {
+            let recovered = line
+                .recovered_match_indices
+                .binary_search(&match_index)
+                .is_ok();
             matched
                 .atoms
                 .iter()
@@ -250,11 +258,12 @@ fn json_spans(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonSpan> {
                         line.atom_fragments
                             .get(match_index)
                             .and_then(|atoms| atoms.get(position)),
+                        recovered,
                     )
                 })
         })
-        .map(|(atom_index, span, fragments)| {
-            JsonSpan::new(atom_index, span, fragments, &line.bytes, plan)
+        .map(|(atom_index, span, fragments, recovered)| {
+            JsonSpan::new(atom_index, span, fragments, &line.bytes, plan, recovered)
         })
         .collect()
 }

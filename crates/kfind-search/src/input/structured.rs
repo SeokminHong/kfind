@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use grep_matcher::{Match, Matcher, NoCaptures, NoError};
 use grep_searcher::{Searcher, Sink, SinkContext};
-use kfind_matcher::structured::{InputFormat, InputView, ProjectedMatch};
-use kfind_matcher::{MorphMatcher, SearchDiagnostics};
+use kfind_matcher::structured::{AdvancedSearch, InputFormat, InputView, ProjectedMatch};
+use kfind_matcher::{MorphMatcher, SearchDiagnostics, SearchStatus};
 
 use super::{
     FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
@@ -42,6 +42,7 @@ impl StructuredSearcher {
     pub(super) fn search(
         &mut self,
         matcher: &MorphMatcher,
+        advanced: Option<&AdvancedSearch>,
         path: PathBuf,
         reader: impl Read,
         format: InputView,
@@ -64,11 +65,12 @@ impl StructuredSearcher {
             matched_spans: self.options.capture_records.then_some(0),
             binary_byte_offset: decoded.binary_offset,
             structural_verification_incomplete: false,
+            status: SearchStatus::Complete,
         };
         let Some(starts) = decoded.line_starts else {
             let mut result = result;
             let mut matched_line_end = 0;
-            matcher.visit_structured_spans(source, format, &diagnostics, |span| {
+            let mut observe = |span: Range<usize>| {
                 if span.start >= matched_line_end {
                     result.matching_lines += 1;
                 }
@@ -84,7 +86,15 @@ impl StructuredSearcher {
                         .map_or(source.len(), |offset| last + offset + 1);
                 }
                 true
-            });
+            };
+            if let Some(advanced) = advanced {
+                let (_, status) = advanced.visit(source, format, &diagnostics, |hit| {
+                    observe(hit.routed.matched.span)
+                });
+                result.status = status;
+            } else {
+                matcher.visit_structured_spans(source, format, &diagnostics, observe);
+            }
             result.structural_verification_incomplete =
                 diagnostics.structural_verification_incomplete();
             return Ok(result);
@@ -100,16 +110,20 @@ impl StructuredSearcher {
             result,
         };
         let mut failed = None;
-        let finished =
-            matcher.visit_structured_matches(source, format, &diagnostics, |matched| match records
-                .push(matched)
-            {
-                Ok(keep_reading) => keep_reading,
-                Err(error) => {
-                    failed = Some(error);
-                    false
-                }
-            });
+        let emit = |matched| match records.push(matched) {
+            Ok(keep_reading) => keep_reading,
+            Err(error) => {
+                failed = Some(error);
+                false
+            }
+        };
+        let finished = if let Some(advanced) = advanced {
+            let (finished, status) = advanced.visit(source, format, &diagnostics, emit);
+            records.result.status = status;
+            finished
+        } else {
+            matcher.visit_structured_matches(source, format, &diagnostics, emit)
+        };
         if let Some(error) = failed {
             return Err(error);
         }
@@ -240,6 +254,9 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         let start = self.starts[first];
         let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
         for mut matched in pending.matches {
+            if matched.recovered {
+                record.recovered_match_indices.push(record.matches.len());
+            }
             relative(&mut matched.routed.matched.span, start);
             for atom in &mut matched.routed.matched.atoms {
                 relative(&mut atom.core, start);
@@ -298,6 +315,7 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
+            recovered_match_indices: Vec::new(),
         }
     }
 }

@@ -2,13 +2,14 @@ use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use grep_searcher::{
     BinaryDetection, Encoding, Searcher, SearcherBuilder, Sink, SinkContext, SinkContextKind,
     SinkError, SinkMatch,
 };
-use kfind_matcher::MorphMatcher;
-use kfind_matcher::structured::{AtomFragments, InputFormat, InputScope};
+use kfind_matcher::structured::{AdvancedSearch, AtomFragments, InputFormat, InputScope};
+use kfind_matcher::{MorphMatcher, SearchStatus};
 use kfind_query::PhraseMatch;
 
 use self::line_matcher::LineMatcher;
@@ -91,6 +92,7 @@ pub struct SearchLine {
     pub matches: Vec<PhraseMatch>,
     pub query_atom_indices: Vec<Vec<usize>>,
     pub atom_fragments: Vec<Vec<AtomFragments>>,
+    pub recovered_match_indices: Vec<usize>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -107,6 +109,7 @@ pub struct FileSearchResult {
     pub matched_spans: Option<u64>,
     pub binary_byte_offset: Option<u64>,
     pub structural_verification_incomplete: bool,
+    pub status: SearchStatus,
 }
 
 impl FileSearchResult {
@@ -124,14 +127,23 @@ pub struct InputSearcher {
     searcher: Searcher,
     structured: Option<structured::StructuredSearcher>,
     options: InputOptions,
+    advanced: Option<Arc<AdvancedSearch>>,
 }
 
 impl InputSearcher {
     pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
+        Self::with_advanced(options, None)
+    }
+
+    pub(crate) fn with_advanced(
+        options: InputOptions,
+        advanced: Option<Arc<AdvancedSearch>>,
+    ) -> Result<Self, InputSearchError> {
         Ok(Self {
             searcher: build_searcher(options)?,
             structured: None,
             options,
+            advanced,
         })
     }
 
@@ -174,9 +186,11 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(path);
-        if !format.uses_raw_source(matcher.plan().explicit_literal) {
+        if self.advanced.is_some() || !format.uses_raw_source(matcher.plan().explicit_literal) {
+            let advanced = self.advanced.clone();
             return self.structured()?.search(
                 matcher,
+                advanced.as_deref(),
                 path.to_path_buf(),
                 std::fs::File::open(path)?,
                 format,
@@ -205,10 +219,16 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
-        if !format.uses_raw_source(matcher.plan().explicit_literal) {
-            return self
-                .structured()?
-                .search(matcher, display_path, reader, format, emit);
+        if self.advanced.is_some() || !format.uses_raw_source(matcher.plan().explicit_literal) {
+            let advanced = self.advanced.clone();
+            return self.structured()?.search(
+                matcher,
+                advanced.as_deref(),
+                display_path,
+                reader,
+                format,
+                emit,
+            );
         }
         let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
         let mut sink = MatchSink::new(
@@ -295,6 +315,7 @@ where
                 matched_spans: capture_records.then_some(0),
                 binary_byte_offset: None,
                 structural_verification_incomplete: false,
+                status: SearchStatus::Complete,
             },
             matcher,
             capture_records,
@@ -325,6 +346,7 @@ where
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
+            recovered_match_indices: Vec::new(),
         }))
     }
 }
@@ -358,6 +380,7 @@ where
                 matches,
                 query_atom_indices,
                 atom_fragments: Vec::new(),
+                recovered_match_indices: Vec::new(),
             })));
         }
         Ok(true)

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use kfind_cli::{OutputMode, OutputOptions, OutputWriter};
-use kfind_matcher::MorphMatcher;
+use kfind_matcher::{MorphMatcher, SearchStatus};
 use kfind_query::QueryPlan;
 use kfind_search::{FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
 use libfuzzer_sys::fuzz_target;
@@ -15,6 +15,11 @@ fuzz_target!(|data: &[u8]| {
     let fixture = fixture();
     let matches = fixture.matcher.find_all_with_meta(data);
     let matched_spans = matches.len() as u64;
+    let recovered_match_indices = if !matches.is_empty() && data.len().is_multiple_of(2) {
+        vec![0]
+    } else {
+        Vec::new()
+    };
     let result = FileSearchResult {
         path: PathBuf::from("<fuzz>"),
         records: vec![
@@ -26,6 +31,7 @@ fuzz_target!(|data: &[u8]| {
                 matches,
                 query_atom_indices: Vec::new(),
                 atom_fragments: Vec::new(),
+                recovered_match_indices,
             }),
             SearchRecord::ContextBreak,
         ],
@@ -33,6 +39,7 @@ fuzz_target!(|data: &[u8]| {
         matched_spans: Some(matched_spans),
         binary_byte_offset: None,
         structural_verification_incomplete: false,
+        status: SearchStatus::Complete,
     };
     let options = OutputOptions {
         mode: OutputMode::JsonLines,

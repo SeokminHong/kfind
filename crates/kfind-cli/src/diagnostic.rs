@@ -35,6 +35,23 @@ impl Display for LocalizedCliError<'_> {
             ),
             CliError::Options(error) => write_compile_option(error, self.language, formatter),
             CliError::Data(error) => data::write_error(error, self.language, formatter),
+            CliError::Frames { path, source } => write!(
+                formatter,
+                "{}: {}",
+                path.display(),
+                self.language.select(
+                    match source {
+                        kfind_data::PredicateFrameError::Schema => "invalid predicate frame format",
+                        kfind_data::PredicateFrameError::Source =>
+                            "invalid predicate frame source digest",
+                        kfind_data::PredicateFrameError::PayloadDigest =>
+                            "invalid predicate frame payload digest",
+                        kfind_data::PredicateFrameError::Records =>
+                            "invalid predicate frame records",
+                    },
+                    &source.to_string(),
+                )
+            ),
             CliError::Compile(error) => write_compile_error(error, self.language, formatter),
             CliError::Matcher(error) => write_matcher_error(error, self.language, formatter),
             CliError::Search(error) => write_search_error(error, self.language, formatter),

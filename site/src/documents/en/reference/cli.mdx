@@ -16,21 +16,16 @@ kfind --broad --json 'n:사용자 v:검증하다' src
 
 ### Precision search and recovery [#optional-search]
 
-`kfind-contextual-evidence` reads one JSON query per line. Its first two arguments are the Full POS and component paths. Pass `-` as the final argument to run Syntax, or pass a predicate frame path to run Frame. Result ranges use UTF-8 byte offsets.
+`--fuzzy` recovers Dubeolsik keystroke errors and nonstandard spelling. `--precise` verifies candidates with local syntax evidence. Both options can apply to a single Smart query atom. The native CLI also uses predicate frames with `--precise` when `krdict.kfpf` is installed in its data path.
 
 ```bash
-cargo build --release --locked -p kfind-cli --features contextual-evidence --bin kfind-contextual-evidence
-printf '%s\n' '{"id":"example","query":"v:먹다","text":"사과를 먹었다.","precision":true}' |
-  target/release/kfind-contextual-evidence "$full_pos" "$component" -
+kfind --fuzzy 안내소 docs
+kfind --precise 살다 docs
+printf '// 답이 아니**다면** 고칩니다.\n' |
+  kfind --comments --fuzzy --precise --json 'adj:아니다'
 ```
 
-Use the Exploratory policy on `kfind-robust` to try supported edits. This query returns the range of the original `아니다면` and the repaired analysis text `아니라면`.
-
-```bash
-cargo build --release --locked -p kfind-cli --features robust --bin kfind-robust
-printf '답이 아니다면 고칩니다.\n' |
-  target/release/kfind-robust 아니다 --pos adjective --policy exploratory
-```
+Recovered JSON results include `recovered: true`. When verification is unavailable or incomplete, the CLI emits the verified results and status, then exits with code 2.
 
 ## npm CLI [#npm]
 

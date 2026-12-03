@@ -9,16 +9,19 @@ use std::sync::Arc;
 
 use kfind_data::{
     COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, DataError, MAX_COMPONENT_RESOURCE_BYTES,
-    MAX_POS_LEXICON_BYTES, decode_component_resource, decode_pos_lexicon, parse_user_lexicon_toml,
+    MAX_POS_LEXICON_BYTES, PredicateFrameError, PredicateFrames, decode_component_resource,
+    decode_pos_lexicon, parse_user_lexicon_toml,
 };
-use kfind_matcher::{MorphMatcher, MorphMatcherBuildError};
+use kfind_matcher::structured::AdvancedSearch;
+use kfind_matcher::{MorphMatcher, MorphMatcherBuildError, SearchStatus};
 use kfind_query::{
     CompileError, CompileOptionError, ExpandMode, LexiconQueryAnalyzer, Lexicons,
     compile_literal_query, compile_query, parse_query,
 };
 use kfind_search::{
     ExecutionOptions, InputEncoding, InputOptions, ResultOrder, SearchConfig, SearchEvent,
-    SearchRunError, SearchSummary, WalkOptions, execute_search_with_stdin, resolve_search_paths,
+    SearchMatcher, SearchRunError, SearchSummary, WalkOptions, execute_search_with_stdin,
+    resolve_search_paths,
 };
 use serde::Serialize;
 
@@ -31,6 +34,7 @@ use crate::{
 const FULL_POS_FILE: &str = "lexicon.bin";
 const COMPONENT_RESOURCE_FILE: &str = "morphology-component-compact.kfc";
 const ENRICHED_PREDICATES_FILE: &str = "predicates.enriched.tsv";
+const PREDICATE_FRAMES_FILE: &str = "krdict.kfpf";
 const MAX_TEXT_RESOURCE_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -142,21 +146,43 @@ where
     .map_err(CliError::Compile)?;
     let component_path = if plan.requires_component_resource() {
         Some(resolve_component_resource(args)?)
-    } else if plan.has_optional_component_programs() {
+    } else if plan.has_optional_component_programs() || args.fuzzy || args.precise {
         component_candidates(args)
             .into_iter()
             .find(|path| path.is_file())
     } else {
         None
     };
-    let matcher = if let Some(path) = component_path {
-        let resource = Arc::new(load_component_resource(&path)?);
-        MorphMatcher::with_component_resource(Arc::clone(&plan), resource)
+    let component = component_path
+        .as_deref()
+        .map(load_component_resource)
+        .transpose()?
+        .map(Arc::new);
+    let matcher = if let Some(resource) = &component {
+        MorphMatcher::with_component_resource(Arc::clone(&plan), Arc::clone(resource))
     } else {
         MorphMatcher::new(Arc::clone(&plan))
     }
     .map(Arc::new)
     .map_err(CliError::Matcher)?;
+    let matcher = if args.fuzzy || args.precise {
+        let mut advanced =
+            AdvancedSearch::new(Arc::clone(&matcher), component, args.fuzzy, args.precise);
+        if args.precise
+            && let Some(path) = resolve_predicate_frames(args)
+        {
+            let bytes = fs::read(&path).map_err(|source| CliError::Read {
+                path: path.clone(),
+                source,
+            })?;
+            let frames = PredicateFrames::decode(&bytes)
+                .map_err(|source| CliError::Frames { path, source })?;
+            advanced = advanced.with_frames(frames);
+        }
+        SearchMatcher::with_advanced(matcher, advanced)
+    } else {
+        SearchMatcher::from(matcher)
+    };
     let paths = resolve_search_paths(&args.paths, stdin_is_terminal);
     let output_options = OutputOptions::from_args_with_language(
         args,
@@ -186,7 +212,11 @@ where
             .write_record(path, record, &plan)
             .map_err(output_error_as_io),
         SearchEvent::FileEnd(result) => {
-            if result.structural_verification_incomplete {
+            if result.status != SearchStatus::Complete {
+                stderr.write_all(b"kfind: ")?;
+                write_safe_path(stderr, &result.path)?;
+                writeln!(stderr, ": {}", result.status.as_str())?;
+            } else if result.structural_verification_incomplete {
                 stderr.write_all(b"kfind: ")?;
                 write_safe_path(stderr, &result.path)?;
                 stderr.write_all(b": structural_verification_incomplete: ")?;
@@ -470,6 +500,20 @@ fn load_component_resource(path: &Path) -> Result<ComponentResource, CliError> {
 
 fn resolve_component_resource(args: &Args) -> Result<PathBuf, CliError> {
     require_component_candidate(component_candidates(args))
+}
+
+fn resolve_predicate_frames(args: &Args) -> Option<PathBuf> {
+    let directory = args
+        .data_dir
+        .clone()
+        .or_else(|| env::var_os("KFIND_DATA_DIR").map(PathBuf::from));
+    if let Some(directory) = directory {
+        let path = directory.join(PREDICATE_FRAMES_FILE);
+        return path.is_file().then_some(path);
+    }
+    auto_data_candidates(PREDICATE_FRAMES_FILE)
+        .into_iter()
+        .find(|path| path.is_file())
 }
 
 fn component_candidates(args: &Args) -> Vec<PathBuf> {
@@ -780,12 +824,22 @@ pub enum CliError {
     MissingQuery,
     Options(CompileOptionError),
     Data(DataError),
+    Frames {
+        path: PathBuf,
+        source: PredicateFrameError,
+    },
     Compile(CompileError),
     Matcher(MorphMatcherBuildError),
     Search(SearchRunError),
     Output(OutputError),
-    Read { path: PathBuf, source: io::Error },
-    ResourceTooLarge { path: PathBuf, limit: usize },
+    Read {
+        path: PathBuf,
+        source: io::Error,
+    },
+    ResourceTooLarge {
+        path: PathBuf,
+        limit: usize,
+    },
     MissingData(PathBuf),
     MissingComponent(Box<[PathBuf]>),
     Stderr(io::Error),
@@ -799,6 +853,7 @@ impl Display for CliError {
             Self::MissingQuery => formatter.write_str("a search query is required"),
             Self::Options(error) => Display::fmt(error, formatter),
             Self::Data(error) => Display::fmt(error, formatter),
+            Self::Frames { path, source } => write!(formatter, "{}: {source}", path.display()),
             Self::Compile(error) => Display::fmt(error, formatter),
             Self::Matcher(error) => Display::fmt(error, formatter),
             Self::Search(error) => Display::fmt(error, formatter),
@@ -834,6 +889,7 @@ impl Error for CliError {
             Self::MissingQuery => None,
             Self::Options(error) => Some(error),
             Self::Data(error) => Some(error),
+            Self::Frames { source, .. } => Some(source),
             Self::Compile(error) => Some(error),
             Self::Matcher(error) => Some(error),
             Self::Search(error) => Some(error),

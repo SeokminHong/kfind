@@ -9,7 +9,7 @@ mod executor_tests;
 
 pub use executor::{
     ExecutionOptions, ResultOrder, SearchConfig, SearchEvent, SearchIssue, SearchIssueKind,
-    SearchRunError, SearchSummary, execute_search, execute_search_with_stdin,
+    SearchMatcher, SearchRunError, SearchSummary, execute_search, execute_search_with_stdin,
 };
 pub use input::{
     FileSearchResult, InputEncoding, InputFormatSelection, InputOptions, InputSearchError,
