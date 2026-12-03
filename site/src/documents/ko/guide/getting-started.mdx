@@ -2,7 +2,7 @@
 
 # 설치와 첫 검색
 
-네이티브 CLI로 활용형을 찾고 결과를 읽는 최소 절차입니다. Node.js를 사용한다면 아래 [npm 경량 CLI](#npm-installation)를 선택할 수 있습니다. 파일 탐색과 출력 형식의 차이는 [설치와 CLI 선택](/guide/installation)에 정리되어 있습니다.
+네이티브 CLI는 일치한 줄을 출력하고, [npm CLI](#npm-installation)는 일치한 문자열을 출력합니다. 두 실행 방식의 자원과 파일 탐색은 [설치 안내](/guide/installation)에 나와 있습니다.
 
 ## 네이티브 CLI 설치 [#cli-installation]
 
@@ -36,10 +36,10 @@ kfind -n 걷다 src docs
 Node.js 20 이상에서는 다음 명령으로 같은 표제어를 검색할 수 있습니다. npm CLI는 일치한 부분 문자열을 출력하며 네이티브의 줄 출력과 다릅니다.
 
 ```bash
-printf '길을 걸었다.\n' | npx @kfind/kfind@1.1.0 --pos verb 걷다
+printf '길을 걸었다.\n' | npx @kfind/kfind --pos verb 걷다
 ```
 
-애플리케이션에서 문자열을 검색하려면 [JavaScript API](/reference/javascript)를 사용합니다. 패키지의 full POS, enriched predicate와 component를 읽어 Engine에 전달합니다. [npm 리소스](/reference/resources#npm-assets)
+[JavaScript API](/reference/javascript)는 파일을 읽는 CLI와 별도로 문자열 검색을 제공합니다.
 
 ## 품사, 구와 대안 검색 [#pos-and-phrase]
 
@@ -62,7 +62,7 @@ kfind --literal 걸었다 docs
 kfind --boundary any --pos verb --json 걷다 src
 ```
 
-[JSON Lines](/reference/jsonl)는 네이티브의 byte 좌표와 npm의 UTF-16 좌표를 구분합니다. 결과가 없다는 상태는 관련 내용이 전혀 없다는 보장이 아닙니다.
+네이티브의 [JSON Lines](/reference/jsonl)는 바이트 좌표를, npm의 JSON Lines는 UTF-16 코드 단위 좌표를 사용합니다.
 
 ## 에이전트 통합 [#agent-skill]
 

@@ -1,48 +1,35 @@
 <Eyebrow>GET STARTED · OVERVIEW</Eyebrow>
 
-# kfind, a Korean inflection search engine
+# kfind
 
 <Lead>
 
-Search for `걷다` to find `걷고`, `걸어`, and `걸었다`. kfind collects inflected forms of Korean [lemmas](/reference/glossary#lemma) in files and source code, preserving their source positions and derivation evidence.
+kfind searches Korean text by [lemma](/reference/glossary#lemma) and part of speech, returning the ranges where matching forms occur in the original text. A query can cover particle combinations, predicate inflections, registered derivations, and ordered phrases.
 
 </Lead>
 
-See [migration to 2.0](/guide/migration-2) for API and resource differences between the public release and the development version.
+## A search example [#product-purpose]
+
+A verb query for `걷다` covers forms such as `걷고`, `걸어`, and `걸었다`. This command finds `걸었다` in standard input and prints the matching line.
 
 ```bash
 printf '길을 걸었다.\n' | kfind --pos verb 걷다
 ```
 
-Use the [playground](/playground) to compare inputs and results without installing anything.
+[Installation and first search](/guide/getting-started) · [Playground](/playground)
 
-## First search and documentation [#product-purpose]
+## Where kfind runs [#usage-profiles]
 
-Choose your runtime, then follow the first-search guide. Usage pages explain how to search; reference pages specify exact fields and values.
+The [native CLI](/reference/cli#native) walks files and directories and prints matching lines with optional context. The [npm CLI](/reference/cli#npm) reads UTF-8 input in Node.js and reports individual matches.
 
-- [Installation and CLI selection](/guide/installation) compares the native CLI with the lightweight npm CLI.
-- [Installation and first search](/guide/getting-started) walks through a command and its results.
-- [Recipes](/cli/recipes) provide queries for code exploration and documentation searches.
-- [Results and diagnostics](/cli/diagnostics) explain no matches, errors, and search limits.
+The [Rust API](/reference/rust) and [JavaScript API](/reference/javascript) search text in memory. Reuse a compiled matcher to run the same query across documents. [Agent integration](/agents) provides commands for installing a search workflow and session settings.
 
-## Usage environments [#usage-profiles]
+## What a search can match [#grammar-scope]
 
-Use the native CLI for file and repository searches with ignore rules, context output, and streaming input. The lightweight npm CLI searches UTF-8 text in Node.js with different traversal rules and JSON output. Their outputs are not interchangeable.
+The default Smart boundary checks morphological components and how they combine in the source. For a single Smart atom, Syntax Precision uses the local grammatical structure and Frame Precision also tests how dictionary patterns support argument attribution. Analyses remain candidates when morphology and grammar support them equally. [Search policies and use cases](/guide/workflows)
 
-Coding agents follow the [search workflow](/agents/workflow) to inspect the context of broadly collected candidates. Before registering instructions and hooks automatically, read about [integration behavior and removal](/agents/skills).
+## How search runs [#search-directed-morphology]
 
-Use the [JavaScript API](/reference/javascript) or [Rust API](/reference/rust) to search strings in an application. [JSON Lines](/reference/jsonl) specifies CLI output and its coordinate systems.
+kfind compiles fixed anchors and verification rules from the query. An anchor hit runs the associated candidate programs, which check particles, endings, and component boundaries. Accepted matches carry source coordinates and morphological evidence.
 
-## Search scope and limits [#grammar-scope]
-
-kfind finds nouns with particles, verb and adjective endings, irregular inflections, and ordered phrases with explicit parts of speech.
-
-The default Smart boundary checks source components and how they combine. Syntax uses local grammatical relations to narrow competing analyses. Frame also tests whether dictionary patterns support attributing the observed arguments to a predicate. For example, `걷다` and `걸다` share the surface form `걸어`. Analyses remain candidates where the grammatical evidence is inconclusive.
-
-See [search policies and use cases](/guide/workflows) for combinations of Literal, inflection and derivation, Token and Any, contextual precision, and experimental input recovery.
-
-## Search engine structure [#search-directed-morphology]
-
-kfind compiles inflection rules and fixed anchors from the query. It finds those anchors in the source, checks nearby particles, endings, and component relations, then returns matching source ranges. The [search pipeline](/internals/pipeline) walks through an example.
-
-Reuse a matcher to run the same query across documents. Services with a persistent index can retrieve candidate documents using necessary conditions and verify the original text. [Architecture](/internals/architecture) · [Quality and execution costs](/benchmarks)
+[Search pipeline](/internals/pipeline) · [Architecture](/internals/architecture) · [Quality and execution costs](/benchmarks)

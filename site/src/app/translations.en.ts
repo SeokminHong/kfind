@@ -37,7 +37,7 @@ export const englishTranslation: Readonly<
   'metadata.benchmark_performance.browser_title':
     'kfind Performance Measurement: Throughput, Startup, and Memory',
   'metadata.benchmarks.browser_title':
-    'Latest Korean Morphology Search Benchmarks | kfind',
+    'Korean Morphology Search Benchmarks | kfind',
   'metadata.benchmarks.description':
     'Quality and performance contracts with raw and contract-adjusted metrics.',
   'metadata.benchmarks.title': 'Benchmarks',
@@ -61,7 +61,7 @@ export const englishTranslation: Readonly<
   'metadata.overview.browser_title':
     'kfind | Korean Lemma & Inflection Search Engine',
   'metadata.overview.description':
-    'Search 걷다 and find 걷고, 걸어, and 걸었다. kfind is a fast Korean lemma and inflection search engine for files, source code, and documentation through its CLI, Rust, and WebAssembly interfaces.',
+    'kfind searches Korean text by lemma and part of speech and returns matching source ranges. It is available through the CLI, Rust, JavaScript, and WebAssembly.',
   'metadata.overview.title': 'Korean morphology search',
   'metadata.playground.description':
     'Run the kfind WebAssembly search engine in the browser.',

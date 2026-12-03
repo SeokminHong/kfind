@@ -29,10 +29,6 @@ CURRENT_VERSION_FILES = (
     Path("packages/contextual/package.json"),
     Path("packages/contextual/README.md"),
     Path("site/package.json"),
-    Path("site/src/documents/en/guide/getting-started.mdx"),
-    Path("site/src/documents/en/guide/installation.mdx"),
-    Path("site/src/documents/ko/guide/getting-started.mdx"),
-    Path("site/src/documents/ko/guide/installation.mdx"),
     Path("specs/kfind.md"),
 )
 LOCKFILE_MANIFESTS = (
