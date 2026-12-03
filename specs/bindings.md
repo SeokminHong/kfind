@@ -19,7 +19,8 @@ Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
 기존 질의 순서, 대안 및 구 간격에 따라 결합한다. 하나 이상의 복구 범위를 포함한
 일치는 복구로 표시한다. 복구와 정밀 검증은 Smart의 원문 후보에 적용한다.
 Exact·Broad·Literal에 복구 또는 정밀 검증을 함께 요청하면 컴파일 오류를 반환한다.
-ES module의 `createKfind()`는 패키지의 Full POS와 확장 용언을 준비한다. 질의 계획에서
+ES module의 `createKfind()`는 패키지의 확장 용언을 준비하고 첫 형태 질의의
+컴파일에서 Full POS를 검증한다. 질의 계획에서
 성분이 필요하면 compact 성분 자료를 검증하고 Precise 검색은 용언 문형도 검증한다.
 Node.js는 이때 각 파일을 읽는다. 브라우저는 동기 컴파일에 사용할 bytes를 생성 단계에서
 받는다. 직접 구성한 프로필의 Precise 결과에는 선택한 통사 또는 통사·문형 정책을
