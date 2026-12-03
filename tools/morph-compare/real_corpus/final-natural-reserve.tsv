@@ -1,0 +1,14 @@
+# Frozen before search. Document, POS, lemma, paragraph and exact source forms.
+poem	verb	가다	3=가실	7=가실	8=가시는	10=가시옵소서	12=가실
+poem	verb	보다	2=보기가	11=보기가
+poem	verb	흘리다	13=흘리오리다
+poem	pronoun	나	2=나	11=나
+poem	noun	향로
+privacy	noun	개인정보	1=개인정보 개인정보의 개인정보만을	2=개인정보의 개인정보를	3=개인정보의 개인정보의	4=개인정보의 개인정보를	5=개인정보 개인정보의	6=개인정보를	7=개인정보를 개인정보
+privacy	verb	처리하다	2=처리하여야	6=처리하여야	7=처리하여도
+privacy	verb	보장되다	3=보장되도록
+privacy	verb	피우다
+museum	noun	향로	3=향로를 향로	4=향로 향로는	6=향로 향로와 향로가	7=향로	8=향로	9=향로가 향로	10=향로는	11=향로 향로의 향로는	12=향로	13=향로	14=향로가	15=향로가 향로는
+museum	verb	피우다	4=피우는 피우면	14=피우는 피웠는지	15=피우는 피우는
+museum	verb	떠받치다	2=떠받치고	11=떠받치고
+museum	verb	흘리다
