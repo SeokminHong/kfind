@@ -10,11 +10,11 @@ Each rule has a stable ID plus canonical positives and crossing or hard negative
 
 ## Bounded rules [#bounded-rules]
 
-Particle and ending chains, derivational affixes, and compound continuations use closed transition tables. The engine does not generalize unknown lemmas or paths that lack observed source components.
+Particle and ending chains, derivational affixes, and compound continuations use combinations defined in transition tables. The lexicon supplies evidence for lemmas, and the source text supplies evidence for component paths.
 
-Full-POS and enriched resources broaden coverage without changing transition semantics in the core grammar engine.
+Full-POS and enriched resources supply more entries and analyses for the shared transition rules.
 
-`v:걷다` matches the registered standard inflection `걸어`. The misspelling `거러` and arbitrary forms absent from rule data do not match under the default `robustness=off` behavior.
+With the default `robustness=off`, `v:걷다` matches `걸어` through a registered standard inflection. Source forms that require a spelling edit, such as `거러`, belong to input recovery.
 
 ## Non-goals [#non-goals]
 

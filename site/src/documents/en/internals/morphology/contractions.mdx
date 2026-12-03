@@ -8,13 +8,13 @@
 
 No syllable is generated from phonetic similarity outside the permitted combination table.
 
-`v:보다` matches `봐` under inflection. `lit:보다` performs no morphological assembly and therefore does not match the same source `봐`.
+`v:보다` matches the contracted form `봐` with inflection enabled. `lit:보다` searches for the literal string `보다`.
 
 ## Zero surfaces [#zero-surfaces]
 
-Some source analyses contain grammatical nodes without independent surface spans. A zero surface explains the relationship between adjacent components and creates no new search span.
+A zero surface marks a grammatical relationship between neighboring components that has no written form of its own.
 
-A query core cannot be satisfied only by zero surfaces. It requires an observable anchor and non-empty core.
+A query core requires an observable anchor and a source span of positive length.
 
 ## Span preservation [#spans]
 

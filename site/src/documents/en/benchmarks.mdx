@@ -22,7 +22,7 @@ The query matrix applies multiple positive and negative queries to each sentence
 
 Raw metrics preserve the source corpus gold. TP, FP, TN, FN, precision, recall, and F1 are reported without modification.
 
-Contract-adjusted metrics apply a registry fixed before product execution to the same predictions. It may reclassify semantically indistinguishable homographs, source-aligned internal components, and gold-span errors. Only nonstandard input outside the product contract may be excluded. Unsupported or expensive grammar remains in the denominator.
+Contract-adjusted scoring applies case decisions fixed before execution to the same predictions. The product input contract defines the adjusted denominator. See the [quality contract](/benchmarks/contract) for the grounds for reclassification and exclusion.
 
 A contract-adjusted confusion matrix adds a superscript c to each raw abbreviation: TPᶜ, FPᶜ, TNᶜ, and FNᶜ. A dataset without contract reviews keeps its raw expectations and records a reviewed-case count of zero.
 
@@ -78,9 +78,9 @@ A separate release audit with enriched predicates scored any match in the docume
 
 This frozen regex-baseline snapshot uses its own measured revision. Seven full-POS morphology queries with explicit POS run once with any and once with smart. The results are compared with a regex that manually enumerates inflected surfaces and another that lists only short stems. Each query has eight positives and eight negatives, for 112 cases.
 
-This constructed fixture diagnoses coverage and boundary trade-offs for the same queries. It is neither a held-out quality benchmark nor a general ranking of Korean search quality.
+This fixture was constructed to show which targets each method finds for the same queries and which boundary conditions produce false positives.
 
-Contract-adjusted values apply expectations fixed before execution to each method’s same predictions. The false-positive difference between any and smart remains visible; adjusted results never replace raw errors.
+The table reports raw and adjusted metrics together so readers can compare false positive counts for Any and Smart under both scoring rules.
 
 <SearchBaselineEvidence />
 

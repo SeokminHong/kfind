@@ -20,11 +20,11 @@ Query matrix는 같은 문장에 여러 양성·음성 질의를 적용해 부�
 
 ## Raw와 contract-adjusted 지표 [#quality-contract]
 
-Raw는 원본 말뭉치 gold를 그대로 사용합니다. TP, FP, TN, FN과 여기서 계산한 precision, recall, F1을 수정하지 않습니다.
+원본 평가(Raw)는 예측을 말뭉치의 원래 정답과 비교해 TP·FP·TN·FN을 집계하고, 정밀도·재현율·F1을 계산합니다.
 
-Contract-adjusted는 제품 실행 전에 고정한 registry를 같은 예측에 적용합니다. 의미로 구분할 수 없는 동형이의, 원문에 정렬된 내부 성분과 gold span 오류를 재분류합니다. 제품 입력 계약에 속하지 않는 비표준 입력만 제외하며, 구현이 어렵거나 아직 지원하지 않는 문법은 제외하지 않습니다.
+계약 보정 평가(Contract-adjusted)는 실행 전에 확정한 사례별 판정을 같은 예측에 적용합니다. 보정 평가의 분모는 제품 입력 계약으로 정합니다. 재분류와 제외의 근거는 [품질 계약](/benchmarks/contract)에서 설명합니다.
 
-Contract-adjusted confusion matrix는 raw 약어 오른쪽 위에 c를 붙인 TPᶜ, FPᶜ, TNᶜ, FNᶜ로 표기합니다. Contract review가 없는 평가군은 raw 기대값을 그대로 사용하고 reviewed cases가 0이라는 사실도 결과에 포함합니다.
+보정 혼동 행렬은 TPᶜ·FPᶜ·TNᶜ·FNᶜ로 표기합니다. 계약 검토가 0건인 평가에는 원래 정답을 적용하고 검토 건수를 함께 표시합니다.
 
 ## Canonical 품질 [#canonical-quality]
 
@@ -78,9 +78,9 @@ Contract-adjusted confusion matrix는 raw 약어 오른쪽 위에 c를 붙인 TP
 
 정규식 기준선의 고정 스냅숏에는 별도 측정 revision을 적용합니다. 명시적 품사를 붙인 full-POS 형태 질의 7개를 any와 smart로 각각 실행합니다. 사람이 활용형을 열거한 정규식, 짧은 어간만 열거한 정규식과 비교합니다. 각 질의는 positive 8개와 negative 8개로 구성되며 전체 112개 case입니다.
 
-이 constructed fixture는 같은 질의에서 coverage와 경계 trade-off를 보여 주는 진단입니다. Held-out 품질 benchmark나 일반적인 한국어 검색 품질의 순위로 사용하지 않습니다.
+이 평가 데이터는 같은 질의를 여러 방식으로 실행할 때 어떤 표적을 찾고 어느 경계에서 오탐이 생기는지 확인하기 위해 구성했습니다.
 
-Contract-adjusted는 각 방법의 같은 예측에 사전 고정한 contract expectation을 적용한 값입니다. Any와 smart의 오탐 차이는 그대로 유지하며 보정 결과만으로 raw 오류를 숨기지 않습니다.
+표는 원본 지표와 보정 지표를 함께 제시하므로 Any와 Smart의 오탐 건수를 두 기준에서 비교할 수 있습니다.
 
 <SearchBaselineEvidence />
 

@@ -12,7 +12,7 @@ kfind combines forward generation from a target [lemma](/reference/glossary#lemm
 
 A [query](/reference/glossary#query) [atom](/reference/glossary#atom) contains a lemma and an optional [part of speech](/reference/glossary#part-of-speech). [Lexicon](/reference/glossary#lexicon) lookup produces compatible analyses. Each analysis compiles into a `CandidateProgram` containing an [anchor](/reference/glossary#anchor), core span, [particle](/reference/glossary#particle) and [ending](/reference/glossary#ending) consumption, [boundary](/reference/glossary#boundary) conditions, and [provenance](/reference/glossary#provenance).
 
-Only source positions containing an anchor are verified against the program. This differs from analyzing every observed token. kfind returns spans reachable from the query and their origins, not a complete morpheme sequence for the sentence.
+The program verifies candidates where an anchor occurs in the source. It returns the source spans that satisfy the query's generated forms and structural conditions, along with their origins.
 
 ## Lexicon layers [#lexicon-layers]
 

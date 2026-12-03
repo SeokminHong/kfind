@@ -6,7 +6,7 @@
 
 Classes include ㄷ `걷다→걸어`, ㅂ `돕다→도와`, 르 `모르다→몰라`, ㅅ `낫다→나아`, ㅎ `파랗다→파란`, and 우 `푸다→퍼`.
 
-Sharing a coda does not generalize the rule to every predicate. The lexicon must declare the class.
+The rule applies to predicates assigned to that inflection class in the lexicon.
 
 ## Phonological conditions [#phonology]
 
@@ -14,10 +14,10 @@ Substitution is limited to rule-specific environments such as vowel-initial, 아
 
 Hangul onset, nucleus, and coda are decomposed for deletion and vowel combination, then recomposed into syllables.
 
-`v:걷다` matches both `걸어` and `걷고`, but not `걸고`, which incorrectly applies ㄷ-to-ㄹ substitution before a consonant-initial ending.
+`v:걷다` matches `걸어`, where ㄷ changes to ㄹ before a vowel-initial ending. Before consonant-initial `-고`, it matches `걷고`, which retains ㄷ.
 
 ## Rule provenance [#provenance]
 
 Origins preserve lexical and ending steps in order, such as `lexical.d-to-l` followed by `ending.aoeo`.
 
-When a suppletive entry and a productive rule yield the same surface form, their origins merge instead of selecting one representative.
+When a suppletive entry and a productive rule yield the same surface form, the result records both origins.
