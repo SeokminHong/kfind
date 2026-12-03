@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
 const [mode, componentPath, framesPath, foreignPath] = process.argv.slice(2);
-const moduleName = mode === "core" ? "@kfind/kfind" : "@kfind/contextual";
+const moduleName =
+  mode === "core" ? "@kfind/kfind/expert" : "@kfind/contextual";
 const { Kfind, PredicateFrameResource } = await import(moduleName);
 const require = createRequire(import.meta.url);
 assert.equal(require(moduleName).Kfind, Kfind);
@@ -71,7 +72,7 @@ if (mode !== "core") {
   invalidSource[6] ^= 1;
   assert.throws(() => new PredicateFrameResource(invalidSource), /한국어기초사전 SHA-256/);
   if (mode === "both") {
-    const core = await import("@kfind/kfind");
+    const core = await import("@kfind/kfind/expert");
     const coreEngine = core.Kfind.withResources({ component: bytes });
     const coreMatcher = coreEngine.compile("먹다", { normalization: "canonical" });
     assert.deepEqual(original.map((source) => coreMatcher.findAll(source)), baseline);
