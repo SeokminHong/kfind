@@ -60,6 +60,31 @@ const VCP_BOUNDARY_FIXTURES: [VcpBoundaryFixture; 7] = [
 ];
 
 #[test]
+fn smart_verb_keeps_an_adnominal_at_a_supported_word_boundary() {
+    let matcher = compile_embedded_with_resource(
+        "v:울다",
+        CompileOptions::default(),
+        component_resource_from_entries([
+            component_entry("어려", "VA+EC"),
+            component_entry("어려운", "VA+ETM"),
+            component_entry("서", "VV"),
+            component_entry("러", "EC"),
+            component_entry("서러운", "VA+ETM"),
+            component_entry("운", "VV+ETM"),
+        ]),
+    );
+    let text = "어려운 일이 생겼다. 서러운 아이가 운 흔적이 남았다.";
+    assert_eq!(
+        matcher
+            .find_all_with_meta(text.as_bytes())
+            .iter()
+            .map(|found| &text[found.span.clone()])
+            .collect::<Vec<_>>(),
+        ["운"],
+    );
+}
+
+#[test]
 fn structural_present_declarative_requires_an_untensed_verb() {
     let resource = component_resource_from_entries([
         component_entry("막", "VV"),

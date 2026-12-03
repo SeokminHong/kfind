@@ -3253,6 +3253,40 @@ fn source_aligned_compound_predicate_tails_survive_competing_whole_paths() {
 }
 
 #[test]
+fn independent_predicate_tail_needs_support_inside_a_whole_adjectival_adnominal() {
+    let left = "어려";
+    let text = "어려운";
+    let anchor = left.len()..text.len();
+    let verbs = crate::PredicatePosSet::one(PredicatePos::Verb);
+    let entries = [
+        atomic(left, "VA+EC"),
+        atomic("운", "VV+ETM"),
+        atomic(text, "VA+ETM"),
+    ];
+    let resolver = resolver_from_entries(entries.clone());
+    assert!(!resolver.has_source_aligned_compound_predicate_component(
+        text,
+        anchor.clone(),
+        verbs,
+        128,
+    ));
+    let resolver =
+        resolver_from_entries(entries.clone().into_iter().chain([atomic(text, "VV+ETM")]));
+    assert!(resolver.has_source_aligned_compound_predicate_component(
+        text,
+        anchor.clone(),
+        verbs,
+        128,
+    ));
+    let resolver = resolver_from_entries(entries.into_iter().chain([expression(
+        text,
+        "VA+EC+VV+ETM",
+        "어/VA/*+려/EC/*+운/VV/*",
+    )]));
+    assert!(resolver.has_source_aligned_compound_predicate_component(text, anchor, verbs, 128));
+}
+
+#[test]
 fn single_syllable_source_connective_needs_a_possible_fusion() {
     let resolver = resolver_from_entries([
         atomic("주", "VV+EC"),
