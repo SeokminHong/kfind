@@ -1,0 +1,327 @@
+{
+  "unit": "utf-8-byte token spans",
+  "cases": [
+    {
+      "id": 22421,
+      "repository": "mdn/translated-content",
+      "pullRequest": "https://github.com/mdn/translated-content/pull/22421",
+      "path": "files/ko/web/javascript/data_structures/index.md",
+      "scope": "auto",
+      "query": "n:때",
+      "errorKind": "syllable-substitution",
+      "target": [
+        18990,
+        18999
+      ],
+      "expected": [
+        [
+          5871,
+          5874
+        ],
+        [
+          9289,
+          9292
+        ],
+        [
+          9733,
+          9736
+        ],
+        [
+          9956,
+          9959
+        ],
+        [
+          18990,
+          18999
+        ],
+        [
+          19340,
+          19349
+        ],
+        [
+          20895,
+          20901
+        ],
+        [
+          27850,
+          27853
+        ]
+      ],
+      "before": {
+        "revision": "33d56aec3170db6cea190dd0bd39030fb296fa8b",
+        "sha256": "970a3ce6b7c3722cd60783cc005d0a0152681ab18e4b20f8297c5a054439634c"
+      },
+      "after": {
+        "revision": "17902ba92b783e950e0c17c9c293b9283c9bc194",
+        "sha256": "1c30a4aa219ce79541b2fe35d86cc8241c9ea24c01a229f0c117737d21c04940"
+      }
+    },
+    {
+      "id": 22399,
+      "repository": "mdn/translated-content",
+      "pullRequest": "https://github.com/mdn/translated-content/pull/22399",
+      "path": "files/ko/web/javascript/reference/global_objects/date/toutcstring/index.md",
+      "scope": "auto",
+      "query": "n:시간대",
+      "errorKind": "syllable-substitution",
+      "target": [
+        192,
+        204
+      ],
+      "expected": [
+        [
+          192,
+          204
+        ],
+        [
+          631,
+          643
+        ]
+      ],
+      "before": {
+        "revision": "a0bec049fbeb6032e887e1541169a52ff06dbe4c",
+        "sha256": "315cd430c4eee6e5e1cd842b62772c20f7620090eff220bc15ccef9275dddfe7"
+      },
+      "after": {
+        "revision": "a1cd598264aeeedf5a8fd6f474788bb078bb3138",
+        "sha256": "9e052b4d493ef1dd659a2195cdc102770515e87324ca191c698a115493de6695"
+      }
+    },
+    {
+      "id": 12957,
+      "repository": "mdn/translated-content",
+      "pullRequest": "https://github.com/mdn/translated-content/pull/12957",
+      "path": "files/ko/web/api/btoa/index.md",
+      "scope": "auto",
+      "query": "n:오류",
+      "errorKind": "syllable-substitution",
+      "target": [
+        2312,
+        2318
+      ],
+      "expected": [
+        [
+          1958,
+          1967
+        ],
+        [
+          2312,
+          2318
+        ]
+      ],
+      "before": {
+        "revision": "3dd88d88d303d47e07f533850dee3fb56739feb1",
+        "sha256": "4dabace76316bb0550b58b4480672aad30b05ce9efe527a11b10b7730260e517"
+      },
+      "after": {
+        "revision": "de3e5cc2cda040a029f5bd481c5ab61e82973fca",
+        "sha256": "d4eb09771d38a4b9aed2aeadd11d1bfc08657dcf93664e2012bf4f186982f283"
+      }
+    },
+    {
+      "id": 1507,
+      "repository": "reactjs/ko.react.dev",
+      "pullRequest": "https://github.com/reactjs/ko.react.dev/pull/1507",
+      "path": "src/content/reference/react/useContext.md",
+      "scope": "auto",
+      "query": "adv:때때로",
+      "errorKind": "syllable-substitution",
+      "target": [
+        5675,
+        5684
+      ],
+      "expected": [
+        [
+          5675,
+          5684
+        ]
+      ],
+      "before": {
+        "revision": "abf7998154c3d2b89a3e70db6ca1618171f7fac0",
+        "sha256": "27b5c6a85f0f6aa3387bf56b3158f8148bf199bfd46b32b633b0727a98895b55"
+      },
+      "after": {
+        "revision": "74822be7aa7bd3e6ca7cc6cec4be245dfcc6327a",
+        "sha256": "da219a8c33d43cbd0e5960439c1fe6f9bc97dca299fda69f030ea24b450ea676"
+      }
+    },
+    {
+      "id": 1493,
+      "repository": "reactjs/ko.react.dev",
+      "pullRequest": "https://github.com/reactjs/ko.react.dev/pull/1493",
+      "path": "src/content/reference/react/useMemo.md",
+      "scope": "auto",
+      "query": "n:이유",
+      "errorKind": "following-copula",
+      "target": [
+        4598,
+        4604
+      ],
+      "expected": [
+        [
+          3446,
+          3455
+        ],
+        [
+          4598,
+          4604
+        ],
+        [
+          14669,
+          14678
+        ],
+        [
+          26523,
+          26532
+        ],
+        [
+          26841,
+          26850
+        ],
+        [
+          40628,
+          40637
+        ]
+      ],
+      "before": {
+        "revision": "b7f84edb46bfa507364874c9391dc73b737a8a06",
+        "sha256": "46143b4bf31a7509bd719fcf76515e6f04e4e53220aced8801d39431d606efad"
+      },
+      "after": {
+        "revision": "3fe33aeee59f31317443a8f7ed4ff4d69d913717",
+        "sha256": "b8bd92bd67e06db4da64931946e5bcb714ebbe26f48252e334493798f7be3e87"
+      }
+    },
+    {
+      "id": 953,
+      "repository": "reactjs/ko.react.dev",
+      "pullRequest": "https://github.com/reactjs/ko.react.dev/pull/953",
+      "path": "src/content/learn/add-react-to-an-existing-project.md",
+      "scope": "auto",
+      "query": "n:애플리케이션",
+      "errorKind": "multisyllable-spelling",
+      "target": [
+        4759,
+        4780
+      ],
+      "expected": [
+        [
+          1653,
+          1677
+        ],
+        [
+          4249,
+          4270
+        ],
+        [
+          4759,
+          4780
+        ]
+      ],
+      "before": {
+        "revision": "e4df5ea9777ef8ad40a860d736c0aba561e5b07e",
+        "sha256": "bc0e40a6dbbc8325c0a073869fc221fb94e2f6f3c11b8b9aaf47f768d46d1b33"
+      },
+      "after": {
+        "revision": "1153dd8bd1abc9f3088664182ba0463a50e5545b",
+        "sha256": "bc3285fb62941b8e2b529524c884511b658d3bb7254ccf510f396e13b2a3e9e2"
+      }
+    },
+    {
+      "id": 574,
+      "repository": "reactjs/ko.react.dev",
+      "pullRequest": "https://github.com/reactjs/ko.react.dev/pull/574",
+      "path": "examples/forwarding-refs/fancy-button-simple-ref.js",
+      "scope": "comments",
+      "query": "adv:직접",
+      "errorKind": "syllable-substitution",
+      "target": [
+        196,
+        202
+      ],
+      "expected": [
+        [
+          196,
+          202
+        ]
+      ],
+      "before": {
+        "revision": "8f99c478fea4496247e3fd644c0c8994bfa60dc9",
+        "sha256": "e7d60e922fd41abfd368f732c5f30e727b3ccc2e2b6d90f06f14dedbccc3602f"
+      },
+      "after": {
+        "revision": "e25ef6dea109ee966a6bdafa519805c1fcffc618",
+        "sha256": "2efa16268a990b0ac38106122d24ded6029f2483c98b9f8244297ce06b54cb73"
+      }
+    },
+    {
+      "id": 53134,
+      "repository": "kubernetes/website",
+      "pullRequest": "https://github.com/kubernetes/website/pull/53134",
+      "path": "content/ko/docs/reference/glossary/finalizer.md",
+      "scope": "auto",
+      "query": "n:파이널라이저",
+      "errorKind": "particle-allomorph",
+      "target": [
+        1412,
+        1433
+      ],
+      "expected": [
+        [
+          11,
+          29
+        ],
+        [
+          429,
+          450
+        ],
+        [
+          670,
+          691
+        ],
+        [
+          863,
+          884
+        ],
+        [
+          1259,
+          1283
+        ],
+        [
+          1412,
+          1433
+        ],
+        [
+          1592,
+          1613
+        ],
+        [
+          1776,
+          1797
+        ]
+      ],
+      "before": {
+        "revision": "c6d6c9706a8547c6e8a6dd66f361f1b7a741d8ad",
+        "sha256": "d308446f8018822bc148ada0bcd6dcd447fbcd596635f633a547ee7b2c3e72d9"
+      },
+      "after": {
+        "revision": "1194953cd29db25f36fff88c1620fea86297fe5f",
+        "sha256": "14a8585a1c039f1e0a643408340db6e2ebd4d66134fe011b9336680ad04bfa34"
+      }
+    }
+  ],
+  "negatives": [
+    {
+      "source": 574,
+      "query": "adv:때때로"
+    },
+    {
+      "source": 22399,
+      "query": "n:파이널라이저"
+    },
+    {
+      "source": 53134,
+      "query": "n:애플리케이션"
+    }
+  ]
+}
