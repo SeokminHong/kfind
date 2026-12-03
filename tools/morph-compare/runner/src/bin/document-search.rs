@@ -3,6 +3,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use anyhow::{Context, Result, ensure};
+use kfind::expert::EngineExt as _;
 use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode, ResourceBundle};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -52,7 +53,7 @@ fn main() -> Result<()> {
         let bytes = work.text.as_bytes();
         let start = Instant::now();
         let matcher = engine
-            .compile(&work.query, &options)
+            .compile_morphology(&work.query, &options)
             .with_context(|| work.id.clone())?;
         let compile_ms = start.elapsed().as_secs_f64() * 1000.0;
         let start = Instant::now();

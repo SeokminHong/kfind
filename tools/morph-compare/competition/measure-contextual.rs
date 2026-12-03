@@ -1,3 +1,4 @@
+use kfind::expert::EngineExt as _;
 use kfind::{
     CompileOptions, ContextualDisposition, Engine, NormalizationMode, PredicateFrames,
     ResourceBundle,
@@ -42,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut first_hit_ns = None;
     let (frame_ns, counts, delays) = if mode == "smart" {
-        let matcher = engine.compile(query, &options)?;
+        let matcher = engine.compile_morphology(query, &options)?;
         let first = Instant::now();
         black_box(matcher.find_at(text.as_bytes(), 0));
         first_hit_ns = Some(first.elapsed().as_nanos());

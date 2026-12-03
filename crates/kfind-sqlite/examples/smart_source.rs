@@ -2,6 +2,7 @@ use std::error::Error;
 use std::fs;
 use std::ops::ControlFlow;
 
+use kfind::expert::EngineExt;
 use kfind::{CompileOptions, Engine, ResourceBundle};
 use kfind_sqlite::{SourceIndex, SourceIndexSpec, verify_rows};
 use rusqlite::{Connection, params_from_iter, types::Value};
@@ -39,7 +40,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         [],
     )?;
 
-    let matcher = engine.compile("권한 확인하다", &CompileOptions::default())?;
+    let matcher = engine.compile_morphology("권한 확인하다", &CompileOptions::default())?;
     let snapshot = db.transaction()?;
     let index = SourceIndex::open(&snapshot, "body")?;
     let candidates = index.candidate_ids(&matcher.candidate_plan())?;

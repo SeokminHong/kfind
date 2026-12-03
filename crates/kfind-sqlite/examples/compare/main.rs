@@ -2,9 +2,9 @@ use std::error::Error;
 use std::fs::{self, File};
 use std::time::{Duration, Instant};
 
+use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
 use kfind::{
-    BoundaryPolicy, CompileOptions, Engine, Matcher, NormalizationMode, ResourceBundle,
-    SearchDiagnostics,
+    BoundaryPolicy, CompileOptions, Engine, NormalizationMode, ResourceBundle, SearchDiagnostics,
 };
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
@@ -76,7 +76,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     for &(category, query) in QUERIES {
         let started = Instant::now();
-        let matcher = engine.compile(query, &options)?;
+        let matcher = engine.compile_morphology(query, &options)?;
         let compile = started.elapsed();
         let started = Instant::now();
         let plan = matcher.candidate_plan();

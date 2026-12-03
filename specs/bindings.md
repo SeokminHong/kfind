@@ -8,7 +8,7 @@
 
 ### 검색 정책과 조합
 
-Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
+Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exact`,
 `broad`, `literal` 모드와 파생형, 구 간격 설정으로 `SearchMatcher`를 만든다. 기본 형태
 검색은 NFC·NFD 앵커를 함께 사용한다. 단일 호출은 `Engine::search` 또는
 `Kfind.search`에서 같은 컴파일·검색 경로를 사용한다.
@@ -42,9 +42,8 @@ Node.js는 이때 각 파일을 읽는다. 브라우저는 동기 컴파일에 �
 검증 정책을 담는다. 확인된 통사 구성은 판정에 사용한 근거와 원문의 조각을 포함한다.
 Rust는 UTF-8 바이트, JavaScript는 UTF-16 코드 단위를 사용한다.
 
-`Engine::compile_literal(text)`와 JavaScript `engine.compileLiteral(text)`는
-원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다. 질의 문법, 경계 검사,
-형태 확장, Unicode 정규화 및 표현 형식 변환을 적용하지 않는다.
+Literal 모드의 컴파일은 원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다.
+질의 전체를 원문의 물리적 문자열과 비교한다.
 
 ### 저수준 매처
 
@@ -216,7 +215,7 @@ let engine = Engine::with_resources(ResourceBundle {
     component: Some(component_bytes),
 })?;
 
-let matcher = engine.compile("권한", &CompileOptions::default())?;
+let matcher = engine.compile_morphology("권한", &CompileOptions::default())?;
 let matches = matcher.find_all("사용자권한을 확인한다.".as_bytes());
 ```
 

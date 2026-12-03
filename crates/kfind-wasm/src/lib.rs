@@ -10,11 +10,11 @@ mod resources;
 mod robust;
 mod structured;
 
-use kfind::expert::{ComponentRequirement, MatcherExt, prepare_search_query};
-use kfind::{
-    Engine, InputFormat, Matcher as RustMatcher, SearchDiagnostics,
-    SearchMatcher as RustSearchMatcher,
+use kfind::expert::{
+    ComponentRequirement, EngineExt, MatcherExt, MorphologyMatcher as RustMatcher,
+    prepare_search_query,
 };
+use kfind::{Engine, InputFormat, SearchDiagnostics, SearchMatcher as RustSearchMatcher};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
@@ -229,7 +229,7 @@ impl Kfind {
     pub fn compile(&self, query: &str, options: JsValue) -> Result<Matcher, JsError> {
         let options = parse_compile_options(options)?;
         self.inner
-            .compile(query, &options)
+            .compile_morphology(query, &options)
             .map(|inner| Matcher { inner })
             .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))
     }

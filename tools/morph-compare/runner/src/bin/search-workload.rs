@@ -4,10 +4,12 @@ use std::io;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
+use kfind::expert::{
+    ContextualMatcher, EngineExt as _, MorphologyMatcher, RobustMatcher, RobustnessPolicy,
+};
 use kfind::{
-    BoundaryPolicy, CoarsePos, CompileOptions, ContextualMatcher, Engine, ExpandMode, Matcher,
-    NormalizationMode, PhraseMatch, PredicateFrames, ResourceBundle, RobustMatcher,
-    RobustnessPolicy, SearchDiagnostics,
+    BoundaryPolicy, CoarsePos, CompileOptions, Engine, ExpandMode, NormalizationMode, PhraseMatch,
+    PredicateFrames, ResourceBundle, SearchDiagnostics,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -55,7 +57,7 @@ struct Configuration {
 }
 
 enum Prepared {
-    Standard(Matcher),
+    Standard(MorphologyMatcher),
     Contextual(ContextualMatcher),
     Robust(RobustMatcher),
 }
@@ -94,7 +96,7 @@ impl Configuration {
         } else if self.syntax || self.frames.is_some() {
             Prepared::Contextual(engine.compile_contextual(text, &options)?)
         } else {
-            Prepared::Standard(engine.compile(text, &options)?)
+            Prepared::Standard(engine.compile_morphology(text, &options)?)
         };
         Ok(matcher)
     }

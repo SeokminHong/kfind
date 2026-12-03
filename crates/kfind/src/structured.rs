@@ -123,7 +123,7 @@ impl PreparedSearchQuery {
 
 impl Engine {
     /// Prepares a search query for reuse.
-    pub fn compile_search(
+    pub fn compile(
         &self,
         query: &str,
         options: SearchQueryOptions,
@@ -165,7 +165,7 @@ impl Engine {
         source_options: SourceOptions<'_>,
     ) -> Result<ScopedSearchResult, SearchCompileError> {
         Ok(self
-            .compile_search(query, query_options)?
+            .compile(query, query_options)?
             .search(source, source_options))
     }
 }

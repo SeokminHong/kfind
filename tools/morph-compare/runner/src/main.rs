@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use kfind::expert::EngineExt as _;
-use kfind::{Engine, PredicateFrames, RobustnessPolicy};
+use kfind::expert::{EngineExt as _, RobustnessPolicy};
+use kfind::{Engine, PredicateFrames};
 use kfind_data::{
     COMPONENT_RESOURCE_SOURCE_DIGEST, ComponentResource, DataErrorKind, decode_component_resource,
     decode_morphology_resource, parse_sha256,
@@ -569,8 +569,11 @@ fn run_kfind(
             || !matches!(recovery.precision, RecoveryPrecision::Morphology)
             || recovery.shadow
         {
-            let matcher =
-                kfind::RobustMatcher::new(matcher, recovery.policy, component_resource.clone());
+            let matcher = kfind::expert::RobustMatcher::new(
+                matcher,
+                recovery.policy,
+                component_resource.clone(),
+            );
             let (matches, diagnostics, trace) = if recovery.trace {
                 let (matches, diagnostics, trace) = matcher.find_all_traced(&case.text);
                 (matches, diagnostics, Some(trace))

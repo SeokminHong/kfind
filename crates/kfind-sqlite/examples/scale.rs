@@ -4,7 +4,8 @@ use std::io::{self, BufRead};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use kfind::{BoundaryPolicy, CompileOptions, Engine, Matcher, NormalizationMode};
+use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
+use kfind::{BoundaryPolicy, CompileOptions, Engine, NormalizationMode};
 use kfind_sqlite::{SourceIndex, SourceIndexSpec, VerifiedDocument, verify_rows};
 use rusqlite::types::Value;
 use rusqlite::{Connection, OpenFlags, params, params_from_iter};
@@ -120,7 +121,7 @@ fn read(path: &str, repeats: usize, scope: i64) -> Result<(), Box<dyn Error>> {
             .as_deref()
             .is_none_or(|selected| selected == *query)
     }) {
-        let matcher = engine.compile(query, &options())?;
+        let matcher = engine.compile_morphology(query, &options())?;
         let mut reference = None;
         for round in 0..repeats {
             let modes = [
@@ -329,7 +330,7 @@ fn hash_result(document: VerifiedDocument, digest: &mut DefaultHasher) {
 }
 
 fn parallel(path: &str, workers: usize, rounds: usize) -> Result<(), Box<dyn Error>> {
-    let matcher = Engine::new()?.compile("v:하다", &options())?;
+    let matcher = Engine::new()?.compile_morphology("v:하다", &options())?;
     let mut reference = None;
     let mixed = std::env::var_os("KFIND_SCALE_MIXED").is_some();
     for mode in ["adapter", "factor", "scan"] {

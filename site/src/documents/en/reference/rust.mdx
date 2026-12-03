@@ -6,7 +6,7 @@ For a custom resource profile, load predicate frames with `Engine::load_predicat
 
 ## Stable facade [#facade]
 
-`Engine::search(source, query, SearchQueryOptions::default(), SourceOptions::default())` runs a query once. Use `Engine::compile_search` to prepare a `SearchMatcher` for repeated use. Morphological search finds both NFC and NFD forms by default. `SearchMode::Literal` searches for the query as a source substring.
+`Engine::search(source, query, SearchQueryOptions::default(), SourceOptions::default())` runs a query once. Use `Engine::compile` to prepare a `SearchMatcher` for repeated use. Morphological search finds both NFC and NFD forms by default. `SearchMode::Literal` searches for the query as a source substring. Research matchers are available through `kfind::expert::EngineExt`.
 
 The crate root exports `Engine`, `Matcher`, `ResourceBundle`, compile options, errors, and match-provenance types.
 
@@ -32,7 +32,7 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 ## Resource initialization [#resources]
 
-`Engine::compile_literal(text)` compiles a source substring, including its whitespace and punctuation.
+`SearchQueryOptions { mode: SearchMode::Literal, ..Default::default() }` searches the source substring, including its whitespace and punctuation.
 
 `Engine::with_resources` validates optional full-POS, enriched-predicate, and component data as one profile. `Engine::new` creates an embedded profile.
 
@@ -45,14 +45,14 @@ use kfind::{Engine, SearchQueryOptions, SourceOptions};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let engine = Engine::new()?;
-    let matcher = engine.compile_search("v:걷다", SearchQueryOptions::default())?;
+    let matcher = engine.compile("v:걷다", SearchQueryOptions::default())?;
     let result = matcher.search("길을 걸었다.", SourceOptions::default());
     assert_eq!(result.matches.len(), 1);
     Ok(())
 }
 ```
 
-With `contextual-evidence`, `Engine::compile_contextual` provides `find_all_syntax_precision(text)` and `find_all_precision(text, &frames)`. The latter uses frames read with `PredicateFrames::decode`. With `robust`, call `Engine::compile_robust(query, &options, RobustnessPolicy::Exploratory)`. [Native examples](/reference/cli#optional-search)
+`SearchQueryOptions` selects recovery and precision through `fuzzy` and `precise`. A Precise matcher compiled after `load_predicate_frames` uses syntax and predicate frames. [Native examples](/reference/cli#optional-search)
 
 ## Expert API [#expert]
 

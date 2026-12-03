@@ -4,7 +4,8 @@ use std::ops::ControlFlow;
 use std::sync::Barrier;
 use std::time::{Duration, Instant};
 
-use kfind::{CandidateExpr, CompileOptions, Engine, Matcher, ResourceBundle, SearchDiagnostics};
+use kfind::expert::{EngineExt, MorphologyMatcher as Matcher};
+use kfind::{CandidateExpr, CompileOptions, Engine, ResourceBundle, SearchDiagnostics};
 use kfind_sqlite::{SearchMode, SourceIndex, verify_rows};
 use rusqlite::{Connection, OpenFlags, params_from_iter, types::Value};
 use serde_json::json;
@@ -54,7 +55,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     for repeat in 0..repeats {
         for &query in QUERIES {
             let start = Instant::now();
-            let matcher = engine.compile(query, &CompileOptions::default())?;
+            let matcher = engine.compile_morphology(query, &CompileOptions::default())?;
             let compile = start.elapsed();
             let start = Instant::now();
             let plan = matcher.candidate_plan();
@@ -117,7 +118,7 @@ fn concurrent(
     }
     let matchers = QUERIES
         .iter()
-        .map(|query| engine.compile(query, &CompileOptions::default()))
+        .map(|query| engine.compile_morphology(query, &CompileOptions::default()))
         .collect::<Result<Vec<_>, _>>()?;
     for mode in [SearchMode::Indexed, SearchMode::Scan] {
         let start = Barrier::new(workers + 1);

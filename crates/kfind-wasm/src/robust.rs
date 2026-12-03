@@ -1,7 +1,9 @@
 use std::ops::Range;
 
-use kfind::expert::QueryPlan;
-use kfind::{PhraseMatch, RecoveryEvidence, RecoverySearchReport, RobustMatch, RobustnessPolicy};
+use kfind::PhraseMatch;
+use kfind::expert::{
+    EngineExt, QueryPlan, RecoveryEvidence, RecoverySearchReport, RobustMatch, RobustnessPolicy,
+};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -48,7 +50,7 @@ export interface Kfind {
 "#;
 
 #[wasm_bindgen]
-pub struct RobustMatcher(kfind::RobustMatcher);
+pub struct RobustMatcher(kfind::expert::RobustMatcher);
 
 #[wasm_bindgen]
 impl Kfind {
@@ -269,7 +271,7 @@ fn serialize(
     text: &str,
     matches: &[RobustMatch],
     report: &RecoverySearchReport,
-    matcher: &kfind::RobustMatcher,
+    matcher: &kfind::expert::RobustMatcher,
     detailed: bool,
 ) -> Result<JsValue, JsError> {
     #[derive(Serialize)]
