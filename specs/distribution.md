@@ -496,7 +496,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   요구할 때 package의 compact component asset을 읽어 같은 query를 다시 compile한다. full POS는
   npm CLI에서 자동으로 로딩하지 않는다. full 사전 profile을 설정하는 CLI는 Homebrew 또는
   source build로 설치한 native CLI를 사용한다. npm binding API는 호출자가 지정한
-  리소스를 로딩한다.
+  리소스를 로딩한다. Node.js의 `createKfind()`는 보강 용언을 먼저 읽고, 성분 리소스는
+  이를 요구하는 첫 질의 또는 첫 Broad·복구·정밀 질의에서 읽어 재사용한다. 브라우저 번들러의
+  `createKfind()`는 질의 컴파일을 동기로 제공하도록 초기화에서 두 리소스의 응답을 받는다.
 - 기본 text 출력은 `path:line:column:surface`이며 line과 column은 1부터 시작하는 UTF-16 좌표다.
   `--json`은 match마다 path, line, column, start, end, surface와 provenance를 담은 JSON object 한
   줄을 출력한다. match가 있으면 0, 없으면 1, 사용법·초기화·I/O 오류면 2로 종료한다.
