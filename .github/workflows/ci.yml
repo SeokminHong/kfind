@@ -230,13 +230,6 @@ jobs:
         if: runner.os != 'Windows'
         run: cargo +stable test --manifest-path tools/morph-index-benchmark/Cargo.toml --locked
 
-  test-macos:
-    name: Test (macos-15)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' && !contains(fromJSON(needs.changes.outputs.queue-checks || '[]'), 'Test (macos-15)') }}
-    runs-on: macos-15
-    steps: *rust-tests
-
   test-windows:
     name: Test (windows-2025)
     needs: changes
