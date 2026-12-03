@@ -25,6 +25,8 @@ kfind --literal 걸었다 sample.txt
 
 If only `any` finds a match, boundary or structural constraints may have filtered the candidate. Inspect its context, since `any` includes word-internal candidates. If both boundaries return no matches, check the lemma, part of speech, spelling, and dictionary coverage. Standard CLI expansion covers inflections and registered derivations. [Experimental input recovery](/reference/cli#optional-search) uses a separate executable.
 
+`kfind-robust --diagnostics` reports `recovery_status` in JSON on stderr. `unsupported` means the query or option combination does not support Exploratory recovery. Standard output contains the search results for that query.
+
 Check whether the file is in scope for your CLI. The native CLI uses ignore, glob, and encoding settings. For the npm CLI, see the [traversal rules in the installation guide](/guide/installation). `--explain-query` prints the search plan compiled from the query.
 
 `걷다` and `걸다` share the form `걸어`. A default Smart search for `걷다` can return that form in both `길을 걸어` (walk along the road) and `전화를 걸어` (make a phone call).

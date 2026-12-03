@@ -11,6 +11,9 @@ WASM의 `robust` 빌드에는 `compileRobust`가 추가된다. 이 빌드는 복
 표준 입력을 행 경계에서 나눈 블록으로 읽는 실험 CLI를 만든다. `--policy`로 복구를, 두 기능을 함께
 빌드했을 때 `--syntax`와 `--frames`로 문맥 검증을 선택한다. JSONL 좌표는 파일 시작을
 기준으로 한 UTF-8 바이트다. `--count`는 전체 반환 건수를 출력한다.
+`--diagnostics`는 표준 오류에 `recovery_status`와 복구 진단을 출력한다.
+WASM은 같은 상태를 `recoveryStatus`로 제공한다. Rust의
+`RobustMatcher::find_all_with_report`는 반환과 상태·복구 진단을 제공한다.
 
 이 문서는 [kfind 기술 사양서](kfind.md)의 현행 규범적 계약이다.
 
@@ -313,7 +316,8 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   구성 요소를 사용한다.
   결과에는 적용한 정책의 원문 범위를 표시하고, 요약·상세에서는 판정 유보와 제외 근거,
   통사·문형 증거 또는 복구 분석 문자열과 편집 위치를 해당 API가 제공하는 범위에서 표시한다.
-  자원 요청 실패와 지원하지 않는 조합은 검색 결과에서 오류로 표시한다.
+  자원 요청 실패와 문맥 정밀도 미지원은 오류로 표시한다. 탐색적 복구를 지원하지 않는
+  조합에서는 표준 검색 반환과 복구 미지원 상태를 같이 표시한다.
 - Query와 입력 text는 검색 작업의 주 입력으로서 playground 상단의 한 input stack에 이 순서로
   인접 배치한다. 넓은 화면은 짧은 Query와 장문 text editor를 왼쪽 main pane에 두고 예시 action,
   compile option을 오른쪽 보조 panel에 둔다. 형태 구성 요소 판정 resource는 주 입력 아래, 검색

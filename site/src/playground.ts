@@ -1,5 +1,8 @@
 import type { CompileOptions, KfindEngine, Match } from './kfind-wasm';
-import type { PlaygroundMatch } from './playground-advanced-search';
+import type {
+  PlaygroundMatch,
+  RecoverySearchStatus,
+} from './playground-advanced-search';
 import type {
   ComponentResourceMessages,
   ComponentResourceStatus,
@@ -89,6 +92,9 @@ interface PlaygroundMessages extends ComponentResourceMessages {
   readonly initialStatus: string;
   readonly matchCount: (count: number) => string;
   readonly noMatches: string;
+  readonly recoveryNotice: Readonly<
+    Record<Exclude<RecoverySearchStatus, 'complete'>, string>
+  >;
 }
 
 const SEARCH_DEBOUNCE_MILLISECONDS = 250;
@@ -102,6 +108,15 @@ const playgroundMessages: Readonly<Record<DocumentLocale, PlaygroundMessages>> =
       initialStatus: 'WASM 엔진을 불러오는 중…',
       matchCount: (count) => `일치하는 span ${count}개를 찾았습니다.`,
       noMatches: '일치하는 span이 없습니다.',
+      recoveryNotice: {
+        partial: '일부 원문 또는 문맥 범위의 복구 검증을 완료하지 못했습니다.',
+        unsupported:
+          '이 질의와 옵션 조합에서는 탐색적 복구를 지원하지 않습니다.',
+        'missing-resource': '복구 경계 검증에 필요한 성분 자원이 없습니다.',
+        'verification-limit':
+          '복구 계획 또는 분석 창이 검증 한도에 도달했습니다.',
+        failed: '복구 탐색기를 초기화하지 못했습니다.',
+      },
     },
     [DocumentLocale.English]: {
       ...componentResourceMessages[DocumentLocale.English],
@@ -111,6 +126,16 @@ const playgroundMessages: Readonly<Record<DocumentLocale, PlaygroundMessages>> =
       matchCount: (count) =>
         `Found ${count.toLocaleString('en')} matching spans.`,
       noMatches: 'No matching spans.',
+      recoveryNotice: {
+        partial: 'Recovery could not verify some source or context windows.',
+        unsupported:
+          'Exploratory recovery does not support this query and option combination.',
+        'missing-resource':
+          'The component resource for recovery boundary checks is unavailable.',
+        'verification-limit':
+          'The recovery plan or an analysis window reached its verification limit.',
+        failed: 'The recovery searcher could not initialize.',
+      },
     },
   };
 
@@ -181,7 +206,10 @@ export function initializePlayground(
     const run = execution;
     const query = input.query.trim();
     if (query !== '' && usesAdvancedSearch(input)) {
-      if (input.expand === ExpandMode.Literal) {
+      if (
+        input.expand === ExpandMode.Literal &&
+        input.precision !== PrecisionPolicy.Morphology
+      ) {
         callbacks.onResult(
           createErrorResult(input, translate('playground.error.literal')),
         );
@@ -230,6 +258,10 @@ export function initializePlayground(
                   response.evidence,
                   response.elapsedMilliseconds,
                   messages,
+                  response.recoveryStatus === undefined ||
+                    response.recoveryStatus === 'complete'
+                    ? undefined
+                    : messages.recoveryNotice[response.recoveryStatus],
                 ),
               );
             }
@@ -682,17 +714,19 @@ function searchResult(
   evidence: unknown,
   elapsedMilliseconds: number,
   messages: PlaygroundMessages,
+  notice?: string,
 ): PlaygroundResult {
+  const summary =
+    matches.length === 0
+      ? messages.noMatches
+      : messages.matchCount(matches.length);
   return {
     state: PlaygroundResultState.Success,
     input,
     matches,
     evidence,
     elapsedMilliseconds,
-    message:
-      matches.length === 0
-        ? messages.noMatches
-        : messages.matchCount(matches.length),
+    message: notice === undefined ? summary : `${summary} ${notice}`,
   };
 }
 

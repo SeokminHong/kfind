@@ -97,7 +97,11 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
   } = request;
   const contextual = precision !== PrecisionPolicy.Morphology;
   const needsComponent =
-    contextual || recovery === RecoveryPolicy.Exploratory || componentEnabled;
+    contextual ||
+    (recovery === RecoveryPolicy.Exploratory &&
+      options.boundary === 'smart' &&
+      options.expand !== 'literal') ||
+    componentEnabled;
   const engine = await loadEngine(id, needsComponent);
 
   let frameResource: PredicateFrameResource | undefined;
@@ -124,6 +128,7 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
         id,
         matches: result.matches,
         evidence: detail === ResultDetail.Basic ? undefined : result,
+        recoveryStatus: result.recoveryStatus,
         elapsedMilliseconds: performance.now() - startedAt,
       });
     } finally {

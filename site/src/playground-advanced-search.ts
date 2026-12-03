@@ -9,6 +9,7 @@ import type { CompileOptions } from './kfind-wasm';
 import type { SearchPolicies } from './playground-search-options';
 
 export type PlaygroundMatch = Match | ContextualHit | RobustMatch;
+export type RecoverySearchStatus = RobustSearchResult['recoveryStatus'];
 
 export interface AdvancedSearchRequest extends SearchPolicies {
   readonly id: number;
@@ -31,6 +32,7 @@ export type AdvancedSearchResponse =
       readonly matches: readonly PlaygroundMatch[];
       readonly evidence:
         readonly ContextualSummary[] | RobustSearchResult | undefined;
+      readonly recoveryStatus?: RecoverySearchStatus;
       readonly elapsedMilliseconds: number;
     }
   | { readonly id: number; readonly error: string };

@@ -8,8 +8,8 @@ use kfind_query::{
 };
 use unicode_normalization::UnicodeNormalization;
 
+use super::RecoveryRule;
 use super::surface::{SurfaceBranch, SurfaceEdit, hangul_components};
-use super::{RecoveryRule, RobustnessPolicy};
 use crate::{AnchorBuildError, AnchorBuildLimits, AnchorEngine};
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -50,10 +50,20 @@ struct BranchRegistry {
 }
 
 impl RobustPlan {
-    pub(super) fn compile(
-        plan: &QueryPlan,
-        policy: RobustnessPolicy,
-    ) -> Result<Self, AnchorBuildError> {
+    pub(super) fn compile(plan: &QueryPlan) -> Result<Option<Self>, AnchorBuildError> {
+        let [atom] = plan.atoms.as_slice() else {
+            return Ok(None);
+        };
+        if plan.graph.is_some()
+            || plan.normalization == NormalizationMode::None
+            || atom.boundary != BoundaryPolicy::Smart
+            || atom
+                .analyses
+                .iter()
+                .all(|analysis| analysis.coarse_pos == CoarsePos::Literal)
+        {
+            return Ok(None);
+        }
         let mut registry = BranchRegistry {
             entries: BTreeMap::new(),
             branch_count: 0,
@@ -61,20 +71,11 @@ impl RobustPlan {
             include_nfd: plan.normalization == NormalizationMode::Canonical,
         };
         let mut limited = false;
-        let mut predicate_ending_variants = false;
-        if policy == RobustnessPolicy::Exploratory
-            && plan.graph.is_none()
-            && plan.normalization != NormalizationMode::None
-            && let [atom] = plan.atoms.as_slice()
-            && atom.boundary == BoundaryPolicy::Smart
-            && !atom
-                .analyses
-                .iter()
-                .all(|analysis| analysis.coarse_pos == CoarsePos::Literal)
+        let predicate_ending_variants = atom
+            .analyses
+            .iter()
+            .any(|analysis| matches!(analysis.coarse_pos, CoarsePos::Verb | CoarsePos::Adjective));
         {
-            predicate_ending_variants = atom.analyses.iter().any(|analysis| {
-                matches!(analysis.coarse_pos, CoarsePos::Verb | CoarsePos::Adjective)
-            });
             let mut surfaces = BTreeSet::new();
             for program in &atom.programs {
                 let Ok(anchor) = std::str::from_utf8(&program.anchor) else {
@@ -167,6 +168,9 @@ impl RobustPlan {
             }
         }
         let (keys, branches): (Vec<_>, Vec<_>) = registry.entries.into_iter().unzip();
+        if keys.is_empty() && !limited {
+            return Ok(None);
+        }
         let anchors = if keys.is_empty() {
             None
         } else {
@@ -179,12 +183,12 @@ impl RobustPlan {
                 },
             )?)
         };
-        Ok(Self {
+        Ok(Some(Self {
             anchors,
             branches,
             limited,
             predicate_ending_variants,
-        })
+        }))
     }
 }
 
