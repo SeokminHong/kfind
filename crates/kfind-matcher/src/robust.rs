@@ -16,7 +16,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use kfind_data::ComponentResource;
-use kfind_morph::CoarsePos;
+use kfind_morph::{CoarsePos, ConstraintResolver};
 use kfind_query::{PhraseMatch, VerifiedSpan};
 
 use self::coordinates::RecoveredWindow;
@@ -308,6 +308,14 @@ impl RobustMatcher {
         if let RecoveryPlanState::Ready(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors
         {
+            let particle_resolver = if CHECK_SOURCE && !plan.particle_keys.is_empty() {
+                self.component
+                    .as_ref()
+                    .cloned()
+                    .map(ConstraintResolver::new)
+            } else {
+                None
+            };
             let mut verification_reuse = VerificationReuse::default();
             for hit in anchors.hits(input.as_bytes(), 0) {
                 diagnostics.anchor_hits += 1;
@@ -511,6 +519,8 @@ impl RobustMatcher {
                                 matcher,
                                 window.normalized(),
                                 &anchor,
+                                &plan.particle_keys,
+                                particle_resolver.as_ref(),
                                 |edit, replacement, rule| {
                                     if has_source_competitor() {
                                         site.record_window(

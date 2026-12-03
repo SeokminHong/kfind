@@ -40,6 +40,7 @@ pub(super) struct RobustPlan {
     pub(super) branches: Vec<BTreeSet<RecoveryBranch>>,
     pub(super) limited: bool,
     pub(super) predicate_ending_variants: bool,
+    pub(super) particle_keys: Vec<(usize, super::dubeolsik::Keys)>,
 }
 
 struct BranchRegistry {
@@ -183,11 +184,27 @@ impl RobustPlan {
                 },
             )?)
         };
+        let particle_keys = if branches
+            .iter()
+            .any(|routes| routes.contains(&RecoveryBranch::ParticleTail))
+        {
+            plan.particle_allomorphs
+                .iter()
+                .enumerate()
+                .filter_map(|(index, particle)| {
+                    super::dubeolsik::Keys::from_surface(&particle.surface)
+                        .map(|keys| (index, keys))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         Ok(Some(Self {
             anchors,
             branches,
             limited,
             predicate_ending_variants,
+            particle_keys,
         }))
     }
 }
