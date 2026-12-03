@@ -122,14 +122,10 @@ try {
   assert.equal(compoundHit.recovered, true);
   assert.equal(compoundHit.atoms.length, 2);
 
-  for (const mode of ["--exact", "--broad"]) {
-    for (const feature of ["--fuzzy", "--precise"]) {
-      const rejected = execute([mode, feature, "v:걷다"], { input: "길을 걸었다." });
-      assert.equal(rejected.status, 2);
-      assert.equal(rejected.stdout, "");
-      assert.match(rejected.stderr, /require Smart mode/);
-    }
-  }
+  const rejected = execute(["--broad", "--fuzzy", "v:걷다"], { input: "길을 걸었다." });
+  assert.equal(rejected.status, 2);
+  assert.equal(rejected.stdout, "");
+  assert.match(rejected.stderr, /requires Smart or Exact/);
 
   const nfd = "걸었다".normalize("NFD");
   const variants = { input: `걸었다.\n${nfd}.\n` };

@@ -34,6 +34,7 @@ pub enum RecoveryTraceStage {
     EditSupport,
     SourceProjection,
     AnchorCoverage,
+    WordBoundary,
     StandardSpan,
     Verified,
 }

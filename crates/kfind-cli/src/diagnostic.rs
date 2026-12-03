@@ -35,8 +35,8 @@ impl Display for LocalizedCliError<'_> {
                 Display::fmt(error, formatter)
             }
             CliError::Policy(error) => match error {
-                SearchPolicyError::RequiresSmart => {
-                    formatter.write_str("복구와 정밀 검색은 Smart 모드에서 사용할 수 있습니다")
+                SearchPolicyError::FuzzyBroad => {
+                    formatter.write_str("복구 검색에는 Smart 또는 Exact 어절 경계가 필요합니다")
                 }
                 SearchPolicyError::RequiresMorphology => {
                     formatter.write_str("복구와 정밀 검색에는 형태를 분석할 질의 단위가 필요합니다")

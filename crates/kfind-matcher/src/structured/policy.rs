@@ -13,7 +13,7 @@ pub struct SearchFeatures {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SearchPolicyError {
-    RequiresSmart,
+    FuzzyBroad,
     RequiresMorphology,
     RecoveryRequiresNormalization,
     FeatureUnavailable(&'static str),
@@ -22,8 +22,8 @@ pub enum SearchPolicyError {
 impl Display for SearchPolicyError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Self::RequiresSmart => {
-                formatter.write_str("fuzzy and precise search require Smart mode")
+            Self::FuzzyBroad => {
+                formatter.write_str("fuzzy search requires Smart or Exact word boundaries")
             }
             Self::RequiresMorphology => {
                 formatter.write_str("fuzzy and precise search require a morphological query atom")
@@ -55,8 +55,8 @@ impl SearchFeatures {
         fuzzy: bool,
         precise: bool,
     ) -> Result<Self, SearchPolicyError> {
-        if (fuzzy || precise) && boundary != BoundaryPolicy::Smart {
-            return Err(SearchPolicyError::RequiresSmart);
+        if fuzzy && boundary == BoundaryPolicy::Any {
+            return Err(SearchPolicyError::FuzzyBroad);
         }
         if fuzzy && normalization == NormalizationMode::None {
             return Err(SearchPolicyError::RecoveryRequiresNormalization);

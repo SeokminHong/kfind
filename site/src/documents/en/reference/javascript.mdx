@@ -22,7 +22,7 @@ try {
 
 `SearchMatcher.search(text)` collects matches using the prepared policy. `matcher.searchFirst(text)` stops at the first match. `matcher.visitMatches(text, emit)` delivers matches in search order and stops when the callback returns `false`. Call `matcher.free()` when you finish using it.
 
-Use `fuzzy: true` for spelling recovery and `precise: true` for local syntax checks in Smart queries. Phrases and grouped alternatives join verified atoms in query order and within the allowed gap. Recovered matches have `recovered: true`. Use the [Contextual API](#contextual-api) to apply predicate frame data.
+Use `fuzzy: true` for spelling recovery with Smart or Exact. Use `precise: true` for local syntax checks with Smart, Exact, or Broad. Literal with either advanced option and Broad with recovery return compilation errors. Phrases and grouped alternatives join verified atoms in query order and within the allowed gap. Recovered matches have `recovered: true`.
 
 `progress.enumeration` reports whether enumeration finished (`complete`), reached the match limit (`limited`), or stopped at the callback's request (`stopped`). `progress.verification` reports the checks performed up to that point.
 

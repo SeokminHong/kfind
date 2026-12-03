@@ -2,7 +2,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use kfind_data::ComponentResource;
-use kfind_query::{BoundaryPolicy, RoutedMatch};
+use kfind_query::RoutedMatch;
 
 use super::advanced_phrase::CompoundSearch;
 use super::{InputView, ProjectedMatch};
@@ -37,12 +37,7 @@ impl AdvancedSearch {
             RobustnessPolicy::Off
         };
         let plan = matcher.plan();
-        let matcher = if (plan.atoms.len() > 1 || plan.graph.is_some())
-            && plan
-                .atoms
-                .iter()
-                .all(|atom| atom.boundary == BoundaryPolicy::Smart)
-        {
+        let matcher = if plan.atoms.len() > 1 || plan.graph.is_some() {
             AdvancedMatcher::Compound(CompoundSearch::new(matcher, component, policy))
         } else {
             AdvancedMatcher::Single(Box::new(RobustMatcher::new(matcher, policy, component)))

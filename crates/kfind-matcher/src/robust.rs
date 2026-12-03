@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 use kfind_data::ComponentResource;
 use kfind_morph::{CoarsePos, ConstraintResolver};
-use kfind_query::{PhraseMatch, VerifiedSpan};
+use kfind_query::{BoundaryPolicy, PhraseMatch, VerifiedSpan};
 
 use self::coordinates::RecoveredWindow;
 use self::plan::{RecoveryBranch, RobustPlan};
@@ -334,6 +334,7 @@ impl RobustMatcher {
                 diagnostics.anchor_hits += 1;
                 let site = RecoverySite {
                     anchor: &hit.span,
+                    input,
                     trace,
                     component: self.component.as_deref(),
                 };
@@ -746,6 +747,7 @@ impl RobustMatcher {
 
 struct RecoverySite<'a, T> {
     anchor: &'a Range<usize>,
+    input: &'a str,
     trace: &'a T,
     component: Option<&'a ComponentResource>,
 }
@@ -908,6 +910,13 @@ fn verify_repair<const CHECK_SOURCE: bool>(
         let span = &matched.span;
         if span.start > site.anchor.start || span.end < site.anchor.end {
             record(RecoveryTraceStage::AnchorCoverage, Some(span));
+            continue;
+        }
+        if matcher.plan().atoms[0].boundary == BoundaryPolicy::Token
+            && (!is_boundary_before(site.input.as_bytes(), span.start)
+                || !is_boundary_after(site.input.as_bytes(), span.end))
+        {
+            record(RecoveryTraceStage::WordBoundary, Some(span));
             continue;
         }
         if standard.contains_span(span) {

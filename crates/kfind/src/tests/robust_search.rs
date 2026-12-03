@@ -21,7 +21,7 @@ fn recovery_status_distinguishes_unsupported_and_incomplete_searches() {
 
     for options in [
         CompileOptions {
-            boundary: BoundaryPolicy::Token,
+            boundary: BoundaryPolicy::Any,
             ..CompileOptions::default()
         },
         CompileOptions {

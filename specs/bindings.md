@@ -17,8 +17,10 @@ Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
 기능을 사용한다. 공통 검색은 선택한 입력 범위에서 물리적 좌표를 반환하고 복구한
 일치를 표시한다. Smart 구와 괄호 대안에서는 각 질의 단위의 복구·정밀 검증 결과를
 기존 질의 순서, 대안 및 구 간격에 따라 결합한다. 하나 이상의 복구 범위를 포함한
-일치는 복구로 표시한다. 복구와 정밀 검증은 Smart의 원문 후보에 적용한다.
-Exact·Broad·Literal에 복구 또는 정밀 검증을 함께 요청하면 컴파일 오류를 반환한다.
+일치는 복구로 표시한다. Fuzzy는 Smart와 Exact에서 적용한다. Exact의 복구는 표준
+형태를 검증한 뒤 투영된 원문 범위의 양끝도 독립 어절 경계인지 확인한다. Precise는
+Smart·Exact·Broad의 후보에 근거가 확인된 경쟁 분석을 적용한다.
+Literal의 고급 기능 및 Broad의 Fuzzy는 컴파일에서 옵션 오류를 반환한다.
 ES module의 `createKfind()`는 패키지의 확장 용언을 준비하고 첫 형태 질의의
 컴파일에서 Full POS를 검증한다. 질의 계획에서
 성분이 필요하면 compact 성분 자료를 검증하고 Precise 검색은 용언 문형도 검증한다.
@@ -49,7 +51,8 @@ Node.js는 이때 각 파일을 읽는다. 브라우저는 동기 컴파일에 �
 | --- | --- | --- |
 | 단일 Smart atom과 Inflection 또는 Derivation | Syntax 또는 Frame을 지원한다. | 지원하는 국소 편집을 실험적으로 적용한다. |
 | Literal 확장 또는 literal atom만 있는 단일 Smart 질의 | 기존 literal 범위를 보존한다. | 기존 literal 검색을 실행한다. |
-| Token, Any, 구 또는 복합 분기 | 단일 Smart atom 요구 오류를 반환한다. | 기존 형태 검색을 실행한다. |
+| 단일 Token 또는 Any atom | 주어진 후보를 통사 또는 문형으로 검증한다. | Token에서 원문 어절 경계를 지켜 복구한다. |
+| 구 또는 복합 분기 | 공통 검색에서 검증한 atom을 결합한다. | 공통 검색에서 복구한 atom을 결합한다. |
 | 단일 atom으로 컴파일되는 같은 위치의 대안 | 단일 Smart atom과 같은 계약을 적용한다. | 단일 Smart atom과 같은 계약을 적용한다. |
 | 정규화 None | 같은 질의 조건으로 원문 형태 검색과 정밀 판정을 실행한다. | 기존 형태 검색을 실행한다. |
 

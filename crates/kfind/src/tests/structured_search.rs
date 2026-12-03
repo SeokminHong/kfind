@@ -173,6 +173,61 @@ fn shared_search_projects_recovered_and_standard_comments() {
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 #[test]
+fn advanced_modes_keep_the_compiled_word_boundaries() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    for precise in [false, true] {
+        let query = "adj:아니다 (v:고치다 | v:걷다)";
+        let options = SearchQueryOptions {
+            mode: SearchMode::Exact,
+            fuzzy: true,
+            precise,
+            max_gap: Some(1),
+            ..SearchQueryOptions::default()
+        };
+        let matcher = engine.compile_search(query, options).unwrap();
+        for (text, span) in [
+            (
+                "🙂 아니다면 고친다. 갑자기아니다면 고친다.",
+                "아니다면 고친다",
+            ),
+            (
+                "🙂 아니다면 고친다. 갑자기아니다면 고친다.",
+                "아니다면 고친다",
+            ),
+        ] {
+            let result = matcher.search(text, SourceOptions::default());
+            let [hit] = result.matches.as_slice() else {
+                panic!("{result:?}")
+            };
+            assert_eq!(&text[hit.routed.matched.span.clone()], span);
+            assert_eq!(hit.routed.query_atom_indices, [0, 1]);
+            assert!(hit.recovered);
+        }
+    }
+    for mode in [SearchMode::Exact, SearchMode::Broad] {
+        let options = SearchQueryOptions {
+            mode,
+            precise: true,
+            ..SearchQueryOptions::default()
+        };
+        let result = engine
+            .search(
+                "🙂 걸었다. 직전에 굳게 확인하였다.",
+                "v:걷다",
+                options,
+                SourceOptions::default(),
+            )
+            .unwrap();
+        assert_eq!(result.progress.verification, SearchStatus::Complete);
+        let [hit] = result.matches.as_slice() else {
+            panic!("{result:?}")
+        };
+        assert_eq!(hit.routed.matched.span, 5..14);
+    }
+}
+
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
 fn shared_search_combines_recovered_atoms_along_the_original_query_paths() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = SearchQueryOptions {

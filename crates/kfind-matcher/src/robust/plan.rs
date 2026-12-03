@@ -60,7 +60,7 @@ impl RobustPlan {
         };
         if plan.graph.is_some()
             || plan.normalization == NormalizationMode::None
-            || atom.boundary != BoundaryPolicy::Smart
+            || atom.boundary == BoundaryPolicy::Any
             || atom
                 .analyses
                 .iter()

@@ -8,7 +8,7 @@ use kfind_morph::{
     LocalPrecisionDemand, LocalRelativeCandidate, LocalSyntax, LocalSyntaxEvidence,
     LocalSyntaxPath, LocalSyntaxRole, PredicatePos, SyntaxRelation, is_syntax_line_break,
 };
-use kfind_query::{Analysis, BoundaryPolicy, Lexicons, Origin, PhraseMatch, VerifiedSpan};
+use kfind_query::{Analysis, Lexicons, Origin, PhraseMatch, VerifiedSpan};
 
 use super::MorphMatcher;
 use crate::window::AnalysisWindowRef;
@@ -151,7 +151,7 @@ pub struct ContextualQueryError;
 
 impl std::fmt::Display for ContextualQueryError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("contextual evidence requires a single Smart query atom")
+        formatter.write_str("contextual evidence requires a single query atom")
     }
 }
 
@@ -341,10 +341,7 @@ impl MorphMatcher {
         candidates: Option<Vec<PhraseMatch>>,
         mut project: impl FnMut(PhraseMatch, Observation) -> Option<T>,
     ) -> Result<Vec<T>, ContextualQueryError> {
-        if self.plan.atoms.len() != 1
-            || self.plan.graph.is_some()
-            || self.plan.atoms[0].boundary != BoundaryPolicy::Smart
-        {
+        if self.plan.atoms.len() != 1 || self.plan.graph.is_some() {
             return Err(ContextualQueryError);
         }
         let mut cached: Option<(Range<usize>, Result<ContextualSentence<'_, '_>, _>)> = None;
