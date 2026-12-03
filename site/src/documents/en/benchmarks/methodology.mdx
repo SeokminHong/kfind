@@ -26,4 +26,6 @@ External products also report raw and adjusted matrices. A dataset without revie
 
 In natural-text audits, Raw uses the frozen gold labels. Reviewed records decisions from reading the source again, including spans that remain unresolved. Contract-adjusted applies only documented search-contract adjustments. User Intent scores the intended target and readable source span separately. For documents without exhaustive annotation, audits report the spans reviewed and the total changes in returned spans.
 
+The [independent Korean search audit](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-independent-korean-search-audit.md) documents the development corpora and final reserve, release and development resources, compound-level contract adjustments, and reproduction commands.
+
 Recovery audits with full-document labels report precision for all returned spans and for new recoveries absent with recovery Off. For fixtures with a single annotated target, additional spans in the same sentence require review against the source.
