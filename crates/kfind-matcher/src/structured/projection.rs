@@ -99,6 +99,19 @@ impl From<ProjectedMatch> for ProjectedAnalysis {
     }
 }
 
+impl From<RoutedMatch> for ProjectedAnalysis {
+    fn from(routed: RoutedMatch) -> Self {
+        Self {
+            routed,
+            fragments: Vec::new(),
+            atoms: Vec::new(),
+            recovered: false,
+            recoveries: Vec::new(),
+            precision: Vec::new(),
+        }
+    }
+}
+
 /// Optional local observations for one query atom, in physical UTF-8 coordinates.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProjectedPrecision {

@@ -423,14 +423,21 @@ impl MorphMatcher {
             .collect())
     }
 
-    /// Visits non-overlapping physical matches with provenance and the chosen query route.
+    /// Visits physical matches with provenance and optional alternate query routes.
     pub fn visit_with_provenance(
         &self,
         haystack: &[u8],
         diagnostics: &SearchDiagnostics,
-        emit: impl FnMut(PhraseMatch, Vec<usize>) -> bool,
+        preserve_routes: bool,
+        emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
     ) -> bool {
-        self.visit_matches(haystack, MatchMetadata::Provenance, diagnostics, emit)
+        self.visit_matches_with_routes(
+            haystack,
+            MatchMetadata::Provenance,
+            diagnostics,
+            preserve_routes,
+            emit,
+        )
     }
 
     pub(crate) fn visit_matches(

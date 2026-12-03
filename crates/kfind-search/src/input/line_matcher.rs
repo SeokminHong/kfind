@@ -9,7 +9,7 @@ use kfind_matcher::structured::{
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 use kfind_query::PhraseMatch;
 
-use super::InputSearchError;
+use super::{FileMatchEvidence, InputOptions, InputSearchError};
 
 pub(super) const MAX_MATCHES_PER_RECORD: usize = 65_536;
 
@@ -19,13 +19,16 @@ pub(super) struct LineMatcher<'a> {
     status: Cell<SearchStatus>,
     record_limited: Cell<bool>,
     handoff_metadata: bool,
+    capture_details: bool,
     pending: RefCell<Option<LineEvaluation>>,
 }
 
-struct LineEvaluation {
+#[derive(Debug)]
+pub(super) struct LineEvaluation {
     input_len: usize,
-    matches: Vec<PhraseMatch>,
-    routes: Vec<Vec<usize>>,
+    pub(super) matches: Vec<PhraseMatch>,
+    pub(super) routes: Vec<Vec<usize>>,
+    pub(super) evidence: Vec<FileMatchEvidence>,
 }
 
 #[derive(Debug)]
@@ -36,15 +39,16 @@ pub(super) enum LineMatchError {
 }
 
 impl<'a> LineMatcher<'a> {
-    pub(super) fn new(matcher: &'a SearchProgram, capture_records: bool) -> Self {
+    pub(super) fn new(matcher: &'a SearchProgram, options: InputOptions) -> Self {
         Self {
             diagnostics: SearchDiagnostics::default(),
             matcher,
             status: Cell::new(matcher.initial_status()),
             record_limited: Cell::new(false),
-            handoff_metadata: capture_records
+            handoff_metadata: options.capture_records
                 && Matcher::line_terminator(matcher.standard())
                     == Some(LineTerminator::byte(b'\n')),
+            capture_details: options.capture_details,
             pending: RefCell::new(None),
         }
     }
@@ -63,10 +67,9 @@ impl<'a> LineMatcher<'a> {
     pub(super) fn take_line_matches(
         &self,
         bytes: &[u8],
-    ) -> Result<(Vec<PhraseMatch>, Vec<Vec<usize>>), InputSearchError> {
+    ) -> Result<LineEvaluation, InputSearchError> {
         if !self.handoff_metadata {
-            let evaluation = self.evaluate(bytes);
-            return Ok((evaluation.matches, evaluation.routes));
+            return Ok(self.evaluate(bytes));
         }
         let mut pending = self
             .pending
@@ -76,7 +79,7 @@ impl<'a> LineMatcher<'a> {
         if evaluation.input_len != line_without_terminator(bytes).len() {
             return Err(line_evaluation_state_error());
         }
-        Ok((evaluation.matches, evaluation.routes))
+        Ok(evaluation)
     }
 
     fn evaluate(&self, bytes: &[u8]) -> LineEvaluation {
@@ -84,14 +87,25 @@ impl<'a> LineMatcher<'a> {
             input_len: bytes.len(),
             matches: Vec::new(),
             routes: Vec::new(),
+            evidence: Vec::new(),
         };
         let routed = self.matcher.standard().plan().graph.is_some();
         let complete = self.matcher.standard().visit_with_provenance(
             bytes,
             &self.diagnostics,
-            |matched, route| {
+            self.capture_details,
+            |matched, route, alternatives| {
                 if result.matches.len() == MAX_MATCHES_PER_RECORD {
                     return false;
+                }
+                if !alternatives.is_empty() {
+                    result.evidence.push(FileMatchEvidence {
+                        match_index: result.matches.len(),
+                        recovered: false,
+                        edits: Vec::new(),
+                        precision: Vec::new(),
+                        alternatives: alternatives.into_iter().map(Into::into).collect(),
+                    });
                 }
                 result.matches.push(matched);
                 if routed {
