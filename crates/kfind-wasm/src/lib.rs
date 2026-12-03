@@ -10,7 +10,7 @@ mod resources;
 mod robust;
 mod structured;
 
-use kfind::expert::{ComponentRequirement, EngineExt, MatcherExt};
+use kfind::expert::{ComponentRequirement, MatcherExt, prepare_search_query};
 use kfind::{
     Engine, InputFormat, Matcher as RustMatcher, ScopedSearchResult, SearchDiagnostics,
     SearchMatcher as RustSearchMatcher,
@@ -244,9 +244,7 @@ impl Kfind {
         options: &JsSearchOptions,
         load_component: Option<js_sys::Function>,
     ) -> Result<SearchMatcher, JsValue> {
-        let query = self
-            .inner
-            .prepare_search_query(query, options.query_options())
+        let query = prepare_search_query(&self.inner, query, options.query_options())
             .map_err(compile_search_error)?;
         if !self.inner.component_resource_loaded()
             && query.component_requirement() != ComponentRequirement::Unused
