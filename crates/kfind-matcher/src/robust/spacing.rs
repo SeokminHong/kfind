@@ -14,6 +14,7 @@ pub(super) enum WordBreak {
     },
     AfterAdnominal,
     BeforeCountedNoun,
+    BeforeCausalBoni,
 }
 
 pub(super) fn has_separate_marked_nominal(
@@ -57,6 +58,18 @@ impl WordBreak {
                 count_left,
             }
         } else {
+            if right == "보니" && (left.ends_with("다") || left.ends_with("다가")) {
+                let joined_stem = &text[..cut + '보'.len_utf8()];
+                if has_whole_positions(resource, joined_stem, |positions| {
+                    matches!(
+                        positions,
+                        [ComponentPos::VV | ComponentPos::VA | ComponentPos::VX]
+                    )
+                }) {
+                    return None;
+                }
+                return Some(Self::BeforeCausalBoni);
+            }
             let counted = has_whole_positions(resource, right, |positions| {
                 matches!(
                     positions.first(),
@@ -117,6 +130,14 @@ impl WordBreak {
                             atom.analyses[usize::from(origin.analysis_index)].fine_pos,
                             FinePos::Determiner | FinePos::Numeral
                         )
+                    })
+            }
+            Self::BeforeCausalBoni => {
+                matched.span == (0..edit.start)
+                    && origins.into_iter().any(|origin| {
+                        origin.rule_path.last().is_some_and(|rule| {
+                            matches!(rule.as_str(), "ending.final-da" | "ending.connective-daga")
+                        })
                     })
             }
         }

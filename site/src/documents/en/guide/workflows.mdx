@@ -30,6 +30,8 @@ Exploratory also applies to a single Smart morphology atom. Literal, Token, Any,
 
 With the component resource, `n:포맷` can find `포멧` in `포멧이라고`. Recovery verifies the following copula and returns the original nominal span with the jamo edit. It defers recovery when the original spelling has a verified nominal and copula analysis.
 
+`v:읽다` returns the original span of `읽다` in `읽다보니` and the evidence for inserting a space. An attested compound verb such as `내다보다` retains its single-token analysis.
+
 ## Automation [#automation]
 
 Agents and scripts use `--json` or the native JSON Lines output. Use the exit status to distinguish a normal no-match result from an execution failure, and feed only stdout into the parser.
