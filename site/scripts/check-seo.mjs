@@ -2,6 +2,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { englishTranslation } from '../src/app/translations.en.ts';
+import { koreanTranslation } from '../src/app/translations.ko.ts';
+
 import { readDocumentRoutePaths } from './document-routes.mjs';
 
 const siteDirectory = fileURLToPath(new URL('..', import.meta.url));
@@ -21,18 +24,8 @@ const localeSettings = {
   },
 };
 const homeSeo = {
-  en: {
-    description:
-      'Search 걷다 and find 걷고, 걸어, and 걸었다. kfind is a fast Korean lemma and inflection search engine for files, source code, and documentation through its CLI, Rust, and WebAssembly interfaces.',
-    heading: 'kfind, a Korean inflection search engine',
-    title: 'kfind | Korean Lemma & Inflection Search Engine',
-  },
-  ko: {
-    description:
-      'kfind는 ‘걷다’로 ‘걷고’, ‘걸어’, ‘걸었다’까지 찾는 한국어 활용형 검색 엔진입니다. CLI, Rust, WebAssembly로 파일·코드·문서를 빠르게 검색합니다.',
-    heading: '한국어 활용형 검색 엔진, kfind',
-    title: 'kfind | 한국어 활용형·표제어 검색 엔진',
-  },
+  en: englishTranslation,
+  ko: koreanTranslation,
 };
 
 function fail(message) {
@@ -347,17 +340,17 @@ function assertIndexableDocument(
       '/ WebSite alternateName',
     );
     assertEqual(structuredData.url, canonicalUrl, '/ WebSite URL');
-    assertEqual(title, homeSeo[locale].title, `/ ${locale} title`);
+    assertEqual(
+      title,
+      homeSeo[locale]['metadata.overview.browser_title'],
+      `/ ${locale} title`,
+    );
     assertEqual(
       description,
-      homeSeo[locale].description,
+      homeSeo[locale]['metadata.overview.description'],
       `/ ${locale} description`,
     );
-    assertEqual(
-      headingFromHtml(html),
-      homeSeo[locale].heading,
-      `/ ${locale} h1`,
-    );
+    assertEqual(headingFromHtml(html), 'kfind', `/ ${locale} h1`);
     return;
   }
 
