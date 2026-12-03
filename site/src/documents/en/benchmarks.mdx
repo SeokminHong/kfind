@@ -12,9 +12,9 @@ Each table groups results that share a dataset and scoring criteria. Separate ta
 
 ## Evaluation scope [#evaluation-scope]
 
-Canonical contains 500 positive and 500 negative sentences manually reviewed for standard Korean. kfind, Kiwi, Lindera, MeCab-ko, and KOMORAN perform the same lemma, POS, and sentence task.
+Canonical evaluates 500 positive and 500 negative query–sentence pairs across 745 distinct sentences reviewed for standard spelling. kfind, Kiwi, Lindera, MeCab-ko, and KOMORAN are scored on the same pairs.
 
-Robust contains 250 positive and 250 negative natural sentences with real errors. Its results are not combined with Canonical, and the robustness setting, error location, and denominator are recorded separately.
+Robust evaluates 250 positive and 250 negative cases drawn from naturally occurring sentences with errors. Its results report the robustness setting, error location, and denominator.
 
 The query matrix applies multiple positive and negative queries to each sentence. It measures partial recovery and within-sentence false positives. A versioned product-contract registry defines its reviewed expectations.
 
