@@ -61,6 +61,8 @@ A phrase verifies each [atom](/reference/glossary#atom) independently and joins 
 
 Single-atom `|` alternatives compile into one logical atom; grouped and phrase alternatives remain paths in an atom graph. One matcher scans unique anchors together and returns each span once.
 
+Fuzzy and Precise compound queries share candidate discovery and verification across identical atom plans. Raw searches with a line-local plan process batches ending at physical line boundaries and stop evaluating further batches once the result limit is reached.
+
 ## Parallel traversal and output [#parallel-output]
 
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning.
