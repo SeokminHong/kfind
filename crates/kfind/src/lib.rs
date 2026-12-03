@@ -5,7 +5,7 @@
 
 pub mod expert;
 mod structured;
-pub use structured::{ScopedSearchResult, SourceOptions};
+pub use structured::{ScopedSearchResult, SearchMode, SearchQueryOptions, SourceOptions};
 
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -399,6 +399,7 @@ impl From<MorphMatcher> for Matcher {
 pub enum CompileMatcherError {
     Compile(CompileError),
     ComponentResourceRequired,
+    LiteralSearchOptions,
     Matcher(MorphMatcherBuildError),
 }
 
@@ -409,6 +410,9 @@ impl Display for CompileMatcherError {
             Self::ComponentResourceRequired => {
                 formatter.write_str("component resource is required for this smart query")
             }
+            Self::LiteralSearchOptions => {
+                formatter.write_str("literal search cannot use derived forms or a phrase gap")
+            }
             Self::Matcher(error) => Display::fmt(error, formatter),
         }
     }
@@ -418,7 +422,7 @@ impl Error for CompileMatcherError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Compile(error) => Some(error),
-            Self::ComponentResourceRequired => None,
+            Self::ComponentResourceRequired | Self::LiteralSearchOptions => None,
             Self::Matcher(error) => Some(error),
         }
     }

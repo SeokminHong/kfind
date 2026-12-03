@@ -14,7 +14,7 @@ use kfind::expert::MatcherExt;
 use kfind::{Engine, InputFormat, Matcher as RustMatcher, SearchDiagnostics};
 use wasm_bindgen::prelude::*;
 
-use crate::options::{JsSourceOptions, parse_compile_options};
+use crate::options::{JsSearchOptions, JsSourceOptions, parse_compile_options};
 use crate::output::{
     serialize_match, serialize_matches, serialize_matches_with_diagnostics,
     serialize_projected_matches, serialize_routed_match, serialize_routed_matches,
@@ -48,6 +48,12 @@ export interface SourceOptions {
 export interface ScopedSearchResult extends SearchResult {
   readonly limitReached: boolean;
 }
+export interface SearchQueryOptions {
+  mode?: "smart" | "exact" | "broad" | "literal";
+  derived?: boolean;
+  maxGap?: number;
+}
+export type SearchOptions = SearchQueryOptions & SourceOptions;
 
 export interface CompileOptions {
   expand?: ExpandMode;
@@ -111,6 +117,8 @@ export interface CandidatePlan {
 
 export interface Kfind {
   compile(query: string, options?: CompileOptions): Matcher;
+  compileSearch(query: string, options?: SearchQueryOptions): Matcher;
+  search(text: string, query: string, options?: SearchOptions): ScopedSearchResult;
 }
 "#;
 
@@ -195,6 +203,25 @@ impl Kfind {
             .map(|inner| Matcher { inner })
             .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))
     }
+
+    #[wasm_bindgen(js_name = compileSearch, skip_typescript)]
+    pub fn compile_search(&self, query: &str, options: JsValue) -> Result<Matcher, JsError> {
+        let options = JsSearchOptions::parse(options, false)?;
+        self.inner
+            .compile_search(query, options.query_options())
+            .map(|inner| Matcher { inner })
+            .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))
+    }
+
+    #[wasm_bindgen(skip_typescript)]
+    pub fn search(&self, text: &str, query: &str, options: JsValue) -> Result<JsValue, JsError> {
+        let options = JsSearchOptions::parse(options, true)?;
+        let inner = self
+            .inner
+            .compile_search(query, options.query_options())
+            .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))?;
+        Matcher { inner }.search_source(text, &options.source)
+    }
 }
 
 fn initialization_error(error: kfind::DataError) -> JsError {
@@ -217,6 +244,12 @@ impl Matcher {
     #[wasm_bindgen(js_name = search, skip_typescript)]
     pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
         let options = JsSourceOptions::parse(options)?;
+        self.search_source(text, &options)
+    }
+}
+
+impl Matcher {
+    fn search_source(&self, text: &str, options: &JsSourceOptions) -> Result<JsValue, JsError> {
         let result = self.inner.search(text, options.source_options());
         serialize_projected_matches(
             text,
@@ -226,7 +259,10 @@ impl Matcher {
             Some(result.limit_reached),
         )
     }
+}
 
+#[wasm_bindgen]
+impl Matcher {
     #[wasm_bindgen(js_name = findAllStructured, unchecked_return_type = "SearchResult")]
     pub fn find_all_structured(
         &self,

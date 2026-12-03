@@ -4,6 +4,8 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 
+import { createKfind } from "@kfind/kfind";
+
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
@@ -22,6 +24,33 @@ assert(
 assert.equal(componentResourceFileUrl.protocol, "file:");
 assert.equal(enrichedPredicatesFileUrl.protocol, "file:");
 assert.equal(fullPosFileUrl.protocol, "file:");
+
+const engine = await createKfind();
+try {
+  const source = "🙂 사용자의 입력을 검증했다.";
+  const query = "n:사용자 v:검증하다";
+  const matcher = engine.compile(query);
+  try {
+    const result = engine.search(source, query, { limit: 1 });
+    assert.deepEqual(result, matcher.search(source, { limit: 1 }));
+    assert.equal(source.slice(result.matches[0].start, result.matches[0].end), "사용자의 입력을 검증했다");
+    assert.equal(result.limitReached, false);
+
+    const comment = "// 🙂 **사용자**의 입력을\n// 검증**했다**.";
+    const comments = matcher.search(comment, { scope: "comments", extension: "ts" });
+    assert.equal(comments.matches.length, 1);
+    assert.equal(comments.matches[0].atoms[1].tokenFragments.length, 2);
+  } finally {
+    matcher.free();
+  }
+  assert.throws(() => engine.compile("검증", { mode: "literal", derived: true }), /literal search/);
+  assert.throws(() => engine.compile("검증", { scope: "comments" }), /scope/);
+  assert.throws(() => engine.search(source, query, { unknown: true }), /unknown/);
+  const nfd = "걸었다".normalize("NFD");
+  assert.equal(engine.search(nfd, "v:걷다", { mode: "exact" }).matches[0].end, nfd.length);
+} finally {
+  engine.free();
+}
 assert.equal(
   createHash("sha256").update(await readFile(fullPosFileUrl)).digest("hex"),
   (await readFile(fullPosChecksumPath, "utf8")).trim(),
