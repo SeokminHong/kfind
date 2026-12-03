@@ -62,6 +62,16 @@ impl AdvancedSearch {
         self
     }
 
+    #[cfg(feature = "contextual-evidence")]
+    pub fn precision_profile(&self) -> Option<super::PrecisionProfile> {
+        use super::PrecisionProfile;
+        self.precise.then_some(if self.frames.is_some() {
+            PrecisionProfile::SyntaxAndFrames
+        } else {
+            PrecisionProfile::Syntax
+        })
+    }
+
     /// Returns the prepared search's status before any source lines are read.
     #[must_use]
     pub fn initial_status(&self) -> SearchStatus {

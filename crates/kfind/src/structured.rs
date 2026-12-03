@@ -198,6 +198,7 @@ impl SearchEnumeration {
 pub struct SearchProgress {
     pub enumeration: SearchEnumeration,
     pub verification: SearchStatus,
+    pub precision_profile: Option<crate::PrecisionProfile>,
 }
 
 /// A reusable search whose input handling, recovery and precision share one policy.
@@ -247,6 +248,7 @@ impl SearchMatcher {
             return SearchProgress {
                 enumeration: SearchEnumeration::Limited,
                 verification: self.program.initial_status(),
+                precision_profile: self.program.precision_profile(),
             };
         }
         let view = options.scope.for_extension(options.extension);
@@ -269,6 +271,7 @@ impl SearchMatcher {
             });
         SearchProgress {
             enumeration,
+            precision_profile: self.program.precision_profile(),
             verification: if diagnostics.structural_verification_incomplete() {
                 status.max(SearchStatus::Partial)
             } else {

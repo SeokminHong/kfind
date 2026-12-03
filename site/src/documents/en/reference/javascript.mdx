@@ -32,7 +32,7 @@ Search retains recovered source ranges when precision lacks context or cannot pr
 
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
 
-On Node.js, the first query that uses component verification reads the resource and reuses it for the lifetime of the engine. The query plan determines whether component data is required or optional. In browsers, `createKfind()` awaits the resources before exposing synchronous search and compilation.
+`createKfind()` initializes the full POS lexicon and enriched predicates. Node.js reads component data and predicate frames when the first query needs each resource. The browser fetches their bytes before exposing synchronous compilation and validates them on demand. Precise results include `progress.precisionProfile`, which identifies selection of `syntax` or `syntax-and-frames` for the query.
 
 ## Asset self-hosting [#asset-self-hosting]
 

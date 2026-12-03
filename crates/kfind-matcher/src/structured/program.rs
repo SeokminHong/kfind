@@ -19,6 +19,23 @@ pub struct SearchProgram {
     advanced: Option<Arc<AdvancedSearch>>,
 }
 
+/// Contextual analysis selected at compile time by a Precise search's resource profile.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PrecisionProfile {
+    Syntax,
+    SyntaxAndFrames,
+}
+
+impl PrecisionProfile {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Syntax => "syntax",
+            Self::SyntaxAndFrames => "syntax-and-frames",
+        }
+    }
+}
+
 impl From<Arc<MorphMatcher>> for SearchProgram {
     fn from(standard: Arc<MorphMatcher>) -> Self {
         Self {
@@ -108,6 +125,15 @@ impl SearchProgram {
             return advanced.initial_status();
         }
         SearchStatus::Complete
+    }
+
+    #[must_use]
+    pub fn precision_profile(&self) -> Option<PrecisionProfile> {
+        #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+        if let Some(advanced) = &self.advanced {
+            return advanced.precision_profile();
+        }
+        None
     }
 
     pub fn visit_matches(

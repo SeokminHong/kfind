@@ -84,6 +84,7 @@ try {
     await cp(predicateFramesFileUrl, frames);
     const checked = lazy.search("검증했다.", "v:검증하다", precise);
     assert.equal(checked.matches.length, 1);
+    assert.equal(checked.progress.precisionProfile, "syntax-and-frames");
     await rm(component);
     await rm(frames);
     assert.deepEqual(lazy.search("검증했다.", "v:검증하다", precise), checked);
@@ -119,7 +120,9 @@ try {
   assert.equal(engine.search(nfd, "v:걷다", { mode: "exact" }).matches[0].end, nfd.length);
   const recoverySource = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";
   const recovered = engine.search(recoverySource, "adj:아니다", { fuzzy: true, precise: true, scope: "comments", extension: "rs" });
-  assert.deepEqual(recovered.progress, { enumeration: "complete", verification: "complete" });
+  assert.deepEqual(recovered.progress, {
+    enumeration: "complete", verification: "complete", precisionProfile: "syntax-and-frames",
+  });
   assert.equal(recovered.matches.length, 2);
   assert.equal(recovered.matches[0].recovered, undefined);
   assert.equal(recovered.matches[1].recovered, true);
@@ -139,7 +142,7 @@ try {
     assert.deepEqual(visited, recovered.matches);
     assert.deepEqual(progress, recovered.progress);
     assert.deepEqual(recoveryMatcher.visitMatches(recoverySource, () => false, options), {
-      enumeration: "stopped", verification: "complete",
+      enumeration: "stopped", verification: "complete", precisionProfile: "syntax-and-frames",
     });
     const stopWithError = new Error("visitor stopped");
     let calls = 0;

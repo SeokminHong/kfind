@@ -807,6 +807,49 @@ fn contextual_and_frame_evidence_use_the_same_logical_slice() {
     });
 }
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn prepared_precision_uses_its_original_resource_profile() {
+    let mut engine = Engine::with_component_resource(component_resource()).unwrap();
+    let query = "v:검증하다";
+    let options = SearchQueryOptions {
+        precise: true,
+        ..SearchQueryOptions::default()
+    };
+    let syntax = engine.compile_search(query, options).unwrap();
+    let source = "입력을 검증했다.";
+    let first = syntax.search(source, SourceOptions::default());
+    assert_eq!(first.matches.len(), 1);
+    assert_eq!(
+        first.progress.precision_profile,
+        Some(PrecisionProfile::Syntax)
+    );
+    engine
+        .load_predicate_frames(include_bytes!("../../../../data/frames/krdict.kfpf"))
+        .unwrap();
+    let framed = engine
+        .search(source, query, options, SourceOptions::default())
+        .unwrap();
+    assert_eq!(
+        framed.progress.precision_profile,
+        Some(PrecisionProfile::SyntaxAndFrames)
+    );
+    assert_eq!(framed.matches, first.matches);
+    // A bad replacement must preserve the engine's installed profile.
+    assert!(matches!(
+        engine.load_predicate_frames(&[]),
+        Err(PredicateFrameError::Schema)
+    ));
+    assert_eq!(
+        syntax.search(source, SourceOptions::default()).progress,
+        first.progress
+    );
+    let reused = engine.compile_search(query, options).unwrap();
+    let second = reused.search(source, SourceOptions::default());
+    assert_eq!(second.matches, framed.matches);
+    assert_eq!(second.progress, framed.progress);
+}
+
 #[cfg(feature = "robust")]
 #[test]
 fn formatting_costs_no_recovery_edits_and_actual_edits_map_to_source() {
