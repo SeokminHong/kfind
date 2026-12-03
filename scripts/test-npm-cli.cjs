@@ -102,6 +102,12 @@ try {
   });
   assert.equal(raw.status, 0, raw.stderr);
   assert.equal(JSON.parse(raw.stdout.trim()).line, 1);
+  const oversizedMarkdown = path.join(fixtureDirectory, "oversized.md");
+  fs.writeFileSync(oversizedMarkdown, "검증했다.\n검증**했다**. " + "word ".repeat(900_000));
+  const presentationLimited = execute(["--json", "v:검증하다", oversizedMarkdown]);
+  assert.equal(presentationLimited.status, 2, presentationLimited.stderr);
+  assert.match(presentationLimited.stderr, /oversized\.md: presentation-limit\r?\n$/);
+  assert.equal(JSON.parse(presentationLimited.stdout.trim()).surface, "검증했다");
   const physicalComment = execute(["--comments", "--literal", "**했다**"], {
     input: "**했다**\n// **했다**\n",
   });

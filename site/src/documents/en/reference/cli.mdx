@@ -35,6 +35,8 @@ With `--precise --json`, `spans[].precision` contains the verification status an
 
 The native CLI emits verified matches and reports the file path and incomplete verification status (`partial`, `missing-resource`, `verification-limit`, or another status) on standard error. `--quiet` limits enumeration once a match is found.
 
+When an Auto Markdown region exceeds the parsing budget, the CLI reports `presentation-limit` on standard error, emits physical matches in the requested output format, and returns exit status 2.
+
 ## npm CLI [#npm]
 
 On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`. Use a query tag such as `v:걷다` to specify a part of speech.

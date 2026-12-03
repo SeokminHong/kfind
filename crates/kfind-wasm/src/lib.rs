@@ -55,6 +55,7 @@ export interface SourceOptions {
 export interface SearchProgress {
   readonly precisionProfile?: "syntax" | "syntax-and-frames";
   readonly enumeration: "complete" | "limited" | "stopped";
+  readonly presentationLimited: boolean;
   readonly verification: "complete" | "partial" | "unsupported" | "missing-resource" | "verification-limit" | "failed";
 }
 export interface ScopedSearchResult {
@@ -116,6 +117,7 @@ export interface Match {
   readonly recovered?: true;
   readonly recoveries?: readonly MatchRecovery[];
   readonly precision?: readonly MatchPrecision[];
+  readonly alternatives?: readonly Omit<Match, "alternatives">[];
 }
 
 export interface MatchPrecision {

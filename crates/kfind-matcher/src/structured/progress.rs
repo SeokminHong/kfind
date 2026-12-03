@@ -29,6 +29,8 @@ pub struct SearchProgress {
     pub enumeration: SearchEnumeration,
     pub verification: SearchStatus,
     pub precision_profile: Option<PrecisionProfile>,
+    /// Whether an Auto presentation region exceeded the parser's working budget.
+    pub presentation_limited: bool,
 }
 
 impl SearchProgress {
@@ -42,10 +44,12 @@ impl SearchProgress {
             enumeration,
             verification,
             precision_profile,
+            presentation_limited: false,
         }
     }
 
     pub fn observe_verification(&mut self, status: SearchStatus, diagnostics: &SearchDiagnostics) {
+        self.presentation_limited |= diagnostics.presentation_limited();
         self.verification = self.verification.max(status);
         if diagnostics.structural_verification_incomplete() {
             self.verification = self.verification.max(SearchStatus::Partial);

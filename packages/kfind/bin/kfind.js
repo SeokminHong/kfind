@@ -308,6 +308,10 @@ async function runSearch(command) {
   function findMatches(text, file = "") {
     const extension = extname(file).slice(1);
     const result = matcher.search(text, { scope: command.scope ?? "auto", extension, details: command.json });
+    if (result.progress.presentationLimited) {
+      incomplete = true;
+      process.stderr.write(`kfind: ${file || "<stdin>"}: presentation-limit\n`);
+    }
     const verification = result.progress.verification;
     if (verification !== "complete") {
       incomplete = true;

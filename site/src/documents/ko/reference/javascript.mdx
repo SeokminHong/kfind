@@ -26,6 +26,8 @@ try {
 
 `progress.enumeration`은 열거 완료(`complete`), 결과 제한 도달(`limited`), 콜백 중단(`stopped`)을 표시합니다. `progress.verification`은 종료 시점까지 수행한 검증의 상태입니다.
 
+Auto 검색의 Markdown 영역이 파서 예산을 초과하면 `progress.presentationLimited`가 참이 됩니다. 원문 검색에서 확인한 일치는 반환합니다.
+
 실행 옵션 `details: true`는 각 atom의 형태 분석 출처와 복구 편집을 반환합니다. 복구 근거에는 질의 atom 번호, 관측 표기, 교정 표기, 원문 편집 범위, 규칙 ID, 비용과 문맥 검증 상태가 포함됩니다. 원문 편집 범위도 UTF-16 좌표를 사용합니다. 관측한 통사 구성으로 복구를 검증한 경우 `construction`에 구성의 조건과 근거, 원문 앵커와 분석 범위를 담습니다.
 
 상세 설정과 관계없이 일치 범위, atom, 질의 경로, 복구 여부와 검색의 `progress`는 동일합니다. Precise의 `match.precision`은 atom별 상세 관찰 상태와 해석을 담습니다. 각 해석은 통사 역할, 용언과 품사, 질의 출처의 지지 여부, 문형 판정과 원문의 주어·목적어 조각을 포함합니다.
@@ -37,6 +39,8 @@ try {
 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환합니다. Node.js와 브라우저에서 첫 형태 질의가 Full POS와 확장 용언을 준비하고, 질의 계획에 따라 성분 자료와 용언 문형을 읽습니다. Literal은 검색 자료를 요청하지 않습니다. Precise 결과의 `progress.precisionProfile`에는 질의의 `syntax` 또는 `syntax-and-frames`가 표시됩니다.
 
 [Playground](/playground)는 이 검색 모델로 Auto·Raw·Text·Comments 범위를 실행합니다. 상세 근거를 선택하면 복구 편집과 해당 원문 좌표를 확인할 수 있습니다.
+
+Auto에서 같은 원문 범위에 서로 다른 해석이 남으면 상세 결과의 `alternatives`에서 각 해석의 질의 경로와 atom 범위, 원문 조각과 근거를 확인할 수 있습니다.
 
 지원하는 검색 옵션 조합에서 질의에 지정한 품사로 가능한 형태 분석이 없으면 검색을 완료하고 빈 일치 배열을 반환합니다.
 

@@ -99,6 +99,44 @@ fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
 }
 
 #[test]
+fn auto_parser_budget_keeps_raw_matches_and_reports_the_omitted_presentation() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
+        .unwrap();
+    let physical = "사용자가 입력을 검증했다.";
+    let formatted = "**사용자**가 입력을 검증**했다**.";
+    let source = format!("{physical}\n{formatted} {}", "text ".repeat(900_000));
+    let options = SourceOptions {
+        extension: "md",
+        ..SourceOptions::default()
+    };
+    let reference = matcher.search(
+        &source,
+        SourceOptions {
+            scope: InputScope::Raw,
+            ..options
+        },
+    );
+    let auto = matcher.search(&source, options);
+    assert_eq!(auto.matches, reference.matches);
+    assert_eq!(auto.progress.verification, reference.progress.verification);
+    assert!(auto.progress.presentation_limited);
+    assert!(!reference.progress.presentation_limited);
+    assert_eq!(auto.matches.len(), 1);
+
+    let short = format!("{physical}\n{formatted}");
+    let within_budget = matcher.search(&short, options);
+    assert_eq!(within_budget.matches.len(), 2);
+    assert!(!within_budget.progress.presentation_limited);
+
+    let independent = format!("{}\n{formatted}.\n", "한글을 검색한다.\n".repeat(260_000));
+    let batched = matcher.search(&independent, options);
+    assert_eq!(batched.matches.len(), 1);
+    assert!(!batched.progress.presentation_limited);
+}
+
+#[test]
 fn long_markdown_blocks_keep_the_same_physical_matches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let query = "n:사용자 v:검증하다";
@@ -136,6 +174,8 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
         .lines()
         .map(|line| format!("/// {line}\n"))
         .collect::<String>();
+    let block = format!("/*\n{}", comments.replace("/// ", " * "));
+    let block = format!("{block} */\n");
 
     for (source, format, scope) in [
         (plain, InputFormat::Markdown, InputScope::Text),
@@ -147,6 +187,7 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
             InputScope::Text,
         ),
         (comments, InputFormat::RustComments, InputScope::Comments),
+        (block, InputFormat::RustComments, InputScope::Comments),
     ] {
         let reference = whole
             .find_all_structured(&source, format, usize::MAX, &SearchDiagnostics::default())
@@ -789,6 +830,45 @@ fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
     );
     assert_eq!(all.matches, raw.matches);
     assert_eq!(all.matches.len(), 3);
+}
+
+#[test]
+fn auto_preserves_the_two_analyses_of_one_physical_phrase() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
+        .unwrap();
+    let source = "🙂 사용자가 **새 입력을** 검증했다.";
+    let detailed = SourceOptions {
+        details: true,
+        ..SourceOptions::default()
+    };
+    let auto = matcher.search(source, detailed);
+    let raw = matcher.search(
+        source,
+        SourceOptions {
+            scope: InputScope::Raw,
+            ..detailed
+        },
+    );
+    let ([hit], [physical]) = (auto.matches.as_slice(), raw.matches.as_slice()) else {
+        panic!("expected one result in each scope: {auto:?}, {raw:?}");
+    };
+    assert_eq!(hit.routed.matched.span, physical.routed.matched.span);
+    assert_eq!(
+        surfaces(source, &hit.routed.matched.span, &hit.fragments),
+        "사용자가 새 입력을 검증했다",
+    );
+    let [alternate] = hit.alternatives.as_slice() else {
+        panic!("expected the physical analysis: {hit:?}");
+    };
+    assert_eq!(alternate.routed, physical.routed);
+    assert_eq!(alternate.fragments, physical.fragments);
+    assert_eq!(matcher.search_first(source, detailed).matches, auto.matches);
+    let simple = matcher.search(source, SourceOptions::default());
+    assert_eq!(simple.progress, auto.progress);
+    assert_eq!(simple.matches[0].fragments, hit.fragments);
+    assert!(simple.matches[0].alternatives.is_empty());
 }
 
 #[test]

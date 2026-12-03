@@ -217,6 +217,12 @@ where
                 write_safe_path(stderr, &result.path)?;
                 writeln!(stderr, ": limited")?;
             }
+            if result.progress.presentation_limited {
+                record_limited = true;
+                stderr.write_all(b"kfind: ")?;
+                write_safe_path(stderr, &result.path)?;
+                writeln!(stderr, ": presentation-limit")?;
+            }
             if result.progress.verification != SearchStatus::Complete {
                 stderr.write_all(b"kfind: ")?;
                 write_safe_path(stderr, &result.path)?;
