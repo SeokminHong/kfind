@@ -16,7 +16,7 @@ interface ComponentResourceCardProps {
 const componentResourceCopy = {
   [DocumentLocale.Korean]: {
     control: '기본 검색의 구성 요소 판정',
-    eyebrow: 'SMART 구조 판정 · 35.4 MiB',
+    eyebrow: 'Smart 구조 판정',
     heading: '형태 구성 요소 판정 리소스',
     off: '꺼짐',
     on: '켜짐',
@@ -24,7 +24,7 @@ const componentResourceCopy = {
   },
   [DocumentLocale.English]: {
     control: 'Component verification for basic search',
-    eyebrow: 'SMART STRUCTURAL VERIFICATION · 35.4 MiB',
+    eyebrow: 'SMART STRUCTURAL VERIFICATION',
     heading: 'Morphological component verification resource',
     off: 'Off',
     on: 'On',
