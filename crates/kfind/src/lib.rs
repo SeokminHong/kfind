@@ -548,7 +548,7 @@ mod tests {
             .load_component_resource(component_resource())
             .unwrap();
         let matcher = engine
-            .compile_search(
+            .compile(
                 "n:사용자 n:사용자",
                 SearchQueryOptions {
                     fuzzy: true,

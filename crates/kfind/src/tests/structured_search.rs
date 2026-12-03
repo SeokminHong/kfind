@@ -218,7 +218,7 @@ fn advanced_modes_keep_the_compiled_word_boundaries() {
             max_gap: Some(1),
             ..SearchQueryOptions::default()
         };
-        let matcher = engine.compile_search(query, options).unwrap();
+        let matcher = engine.compile(query, options).unwrap();
         for (text, span) in [
             (
                 "🙂 아니다면 고친다. 갑자기아니다면 고친다.",
@@ -453,7 +453,7 @@ fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = SearchQueryOptions::default();
     let query = "n:사용자 v:검증하다";
-    let matcher = engine.compile_search(query, options).unwrap();
+    let matcher = engine.compile(query, options).unwrap();
     for source in [
         "/// **사용자**의 입력을\n/// 검증**했다**.",
         "**사용자**의 입력을 검증**했다**.",
@@ -480,7 +480,7 @@ fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
         );
     }
     let document = "[**사용자**](/사용자)\n\n`사용자`\n";
-    let name = engine.compile_search("n:사용자", options).unwrap();
+    let name = engine.compile("n:사용자", options).unwrap();
     let all = name.search(document, SourceOptions::default());
     let raw = name.search(
         document,
@@ -955,7 +955,7 @@ fn prepared_precision_uses_its_original_resource_profile() {
         precise: true,
         ..SearchQueryOptions::default()
     };
-    let syntax = engine.compile_search(query, options).unwrap();
+    let syntax = engine.compile(query, options).unwrap();
     let source = "입력을 검증했다.";
     let first = syntax.search(source, SourceOptions::default());
     assert_eq!(first.matches.len(), 1);
@@ -983,7 +983,7 @@ fn prepared_precision_uses_its_original_resource_profile() {
         syntax.search(source, SourceOptions::default()).progress,
         first.progress
     );
-    let reused = engine.compile_search(query, options).unwrap();
+    let reused = engine.compile(query, options).unwrap();
     let second = reused.search(source, SourceOptions::default());
     assert_eq!(second.matches, framed.matches);
     assert_eq!(second.progress, framed.progress);
