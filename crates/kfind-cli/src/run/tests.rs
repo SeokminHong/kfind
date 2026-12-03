@@ -807,6 +807,32 @@ fn component_expression_entry(
 }
 
 #[test]
+fn adjacent_tokens_do_not_exhaust_the_structural_candidate_budget() {
+    let temp = TempDir::new();
+    temp.write_bytes(COMPONENT_RESOURCE_FILE, &component_resource());
+    for (neighbor, token, expected) in [("가", "대학교", "학교"), ("가", "대학교", "학교")]
+    {
+        let mut args = component_args(&temp, "학교");
+        args.json = true;
+        args.unicode_normalization = Some(crate::args::NormalizationArg::Canonical);
+        let neighbor = neighbor.repeat(31);
+        let input = format!("{neighbor} {token} {neighbor}\n");
+        let (status, stdout, stderr) = run(args, input.as_bytes(), false);
+        assert_eq!(status, ExitStatus::Match, "{token}");
+        assert!(stderr.is_empty());
+        let record: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+        let [matched] = record["spans"].as_array().unwrap().as_slice() else {
+            panic!("expected one match for {token}");
+        };
+        let end = neighbor.len() + 1 + token.len();
+        let expected_span = serde_json::json!({"start": end - expected.len(), "end": end});
+        assert_eq!(matched["surface"], expected);
+        assert_eq!(matched["core"], expected_span);
+        assert_eq!(matched["token"], expected_span);
+    }
+}
+
+#[test]
 fn incomplete_structural_verification_is_reported_in_every_output_mode() {
     let temp = TempDir::new();
     temp.write_bytes(COMPONENT_RESOURCE_FILE, &component_resource());

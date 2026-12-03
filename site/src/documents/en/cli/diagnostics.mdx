@@ -31,7 +31,7 @@ Also verify that the file was searched. Native ignore, glob, and encoding settin
 
 ## Structural limits [#structural-limits]
 
-Candidates that require structural verification use a bounded source window. The defaults are 256 raw bytes and 64 Unicode scalars after normalization, applied to the current token and required adjacent context. These are not limits on the entire input file.
+Candidates that require structural verification use a bounded source window. The defaults are 256 raw bytes and 64 Unicode scalars after normalization. Each token has its own budget. For an adjacent token, the byte budget includes the gap to the current token.
 
 If window extraction, structural graph preparation, or coordinate alignment fails, the candidate is excluded. The native CLI writes the path and `structural_verification_incomplete` to stderr and exits with status 2 while preserving matches already written to stdout. This applies to text, JSON Lines, count, file-list, and quiet modes.
 
