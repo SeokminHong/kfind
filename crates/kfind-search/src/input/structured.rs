@@ -12,6 +12,10 @@ use super::{
     SearchLineKind, SearchRecord, decoding_searcher, line_matcher::MAX_MATCHES_PER_LINE,
 };
 
+mod lines;
+
+use self::lines::{LineCheckpoints, LineOffsets};
+
 impl InputFormatSelection {
     pub(super) fn resolve(self, path: &Path) -> InputView {
         let extension = path
@@ -50,7 +54,7 @@ impl StructuredSearcher {
     ) -> Result<FileSearchResult, InputSearchError> {
         let mut decoded = DecodedSource {
             bytes: Vec::new(),
-            line_starts: self.options.capture_records.then(Vec::new),
+            line_starts: self.options.capture_records.then(LineCheckpoints::default),
             binary_offset: None,
         };
         self.decoder
@@ -101,7 +105,7 @@ impl StructuredSearcher {
         };
         let mut records = Records {
             source: source.as_bytes(),
-            starts,
+            starts: LineOffsets::new(source.as_bytes(), starts),
             options: self.options,
             emit,
             pending: None,
@@ -153,7 +157,7 @@ impl Matcher for NeverMatch {
 
 struct DecodedSource {
     bytes: Vec<u8>,
-    line_starts: Option<Vec<usize>>,
+    line_starts: Option<LineCheckpoints>,
     binary_offset: Option<u64>,
 }
 
@@ -189,7 +193,7 @@ struct Pending {
 
 struct Records<'a, F> {
     source: &'a [u8],
-    starts: Vec<usize>,
+    starts: LineOffsets<'a>,
     options: InputOptions,
     emit: F,
     pending: Option<Pending>,
@@ -201,8 +205,8 @@ struct Records<'a, F> {
 impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
     fn push(&mut self, matched: ProjectedMatch) -> Result<bool, InputSearchError> {
         let span = &matched.routed.matched.span;
-        let first = self.starts.partition_point(|start| *start <= span.start) - 1;
-        let end = self.starts.partition_point(|start| *start < span.end);
+        let first = self.starts.line_at(span.start);
+        let end = self.starts.line_at(span.end - 1) + 1;
         if self
             .pending
             .as_ref()
@@ -251,7 +255,7 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         if !self.context(before..first, SearchLineKind::BeforeContext) {
             return false;
         }
-        let start = self.starts[first];
+        let start = self.starts.offset(first);
         let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
         for mut matched in pending.matches {
             if matched.recovered {
@@ -300,13 +304,9 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         })
     }
 
-    fn line(&self, lines: Range<usize>, kind: SearchLineKind) -> SearchLine {
-        let start = self.starts[lines.start];
-        let end = self
-            .starts
-            .get(lines.end)
-            .copied()
-            .unwrap_or(self.source.len());
+    fn line(&mut self, lines: Range<usize>, kind: SearchLineKind) -> SearchLine {
+        let start = self.starts.offset(lines.start);
+        let end = self.starts.offset(lines.end);
         SearchLine {
             kind,
             line_number: Some(lines.start as u64 + 1),
