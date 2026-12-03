@@ -63,6 +63,8 @@ Single-atom `|` alternatives compile into one logical atom; grouped and phrase a
 
 Fuzzy and Precise compound queries share candidate discovery and verification across identical atom plans. Raw and the physical pass of Auto process line-local plans in batches ending at physical line boundaries. The result limit stops verification of further physical batches.
 
+For Markdown and line comments with confirmed independent sentence boundaries, Auto merges presentation and physical matches one batch at a time. Each source range is returned once. Inputs with document-wide presentation relationships use their full regions.
+
 ## Parallel traversal and output [#parallel-output]
 
 Line-local Markdown searches group independent sentences into batches. When reference links close within a line and their definitions appear at the end of the document, the batches share those definitions and retain the original byte ranges.

@@ -33,6 +33,27 @@ fn independent_lines(source: &str) -> impl Iterator<Item = (usize, bool)> + '_ {
     })
 }
 
+pub(super) fn independent_blocks(source: &str) -> Option<impl Iterator<Item = Range<usize>> + '_> {
+    const BATCH_BYTES: usize = 64 * 1024;
+    if source.len() <= BATCH_BYTES || independent_prefix(source) != source.len() {
+        return None;
+    }
+    let mut start = 0;
+    let mut end = 0;
+    Some(
+        independent_lines(source).filter_map(move |(length, ends_sentence)| {
+            end += length;
+            if ends_sentence && (end - start >= BATCH_BYTES || end == source.len()) {
+                let block = start..end;
+                start = end;
+                Some(block)
+            } else {
+                None
+            }
+        }),
+    )
+}
+
 pub(super) fn visit_physical<B>(
     source: &str,
     format: InputFormat,
@@ -68,33 +89,25 @@ pub(super) fn visit<B>(
     line_local: bool,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    const BATCH_BYTES: usize = 64 * 1024;
     if complete_source
         && line_local
-        && source.len() > BATCH_BYTES
         && matches!(
             format,
             InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments
         )
-        && independent_prefix(source) == source.len()
+        && let Some(blocks) = independent_blocks(source)
     {
-        let mut start = 0;
-        let mut end = 0;
-        for (length, ends_sentence) in independent_lines(source) {
-            end += length;
-            if ends_sentence && (end - start >= BATCH_BYTES || end == source.len()) {
-                visit_regions(
-                    &source[start..end],
-                    format,
-                    true,
-                    line_local,
-                    |mut region| {
-                        region.shift_source(start);
-                        visit(region)
-                    },
-                )?;
-                start = end;
-            }
+        for range in blocks {
+            visit_regions(
+                &source[range.clone()],
+                format,
+                true,
+                line_local,
+                |mut region| {
+                    region.shift_source(range.start);
+                    visit(region)
+                },
+            )?;
         }
         return ControlFlow::Continue(());
     }

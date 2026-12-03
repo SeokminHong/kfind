@@ -6,7 +6,7 @@ use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
-pub(super) use chunks::{ends_independent_sentence, is_independent_line};
+pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
 
 const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)

@@ -490,6 +490,64 @@ fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
     }
 }
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn auto_merges_formatted_batches_with_physical_match_coordinates() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile(
+            "n:답 adj:아니다",
+            SearchQueryOptions {
+                fuzzy: true,
+                precise: true,
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    for (line, extension) in [
+        ("🙂 **답**이 아니**다면** 고친다.\n", "md"),
+        ("/// 🙂 **답**이 아니**다면** 고친다.\n", "rs"),
+    ] {
+        let options = SourceOptions {
+            extension,
+            details: true,
+            ..SourceOptions::default()
+        };
+        let single = matcher.search(line, options);
+        let [each] = single.matches.as_slice() else {
+            panic!("{single:?}")
+        };
+        let source = line.repeat(2_000);
+        let complete = matcher.search(&source, options);
+        assert_eq!(complete.matches.len(), 2_000);
+        assert_eq!(complete.progress, single.progress);
+        for (index, hit) in complete.matches.iter().enumerate() {
+            let offset = index * line.len();
+            assert_eq!(
+                hit.routed.matched.span,
+                each.routed.matched.span.start + offset..each.routed.matched.span.end + offset
+            );
+            assert_eq!(
+                surfaces(&source, &hit.routed.matched.span, &hit.fragments),
+                "답이 아니다면"
+            );
+            let [edit] = hit.recoveries.as_slice() else {
+                panic!("{hit:?}")
+            };
+            assert_eq!(edit.source_edits.len(), 1);
+            assert_eq!(&source[edit.source_edits[0].clone()], "다");
+            assert_eq!(
+                edit.source_edits[0].start,
+                offset + each.recoveries[0].source_edits[0].start
+            );
+        }
+        assert_eq!(
+            matcher.search_first(&source, options).matches,
+            complete.matches[..1]
+        );
+    }
+}
+
 #[test]
 fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();

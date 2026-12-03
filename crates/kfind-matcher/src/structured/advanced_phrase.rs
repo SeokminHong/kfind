@@ -219,12 +219,12 @@ impl CompoundSearch {
         for line in source.split_inclusive('\n') {
             end += line.len();
             if end - start >= TARGET_BYTES {
-                visit(LogicalRegion::identity(&source[start..end], start))?;
+                visit(view.identity(&source[start..end], start))?;
                 start = end;
             }
         }
         if start < end {
-            visit(LogicalRegion::identity(&source[start..end], start))?;
+            visit(view.identity(&source[start..end], start))?;
         }
         ControlFlow::Continue(())
     }
