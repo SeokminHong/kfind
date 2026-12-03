@@ -87,10 +87,18 @@ enum JsInputScope {
 
 impl JsSourceOptions {
     pub fn parse(value: JsValue) -> Result<Self, JsError> {
+        Self::parse_with_fields(value, SOURCE_FIELDS)
+    }
+
+    pub fn parse_first(value: JsValue) -> Result<Self, JsError> {
+        Self::parse_with_fields(value, &["extension", "scope"])
+    }
+
+    fn parse_with_fields(value: JsValue, fields: &[&str]) -> Result<Self, JsError> {
         if value.is_undefined() || value.is_null() {
             Ok(Self::default())
         } else {
-            validate_option_fields(&value, &[SOURCE_FIELDS])?;
+            validate_option_fields(&value, &[fields])?;
             serde_wasm_bindgen::from_value(value)
                 .map_err(|error| JsError::new(&format!("invalid source options: {error}")))
         }

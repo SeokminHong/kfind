@@ -181,18 +181,35 @@ pub struct SourceOptions<'a> {
 #[non_exhaustive]
 pub struct ScopedSearchResult {
     pub matches: Vec<ProjectedMatch>,
-    pub limit_reached: bool,
-    pub structural_verification_incomplete: bool,
-    pub status: SearchStatus,
+    pub progress: SearchProgress,
 }
 
-/// Completion of a match traversal and the verification performed during it.
-#[derive(Debug)]
+/// How the match enumeration ended.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
-pub struct SearchVisitResult {
-    pub completed: bool,
-    pub structural_verification_incomplete: bool,
-    pub status: SearchStatus,
+pub enum SearchEnumeration {
+    Complete,
+    Limited,
+    Stopped,
+}
+
+impl SearchEnumeration {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Complete => "complete",
+            Self::Limited => "limited",
+            Self::Stopped => "stopped",
+        }
+    }
+}
+
+/// Enumeration and verification have independent completion states.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct SearchProgress {
+    pub enumeration: SearchEnumeration,
+    pub verification: SearchStatus,
 }
 
 /// A reusable search whose input handling, recovery and precision share one policy.
@@ -206,38 +223,65 @@ impl SearchMatcher {
     #[must_use]
     pub fn search(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
         let mut matches = Vec::new();
-        let limit = options.limit.unwrap_or(usize::MAX);
-        let outcome = self.visit_matches(source, options.scope, options.extension, |hit| {
-            if matches.len() == limit {
-                return false;
-            }
+        let progress = self.visit_matches(source, options, |hit| {
             matches.push(hit);
             true
         });
-        ScopedSearchResult {
-            matches,
-            limit_reached: !outcome.completed,
-            structural_verification_incomplete: outcome.structural_verification_incomplete,
-            status: outcome.status,
-        }
+        ScopedSearchResult { matches, progress }
+    }
+
+    /// Searches just far enough to return the first match, when one exists.
+    #[must_use]
+    pub fn search_first(
+        &self,
+        source: &str,
+        scope: InputScope,
+        extension: &str,
+    ) -> ScopedSearchResult {
+        self.search(
+            source,
+            SourceOptions {
+                scope,
+                extension,
+                limit: Some(1),
+            },
+        )
     }
 
     /// Visits physical matches in search order. Return false from the callback to stop.
     pub fn visit_matches(
         &self,
         source: &str,
-        scope: InputScope,
-        extension: &str,
-        emit: impl FnMut(ProjectedMatch) -> bool,
-    ) -> SearchVisitResult {
-        let view = scope.for_extension(extension);
+        options: SourceOptions<'_>,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> SearchProgress {
+        if options.limit == Some(0) {
+            return SearchProgress {
+                enumeration: SearchEnumeration::Limited,
+                verification: self.program.initial_status(),
+            };
+        }
+        let view = options.scope.for_extension(options.extension);
         let diagnostics = SearchDiagnostics::default();
-        let (completed, status) = self.program.visit_matches(source, view, &diagnostics, emit);
-        let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
-        SearchVisitResult {
-            completed,
-            structural_verification_incomplete,
-            status: if structural_verification_incomplete {
+        let mut emitted = 0;
+        let mut enumeration = SearchEnumeration::Complete;
+        let (_, status) = self
+            .program
+            .visit_matches(source, view, &diagnostics, |hit| {
+                emitted += 1;
+                if !emit(hit) {
+                    enumeration = SearchEnumeration::Stopped;
+                    return false;
+                }
+                if options.limit == Some(emitted) {
+                    enumeration = SearchEnumeration::Limited;
+                    return false;
+                }
+                true
+            });
+        SearchProgress {
+            enumeration,
+            verification: if diagnostics.structural_verification_incomplete() {
                 status.max(SearchStatus::Partial)
             } else {
                 status
@@ -247,15 +291,6 @@ impl SearchMatcher {
 }
 
 impl Matcher {
-    /// Runs a scoped search with the low-level morphology configuration.
-    #[must_use]
-    pub fn search(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
-        SearchMatcher {
-            program: SearchProgram::from(Arc::clone(&self.inner)),
-        }
-        .search(source, options)
-    }
-
     /// Searches independent logical regions and returns physical UTF-8 coordinates.
     ///
     /// Explicit literal queries use the physical source. To apply contextual or recovery

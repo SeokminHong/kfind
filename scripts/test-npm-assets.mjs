@@ -94,7 +94,7 @@ try {
     const result = engine.search(source, query, { limit: 1 });
     assert.deepEqual(result, matcher.search(source, { limit: 1 }));
     assert.equal(source.slice(result.matches[0].start, result.matches[0].end), "사용자의 입력을 검증했다");
-    assert.equal(result.limitReached, false);
+    assert.deepEqual(result.progress, { enumeration: "limited", verification: "complete" });
 
     const comment = "// 🙂 **사용자**의 입력을\n// 검증**했다**.";
     const comments = matcher.search(comment, { scope: "comments", extension: "ts" });
@@ -110,7 +110,7 @@ try {
   assert.equal(engine.search(nfd, "v:걷다", { mode: "exact" }).matches[0].end, nfd.length);
   const recoverySource = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";
   const recovered = engine.search(recoverySource, "adj:아니다", { fuzzy: true, precise: true, scope: "comments", extension: "rs" });
-  assert.equal(recovered.status, "complete");
+  assert.deepEqual(recovered.progress, { enumeration: "complete", verification: "complete" });
   assert.equal(recovered.matches.length, 2);
   assert.equal(recovered.matches[0].recovered, undefined);
   assert.equal(recovered.matches[1].recovered, true);
@@ -121,7 +121,24 @@ try {
     assert.deepEqual(recoveryMatcher.search(recoverySource, options), recovered);
     const limited = recoveryMatcher.search(recoverySource, { ...options, limit: 1 });
     assert.deepEqual(limited.matches, recovered.matches.slice(0, 1));
-    assert.equal(limited.limitReached, true);
+    assert.equal(limited.progress.enumeration, "limited");
+    assert.deepEqual(recoveryMatcher.searchFirst(recoverySource, options), limited);
+    const visited = [];
+    const progress = recoveryMatcher.visitMatches(recoverySource, (match) => {
+      visited.push(match);
+    }, options);
+    assert.deepEqual(visited, recovered.matches);
+    assert.deepEqual(progress, recovered.progress);
+    assert.deepEqual(recoveryMatcher.visitMatches(recoverySource, () => false, options), {
+      enumeration: "stopped", verification: "complete",
+    });
+    const stopWithError = new Error("visitor stopped");
+    let calls = 0;
+    assert.throws(() => recoveryMatcher.visitMatches(recoverySource, () => {
+      calls += 1;
+      throw stopWithError;
+    }, options), (error) => error === stopWithError);
+    assert.equal(calls, 1);
     assert.equal(typeof recoveryMatcher.findAll, "undefined");
     assert.equal(typeof recoveryMatcher.findAllStructured, "undefined");
   } finally {

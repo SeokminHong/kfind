@@ -25,8 +25,9 @@ try {
 }
 ```
 
-`matcher.search(text, { limit: 1 })`은 첫 일치를 수집합니다. 제한이 있는 검색에도
-매처를 준비할 때 지정한 복구와 정밀 검증을 적용합니다.
+`matcher.searchFirst(text)`는 첫 일치까지 검색합니다. `matcher.visitMatches(text, emit)`는
+일치를 순서대로 전달하며 콜백이 `false`를 반환하면 멈춥니다. 모든 메서드가 준비한 복구와
+정밀 검증 정책을 적용합니다.
 
 여러 atom 중 하나를 찾으려면 `|`를 사용합니다.
 
@@ -48,7 +49,9 @@ const matcher = engine.compile("v:걷다|n:사용자|n:검증");
 `matcher.search(source, { scope: "text" })`는 Markdown 표시 텍스트를 검색하고
 원문의 UTF-16 좌표를 반환합니다. `scope: "comments"`는 주석을 검색하며 `extension`으로
 확장자를 지정할 수 있습니다. 불연속 범위는 `fragments` 및 atom의 `coreFragments`,
-`tokenFragments`에 들어갑니다. `limit` 이후에 추가 일치가 있으면 `limitReached`가 설정됩니다.
+`tokenFragments`에 들어갑니다. `progress.enumeration`은 열거가 끝났는지, 제한에
+닿았는지 또는 콜백에서 중단했는지 표시합니다. `progress.verification`은 지금까지 적용한
+검증의 상태입니다.
 
 Match offset은 UTF-16 code unit 기준이므로 `String.prototype.slice`에 직접
 사용할 수 있습니다. CLI의 사전 profile이 필요하면

@@ -16,7 +16,7 @@ A matcher searches UTF-8 bytes and performs no file traversal, encoding detectio
 
 `find_all_with_routes` and its offset, limit, and diagnostic variants return a `RoutedMatch` with the original query atom index chosen for each matched atom. Use it to inspect the selected path in a grouped query.
 
-`SearchMatcher::search(source, SourceOptions { scope: InputScope::Text, ..Default::default() })` returns `ProjectedMatch` values with physical ranges and discontinuous UTF-8 fragments. `InputScope::Comments` searches comments and accepts `extension` as a format hint. `limit_reached` indicates that another match exists beyond the limit. `visit_matches` uses the same search policy and stops enumeration when the callback returns `false`. [Input formats](/reference/cli#input-formats)
+`SearchMatcher::search(source, SourceOptions { scope: InputScope::Text, ..Default::default() })` returns `ProjectedMatch` values with physical ranges and discontinuous UTF-8 fragments. `InputScope::Comments` searches comments and accepts `extension` as a format hint. `search_first` stops at the first match, and `visit_matches` stops when the callback returns `false`. `SearchProgress` records how enumeration ended and the verification status at that point. [Input formats](/reference/cli#input-formats)
 
 ## Candidate retrieval [#candidate-plan]
 

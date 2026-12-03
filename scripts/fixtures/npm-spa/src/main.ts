@@ -47,14 +47,15 @@ try {
 const search = await createKfind();
 try {
   const source = "// 답이 아니**다면** 고친다.";
-  const { matches, limitReached, status } = search.search(source, "adj:아니다", {
+  const { matches, progress } = search.search(source, "adj:아니다", {
     scope: "comments",
     fuzzy: true,
     precise: true,
     limit: 1,
   });
   const match = matches[0];
-  if (!match?.recovered || status !== "complete" || limitReached || match.fragments?.length !== 2) {
+  if (!match?.recovered || progress.verification !== "complete" ||
+      progress.enumeration !== "limited" || match.fragments?.length !== 2) {
     throw new Error("unexpected comment search result");
   }
   const paragraph = document.createElement("p");

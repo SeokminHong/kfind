@@ -6,8 +6,8 @@
 pub mod expert;
 mod structured;
 pub use structured::{
-    ScopedSearchResult, SearchCompileError, SearchMatcher, SearchMode, SearchPolicyError,
-    SearchQueryOptions, SearchVisitResult, SourceOptions,
+    ScopedSearchResult, SearchCompileError, SearchEnumeration, SearchMatcher, SearchMode,
+    SearchPolicyError, SearchProgress, SearchQueryOptions, SourceOptions,
 };
 
 use std::error::Error;
