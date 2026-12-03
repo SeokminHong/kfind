@@ -16,6 +16,8 @@ The corpus lane walks files in parallel and scans byte anchors. Regions without 
 
 <SearchLanes
   labels={['Compile query', 'Scan source anchors', 'Verify locally']}
+  sourceOffset="Byte offset"
+  result="Source range and provenance"
   legend="The compiled program and source byte position meet at the local verifier. Passing candidates retain source coordinates and provenance."
 />
 

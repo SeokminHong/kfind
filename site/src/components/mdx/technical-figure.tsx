@@ -14,8 +14,12 @@ interface FigureProps {
 export function SearchLanes({
   legend,
   labels,
+  sourceOffset,
+  result,
 }: FigureProps & {
   readonly labels: readonly [string, string, string];
+  readonly sourceOffset: string;
+  readonly result: string;
 }): React.JSX.Element {
   const captionId = useId();
   const arrowId = useId();
@@ -50,7 +54,7 @@ export function SearchLanes({
             CandidateProgram
           </text>
           <text className={styles.offset} x="240" y="49">
-            byte offset
+            {sourceOffset}
           </text>
           <path
             className={styles.path}
@@ -72,7 +76,7 @@ export function SearchLanes({
             markerEnd={`url(#${arrowId})`}
           />
           <text className={styles.offset} x="160" y="182">
-            source span + provenance
+            {result}
           </text>
         </g>
       </svg>
