@@ -11,7 +11,10 @@ mod robust;
 mod structured;
 
 use kfind::expert::MatcherExt;
-use kfind::{Engine, InputFormat, Matcher as RustMatcher, SearchDiagnostics};
+use kfind::{
+    Engine, InputFormat, Matcher as RustMatcher, ScopedSearchResult, SearchDiagnostics,
+    SearchMatcher as RustSearchMatcher,
+};
 use wasm_bindgen::prelude::*;
 
 use crate::options::{JsSearchOptions, JsSourceOptions, parse_compile_options};
@@ -121,7 +124,7 @@ export interface CandidatePlan {
 
 export interface Kfind {
   compile(query: string, options?: CompileOptions): Matcher;
-  compileSearch(query: string, options?: SearchQueryOptions): Matcher;
+  compileSearch(query: string, options?: SearchQueryOptions): SearchMatcher;
   search(text: string, query: string, options?: SearchOptions): ScopedSearchResult;
 }
 "#;
@@ -209,11 +212,11 @@ impl Kfind {
     }
 
     #[wasm_bindgen(js_name = compileSearch, skip_typescript)]
-    pub fn compile_search(&self, query: &str, options: JsValue) -> Result<Matcher, JsError> {
+    pub fn compile_search(&self, query: &str, options: JsValue) -> Result<SearchMatcher, JsError> {
         let options = JsSearchOptions::parse(options, false)?;
         self.inner
             .compile_search(query, options.query_options())
-            .map(|inner| Matcher { inner })
+            .map(|inner| SearchMatcher { inner })
             .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))
     }
 
@@ -224,12 +227,48 @@ impl Kfind {
             .inner
             .compile_search(query, options.query_options())
             .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))?;
-        Matcher { inner }.search_source(text, &options.source)
+        SearchMatcher { inner }.search_source(text, &options.source)
     }
 }
 
 fn initialization_error(error: kfind::DataError) -> JsError {
     JsError::new(&format!("failed to initialize kfind: {error}"))
+}
+
+/// A compiled search with the same policy as the one-shot JavaScript API.
+#[wasm_bindgen]
+pub struct SearchMatcher {
+    inner: RustSearchMatcher,
+}
+
+#[wasm_bindgen]
+impl SearchMatcher {
+    #[wasm_bindgen(skip_typescript)]
+    pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
+        self.search_source(text, &JsSourceOptions::parse(options)?)
+    }
+}
+
+impl SearchMatcher {
+    fn search_source(&self, text: &str, options: &JsSourceOptions) -> Result<JsValue, JsError> {
+        let result = self.inner.search(text, options.source_options());
+        serialize_scoped_result(text, &result, &self.inner)
+    }
+}
+
+fn serialize_scoped_result(
+    text: &str,
+    result: &ScopedSearchResult,
+    matcher: &impl MatcherExt,
+) -> Result<JsValue, JsError> {
+    serialize_projected_matches(
+        text,
+        &result.matches,
+        matcher.plan(),
+        result.structural_verification_incomplete,
+        Some(result.limit_reached),
+        Some(result.status.as_str()),
+    )
 }
 
 /// A compiled query exposed to JavaScript.
@@ -248,21 +287,8 @@ impl Matcher {
     #[wasm_bindgen(js_name = search, skip_typescript)]
     pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
         let options = JsSourceOptions::parse(options)?;
-        self.search_source(text, &options)
-    }
-}
-
-impl Matcher {
-    fn search_source(&self, text: &str, options: &JsSourceOptions) -> Result<JsValue, JsError> {
         let result = self.inner.search(text, options.source_options());
-        serialize_projected_matches(
-            text,
-            &result.matches,
-            self.inner.plan(),
-            result.structural_verification_incomplete,
-            Some(result.limit_reached),
-            Some(result.status.as_str()),
-        )
+        serialize_scoped_result(text, &result, &self.inner)
     }
 }
 
@@ -398,5 +424,10 @@ export interface Kfind {
 export interface Matcher {
   search(text: string, options?: SourceOptions): ScopedSearchResult;
     readonly [kfindWasmInstance]: void;
+}
+
+export interface SearchMatcher {
+  search(text: string, options?: SourceOptions): ScopedSearchResult;
+  readonly [kfindWasmInstance]: void;
 }
 "#;

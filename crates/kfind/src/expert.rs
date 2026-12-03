@@ -49,6 +49,12 @@ impl MatcherExt for Matcher {
     }
 }
 
+impl MatcherExt for crate::SearchMatcher {
+    fn plan(&self) -> &QueryPlan {
+        self.inner.plan()
+    }
+}
+
 #[cfg(feature = "contextual-evidence")]
 impl MatcherExt for crate::ContextualMatcher {
     fn plan(&self) -> &QueryPlan {

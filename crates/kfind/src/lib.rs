@@ -1,12 +1,13 @@
 //! In-memory Korean lemma and inflection matching.
 //!
-//! [`Engine`] owns reusable lexicon state. Compile a query once into a [`Matcher`],
-//! then search any number of UTF-8 byte slices without filesystem or CLI dependencies.
+//! [`Engine`] owns reusable lexicon state. Use [`Engine::compile_search`] to prepare
+//! a [`SearchMatcher`] that can search any number of UTF-8 sources.
 
 pub mod expert;
 mod structured;
 pub use structured::{
-    ScopedSearchResult, SearchCompileError, SearchMode, SearchQueryOptions, SourceOptions,
+    ScopedSearchResult, SearchCompileError, SearchMatcher, SearchMode, SearchQueryOptions,
+    SearchVisitResult, SourceOptions,
 };
 
 use std::error::Error;
@@ -292,8 +293,6 @@ impl ContextualMatcher {
 #[derive(Debug)]
 pub struct Matcher {
     inner: Arc<MorphMatcher>,
-    #[cfg(feature = "robust")]
-    advanced: Option<kfind_matcher::structured::AdvancedSearch>,
 }
 
 impl Matcher {
@@ -396,8 +395,6 @@ impl From<MorphMatcher> for Matcher {
     fn from(inner: MorphMatcher) -> Self {
         Self {
             inner: Arc::new(inner),
-            #[cfg(feature = "robust")]
-            advanced: None,
         }
     }
 }

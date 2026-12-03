@@ -9,7 +9,7 @@
 ### 검색 정책과 조합
 
 Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
-`broad`, `literal` 모드와 파생형, 구 간격 설정으로 매처를 만든다. 기본 형태
+`broad`, `literal` 모드와 파생형, 구 간격 설정으로 `SearchMatcher`를 만든다. 기본 형태
 검색은 NFC·NFD 앵커를 함께 사용한다. 단일 호출은 `Engine::search` 또는
 `Kfind.search`에서 같은 컴파일·검색 경로를 사용한다.
 기본 npm 배포물은 같은 준비 인터페이스에서 탐색 복구 `fuzzy`와 통사 정밀도 `precise`를
@@ -27,6 +27,8 @@ ES module의 `createKfind()`는 npm에 포함된 compact component와 보강 용
 준비한 매처의 `search`는 원문 범위(`auto`, `raw`, `text`, `comments`)와
 선택적 확장자 힌트 및 결과 수 제한을 받는다. 원문의 좌표와 조각을 반환하며,
 제한을 초과하는 후보가 있을 때 수집한 범위와 제한 상태를 함께 반환한다.
+Rust의 `visit_matches`는 같은 정책으로 결과를 순회하며, 호출자가 중단을 요청하면
+열거를 종료한다. 제한 수집과 순회에 동일한 원문 투영과 후보 판정을 적용한다.
 
 `Engine::compile_literal(text)`와 JavaScript `engine.compileLiteral(text)`는
 원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다. 질의 문법, 경계 검사,

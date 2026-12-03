@@ -1,7 +1,7 @@
+use kfind_matcher::MorphMatcher;
 use kfind_matcher::structured::{InputFormat, ProjectedMatch};
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
-#[cfg(feature = "robust")]
 use std::sync::Arc;
 
 #[cfg(feature = "robust")]
@@ -70,7 +70,7 @@ impl Engine {
         &self,
         query: &str,
         options: SearchQueryOptions,
-    ) -> Result<Matcher, SearchCompileError> {
+    ) -> Result<SearchMatcher, SearchCompileError> {
         let boundary = match options.mode {
             SearchMode::Smart => BoundaryPolicy::Smart,
             SearchMode::Exact => BoundaryPolicy::Token,
@@ -82,6 +82,7 @@ impl Engine {
                 }
                 return self
                     .compile_literal(query)
+                    .map(|matcher| SearchMatcher::standard(matcher.inner))
                     .map_err(SearchCompileError::Query);
             }
         };
@@ -100,7 +101,7 @@ impl Engine {
             .compile(query, &compile)
             .map_err(SearchCompileError::Query)?;
         if !options.fuzzy && !options.precise {
-            return Ok(matcher);
+            return Ok(SearchMatcher::standard(matcher.inner));
         }
         self.with_advanced_search(matcher, options)
     }
@@ -109,7 +110,7 @@ impl Engine {
         &self,
         matcher: Matcher,
         options: SearchQueryOptions,
-    ) -> Result<Matcher, SearchCompileError> {
+    ) -> Result<SearchMatcher, SearchCompileError> {
         #[cfg(feature = "robust")]
         {
             if options.precise && !cfg!(feature = "contextual-evidence") {
@@ -121,9 +122,9 @@ impl Engine {
                 options.fuzzy,
                 options.precise,
             );
-            Ok(Matcher {
+            Ok(SearchMatcher {
+                inner: matcher.inner,
                 advanced: Some(advanced),
-                ..matcher
             })
         }
         #[cfg(not(feature = "robust"))]
@@ -165,51 +166,93 @@ pub struct ScopedSearchResult {
     pub status: SearchStatus,
 }
 
-impl Matcher {
+/// Completion of a match traversal and the verification performed during it.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct SearchVisitResult {
+    pub completed: bool,
+    pub structural_verification_incomplete: bool,
+    pub status: SearchStatus,
+}
+
+/// A reusable search whose input handling, recovery and precision share one policy.
+#[derive(Debug)]
+pub struct SearchMatcher {
+    pub(crate) inner: Arc<MorphMatcher>,
+    #[cfg(feature = "robust")]
+    advanced: Option<AdvancedSearch>,
+}
+
+impl SearchMatcher {
+    fn standard(inner: Arc<MorphMatcher>) -> Self {
+        Self {
+            inner,
+            #[cfg(feature = "robust")]
+            advanced: None,
+        }
+    }
+
     /// Searches the selected source regions and returns original UTF-8 ranges.
     #[must_use]
     pub fn search(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
-        let view = options.scope.for_extension(options.extension);
-        let diagnostics = SearchDiagnostics::default();
         let mut matches = Vec::new();
         let limit = options.limit.unwrap_or(usize::MAX);
-        let emit = |hit| {
+        let outcome = self.visit_matches(source, options.scope, options.extension, |hit| {
             if matches.len() == limit {
                 return false;
             }
             matches.push(hit);
             true
-        };
-        let (complete, status) = self.visit_scoped(source, view, &diagnostics, emit);
-        let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
+        });
         ScopedSearchResult {
             matches,
-            limit_reached: !complete,
-            structural_verification_incomplete,
-            status,
+            limit_reached: !outcome.completed,
+            structural_verification_incomplete: outcome.structural_verification_incomplete,
+            status: outcome.status,
         }
     }
 
-    fn visit_scoped(
+    /// Visits physical matches in search order. Return false from the callback to stop.
+    pub fn visit_matches(
         &self,
         source: &str,
-        view: kfind_matcher::structured::InputView,
-        diagnostics: &SearchDiagnostics,
+        scope: InputScope,
+        extension: &str,
         emit: impl FnMut(ProjectedMatch) -> bool,
-    ) -> (bool, SearchStatus) {
+    ) -> SearchVisitResult {
+        let view = scope.for_extension(extension);
+        let diagnostics = SearchDiagnostics::default();
         #[cfg(feature = "robust")]
         if let Some(search) = &self.advanced {
-            return search.visit(source, view, diagnostics, emit);
+            let (completed, status) = search.visit(source, view, &diagnostics, emit);
+            return SearchVisitResult {
+                completed,
+                structural_verification_incomplete: diagnostics
+                    .structural_verification_incomplete(),
+                status,
+            };
         }
-        let complete = self
+        let completed = self
             .inner
-            .visit_structured_matches(source, view, diagnostics, emit);
-        let status = if diagnostics.structural_verification_incomplete() {
-            SearchStatus::Partial
-        } else {
-            SearchStatus::Complete
-        };
-        (complete, status)
+            .visit_structured_matches(source, view, &diagnostics, emit);
+        let structural_verification_incomplete = diagnostics.structural_verification_incomplete();
+        SearchVisitResult {
+            completed,
+            structural_verification_incomplete,
+            status: if structural_verification_incomplete {
+                SearchStatus::Partial
+            } else {
+                SearchStatus::Complete
+            },
+        }
+    }
+}
+
+impl Matcher {
+    /// Runs a scoped search with the low-level morphology configuration.
+    #[must_use]
+    pub fn search(&self, source: &str, options: SourceOptions<'_>) -> ScopedSearchResult {
+        SearchMatcher::standard(Arc::clone(&self.inner)).search(source, options)
     }
 
     /// Searches independent logical regions and returns physical UTF-8 coordinates.

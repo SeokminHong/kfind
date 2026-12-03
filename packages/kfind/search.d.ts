@@ -1,6 +1,6 @@
 import type {
-  Matcher,
   ScopedSearchResult,
+  SearchMatcher,
   SearchOptions,
   SearchQueryOptions,
 } from "./generated/kfind.js";
@@ -8,7 +8,7 @@ import type {
 export * from "./generated/kfind.js";
 
 export interface SearchEngine {
-  compile(query: string, options?: SearchQueryOptions): Matcher;
+  compile(query: string, options?: SearchQueryOptions): SearchMatcher;
   search(text: string, query: string, options?: SearchOptions): ScopedSearchResult;
   free(): void;
 }

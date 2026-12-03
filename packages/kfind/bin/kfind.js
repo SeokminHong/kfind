@@ -372,7 +372,7 @@ function writeMatches(path, text, matches, json) {
 }
 
 async function compileMatcher(query, compatibilityOptions, searchOptions) {
-  const literal = searchOptions?.mode === "literal";
+  const literal = compatibilityOptions.literal === true;
   const needsComponent = compatibilityOptions.boundary === "any" ||
     searchOptions?.fuzzy || searchOptions?.precise;
   const [enrichedPredicates, component] = await Promise.all([
@@ -380,9 +380,15 @@ async function compileMatcher(query, compatibilityOptions, searchOptions) {
     needsComponent ? readFile(componentResourceUrl) : undefined,
   ]);
   const engine = literal ? new Kfind() : Kfind.withResources({ enrichedPredicates, component });
-  const compile = () => searchOptions
-    ? engine.compileSearch(query, searchOptions)
-    : engine.compile(query, { normalization: "canonical", ...compatibilityOptions });
+  const compile = () => {
+    if (searchOptions) {
+      return engine.compileSearch(query, searchOptions);
+    }
+    if (literal) {
+      return engine.compileLiteral(query);
+    }
+    return engine.compile(query, { normalization: "canonical", ...compatibilityOptions });
+  };
   try {
     try {
       return { engine, matcher: compile() };
@@ -412,7 +418,7 @@ async function runSearch(command) {
   const { engine, matcher } = await compileMatcher(
     command.query,
     command.compileOptions,
-    command.searchOptions,
+    command.inputFormat === undefined ? command.searchOptions : undefined,
   );
   let matchCount = 0;
   let incomplete = false;
