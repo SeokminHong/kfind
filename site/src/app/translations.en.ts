@@ -147,7 +147,7 @@ export const englishTranslation: Readonly<
   'pipeline.caption':
     'Anchor highlights show occurrences of fixed strings compiled by the engine. Verification and output show the WASM raw search results. Ranges use UTF-16 indices with exclusive ends.',
   'pipeline.compile.gap':
-    'The phrase permits up to {{count}} Unicode scalar values between atoms.',
+    'The maximum gap between atoms is {{count}}, measured in Unicode scalar values.',
   'pipeline.compile.literal':
     'The entire query becomes the source search anchor.',
   'pipeline.compile.morphology':

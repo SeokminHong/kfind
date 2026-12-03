@@ -92,6 +92,12 @@ export const stage = style([
     minWidth: 0,
     paddingInline: vars.space.xsmall,
     fontWeight: 600,
+    '@media': {
+      '(max-width: 28rem)': {
+        paddingInline: 0,
+        whiteSpace: 'nowrap',
+      },
+    },
     selectors: {
       '&:not(:last-child)::after': {
         position: 'absolute',
