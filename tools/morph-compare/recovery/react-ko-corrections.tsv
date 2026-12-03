@@ -1,0 +1,13 @@
+revision	path	observed	corrected	query	pos
+3c6c2a519a93127525efe5e1394c17464ddfc0a6	src/content/learn/creating-a-react-app.md	추가되더라고도	추가되더라도	추가되다	verb
+3c6c2a519a93127525efe5e1394c17464ddfc0a6	src/content/learn/creating-a-react-app.md	서로다른	서로 다른	다르다	adjective
+7d46d787b3d8f817c6d366bac207e7bbcdf58ff2	src/content/reference/react-dom/client/createRoot.md	이것은은	이것은	이것	pronoun
+74822be7aa7bd3e6ca7cc6cec4be245dfcc6327a	src/content/reference/react/useContext.md	때떄로	때때로	때때로	adverb
+3fe33aeee59f31317443a8f7ed4ff4d69d913717	src/content/reference/react/useMemo.md	이유압니다	이유입니다	이유	noun
+b6f7a97a5703a9abdd7d6cbbc73ab07f916e597b	src/content/learn/creating-a-react-app.md	싫행될	실행될	실행되다	verb
+33209eac628f84054a4e00897760961cb9533b67	src/content/learn/responding-to-events.md	방식와	방식과	방식	noun
+e1b6762d7cae9791672959e8887d0a314d01a7a2	src/content/learn/creating-a-react-app.md	인기인는	인기 있는	있다	adjective
+839157c8544d176f8312cbb811c682fa6579cb19	src/content/reference/react/useEffect.md	애용은	내용은	내용	noun
+ef4efdf22e708300caaec17ec16e1c179eff6758	src/content/learn/reusing-logic-with-custom-hooks.md	커스컴	커스텀	커스텀	noun
+7e2f8f00ac9eef73203c7c368fbd53b70213bef7	src/content/learn/removing-effect-dependencies.md	반응형값이	반응형 값이	값	noun
+c8960d8733a8eb315e1ad59d568f47577b510ab0	src/content/reference/react/captureOwnerStack.md	떄문에	때문에	때문	noun

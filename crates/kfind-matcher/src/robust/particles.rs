@@ -7,7 +7,7 @@ use crate::MorphMatcher;
 
 pub(super) fn repair_particle<'a>(
     matcher: &'a MorphMatcher,
-    token: &str,
+    token: &'a str,
     anchor: &Range<usize>,
     mut emit: impl FnMut(Range<usize>, &'a str, RecoveryRule),
 ) {
@@ -15,8 +15,26 @@ pub(super) fn repair_particle<'a>(
         return;
     }
     let (stem, suffix) = token.split_at(anchor.end);
-    if matcher.has_valid_particle_chain(stem, suffix) {
+    let verifier = matcher.particle_verifier();
+    let parsed = verifier.verify_prefix(stem, suffix);
+    if parsed.consumed_bytes == suffix.len() {
         return;
+    }
+    let (prefix, rest) = suffix.split_at(parsed.consumed_bytes);
+    // Verify that the copy before the break is a complete grammatical unit.
+    if let Some((start, repeated)) = prefix.char_indices().next_back()
+        && rest.starts_with(repeated)
+        && let Some((_, earlier)) = parsed.rule_path.split_last()
+        && verifier
+            .verify_exact(stem, &prefix[..start])
+            .is_some_and(|before| before.rule_path == earlier)
+    {
+        let end = anchor.end + parsed.consumed_bytes + repeated.len_utf8();
+        emit(
+            anchor.end + start..end,
+            &prefix[start..],
+            RecoveryRule::CollapseRepeatedSyllable,
+        );
     }
     let Some(last) = stem.chars().next_back() else {
         return;
