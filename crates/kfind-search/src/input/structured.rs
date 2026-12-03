@@ -1,4 +1,3 @@
-use std::cell::Cell;
 use std::io::Read;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -19,7 +18,7 @@ mod lines;
 
 use self::lines::{LineCheckpoints, LineOffsets};
 
-const COMMENT_PROBE_BYTES: usize = 64 * 1024;
+const PROBE_BYTES: usize = 64 * 1024;
 
 impl InputFormatSelection {
     pub(super) fn resolve(self, path: &Path) -> InputView {
@@ -54,130 +53,187 @@ impl StructuredSearcher {
         path: PathBuf,
         reader: impl Read,
         format: InputView,
-        emit: impl FnMut(SearchRecord) -> bool,
+        mut emit: impl FnMut(SearchRecord) -> bool,
     ) -> Result<FileSearchResult, InputSearchError> {
-        let early_match = Cell::new(None);
-        let initial = SearchProgress::new(
-            SearchEnumeration::Complete,
-            matcher.initial_status(),
-            matcher.precision_profile(),
-        );
-        let prefix_progress = Cell::new(initial);
-        let prefix = if self.options.stop_after_first_match && !self.options.capture_records {
+        let options = self.options;
+        let mut result = FileSearchResult {
+            path,
+            records: Vec::new(),
+            matching_lines: 0,
+            matched_spans: options.capture_records.then_some(0),
+            binary_byte_offset: None,
+            progress: SearchProgress::new(
+                SearchEnumeration::Complete,
+                matcher.initial_status(),
+                matcher.precision_profile(),
+            ),
+        };
+        let mut position = BatchPosition::default();
+        let mut stopped = false;
+        let prefix = if options.stop_after_first_match && !options.capture_records {
             format.complete_comments_in_prefix()
         } else {
             None
         };
         let mut probe = |source: &str| {
-            let Some(prefix) = prefix else {
+            if options.before_context == 0
+                && options.after_context == 0
+                && let Some((consumed, search_view)) =
+                    matcher.independent_auto_prefix(source, format)
+            {
+                let batch = &source[..consumed];
+                if !search_decoded(
+                    matcher,
+                    batch,
+                    search_view,
+                    options,
+                    position,
+                    &mut emit,
+                    &mut result,
+                ) {
+                    stopped = true;
+                    return PrefixAction::Stop;
+                }
+                position.bytes += consumed;
+                if options.capture_records {
+                    position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
+                }
+                return PrefixAction::Discard(consumed);
+            }
+            let Some(comment_prefix) = prefix else {
                 return PrefixAction::Keep;
             };
             let consumed = matcher.independent_comment_prefix(source, format);
             let (probe_source, probe_view) = if consumed > 0 {
                 (&source[..consumed], format)
             } else {
-                (source, prefix)
+                (source, comment_prefix)
             };
             let diagnostics = SearchDiagnostics::default();
             let (finished, status) =
                 matcher.visit_spans(probe_source, probe_view, &diagnostics, |_| false);
-            let mut progress = prefix_progress.get();
-            progress.observe_verification(status, &diagnostics);
             if !finished {
-                progress.enumeration = SearchEnumeration::Limited;
-                early_match.set(Some(progress));
-                PrefixAction::Match
+                result.progress.observe_verification(status, &diagnostics);
+                result.progress.enumeration = SearchEnumeration::Limited;
+                result.matching_lines = 1;
+                stopped = true;
+                PrefixAction::Stop
             } else if consumed > 0 {
-                prefix_progress.set(progress);
+                result.progress.observe_verification(status, &diagnostics);
                 PrefixAction::Discard(consumed)
             } else {
                 PrefixAction::Keep
             }
         };
-        let probe: Option<&mut dyn FnMut(&str) -> PrefixAction> = if prefix.is_some() {
-            Some(&mut probe)
-        } else {
-            None
-        };
         let mut decoded = DecodedSource {
             bytes: Vec::new(),
-            line_starts: self.options.capture_records.then(LineCheckpoints::default),
             binary_offset: None,
-            probe,
+            probe: Some(&mut probe),
         };
         self.decoder
             .search_reader(NeverMatch, reader, &mut decoded)?;
-        let source = std::str::from_utf8(&decoded.bytes)
-            .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
-        let diagnostics = SearchDiagnostics::default();
-        let mut result = FileSearchResult {
-            path,
-            records: Vec::new(),
-            matching_lines: 0,
-            matched_spans: self.options.capture_records.then_some(0),
-            binary_byte_offset: decoded.binary_offset,
-            progress: prefix_progress.get(),
-        };
-        if let Some(progress) = early_match.get() {
-            result.matching_lines = 1;
-            result.progress = progress;
+        let DecodedSource {
+            bytes,
+            binary_offset,
+            ..
+        } = decoded;
+        if stopped {
             return Ok(result);
         }
-        if decoded.binary_offset.is_some() {
+        let source = std::str::from_utf8(&bytes)
+            .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
+        result.binary_byte_offset = binary_offset;
+        if binary_offset.is_some() {
             result.progress.enumeration = SearchEnumeration::Stopped;
         }
-        let Some(starts) = decoded.line_starts else {
-            let mut result = result;
-            let mut matched_line_end = 0;
-            let observe = |span: Range<usize>| {
-                if span.start >= matched_line_end {
-                    result.matching_lines += 1;
-                }
-                if self.options.stop_after_first_match {
-                    return false;
-                }
-                if span.end > matched_line_end {
-                    // Include the line containing the last byte of the match.
-                    let last = span.end - 1;
-                    matched_line_end = source.as_bytes()[last..]
-                        .iter()
-                        .position(|byte| *byte == b'\n')
-                        .map_or(source.len(), |offset| last + offset + 1);
-                }
-                true
-            };
-            let (finished, status) = matcher.visit_spans(source, format, &diagnostics, observe);
-            result.progress.observe_verification(status, &diagnostics);
-            if !finished {
-                result.progress.enumeration = SearchEnumeration::Limited;
-            }
-            return Ok(result);
-        };
-        let mut records = Records {
-            source: source.as_bytes(),
-            starts: LineOffsets::new(source.as_bytes(), starts),
-            options: self.options,
-            emit,
-            pending: None,
-            last_match_end: None,
-            next_line: 0,
-            result,
-        };
-        let emit = |matched| records.push(matched);
-        let (finished, status) = if self.options.capture_details {
-            matcher.visit_source_matches(source, format, &diagnostics, true, emit)
-        } else {
-            matcher.visit_matches(source, format, &diagnostics, emit)
-        };
-        if !(finished && records.flush() && records.after_context(records.starts.len())) {
-            records.result.progress.enumeration = SearchEnumeration::Stopped;
-        }
-        records
-            .result
-            .progress
-            .observe_verification(status, &diagnostics);
-        Ok(records.result)
+        search_decoded(
+            matcher,
+            source,
+            format,
+            options,
+            position,
+            &mut emit,
+            &mut result,
+        );
+        Ok(result)
     }
+}
+
+#[derive(Clone, Copy, Default)]
+struct BatchPosition {
+    bytes: usize,
+    lines: usize,
+}
+
+fn search_decoded(
+    matcher: &SearchProgram,
+    source: &str,
+    format: InputView,
+    options: InputOptions,
+    position: BatchPosition,
+    emit: &mut dyn FnMut(SearchRecord) -> bool,
+    result: &mut FileSearchResult,
+) -> bool {
+    let diagnostics = SearchDiagnostics::default();
+    let format = format.at(position.bytes);
+    if !options.capture_records {
+        let mut matched_line_end = 0;
+        let observe = |span: Range<usize>| {
+            if span.start - position.bytes >= matched_line_end {
+                result.matching_lines += 1;
+            }
+            if options.stop_after_first_match {
+                return false;
+            }
+            if span.end - position.bytes > matched_line_end {
+                // Include the line containing the last byte of the match.
+                let last = span.end - position.bytes - 1;
+                matched_line_end = source.as_bytes()[last..]
+                    .iter()
+                    .position(|byte| *byte == b'\n')
+                    .map_or(source.len(), |offset| last + offset + 1);
+            }
+            true
+        };
+        let (finished, status) = matcher.visit_spans(source, format, &diagnostics, observe);
+        result.progress.observe_verification(status, &diagnostics);
+        if !finished {
+            result.progress.enumeration = SearchEnumeration::Limited;
+        }
+        return finished;
+    }
+    let mut starts = LineCheckpoints::default();
+    let mut offset = 0;
+    for line in source.split_inclusive('\n') {
+        starts.push(offset);
+        offset += line.len();
+    }
+    let mut records = Records {
+        source: source.as_bytes(),
+        starts: LineOffsets::new(source.as_bytes(), starts),
+        options,
+        position,
+        emit,
+        pending: None,
+        last_match_end: None,
+        next_line: 0,
+        result,
+    };
+    let emit = |matched| records.push(matched);
+    let (finished, status) = if options.capture_details {
+        matcher.visit_source_matches(source, format, &diagnostics, true, emit)
+    } else {
+        matcher.visit_matches(source, format, &diagnostics, emit)
+    };
+    let finished = finished && records.flush() && records.after_context(records.starts.len());
+    if !finished {
+        records.result.progress.enumeration = SearchEnumeration::Stopped;
+    }
+    records
+        .result
+        .progress
+        .observe_verification(status, &diagnostics);
+    finished
 }
 
 pub(super) struct NeverMatch;
@@ -197,13 +253,12 @@ impl Matcher for NeverMatch {
 
 struct DecodedSource<'a> {
     bytes: Vec<u8>,
-    line_starts: Option<LineCheckpoints>,
     binary_offset: Option<u64>,
     probe: Option<&'a mut dyn FnMut(&str) -> PrefixAction>,
 }
 
 enum PrefixAction {
-    Match,
+    Stop,
     Discard(usize),
     Keep,
 }
@@ -220,19 +275,16 @@ impl Sink for DecodedSource<'_> {
     }
 
     fn context(&mut self, _: &Searcher, context: &SinkContext<'_>) -> Result<bool, Self::Error> {
-        if let Some(starts) = &mut self.line_starts {
-            starts.push(self.bytes.len());
-        }
         self.bytes.extend_from_slice(context.bytes());
-        if self.bytes.len() >= COMMENT_PROBE_BYTES
+        if self.bytes.len() >= PROBE_BYTES
             && let Some(probe) = self.probe.take()
-            && self.bytes.len() <= 2 * COMMENT_PROBE_BYTES
+            && self.bytes.len() <= 2 * PROBE_BYTES
             && self.bytes.ends_with(b"\n")
         {
             let prefix = std::str::from_utf8(&self.bytes)
                 .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
             match probe(prefix) {
-                PrefixAction::Match => return Ok(false),
+                PrefixAction::Stop => return Ok(false),
                 PrefixAction::Discard(consumed) => {
                     self.bytes.drain(..consumed);
                     self.probe = Some(probe);
@@ -254,22 +306,23 @@ struct Pending {
     matches: Vec<ProjectedMatch>,
 }
 
-struct Records<'a, F> {
+struct Records<'a> {
     source: &'a [u8],
     starts: LineOffsets<'a>,
     options: InputOptions,
-    emit: F,
+    emit: &'a mut dyn FnMut(SearchRecord) -> bool,
     pending: Option<Pending>,
     last_match_end: Option<usize>,
     next_line: usize,
-    result: FileSearchResult,
+    result: &'a mut FileSearchResult,
+    position: BatchPosition,
 }
 
-impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
+impl Records<'_> {
     fn push(&mut self, matched: ProjectedMatch) -> bool {
         let span = &matched.routed.matched.span;
-        let first = self.starts.line_at(span.start);
-        let end = self.starts.line_at(span.end - 1) + 1;
+        let first = self.starts.line_at(span.start - self.position.bytes);
+        let end = self.starts.line_at(span.end - self.position.bytes - 1) + 1;
         if self
             .pending
             .as_ref()
@@ -319,7 +372,7 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         if !self.context(before..first, SearchLineKind::BeforeContext) {
             return false;
         }
-        let start = self.starts.offset(first);
+        let start = self.position.bytes + self.starts.offset(first);
         let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
         for mut matched in pending.matches {
             if matched.recovered || !matched.precision.is_empty() {
@@ -378,8 +431,8 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         let end = self.starts.offset(lines.end);
         SearchLine {
             kind,
-            line_number: Some(lines.start as u64 + 1),
-            absolute_byte_offset: start as u64,
+            line_number: Some((self.position.lines + lines.start) as u64 + 1),
+            absolute_byte_offset: (self.position.bytes + start) as u64,
             bytes: self.source[start..end].to_vec(),
             matches: Vec::new(),
             query_atom_indices: Vec::new(),

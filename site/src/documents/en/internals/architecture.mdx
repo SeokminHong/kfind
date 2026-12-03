@@ -71,6 +71,8 @@ Line-local Markdown searches group independent sentences into batches. When refe
 
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning.
 
+For line-local queries, Auto searches independent sentences in batches from files and standard input. Plain-text batches use the raw path where presentation leaves their searchable text unchanged. Counts use the same boundaries, and quiet or visitor-driven searches can stop reading after a confirmed match.
+
 Default output streams results by file. `--sort path` buffers results from all files to emit them in path order. The CLI exits normally when the reader closes the pipe.
 
 `--comments --quiet` searches consecutive line comments in batches that end at independent sentences. It can stop reading a file or stdin once it confirms a match. Block comments and multiline markup are processed in regions that preserve their context.
@@ -92,7 +94,7 @@ Full enumeration also builds the logical text and offset map per batch when cons
 
 `kfind-query` parses and analyzes queries and builds candidate programs. `kfind-morph` provides forward morphology rules and bounded source lattices. `kfind-matcher` connects the two for verification, and `kfind-data` reads dictionaries and structural resources. `kfind-search` handles native traversal and line search. `kfind` exposes reusable library APIs, which `kfind-wasm` binds for JavaScript. `kfind-sqlite` verifies source text from index candidates with the same matcher.
 
-`kfind-matcher` searches the raw source or logical document and comment regions, depending on the selected scope. For Markdown inside comments, it composes the two mappings and projects matches back to source byte fragments. Recovery and precision for Smart queries use the same regions and mapping. Phrases and grouped alternatives join the verified atoms in the original query order and within the allowed gap. The native CLI buffers decoded input for document and comment search. On raw input, quiet recovery and precision scans a line at a time and stops at the first match. JavaScript bindings convert physical byte ranges to UTF-16.
+`kfind-matcher` searches the raw source or logical document and comment regions, depending on the selected scope. For Markdown inside comments, it composes the two mappings and projects matches back to source byte fragments. Recovery and precision for Smart queries use the same regions and mapping. Phrases and grouped alternatives join the verified atoms in the original query order and within the allowed gap. JavaScript bindings convert physical byte ranges to UTF-16.
 
 | Surface      | Responsibility                                 | Resource policy                                                                                          |
 | ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
