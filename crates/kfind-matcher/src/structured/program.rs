@@ -185,6 +185,10 @@ impl SearchProgram {
         };
 
         let raw = view.raw_pass();
+        if !presentation.fits_auto_parser_budget(source) {
+            diagnostics.record_presentation_limit();
+            return self.visit_projected(source, raw, diagnostics, details, emit);
+        }
         let mut status = self.initial_status();
         let finished = presentation.visit_independent_batches(source, |range| {
             let (finished, batch_status) = self.visit_presentation(

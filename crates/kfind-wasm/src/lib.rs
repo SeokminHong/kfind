@@ -54,6 +54,7 @@ export interface SourceOptions {
 export interface SearchProgress {
   readonly precisionProfile?: "syntax" | "syntax-and-frames";
   readonly enumeration: "complete" | "limited" | "stopped";
+  readonly presentationLimited: boolean;
   readonly verification: "complete" | "partial" | "unsupported" | "missing-resource" | "verification-limit" | "failed";
 }
 export interface ScopedSearchResult {

@@ -33,6 +33,7 @@ impl SearchStatus {
 #[derive(Debug, Default)]
 pub struct SearchDiagnostics {
     structural_verification_incomplete: Cell<bool>,
+    presentation_limited: Cell<bool>,
 }
 
 impl SearchDiagnostics {
@@ -44,5 +45,13 @@ impl SearchDiagnostics {
 
     pub(crate) fn record_unavailable(&self) {
         self.structural_verification_incomplete.set(true);
+    }
+
+    pub(crate) fn presentation_limited(&self) -> bool {
+        self.presentation_limited.get()
+    }
+
+    pub(crate) fn record_presentation_limit(&self) {
+        self.presentation_limited.set(true);
     }
 }

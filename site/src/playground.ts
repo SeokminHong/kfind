@@ -96,6 +96,7 @@ interface PlaygroundMessages extends ComponentResourceMessages {
   readonly initialStatus: string;
   readonly matchCount: (count: number) => string;
   readonly noMatches: string;
+  readonly presentationLimit: string;
   readonly recoveryNotice: Readonly<
     Record<Exclude<RecoverySearchStatus, 'complete'>, string>
   >;
@@ -112,6 +113,8 @@ const playgroundMessages: Readonly<Record<DocumentLocale, PlaygroundMessages>> =
       initialStatus: 'WASM 엔진을 불러오는 중…',
       matchCount: (count) => `일치하는 span ${count}개를 찾았습니다.`,
       noMatches: '일치하는 span이 없습니다.',
+      presentationLimit:
+        'Markdown 표현 처리 한도에 도달해 원문 범위를 검색했습니다.',
       recoveryNotice: {
         partial: '일부 원문 또는 문맥 범위의 복구 검증을 완료하지 못했습니다.',
         unsupported:
@@ -130,6 +133,8 @@ const playgroundMessages: Readonly<Record<DocumentLocale, PlaygroundMessages>> =
       matchCount: (count) =>
         `Found ${count.toLocaleString('en')} matching spans.`,
       noMatches: 'No matching spans.',
+      presentationLimit:
+        'The Markdown parsing budget was reached. Results cover the physical source.',
       recoveryNotice: {
         partial: 'Recovery could not verify some source or context windows.',
         unsupported:
@@ -246,11 +251,7 @@ export function initializePlayground(
                     : response.result,
                   response.elapsedMilliseconds,
                   messages,
-                  response.result.progress.verification === 'complete'
-                    ? undefined
-                    : messages.recoveryNotice[
-                        response.result.progress.verification
-                      ],
+                  progressNotice(response.result.progress, messages),
                 ),
               );
             }
@@ -696,9 +697,7 @@ function executeSearch(
       input.detail === ResultDetail.Basic ? undefined : found,
       performance.now() - startedAt,
       messages,
-      found.progress.verification === 'complete'
-        ? undefined
-        : messages.recoveryNotice[found.progress.verification],
+      progressNotice(found.progress, messages),
     );
   } catch (error) {
     return createErrorResult(
@@ -707,6 +706,25 @@ function executeSearch(
       error instanceof Error ? error.name : undefined,
     );
   }
+}
+
+function progressNotice(
+  progress: {
+    presentationLimited: boolean;
+    verification: RecoverySearchStatus;
+  },
+  messages: PlaygroundMessages,
+): string | undefined {
+  const verification =
+    progress.verification === 'complete'
+      ? undefined
+      : messages.recoveryNotice[progress.verification];
+  if (progress.presentationLimited) {
+    return verification === undefined
+      ? messages.presentationLimit
+      : `${messages.presentationLimit} ${verification}`;
+  }
+  return verification;
 }
 
 function searchResult(

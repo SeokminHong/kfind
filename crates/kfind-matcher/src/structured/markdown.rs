@@ -12,6 +12,23 @@ const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)
     .union(Options::ENABLE_TASKLISTS);
 
+/// Cap the input held by one Auto parser invocation. Independent source regions
+/// may each use the budget while the physical search continues over the source.
+pub(super) fn fits_auto_parser_budget(source: &str, line_local: bool) -> bool {
+    const PARSER_INPUT_BYTES: usize = 4 * 1024 * 1024;
+    if source.len() <= PARSER_INPUT_BYTES {
+        return true;
+    }
+    line_local
+        && (chunks::independent_blocks(source)
+            .is_some_and(|mut ranges| ranges.all(|range| range.len() <= PARSER_INPUT_BYTES))
+            || chunks::blocks_with_references(source).is_some_and(|(mut ranges, definitions)| {
+                definitions.len() <= PARSER_INPUT_BYTES
+                    && ranges.all(|range| range.len() <= PARSER_INPUT_BYTES)
+                    && Parser::new_ext(definitions, OPTIONS).next().is_none()
+            }))
+}
+
 pub(super) fn visit_regions<B>(
     source: &str,
     line_local: bool,

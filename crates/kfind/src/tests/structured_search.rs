@@ -99,6 +99,44 @@ fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
 }
 
 #[test]
+fn auto_parser_budget_keeps_raw_matches_and_reports_the_omitted_presentation() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
+        .unwrap();
+    let physical = "사용자가 입력을 검증했다.";
+    let formatted = "**사용자**가 입력을 검증**했다**.";
+    let source = format!("{physical}\n{formatted} {}", "text ".repeat(900_000));
+    let options = SourceOptions {
+        extension: "md",
+        ..SourceOptions::default()
+    };
+    let reference = matcher.search(
+        &source,
+        SourceOptions {
+            scope: InputScope::Raw,
+            ..options
+        },
+    );
+    let auto = matcher.search(&source, options);
+    assert_eq!(auto.matches, reference.matches);
+    assert_eq!(auto.progress.verification, reference.progress.verification);
+    assert!(auto.progress.presentation_limited);
+    assert!(!reference.progress.presentation_limited);
+    assert_eq!(auto.matches.len(), 1);
+
+    let short = format!("{physical}\n{formatted}");
+    let within_budget = matcher.search(&short, options);
+    assert_eq!(within_budget.matches.len(), 2);
+    assert!(!within_budget.progress.presentation_limited);
+
+    let independent = format!("{}\n{formatted}.\n", "한글을 검색한다.\n".repeat(260_000));
+    let batched = matcher.search(&independent, options);
+    assert_eq!(batched.matches.len(), 1);
+    assert!(!batched.progress.presentation_limited);
+}
+
+#[test]
 fn long_markdown_blocks_keep_the_same_physical_matches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let query = "n:사용자 v:검증하다";
