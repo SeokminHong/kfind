@@ -57,6 +57,12 @@ try {
   assert.equal(component.status, 0, component.stderr);
   assert.equal(JSON.parse(component.stdout.trim()).surface, "권한을");
 
+  const broad = execute(["--broad", "--json", "pro:저"], {
+    input: "전 약간 비린 느낌이었어요.\n",
+  });
+  assert.equal(broad.status, 0, broad.stderr);
+  assert.equal(JSON.parse(broad.stdout.trim()).surface, "전");
+
   const disjunction = execute([
     "lit:걸어|lit:권한을",
     path.join(fixtureDirectory, "input.txt"),

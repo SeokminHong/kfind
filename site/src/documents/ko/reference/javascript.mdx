@@ -18,7 +18,7 @@ try {
 }
 ```
 
-`engine.compile(query, options)`은 같은 질의를 반복 실행할 매처를 만듭니다. 질의 옵션은 `mode`, `derived`, `maxGap`입니다. 기본 `smart`는 NFC·NFD를 함께 찾고 `literal`은 입력 문자열을 원문에서 그대로 찾습니다. 초기화 때 패키지의 compact component와 보강 용언을 읽습니다.
+`engine.compile(query, options)`은 같은 질의를 반복 실행할 매처를 만듭니다. 질의 옵션은 `mode`, `derived`, `maxGap`, `fuzzy`, `precise`입니다. 기본 `smart`는 NFC·NFD를 함께 찾고 `literal`은 입력 문자열을 원문에서 그대로 찾습니다.
 
 Smart 질의에서 표기 복구는 `fuzzy: true`, 통사 정밀도는 `precise: true`로 지정합니다. 구와 괄호 대안에서는 질의 단위별 검증 결과를 순서와 허용 간격에 따라 연결합니다. `status`는 검색 모드의 완료 여부를, `limitReached`는 결과 제한을 넘는 일치가 있는지 나타냅니다. 복구된 일치의 `recovered`는 `true`입니다. 문형을 적용하려면 상세 [Contextual API](#contextual-api)를 사용합니다.
 

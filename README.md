@@ -203,16 +203,9 @@ kfind 'v:걷다 | n:사용자 | n:검증' src
 
 구 atom은 같은 줄에서 순서대로 나타나야 합니다. `--max-gap`은 앞 token 끝과
 다음 token 시작 사이에 허용할 Unicode scalar 수이며 기본값은 24입니다. 이
-옵션은 phrase에만 적용됩니다. 전역 `--pos`와 atom 태그를 함께 사용하면 두
-품사가 같아야 합니다.
+옵션은 구 질의에 적용됩니다.
 
 ## 형태 확장
-
-| 값           | 동작                                           |
-| ------------ | ---------------------------------------------- |
-| `inflection` | 조사, 어미, 이형태와 불규칙 활용을 생성합니다. |
-| `derivation` | 활용, 등록된 생산적 파생, 사전에서 확인한 파생 어휘를 검색합니다. |
-| `literal`    | 입력 문자열만 검색합니다.                      |
 
 기본 형태 검색은 조사 결합과 활용형을 포함합니다. `--derived`를 지정하면
 파생 표제어도 찾습니다.
@@ -222,42 +215,34 @@ kfind 'v:걷다 | n:사용자 | n:검증' src
 
 ## 경계 정책
 
-| 값      | 판정                                                     | 용도               |
-| ------- | -------------------------------------------------------- | ------------------ |
-| `smart` | 조사·어미 소비와 세부 품사 구성 요소를 국소 검증합니다.  | 사람의 기본 검색   |
-| `token` | core 시작과 완성된 token 끝의 Unicode 경계를 요구합니다. | 독립 token 검색    |
-| `any`   | 좌우 경계 없이 형태 후보의 부분 span을 보존합니다.       | 재현율 중심 자동화 |
+| 검색 | 형태 범위 |
+| --- | --- |
+| 기본 | 조사·어미와 어절 내부의 형태 근거를 확인합니다. |
+| `--exact` | 독립 어절에서 활용형과 조사 결합을 찾습니다. |
+| `--broad` | 어절 내부의 형태 후보도 찾습니다. |
 
 의미 모호성은 유지합니다. 문법 구조로 구분 가능한 후보는 `smart`의 component
 판정으로 제한하지만, 구조도 모호하면 지원 가능한 분석을 함께 반환합니다.
 
 ## 문맥 정밀 검색
 
-Syntax Precision은 단일 Smart atom의 주변 통사 구조를 확인합니다. Frame
-Precision은 한국어기초사전의 용언 문형을 함께 사용합니다. 이 검색은 Rust의
-`contextual-evidence`, `@kfind/contextual`과 [Playground](https://kfind.pages.dev/playground)에서
-선택할 수 있습니다. [패키지와 실행 예제](https://kfind.pages.dev/guide/migration-2#contextual)
+`--precise`는 후보 주변의 통사 구조를 검증합니다. 네이티브 CLI는 설치된 용언 문형
+리소스도 사용합니다. 복합 질의는 각 질의 단위의 검증 결과를 결합합니다.
 
-## 실험용 비표준 입력 복구
+## 입력 복구
 
-Smart 단일 질의는 선택적 `robust` 빌드에서 국소 띄어쓰기, 일부 활용과 한글 오타를
-복구할 수 있습니다. `exploratory`는 복구 위치의 원문 범위와 적용 규칙을 반환합니다.
+`--fuzzy`는 일부 띄어쓰기, 활용 표기와 한글 키 입력 오류를 복구합니다.
 두벌식 키 하나의 오류로 음절 경계가 바뀐 `아낸소`도 `n:안내소`로 찾을 수 있습니다.
 `안내소데서`에는 조사까지 포함한 어절 범위와 편집 위치를 반환합니다.
 연속 키가 중복된 `집어넣음으면`은 `v:집어넣다`로 어절 전체를 찾을 수 있습니다.
-`off`는 표준 검색을 실행합니다.
 
 ```sh
-cargo build --release -p kfind-cli --features robust --bin kfind-robust
 printf '%s\n' '답이 아니다면 고칩니다.' |
-  target/release/kfind-robust 아니다 --pos adjective --policy exploratory
+  kfind --fuzzy --precise --json 'adj:아니다'
 ```
 
-Rust와 WASM에서 정책을 따로 선택할 수 있으며, Contextual을 함께 빌드하면 복구
-입력에 선택적으로 Syntax·Frame Precision을 적용할 수 있습니다.
-CLI의 `--diagnostics`와 Rust·WASM 복구 API는 복구 완료, 미지원과 검증 한도를 구분합니다.
-[복구 검색 사양](specs/matching.md#실험용-비표준-입력-복구) ·
-[빌드 프로필](specs/distribution.md)
+복구와 정밀 검색을 함께 사용할 수 있으며 결과는 실제 원문의 범위를 가리킵니다.
+[복구 검색 사양](specs/matching.md#실험용-비표준-입력-복구)
 
 ## 에이전트 자동화
 

@@ -492,8 +492,8 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 - npm CLI query는 native CLI와 같은 [6절](query-language.md) 문법을 사용한다. 도움말은 공백 phrase와 `|`
   disjunction을 구분하고, shell이 `|`를 pipe로 해석하지 않도록 query 전체를 따옴표로 묶는
   예시를 제공한다.
-- npm CLI는 package의 enriched predicate를 초기화하고, compiled query가 component 구조를
-  요구할 때 package의 compact component asset을 읽어 같은 query를 다시 compile한다. full POS는
+- npm CLI는 package의 enriched predicate를 초기화한다. Broad·복구·정밀 검색 또는 성분
+  분석을 요구하는 Smart 질의에서는 package의 compact component asset을 적재한다. full POS는
   npm CLI에서 자동으로 로딩하지 않는다. full 사전 profile을 설정하는 CLI는 Homebrew 또는
   source build로 설치한 native CLI를 사용한다. npm binding API는 호출자가 지정한
   리소스를 로딩한다. Node.js의 `createKfind()`는 보강 용언을 먼저 읽고, 성분 리소스는

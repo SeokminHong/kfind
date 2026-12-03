@@ -18,7 +18,7 @@ try {
 }
 ```
 
-`engine.compile(query, options)` prepares a matcher for repeated searches. The query options are `mode`, `derived`, and `maxGap`. The default `smart` mode finds both NFC and NFD forms, while `literal` looks for the supplied substring. Initialization reads the packaged compact component and enriched predicates.
+`engine.compile(query, options)` prepares a matcher for repeated searches. The query options are `mode`, `derived`, `maxGap`, `fuzzy`, and `precise`. The default `smart` mode finds both NFC and NFD forms. The `literal` mode looks for the supplied substring.
 
 Use `fuzzy: true` for spelling recovery and `precise: true` for local syntax checks in Smart queries. Phrases and grouped alternatives join verified atoms in query order and within the allowed gap. `status` reports verification completion and `limitReached` indicates additional matches beyond the limit. Recovered matches have `recovered: true`. Use the [Contextual API](#contextual-api) to apply predicate frame data.
 

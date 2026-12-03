@@ -8,7 +8,9 @@
 
 ### 실험용 비표준 입력 복구
 
-Rust의 선택적 `robust` 빌드는 Smart 단일 atom에서 비표준 입력 복구를 실험할 수 있다.
+공통 검색의 복구 옵션은 Smart 질의의 각 atom에 비표준 입력 복구를 적용한다.
+복합 질의는 검증한 표준·복구 후보를 질의의 순서, 간격과 대안 조건에 따라 결합한다.
+Rust의 `robust` 빌드는 상세 복구의 편집 근거와 완료 상태도 제공한다.
 Off는 표준 검색을 실행한다. Exploratory는 전체 앵커 또는 공백 양쪽의
 정확한 앵커를 찾은 뒤 국소 창에 공백 한 번을 삽입하거나 제거하고 기존 Smart를 실행한다.
 붙여 쓴 `-다(가) 보니` 구성에서 공백을 삽입할 때는 왼쪽 용언 전체가 `-다` 또는 `-다가`로
@@ -1382,26 +1384,14 @@ full POS lexicon: 폭넓은 표제어와 품사, Homebrew 기본 설치에 포�
 ```
 
 full POS lexicon을 찾지 못한 경우에도 검색은 가능하지만, 미등록 `다` 종결어는 literal로만
-처리하고 `--explain-query`에 진단을 남긴다. 배포 full POS lexicon은 고정 source, checksum,
+처리하고 `--explain query`에 진단을 남긴다. 배포 full POS lexicon은 고정 source, checksum,
 라이선스와 gold 품사 검증 결과를 함께 보존한다.
 
 ### 3.6 확장, 경계와 품사를 분리한다
 
-검색 정책은 다음 세 축으로 분리한다.
-
-```text
---expand literal|inflection|derivation
---boundary smart|token|any
---pos auto|noun|pronoun|numeral|verb|adjective|determiner|adverb|particle|interjection|literal
-```
-
-기본값:
-
-```text
---expand inflection
---boundary smart
---pos auto
-```
+CLI의 기본값은 품사를 추론하는 형태 활용과 Smart 경계다. `--exact`와 `--broad`는
+각각 내부 `token`과 `any` 경계를 선택한다. `--derived`는 파생 확장을 포함하고,
+`--literal`은 원문 문자열을 비교한다. 품사는 각 질의 atom에 태그로 지정한다.
 
 경계 정책은 다음과 같이 정의한다.
 
@@ -1427,7 +1417,7 @@ any: 왼쪽과 오른쪽 경계를 검사하지 않는 부분 문자열 검색
 `smart`는 임의의 한글 연속 문자열을 형태 변화로 보지 않는다. compact component resource가
 완전한 형태 분석 component로 증명한 `사용자권한`의 `권한`은 허용하지만, component 경계를
 가로지르는 substring은 거부한다. 형태 분석 근거 없이 부분 문자열을 검색하려면
-`--boundary any`를 사용한다. 한 음절 쿼리는 `smart`에서도 `token`에 가까운 경계를 적용한다.
+`--broad`를 사용한다. 한 음절 쿼리는 `smart`에서도 `token`에 가까운 경계를 적용한다.
 
 `derivation`은 `inflection`을 포함하며 `-적`, `-하다`, `-되다`, `-시키다` 같은 생산적 파생을 추가한다.
 보강 용언 자원의 사전 파생 명사는 `derivation`에서 일반 체언의 조사 결합 규칙을 적용한다.
