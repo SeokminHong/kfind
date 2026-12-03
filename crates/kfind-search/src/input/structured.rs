@@ -136,7 +136,7 @@ impl StructuredSearcher {
     }
 }
 
-struct NeverMatch;
+pub(super) struct NeverMatch;
 
 impl Matcher for NeverMatch {
     type Captures = NoCaptures;
