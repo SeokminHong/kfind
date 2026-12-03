@@ -116,6 +116,7 @@ export interface Match {
   readonly recovered?: true;
   readonly recoveries?: readonly MatchRecovery[];
   readonly precision?: readonly MatchPrecision[];
+  readonly alternatives?: readonly Omit<Match, "alternatives">[];
 }
 
 export interface MatchPrecision {

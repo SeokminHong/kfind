@@ -792,6 +792,45 @@ fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
 }
 
 #[test]
+fn auto_preserves_the_two_analyses_of_one_physical_phrase() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
+        .unwrap();
+    let source = "🙂 사용자가 **새 입력을** 검증했다.";
+    let detailed = SourceOptions {
+        details: true,
+        ..SourceOptions::default()
+    };
+    let auto = matcher.search(source, detailed);
+    let raw = matcher.search(
+        source,
+        SourceOptions {
+            scope: InputScope::Raw,
+            ..detailed
+        },
+    );
+    let ([hit], [physical]) = (auto.matches.as_slice(), raw.matches.as_slice()) else {
+        panic!("expected one result in each scope: {auto:?}, {raw:?}");
+    };
+    assert_eq!(hit.routed.matched.span, physical.routed.matched.span);
+    assert_eq!(
+        surfaces(source, &hit.routed.matched.span, &hit.fragments),
+        "사용자가 새 입력을 검증했다",
+    );
+    let [alternate] = hit.alternatives.as_slice() else {
+        panic!("expected the physical analysis: {hit:?}");
+    };
+    assert_eq!(alternate.routed, physical.routed);
+    assert_eq!(alternate.fragments, physical.fragments);
+    assert_eq!(matcher.search_first(source, detailed).matches, auto.matches);
+    let simple = matcher.search(source, SourceOptions::default());
+    assert_eq!(simple.progress, auto.progress);
+    assert_eq!(simple.matches[0].fragments, hit.fragments);
+    assert!(simple.matches[0].alternatives.is_empty());
+}
+
+#[test]
 fn whitespace_and_comment_presentations_preserve_routes_and_origins() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions {

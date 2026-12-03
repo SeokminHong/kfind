@@ -1,6 +1,7 @@
 use kfind::expert::QueryPlan;
 use kfind::{
-    CoarsePos, PhraseMatch, ProjectedMatch, RoutedMatch, RuleId, ScopedSearchResult, SearchProgress,
+    AtomFragments, CoarsePos, PhraseMatch, ProjectedAnalysis, ProjectedMatch, ProjectedPrecision,
+    ProjectedRecovery, RoutedMatch, RuleId, ScopedSearchResult, SearchProgress,
 };
 use serde::{Serialize, Serializer};
 use wasm_bindgen::{JsError, JsValue};
@@ -21,6 +22,8 @@ struct MatchOutput<'a> {
     recoveries: Vec<RecoveryOutput<'a>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     precision: Vec<PrecisionOutput<'a>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    alternatives: Vec<MatchOutput<'a>>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -247,7 +250,14 @@ fn projected_entry(matched: &ProjectedMatch) -> MatchEntry<'_> {
     (
         &matched.routed.matched,
         Some(matched.routed.query_atom_indices.as_slice()),
-        Some(matched),
+        Some(Projection {
+            fragments: &matched.fragments,
+            atoms: &matched.atoms,
+            recovered: matched.recovered,
+            recoveries: &matched.recoveries,
+            precision: &matched.precision,
+            alternatives: &matched.alternatives,
+        }),
     )
 }
 
@@ -326,11 +336,37 @@ fn convert_matches<'a>(
     )
 }
 
-type MatchEntry<'a> = (
-    &'a PhraseMatch,
-    Option<&'a [usize]>,
-    Option<&'a ProjectedMatch>,
-);
+type MatchEntry<'a> = (&'a PhraseMatch, Option<&'a [usize]>, Option<Projection<'a>>);
+
+#[derive(Clone, Copy)]
+struct Projection<'a> {
+    fragments: &'a [std::ops::Range<usize>],
+    atoms: &'a [AtomFragments],
+    recovered: bool,
+    recoveries: &'a [ProjectedRecovery],
+    precision: &'a [ProjectedPrecision],
+    alternatives: &'a [ProjectedAnalysis],
+}
+
+fn alternative_entries(projection: Option<Projection<'_>>) -> impl Iterator<Item = MatchEntry<'_>> {
+    projection
+        .into_iter()
+        .flat_map(|hit| hit.alternatives)
+        .map(|hit| {
+            (
+                &hit.routed.matched,
+                Some(hit.routed.query_atom_indices.as_slice()),
+                Some(Projection {
+                    fragments: &hit.fragments,
+                    atoms: &hit.atoms,
+                    recovered: hit.recovered,
+                    recoveries: &hit.recoveries,
+                    precision: &hit.precision,
+                    alternatives: &[],
+                }),
+            )
+        })
+}
 
 fn convert_matches_with_routes<'a>(
     text: &str,
@@ -363,9 +399,9 @@ fn convert_match<'a>(
                 start: offsets.get(matched.span.start)?,
                 end: offsets.get(matched.span.end)?,
                 query_atom_indices: if plan.graph.is_some() { route } else { None },
-                fragments: fragments(projection.map_or(&[], |matched| matched.fragments.as_slice()))?,
+                fragments: fragments(projection.map_or(&[], |matched| matched.fragments))?,
                 recovered: projection.is_some_and(|matched| matched.recovered).then_some(true),
-                recoveries: projection.into_iter().flat_map(|hit| &hit.recoveries)
+                recoveries: projection.into_iter().flat_map(|hit| hit.recoveries)
                     .map(|recovery| {
                         Ok(RecoveryOutput {
                             query_atom_index: recovery.query_atom_index,
@@ -390,7 +426,7 @@ fn convert_match<'a>(
                         })
                     })
                     .collect::<Result<_, String>>()?,
-                precision: projection.into_iter().flat_map(|hit| &hit.precision)
+                precision: projection.into_iter().flat_map(|hit| hit.precision)
                     .map(|decision| -> Result<_, String> {
                         let alternatives = decision.alternatives.iter().map(|alternative| -> Result<_, String> {
                             let arguments = |ranges: &[Vec<std::ops::Range<usize>>]| ranges.iter()
@@ -411,6 +447,9 @@ fn convert_match<'a>(
                             alternatives,
                         })
                     }).collect::<Result<_, String>>()?,
+                alternatives: alternative_entries(projection)
+                    .map(|entry| convert_match(entry, plan, offsets))
+                    .collect::<Result<_, _>>()?,
                 atoms: matched
                     .atoms
                     .iter()
@@ -472,7 +511,9 @@ impl Utf16Offsets {
         cursor: (usize, usize),
     ) -> Result<Self, String> {
         let mut byte_offsets = Vec::new();
-        for (matched, _, projection) in matches {
+        for (matched, _, projection) in
+            matches.flat_map(|entry| std::iter::once(entry).chain(alternative_entries(entry.2)))
+        {
             byte_offsets.extend([matched.span.start, matched.span.end]);
             for atom in &matched.atoms {
                 byte_offsets.extend([
