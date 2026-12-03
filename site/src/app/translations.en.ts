@@ -170,6 +170,7 @@ export const englishTranslation: Readonly<
   'playground.loading.frame':
     'Downloading and verifying Korean Basic Dictionary frames…',
   'playground.result.repair': 'Repaired analysis',
+  'playground.result.precision': 'Precise analysis',
   'playground.result.partial': 'Contextual analysis incomplete',
   'playground.result.evidence':
     'Returned ranges and verification status appear in Raw JSON.',

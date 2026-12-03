@@ -331,6 +331,7 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
         candidates: Option<Vec<PhraseMatch>>,
+        mut details: Option<&mut crate::robust::PrecisionObservations>,
     ) -> Result<(Vec<PhraseMatch>, crate::robust::RecoverySearchStatus), ContextualQueryError> {
         use crate::robust::RecoverySearchStatus;
         let mut status = RecoverySearchStatus::Complete;
@@ -338,7 +339,11 @@ impl MorphMatcher {
             text,
             resolver,
             frames,
-            ContextualOutput::Matches,
+            if details.is_some() {
+                ContextualOutput::Evidence
+            } else {
+                ContextualOutput::Matches
+            },
             candidates,
             |matched, observation| {
                 let observed = match &observation {
@@ -347,9 +352,22 @@ impl MorphMatcher {
                     _ => RecoverySearchStatus::Complete,
                 };
                 status = status.max(observed);
-                let disposition =
-                    observation.map_or(ContextualDisposition::Retain, |value| value.1);
-                (disposition == ContextualDisposition::Retain).then_some(matched)
+                if observation
+                    .as_ref()
+                    .is_ok_and(|value| value.1 != ContextualDisposition::Retain)
+                {
+                    return None;
+                }
+                if let Some(details) = &mut details {
+                    let evidence = unpack_observation(observation);
+                    let observation = crate::robust::PrecisionObservation::project(
+                        evidence.alternatives,
+                        observed,
+                        Some,
+                    );
+                    details.insert((matched.span.start, matched.span.end), observation);
+                }
+                Some(matched)
             },
         )?;
         Ok((matches, status))

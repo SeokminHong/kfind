@@ -3,6 +3,8 @@
 mod aspiration;
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
+#[cfg(feature = "contextual-evidence")]
+pub(crate) use contextual::{PrecisionObservation, PrecisionObservations};
 mod coordinates;
 mod dubeolsik;
 mod particles;

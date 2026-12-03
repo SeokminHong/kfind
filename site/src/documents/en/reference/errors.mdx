@@ -4,7 +4,7 @@
 
 ## Compile errors [#compile]
 
-Query syntax errors, POS-literal conflicts, invalid options, empty analyses, and exceeded plan limits require changing the query or options.
+Compilation fails for invalid query syntax, unsupported option combinations, or exceeded plan limits. A query with no eligible analysis for its requested part of speech completes with zero matches.
 
 A required resource capability can surface during compile, but boundary policy is not silently weakened.
 

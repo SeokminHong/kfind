@@ -113,6 +113,8 @@ impl CompoundSearch {
         let complete = self.visit_regions(source, view, |region| {
             let text = region.text();
             let mut recovered = HashMap::new();
+            #[cfg(feature = "contextual-evidence")]
+            let mut precision = HashMap::new();
             let candidates = verified_atoms(&self.matcher, text, &representatives, diagnostics);
             let mut atoms: Vec<Vec<_>> = Vec::with_capacity(candidates.len());
             for (index, (atom, canonical)) in self.atoms.iter().zip(candidates).enumerate() {
@@ -125,10 +127,17 @@ impl CompoundSearch {
                     continue;
                 };
                 #[cfg(feature = "contextual-evidence")]
+                let mut observations = (details
+                    && matches!(verification, Verification::Precise(_)))
+                .then(crate::robust::PrecisionObservations::new);
+                #[cfg(feature = "contextual-evidence")]
                 let evaluated = match verification {
-                    Verification::Precise(frames) => {
-                        matcher.precision_for_atom_candidates(text, frames, Some(canonical))
-                    }
+                    Verification::Precise(frames) => matcher.precision_for_atom_candidates(
+                        text,
+                        frames,
+                        Some(canonical),
+                        observations.as_mut(),
+                    ),
                     Verification::Morphology => Ok(matcher.search_atom_candidates(text, canonical)),
                 };
                 #[cfg(not(feature = "contextual-evidence"))]
@@ -140,7 +149,18 @@ impl CompoundSearch {
                 status = status.max(report.status);
                 let mut spans = Vec::with_capacity(matches.len());
                 for hit in matches {
+                    #[cfg(feature = "contextual-evidence")]
+                    let mut decision = observations.as_mut().and_then(|observations| {
+                        observations.remove(&(hit.matched.span.start, hit.matched.span.end))
+                    });
                     for span in hit.matched.atoms {
+                        #[cfg(feature = "contextual-evidence")]
+                        if let Some(observation) = decision.take() {
+                            let projected = region.project_precision(index, observation);
+                            status = status.max(projected.verification);
+                            precision
+                                .insert((index, span.token.clone(), span.core.clone()), projected);
+                        }
                         if let Some(evidence) = &hit.recovery {
                             recovered.insert(
                                 (index, span.token.clone(), span.core.clone()),
@@ -182,12 +202,32 @@ impl CompoundSearch {
                         }
                     }
                 }
+                #[cfg(feature = "contextual-evidence")]
+                let decisions = route
+                    .iter()
+                    .zip(&matched.atoms)
+                    .filter_map(|(&index, span)| {
+                        let mut decision = precision
+                            .get(&(
+                                representatives[index],
+                                span.token.clone(),
+                                span.core.clone(),
+                            ))?
+                            .clone();
+                        decision.query_atom_index = index;
+                        Some(decision)
+                    })
+                    .collect();
                 let mut hit = region.project_match(RoutedMatch {
                     matched,
                     query_atom_indices: route,
                 });
                 hit.recovered = used_recovery;
                 hit.recoveries = recoveries;
+                #[cfg(feature = "contextual-evidence")]
+                {
+                    hit.precision = decisions;
+                }
                 emit(hit)
             });
             if finished {

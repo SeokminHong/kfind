@@ -158,6 +158,7 @@ export const koreanTranslation = {
     '통사·복구에 사용할 구성 요소 자원을 확인하는 중…',
   'playground.loading.frame': '한국어기초사전 문형을 내려받아 검증하는 중…',
   'playground.result.repair': '복구 분석',
+  'playground.result.precision': '정밀 분석',
   'playground.result.partial': '문맥 분석 유보',
   'playground.result.evidence':
     '반환 범위와 검증 상태는 Raw JSON에 표시됩니다.',

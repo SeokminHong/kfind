@@ -214,6 +214,25 @@ function MatchItem({
               : null}
           </span>
         ))}
+        {match.precision?.map((decision) => (
+          <span className="match-description" key={decision.queryAtomIndex}>
+            <span className="match-analysis">
+              {t('playground.result.precision')} {decision.queryAtomIndex + 1}
+            </span>
+            <span className="match-provenance">
+              {decision.alternatives
+                .map(({ predicate, predicatePos, role, frameSupport }) =>
+                  [predicate, predicatePos, role, frameSupport]
+                    .filter(Boolean)
+                    .join(' '),
+                )
+                .join(' · ')}
+              {decision.verification === 'complete'
+                ? null
+                : t('playground.result.partial')}
+            </span>
+          </span>
+        ))}
       </button>
     </li>
   );

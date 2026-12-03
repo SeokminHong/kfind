@@ -27,11 +27,15 @@ printf '// 답이 아니**다면** 고칩니다.\n' |
 
 Recovered JSON results include `recovered: true`. When verification is unavailable or incomplete, the CLI emits the verified results and status, then exits with code 2.
 
-## npm CLI [#npm]
+## Result evidence [#output-evidence]
 
 Native `--json` includes observed spelling, corrected spelling, rule and cost in `spans[].recoveries`. The `absolute_source_edits` and `absolute_contextual_ranges` byte offsets start at the beginning of the decoded UTF-8 source.
 
+With `--precise --json`, `spans[].precision` contains the verification status and observed interpretations. `absolute_subjects` and `absolute_objects` contain subject and object fragments in decoded UTF-8 source coordinates.
+
 The native CLI emits verified matches and reports the file path and incomplete verification status (`partial`, `missing-resource`, `verification-limit`, or another status) on standard error. `--quiet` limits enumeration once a match is found.
+
+## npm CLI [#npm]
 
 On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`. Use a query tag such as `v:걷다` to specify a part of speech.
 

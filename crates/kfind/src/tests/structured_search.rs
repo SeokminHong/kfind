@@ -366,6 +366,7 @@ fn compound_search_preserves_a_recovered_atom_with_incomplete_precision() {
             SourceOptions {
                 scope: InputScope::Comments,
                 extension: "rs",
+                details: true,
                 ..SourceOptions::default()
             },
         )
@@ -380,9 +381,85 @@ fn compound_search_preserves_a_recovered_atom_with_incomplete_precision() {
     );
     assert_eq!(hit.routed.query_atom_indices, [0, 1]);
     assert!(hit.recovered);
+    assert!(
+        hit.precision.iter().any(|decision| {
+            decision.query_atom_index == 1 && decision.verification != SearchStatus::Complete
+        }),
+        "{:?}",
+        hit.precision
+    );
     assert_eq!(
         output.progress.verification,
         SearchStatus::VerificationLimit
+    );
+}
+
+#[test]
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+fn detailed_precision_reports_supported_and_unresolved_interpretations() {
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[
+            component_entry("보냈", "VV+EP"),
+            component_entry("다", "EF"),
+        ],
+    )
+    .unwrap();
+    let mut engine = Engine::with_component_resource(component).unwrap();
+    engine
+        .load_predicate_frames(include_bytes!("../../../../data/frames/krdict.kfpf"))
+        .unwrap();
+    let matcher = engine
+        .compile(
+            "v:보내다",
+            SearchQueryOptions {
+                precise: true,
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    let source = "/// 🙂 **보냈**다.";
+    let options = SourceOptions {
+        scope: InputScope::Comments,
+        extension: "rs",
+        ..SourceOptions::default()
+    };
+    let simple = matcher.search(source, options);
+    let detailed = matcher.search(
+        source,
+        SourceOptions {
+            details: true,
+            ..options
+        },
+    );
+    let ([simple_hit], [detailed_hit]) = (simple.matches.as_slice(), detailed.matches.as_slice())
+    else {
+        panic!("expected one match per output: {simple:?}, {detailed:?}");
+    };
+    assert_eq!(
+        simple_hit.routed.matched.span,
+        detailed_hit.routed.matched.span
+    );
+    assert_eq!(simple_hit.fragments, detailed_hit.fragments);
+    assert_eq!(simple.progress, detailed.progress);
+    assert!(simple_hit.precision.is_empty());
+    let [decision] = detailed_hit.precision.as_slice() else {
+        panic!("{:?}", detailed_hit.precision)
+    };
+    assert!(
+        decision
+            .alternatives
+            .iter()
+            .any(|interpretation| interpretation.predicate.is_none())
+    );
+    assert!(
+        decision
+            .alternatives
+            .iter()
+            .any(
+                |interpretation| interpretation.predicate.as_deref() == Some("보내다")
+                    && interpretation.supports_query_origin == Some(true)
+            )
     );
 }
 

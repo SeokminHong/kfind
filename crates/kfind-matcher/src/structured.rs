@@ -24,7 +24,8 @@ pub use self::progress::{SearchEnumeration, SearchProgress};
 pub use self::projection::ProjectedConstruction;
 use self::projection::RegionBuilder;
 pub use self::projection::{
-    AtomFragments, LogicalRegion, ProjectedMatch, ProjectedRecovery, SourceMapping,
+    AtomFragments, LogicalRegion, ProjectedAlternative, ProjectedMatch, ProjectedPrecision,
+    ProjectedRecovery, SourceMapping,
 };
 pub use self::scope::{InputScope, InputView};
 use kfind_query::RoutedMatch;

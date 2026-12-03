@@ -19,6 +19,31 @@ struct MatchOutput<'a> {
     recovered: Option<bool>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     recoveries: Vec<RecoveryOutput<'a>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    precision: Vec<PrecisionOutput<'a>>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PrecisionOutput<'a> {
+    query_atom_index: usize,
+    verification: &'static str,
+    alternatives: Vec<AlternativeOutput<'a>>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AlternativeOutput<'a> {
+    role: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    predicate: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    predicate_pos: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    supports_query_origin: Option<bool>,
+    frame_support: &'static str,
+    subjects: Vec<Vec<SpanOutput>>,
+    objects: Vec<Vec<SpanOutput>>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -365,6 +390,27 @@ fn convert_match<'a>(
                         })
                     })
                     .collect::<Result<_, String>>()?,
+                precision: projection.into_iter().flat_map(|hit| &hit.precision)
+                    .map(|decision| -> Result<_, String> {
+                        let alternatives = decision.alternatives.iter().map(|alternative| -> Result<_, String> {
+                            let arguments = |ranges: &[Vec<std::ops::Range<usize>>]| ranges.iter()
+                                .map(|argument| fragments(argument)).collect::<Result<_, String>>();
+                            Ok(AlternativeOutput {
+                                role: alternative.role,
+                                predicate: alternative.predicate.as_deref(),
+                                predicate_pos: alternative.predicate_pos,
+                                supports_query_origin: alternative.supports_query_origin,
+                                frame_support: alternative.frame_support,
+                                subjects: arguments(&alternative.subjects)?,
+                                objects: arguments(&alternative.objects)?,
+                            })
+                        }).collect::<Result<_, _>>()?;
+                        Ok(PrecisionOutput {
+                            query_atom_index: decision.query_atom_index,
+                            verification: decision.verification.as_str(),
+                            alternatives,
+                        })
+                    }).collect::<Result<_, String>>()?,
                 atoms: matched
                     .atoms
                     .iter()
@@ -444,6 +490,17 @@ impl Utf16Offsets {
                         .flat_map(|atom| atom.core.iter().chain(&atom.token)),
                 );
                 byte_offsets.extend(ranges.flat_map(|range| [range.start, range.end]));
+                byte_offsets.extend(
+                    projection
+                        .precision
+                        .iter()
+                        .flat_map(|decision| &decision.alternatives)
+                        .flat_map(|alternative| {
+                            alternative.subjects.iter().chain(&alternative.objects)
+                        })
+                        .flatten()
+                        .flat_map(|range| [range.start, range.end]),
+                );
                 byte_offsets.extend(
                     projection
                         .recoveries

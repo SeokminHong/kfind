@@ -114,6 +114,23 @@ export interface Match {
   readonly fragments?: readonly Span[];
   readonly recovered?: true;
   readonly recoveries?: readonly MatchRecovery[];
+  readonly precision?: readonly MatchPrecision[];
+}
+
+export interface MatchPrecision {
+  readonly queryAtomIndex: number;
+  readonly verification: SearchProgress["verification"];
+  readonly alternatives: readonly PrecisionAlternative[];
+}
+
+export interface PrecisionAlternative {
+  readonly role: string;
+  readonly predicate?: string;
+  readonly predicatePos?: string;
+  readonly supportsQueryOrigin?: boolean;
+  readonly frameSupport: string;
+  readonly subjects: readonly (readonly Span[])[];
+  readonly objects: readonly (readonly Span[])[];
 }
 
 export interface MatchRecovery {
