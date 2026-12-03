@@ -1,3 +1,5 @@
+import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency.svg';
+
 <Eyebrow>벤치마크 · 기록</Eyebrow>
 
 # 벤치마크 기록
@@ -11,6 +13,18 @@
 [원본 보고서](https://github.com/kfind-project/kfind/tree/main/docs/benchmarks)는 실행 revision, 환경, 입력, 명령과 기준선 대조를 날짜별로 기록합니다.
 
 품질 보고서는 사례별 판정과 미분류 건수를 포함합니다.
+
+## 준비된 Native 검색 지연 [#prepared-native]
+
+고정 자원을 사용한 Canonical 1,000개를 1회 예열하고 5회 측정했습니다. 실행별 백분위수의 중앙값을 표시했습니다. 두 차트의 축 범위가 다릅니다. [원본 관측과 revision](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-search-engine-integration.md#native-실행-비용)
+
+<img
+  src={preparedLatency}
+  width="720"
+  height="378"
+  style={{ width: '100%', maxWidth: 720, height: 'auto' }}
+  alt="Smart와 Fuzzy + Precise의 p95, p99를 기준과 감사 빌드에서 비교한 차트"
+/>
 
 ## 공개 기술 원문의 자연 교정 [#natural-git]
 

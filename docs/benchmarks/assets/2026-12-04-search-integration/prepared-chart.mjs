@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const [input, output] = process.argv.slice(2);
-assert(input && output, "usage: node prepared-chart.mjs CANONICAL_REPORT OUTPUT_SVG");
+const [input, output, locale = "ko"] = process.argv.slice(2);
+assert(input && output && (locale === "ko" || locale === "en"),
+  "usage: node prepared-chart.mjs CANONICAL_REPORT OUTPUT_SVG [ko|en]");
+const [title, baseline, candidate] = locale === "ko"
+  ? ["Canonical 1,000 · 준비된 Native 검색 지연", "기준", "후보"]
+  : ["Canonical 1,000 · Prepared native search latency", "Baseline", "Candidate"];
 const { profiles } = JSON.parse(readFileSync(input, "utf8"));
 const groups = [
   ["smart", "Smart"],
@@ -41,12 +45,12 @@ const blocks = groups.map(([key, label], panel) => {
   ${axis}`;
 });
 writeFileSync(output, `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="378" viewBox="0 0 720 378" role="img" aria-labelledby="title">
-  <title id="title">Canonical 1,000 · 준비된 Native 검색 지연</title>
+  <title id="title">${title}</title>
   <rect width="720" height="378" rx="14" fill="#f7fafc"/>
   <g fill="#16263b" font-family="system-ui, sans-serif" font-size="12">
-    <text x="24" y="35" font-size="19" font-weight="700">Canonical 1,000 · 준비된 Native 검색 지연</text>
-    <rect x="25" y="51" width="12" height="10" fill="${colors[0]}"/><text x="42" y="60">기준</text>
-    <rect x="85" y="51" width="12" height="10" fill="${colors[1]}"/><text x="102" y="60">후보</text>
+    <text x="24" y="35" font-size="19" font-weight="700">${title}</text>
+    <rect x="25" y="51" width="12" height="10" fill="${colors[0]}"/><text x="42" y="60">${baseline}</text>
+    <rect x="105" y="51" width="12" height="10" fill="${colors[1]}"/><text x="122" y="60">${candidate}</text>
     ${blocks.join("\n")}
   </g>
 </svg>
