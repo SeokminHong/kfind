@@ -116,6 +116,13 @@ try {
   assert.throws(() => engine.compile("검증", { mode: "literal", derived: true }), /literal search/);
   assert.throws(() => engine.compile("검증", { scope: "comments" }), /scope/);
   assert.throws(() => engine.search(source, query, { unknown: true }), /unknown/);
+  assert.deepEqual(
+    engine.search(source, query, {
+      mode: undefined, derived: undefined, fuzzy: undefined, precise: undefined,
+      scope: undefined, extension: undefined, maxGap: undefined, limit: undefined,
+    }),
+    engine.search(source, query),
+  );
   const nfd = "걸었다".normalize("NFD");
   assert.equal(engine.search(nfd, "v:걷다", { mode: "exact" }).matches[0].end, nfd.length);
   const recoverySource = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";

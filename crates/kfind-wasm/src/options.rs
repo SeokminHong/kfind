@@ -20,19 +20,19 @@ const SOURCE_FIELDS: &[&str] = &["extension", "limit", "scope"];
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct JsSourceOptions {
-    extension: String,
+    extension: Option<String>,
     limit: Option<usize>,
-    scope: JsInputScope,
+    scope: Option<JsInputScope>,
 }
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct JsSearchOptions {
-    mode: JsSearchMode,
-    derived: bool,
+    mode: Option<JsSearchMode>,
+    derived: Option<bool>,
     max_gap: Option<usize>,
-    fuzzy: bool,
-    precise: bool,
+    fuzzy: Option<bool>,
+    precise: Option<bool>,
     #[serde(flatten)]
     pub source: JsSourceOptions,
 }
@@ -61,16 +61,16 @@ impl JsSearchOptions {
 
     pub fn query_options(&self) -> SearchQueryOptions {
         SearchQueryOptions {
-            mode: match self.mode {
+            mode: match self.mode.as_ref().unwrap_or(&JsSearchMode::Smart) {
                 JsSearchMode::Smart => SearchMode::Smart,
                 JsSearchMode::Exact => SearchMode::Exact,
                 JsSearchMode::Broad => SearchMode::Broad,
                 JsSearchMode::Literal => SearchMode::Literal,
             },
-            derived: self.derived,
+            derived: self.derived.unwrap_or_default(),
             max_gap: self.max_gap,
-            fuzzy: self.fuzzy,
-            precise: self.precise,
+            fuzzy: self.fuzzy.unwrap_or_default(),
+            precise: self.precise.unwrap_or_default(),
         }
     }
 }
@@ -106,9 +106,9 @@ impl JsSourceOptions {
 
     pub fn source_options(&self) -> SourceOptions<'_> {
         SourceOptions {
-            extension: &self.extension,
+            extension: self.extension.as_deref().unwrap_or_default(),
             limit: self.limit,
-            scope: match self.scope {
+            scope: match self.scope.as_ref().unwrap_or(&JsInputScope::Auto) {
                 JsInputScope::Auto => InputScope::Auto,
                 JsInputScope::Raw => InputScope::Raw,
                 JsInputScope::Text => InputScope::Text,
