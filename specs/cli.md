@@ -11,6 +11,7 @@
 - 기본 검색과 `--raw`는 디코딩된 원문 전체에서 형태를 검색한다.
 - `--fuzzy`는 입력을 복구하고 `--precise`는 통사 근거를 검증한다. 단일 Smart atom에서
   함께 사용할 수 있으며 결과와 완료 상태를 현재 원문 검색 범위에 투영한다.
+  네이티브 `--precise`는 데이터 경로에 있는 `krdict.kfpf`를 검색할 때 검증해 사용한다.
   `--text`는 문단과 Markdown 표현에 맞춰 자연어를 검색한다.
   `--comments`는 주석 영역만 검색하고, 경량 주석 구분 방법을 선택할 때
   파일 확장자를 참고한다. stdin과 알 수 없는 확장자는 공통 주석 구분자를 사용한다.
@@ -293,6 +294,8 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--exact`                 | flag                                       |               false | 독립 어절 형태 검색               |
 | `--broad`                 | flag                                       |               false | 어절 내부까지 형태 검색           |
 | `--derived`               | flag                                       |               false | 파생 표제어의 형태 포함           |
+| `--fuzzy`                 | flag                                       |               false | 비표준 표기 복구                  |
+| `--precise`               | flag                                       |               false | 통사와 설치된 문형으로 후보 검증  |
 | `--literal`               | flag                                       |               false | 원문 부분 문자열 검색            |
 | `--embedded`              | flag                                       |               false | full POS lexicon을 로드하지 않음  |
 | `--max-gap`               | 정수                                       |                `24` | phrase atom 사이 최대 거리        |
