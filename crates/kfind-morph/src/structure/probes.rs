@@ -1179,6 +1179,14 @@ impl ConstraintResolver {
         )
     }
 
+    /// Verifies attested predicate stems followed by a complete ending sequence.
+    #[must_use]
+    pub fn has_attested_predicate_ending_path(&self, text: &str) -> bool {
+        let terminal = |ending| ending != StructuralPos::EP;
+        predicate_inflected_path(&self.resource, text, StructuralPos::is_predicate, terminal)
+            || derived_inflected_path(&self.resource, text, |_| true, terminal)
+    }
+
     #[must_use]
     pub fn has_negative_copula_after_focus(&self, text: &str) -> bool {
         has_exact_sequence(&self.resource, "가", &[StructuralPos::JX])

@@ -526,6 +526,96 @@ fn robust_recovery_preserves_attested_nominals_with_a_copula() {
 }
 
 #[test]
+fn particle_key_recovery_preserves_short_standard_and_full_repaired_ranges() {
+    let engine = Engine::with_component_resource(
+        encode_component_resource(
+            COMPONENT_RESOURCE_SOURCE_DIGEST,
+            &[
+                component_entry("안내소", "NNG"),
+                component_entry("과학자", "NNG"),
+                component_entry("학교", "NNG"),
+                component_entry("얼마", "NP"),
+                component_entry("누구", "NP"),
+                component_entry("에", "JKB"),
+                component_entry("에게", "JKB"),
+                component_entry("에서", "JKB"),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, stem, suffix) in [
+        ("n:안내소", "안내소에", "거"),
+        ("n:안내소", "안내소에", "거"),
+        ("n:과학자", "과학자", "데게"),
+    ] {
+        let text = format!("🙂 {stem}{suffix} 봤다.");
+        let start = "🙂 ".len();
+        let stem_end = start + stem.len();
+        let token_end = stem_end + suffix.len();
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (matches, _) = matcher.find_all(&text);
+        let canonical = engine
+            .compile(query, &options)
+            .unwrap()
+            .find_all(text.as_bytes());
+        assert_eq!(
+            matches
+                .iter()
+                .filter(|hit| hit.recovery.is_none())
+                .map(|hit| &hit.matched)
+                .collect::<Vec<_>>(),
+            canonical.iter().collect::<Vec<_>>(),
+            "{text:?}"
+        );
+        if query == "n:안내소" {
+            assert_eq!(canonical[0].span, start..stem_end);
+        }
+        let repairs = matches
+            .iter()
+            .filter(|hit| hit.recovery.is_some())
+            .collect::<Vec<_>>();
+        let [repaired] = repairs.as_slice() else {
+            panic!("expected one repaired range for {text:?}: {matches:?}");
+        };
+        assert_eq!(repaired.matched.span, start..token_end);
+        let repair = repaired.recovery.as_ref().unwrap();
+        assert_eq!(repair.raw_edit, stem_end..token_end);
+        assert_eq!(repair.rule, RecoveryRule::DubeolsikSubstituteKey);
+    }
+
+    let matcher = engine
+        .compile_robust("n:학교", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let (matches, _) = matcher.find_all("학교고 도서관이다.");
+    let [standard] = matches.as_slice() else {
+        panic!("an omitted copula should not be repaired as a particle: {matches:?}");
+    };
+    assert_eq!(standard.matched.span, 0.."학교".len());
+    assert!(standard.recovery.is_none());
+
+    for (query, text) in [
+        ("n:얼말", "달의 지름은 얼말까?"),
+        ("n:누굴", "현장에 온 사람이 누굴까?"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (matches, _) = matcher.find_all(text);
+        assert!(
+            matches.iter().all(|hit| hit.recovery.is_none()),
+            "{text}: {matches:?}"
+        );
+    }
+}
+
+#[test]
 fn repeated_ending_keys_keep_the_predicate_and_original_coordinates() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions::resolve(CompileOptionOverrides {
