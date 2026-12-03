@@ -28,7 +28,7 @@ Use `fuzzy: true` for spelling recovery and `precise: true` for local syntax che
 
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
 
-On Node.js, the first query that needs component data, including broad, fuzzy, and precise queries, reads it synchronously and reuses it for the lifetime of the engine. In browsers, `createKfind()` awaits the resources before exposing synchronous search and compilation.
+On Node.js, the first query that uses component verification reads the resource and reuses it for the lifetime of the engine. The query plan determines whether component data is required or optional. In browsers, `createKfind()` awaits the resources before exposing synchronous search and compilation.
 
 ## Asset self-hosting [#asset-self-hosting]
 

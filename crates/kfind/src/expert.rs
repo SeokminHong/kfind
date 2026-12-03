@@ -6,8 +6,9 @@
 
 use kfind_data::DataError;
 
-use crate::{Engine, Matcher};
+use crate::{Engine, Matcher, SearchCompileError, SearchQueryOptions};
 
+pub use crate::structured::{ComponentRequirement, PreparedSearchQuery};
 pub use kfind_query::{Lexicons, QueryComposition, QueryPlan};
 
 /// Opt-in constructors for caller-assembled lexicons.
@@ -21,6 +22,13 @@ pub trait EngineExt: Sized {
         lexicons: Lexicons,
         component_resource: impl Into<Vec<u8>>,
     ) -> Result<Self, DataError>;
+
+    /// Plans a query before loading the component required by the distribution profile.
+    fn prepare_search_query(
+        &self,
+        query: &str,
+        options: SearchQueryOptions,
+    ) -> Result<PreparedSearchQuery, SearchCompileError>;
 }
 
 impl EngineExt for Engine {
@@ -33,6 +41,14 @@ impl EngineExt for Engine {
         component_resource: impl Into<Vec<u8>>,
     ) -> Result<Self, DataError> {
         Self::from_lexicons_with_component(lexicons, component_resource)
+    }
+
+    fn prepare_search_query(
+        &self,
+        query: &str,
+        options: SearchQueryOptions,
+    ) -> Result<PreparedSearchQuery, SearchCompileError> {
+        self.prepare_search_query(query, options)
     }
 }
 

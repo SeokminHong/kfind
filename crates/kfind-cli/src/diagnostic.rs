@@ -1,6 +1,7 @@
 use std::fmt::{self, Display, Formatter};
 use std::io::{self, Write};
 
+use kfind_matcher::structured::SearchPolicyError;
 use kfind_matcher::{AnchorBuildError, MorphMatcherBuildError};
 use kfind_morph::{CoarsePos, GenerateError};
 use kfind_query::{
@@ -34,6 +35,24 @@ impl Display for LocalizedCliError<'_> {
                     .select("a search query is required", "검색 query가 필요합니다"),
             ),
             CliError::Options(error) => write_compile_option(error, self.language, formatter),
+            CliError::Policy(error) if self.language == Language::English => {
+                Display::fmt(error, formatter)
+            }
+            CliError::Policy(error) => match error {
+                SearchPolicyError::RequiresSmart => {
+                    formatter.write_str("복구와 정밀 검색은 Smart 모드에서 사용할 수 있습니다")
+                }
+                SearchPolicyError::RequiresMorphology => {
+                    formatter.write_str("복구와 정밀 검색에는 형태를 분석할 질의 단위가 필요합니다")
+                }
+                SearchPolicyError::RecoveryRequiresNormalization => {
+                    formatter.write_str("복구 검색에는 유니코드 정규화가 필요합니다")
+                }
+                SearchPolicyError::FeatureUnavailable(feature) => write!(
+                    formatter,
+                    "이 빌드에서는 {feature} 검색을 사용할 수 없습니다"
+                ),
+            },
             CliError::Data(error) => data::write_error(error, self.language, formatter),
             CliError::Frames { path, source } => write!(
                 formatter,

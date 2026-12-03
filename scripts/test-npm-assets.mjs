@@ -44,11 +44,38 @@ try {
     assert.equal(literal.matches.length, 1);
     assert.equal(lazy.search("길을 걸었다.", "v:걷다", { mode: "exact" }).matches.length, 1);
     assert.throws(() => lazy.compile("adv:매우"), { code: "ENOENT" });
-    assert.throws(() => lazy.compile("사용자", { mode: "broad" }), { code: "ENOENT" });
+    assert.equal(lazy.search("config=npm", "lit:npm", { mode: "broad" }).matches.length, 1);
+    const broad = { mode: "broad" };
+    const optionalQuery = "pro:우리";
+    const optionalSource = "울 아이가 먼저 나왔어요. 울 것 같다. 울타리를 고쳤다.";
+    assert.throws(() => lazy.compile(optionalQuery, broad), { code: "ENOENT" });
     assert.throws(() => lazy.compile("안내소", { fuzzy: true }), { code: "ENOENT" });
+    for (const mode of ["exact", "broad"]) {
+      for (const feature of ["fuzzy", "precise"]) {
+        assert.throws(
+          () => lazy.compile("v:걷다", { mode, [feature]: true }),
+          { name: "UnsupportedSearchOptions" },
+        );
+      }
+    }
     const component = join(assets, "morphology-component-compact.kfc");
     await cp(componentResourceFileUrl, component);
-    assert.equal(lazy.search("매우 빠르다.", "adv:매우").matches.length, 1);
+    const cold = lazy.search(optionalSource, optionalQuery, broad);
+    assert.deepEqual(cold.matches.map(({ start, end }) => optionalSource.slice(start, end)), ["울"]);
+    const afterAnotherQuery = await createIsolatedEngine();
+    try {
+      assert.equal(afterAnotherQuery.search("매우 빠르다.", "adv:매우").matches.length, 1);
+      const prepared = afterAnotherQuery.compile(optionalQuery, broad);
+      try {
+        assert.deepEqual(prepared.search(optionalSource), cold);
+        assert.deepEqual(prepared.search(optionalSource), cold);
+      } finally {
+        prepared.free();
+      }
+      assert.deepEqual(afterAnotherQuery.search(optionalSource, optionalQuery, broad), cold);
+    } finally {
+      afterAnotherQuery.free();
+    }
     await rm(component);
     assert.equal(lazy.search("검증했다.", "v:검증하다", { precise: true }).matches.length, 1);
   } finally {

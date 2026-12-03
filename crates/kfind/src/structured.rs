@@ -1,11 +1,13 @@
 use kfind_matcher::MorphMatcher;
-use kfind_matcher::structured::{InputFormat, ProjectedMatch};
+use kfind_matcher::structured::{InputFormat, ProjectedMatch, SearchFeatures};
+use kfind_query::{QueryPlan, compile_literal_query, compile_query};
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
 #[cfg(feature = "robust")]
 use kfind_matcher::structured::AdvancedSearch;
+pub use kfind_matcher::structured::{ComponentRequirement, SearchPolicyError};
 
 use crate::{
     BoundaryPolicy, CompileMatcherError, CompileOptions, Engine, ExpandMode, InputScope,
@@ -38,7 +40,7 @@ pub struct SearchQueryOptions {
 pub enum SearchCompileError {
     Query(CompileMatcherError),
     LiteralSearchOptions,
-    SearchFeatureUnavailable(&'static str),
+    Policy(SearchPolicyError),
 }
 
 impl Display for SearchCompileError {
@@ -48,9 +50,7 @@ impl Display for SearchCompileError {
             Self::LiteralSearchOptions => {
                 formatter.write_str("literal search cannot use morphology options")
             }
-            Self::SearchFeatureUnavailable(feature) => {
-                write!(formatter, "{feature} search is unavailable in this build")
-            }
+            Self::Policy(error) => Display::fmt(error, formatter),
         }
     }
 }
@@ -59,8 +59,45 @@ impl Error for SearchCompileError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Query(error) => Some(error),
+            Self::Policy(error) => Some(error),
             _ => None,
         }
+    }
+}
+
+/// A resource-independent query plan built before component loading.
+pub struct PreparedSearchQuery {
+    plan: Arc<QueryPlan>,
+    features: SearchFeatures,
+}
+
+impl PreparedSearchQuery {
+    #[must_use]
+    pub fn component_requirement(&self) -> ComponentRequirement {
+        self.features.component_requirement(&self.plan)
+    }
+
+    /// Compiles with the component resource installed in the supplied engine.
+    pub fn compile(self, engine: &Engine) -> Result<SearchMatcher, SearchCompileError> {
+        let inner = Arc::new(
+            engine
+                .compile_plan(self.plan)
+                .map_err(SearchCompileError::Query)?,
+        );
+        #[cfg(feature = "robust")]
+        if self.features.is_advanced() {
+            let advanced = AdvancedSearch::new(
+                Arc::clone(&inner),
+                engine.component_resource.clone(),
+                self.features.fuzzy(),
+                self.features.precise(),
+            );
+            return Ok(SearchMatcher {
+                inner,
+                advanced: Some(advanced),
+            });
+        }
+        Ok(SearchMatcher::standard(inner))
     }
 }
 
@@ -71,6 +108,14 @@ impl Engine {
         query: &str,
         options: SearchQueryOptions,
     ) -> Result<SearchMatcher, SearchCompileError> {
+        self.prepare_search_query(query, options)?.compile(self)
+    }
+
+    pub(crate) fn prepare_search_query(
+        &self,
+        query: &str,
+        options: SearchQueryOptions,
+    ) -> Result<PreparedSearchQuery, SearchCompileError> {
         let boundary = match options.mode {
             SearchMode::Smart => BoundaryPolicy::Smart,
             SearchMode::Exact => BoundaryPolicy::Token,
@@ -80,10 +125,12 @@ impl Engine {
                 {
                     return Err(SearchCompileError::LiteralSearchOptions);
                 }
-                return self
-                    .compile_literal(query)
-                    .map(|matcher| SearchMatcher::standard(matcher.inner))
-                    .map_err(SearchCompileError::Query);
+                let plan = compile_literal_query(query, &self.analyzer)
+                    .map_err(|error| SearchCompileError::Query(error.into()))?;
+                return Ok(PreparedSearchQuery {
+                    plan: Arc::new(plan),
+                    features: SearchFeatures::default(),
+                });
             }
         };
         let mut compile = CompileOptions {
@@ -97,42 +144,22 @@ impl Engine {
         if let Some(max_gap) = options.max_gap {
             compile.phrase.max_gap = max_gap;
         }
-        let matcher = self
-            .compile(query, &compile)
-            .map_err(SearchCompileError::Query)?;
-        if !options.fuzzy && !options.precise {
-            return Ok(SearchMatcher::standard(matcher.inner));
-        }
-        self.with_advanced_search(matcher, options)
-    }
-
-    fn with_advanced_search(
-        &self,
-        matcher: Matcher,
-        options: SearchQueryOptions,
-    ) -> Result<SearchMatcher, SearchCompileError> {
-        #[cfg(feature = "robust")]
-        {
-            if options.precise && !cfg!(feature = "contextual-evidence") {
-                return Err(SearchCompileError::SearchFeatureUnavailable("precise"));
-            }
-            let advanced = AdvancedSearch::new(
-                Arc::clone(&matcher.inner),
-                self.component_resource.clone(),
-                options.fuzzy,
-                options.precise,
-            );
-            Ok(SearchMatcher {
-                inner: matcher.inner,
-                advanced: Some(advanced),
-            })
-        }
-        #[cfg(not(feature = "robust"))]
-        {
-            drop(matcher);
-            let feature = if options.precise { "precise" } else { "fuzzy" };
-            Err(SearchCompileError::SearchFeatureUnavailable(feature))
-        }
+        let features = SearchFeatures::validate(
+            boundary,
+            compile.normalization,
+            options.fuzzy,
+            options.precise,
+        )
+        .map_err(SearchCompileError::Policy)?;
+        let plan = compile_query(query, &compile, &self.analyzer)
+            .map_err(|error| SearchCompileError::Query(error.into()))?;
+        features
+            .validate_plan(&plan)
+            .map_err(SearchCompileError::Policy)?;
+        Ok(PreparedSearchQuery {
+            plan: Arc::new(plan),
+            features,
+        })
     }
 
     /// Compiles and runs a one-shot search against a source.

@@ -28,7 +28,7 @@ Smart 질의에서 표기 복구는 `fuzzy: true`, 통사 정밀도는 `precise:
 
 정적 asset은 raw subpath와 `new URL(relative, import.meta.url)` 기반의 `@kfind/kfind/assets` module로 export합니다. Node.js에서는 설치된 패키지의 `file:` URL을, 이를 지원하는 브라우저 bundler에서는 content hash가 붙은 정적 asset URL을 반환합니다.
 
-Node.js에서 성분 리소스는 이 리소스를 요구하는 첫 질의 또는 첫 Broad·복구·정밀 질의에서 동기로 읽으며, 이후 같은 엔진에서 재사용합니다. 브라우저에서는 `createKfind()`가 리소스 응답을 받은 뒤 동기 검색과 질의 컴파일을 제공합니다.
+Node.js는 성분 검증을 수행하는 첫 질의에서 성분 리소스를 읽고 같은 엔진에서 재사용합니다. 질의 계획이 성분을 필수로 요구하거나 선택적으로 활용하는지 결정합니다. 브라우저에서는 `createKfind()`가 리소스 응답을 받은 뒤 동기 검색과 질의 컴파일을 제공합니다.
 
 ## asset 직접 서빙 [#asset-self-hosting]
 

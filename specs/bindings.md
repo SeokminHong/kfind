@@ -17,8 +17,9 @@ Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
 기능을 사용한다. 공통 검색은 선택한 입력 범위에서 물리적 좌표를 반환하고 복구한
 일치를 표시한다. Smart 구와 괄호 대안에서는 각 질의 단위의 복구·정밀 검증 결과를
 기존 질의 순서, 대안 및 구 간격에 따라 결합한다. 하나 이상의 복구 범위를 포함한
-일치는 복구로 표시한다. `unsupported`는 다른 질의가 요청한 모드를 지원하지
-않는다는 뜻이다. 문형 리소스는 별도 Frame API에서 읽는다.
+일치는 복구로 표시한다. 복구와 정밀 검증은 Smart의 원문 후보에 적용한다.
+Exact·Broad·Literal에 복구 또는 정밀 검증을 함께 요청하면 컴파일 오류를 반환한다.
+문형 리소스는 별도 Frame API에서 읽는다.
 ES module의 `createKfind()`는 npm에 포함된 compact component와 보강 용언을
 읽어 재사용 엔진을 만든다. Node.js에서는 패키지 파일을 읽고 브라우저에서는
 번들러가 제공하는 URL에서 받는다. 반환한 엔진의 `compile`은 `compileSearch`를

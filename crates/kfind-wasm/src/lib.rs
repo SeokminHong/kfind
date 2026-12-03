@@ -10,11 +10,12 @@ mod resources;
 mod robust;
 mod structured;
 
-use kfind::expert::MatcherExt;
+use kfind::expert::{ComponentRequirement, EngineExt, MatcherExt};
 use kfind::{
     Engine, InputFormat, Matcher as RustMatcher, ScopedSearchResult, SearchDiagnostics,
     SearchMatcher as RustSearchMatcher,
 };
+use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
 use crate::options::{JsSearchOptions, JsSourceOptions, parse_compile_options};
@@ -124,8 +125,8 @@ export interface CandidatePlan {
 
 export interface Kfind {
   compile(query: string, options?: CompileOptions): Matcher;
-  compileSearch(query: string, options?: SearchQueryOptions): SearchMatcher;
-  search(text: string, query: string, options?: SearchOptions): ScopedSearchResult;
+  compileSearch(query: string, options?: SearchQueryOptions, loadComponent?: () => Uint8Array): SearchMatcher;
+  search(text: string, query: string, options?: SearchOptions, loadComponent?: () => Uint8Array): ScopedSearchResult;
 }
 "#;
 
@@ -212,23 +213,70 @@ impl Kfind {
     }
 
     #[wasm_bindgen(js_name = compileSearch, skip_typescript)]
-    pub fn compile_search(&self, query: &str, options: JsValue) -> Result<SearchMatcher, JsError> {
+    pub fn compile_search(
+        &mut self,
+        query: &str,
+        options: JsValue,
+        load_component: Option<js_sys::Function>,
+    ) -> Result<SearchMatcher, JsValue> {
         let options = JsSearchOptions::parse(options, false)?;
-        self.inner
-            .compile_search(query, options.query_options())
-            .map(|inner| SearchMatcher { inner })
-            .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))
+        self.compile_search_options(query, &options, load_component)
     }
 
     #[wasm_bindgen(skip_typescript)]
-    pub fn search(&self, text: &str, query: &str, options: JsValue) -> Result<JsValue, JsError> {
+    pub fn search(
+        &mut self,
+        text: &str,
+        query: &str,
+        options: JsValue,
+        load_component: Option<js_sys::Function>,
+    ) -> Result<JsValue, JsValue> {
         let options = JsSearchOptions::parse(options, true)?;
-        let inner = self
-            .inner
-            .compile_search(query, options.query_options())
-            .map_err(|error| JsError::new(&format!("failed to compile query: {error}")))?;
-        SearchMatcher { inner }.search_source(text, &options.source)
+        let matcher = self.compile_search_options(query, &options, load_component)?;
+        Ok(matcher.search_source(text, &options.source)?)
     }
+}
+
+impl Kfind {
+    fn compile_search_options(
+        &mut self,
+        query: &str,
+        options: &JsSearchOptions,
+        load_component: Option<js_sys::Function>,
+    ) -> Result<SearchMatcher, JsValue> {
+        let query = self
+            .inner
+            .prepare_search_query(query, options.query_options())
+            .map_err(compile_search_error)?;
+        if !self.inner.component_resource_loaded()
+            && query.component_requirement() != ComponentRequirement::Unused
+            && let Some(load_component) = load_component
+        {
+            let bytes = load_component
+                .call0(&JsValue::UNDEFINED)?
+                .dyn_into::<js_sys::Uint8Array>()
+                .map_err(|_| JsError::new("component loader must return a Uint8Array"))?;
+            self.load_component_resource(bytes.to_vec())?;
+        }
+        Ok(SearchMatcher {
+            inner: query.compile(&self.inner).map_err(compile_search_error)?,
+        })
+    }
+}
+
+fn compile_search_error(error: kfind::SearchCompileError) -> JsValue {
+    let name = match &error {
+        kfind::SearchCompileError::LiteralSearchOptions | kfind::SearchCompileError::Policy(_) => {
+            "UnsupportedSearchOptions"
+        }
+        kfind::SearchCompileError::Query(kfind::CompileMatcherError::ComponentResourceRequired) => {
+            "MissingSearchResource"
+        }
+        _ => "SearchCompileError",
+    };
+    let js_error = js_sys::Error::new(&format!("failed to compile query: {error}"));
+    js_error.set_name(name);
+    js_error.into()
 }
 
 fn initialization_error(error: kfind::DataError) -> JsError {

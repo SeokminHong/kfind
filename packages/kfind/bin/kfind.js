@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
@@ -373,8 +374,7 @@ function writeMatches(path, text, matches, json) {
 
 async function compileMatcher(query, compatibilityOptions, searchOptions) {
   const literal = compatibilityOptions.literal === true;
-  const needsComponent = compatibilityOptions.boundary === "any" ||
-    searchOptions?.fuzzy || searchOptions?.precise;
+  const needsComponent = !searchOptions && compatibilityOptions.boundary === "any";
   const [enrichedPredicates, component] = await Promise.all([
     literal ? undefined : readFile(enrichedPredicatesUrl, "utf8"),
     needsComponent ? readFile(componentResourceUrl) : undefined,
@@ -382,7 +382,7 @@ async function compileMatcher(query, compatibilityOptions, searchOptions) {
   const engine = literal ? new Kfind() : Kfind.withResources({ enrichedPredicates, component });
   const compile = () => {
     if (searchOptions) {
-      return engine.compileSearch(query, searchOptions);
+      return engine.compileSearch(query, searchOptions, () => readFileSync(componentResourceUrl));
     }
     if (literal) {
       return engine.compileLiteral(query);
@@ -393,7 +393,7 @@ async function compileMatcher(query, compatibilityOptions, searchOptions) {
     try {
       return { engine, matcher: compile() };
     } catch (error) {
-      if (literal || needsComponent || !String(error).includes("component resource is required")) {
+      if (searchOptions || literal || needsComponent || !String(error).includes("component resource is required")) {
         throw error;
       }
       engine.loadComponentResource(await readFile(componentResourceUrl));

@@ -12,7 +12,9 @@ use kfind_data::{
     MAX_POS_LEXICON_BYTES, PredicateFrameError, PredicateFrames, decode_component_resource,
     decode_pos_lexicon, parse_user_lexicon_toml,
 };
-use kfind_matcher::structured::AdvancedSearch;
+use kfind_matcher::structured::{
+    AdvancedSearch, ComponentRequirement, SearchFeatures, SearchPolicyError,
+};
 use kfind_matcher::{MorphMatcher, MorphMatcherBuildError, SearchStatus};
 use kfind_query::{
     CompileError, CompileOptionError, ExpandMode, LexiconQueryAnalyzer, Lexicons,
@@ -126,6 +128,13 @@ where
     }
     let query = args.query().ok_or(CliError::MissingQuery)?;
     let options = args.compile_options().map_err(CliError::Options)?;
+    let features = SearchFeatures::validate(
+        options.boundary,
+        options.normalization,
+        args.fuzzy,
+        args.precise,
+    )
+    .map_err(CliError::Policy)?;
     let full_pos_mode = if args.embedded {
         FullPosMode::Disabled(FullPosNotRequiredReason::EmbeddedMode)
     } else if options.requires_full_pos_lexicon() {
@@ -144,14 +153,13 @@ where
     }
     .map(Arc::new)
     .map_err(CliError::Compile)?;
-    let component_path = if plan.requires_component_resource() {
-        Some(resolve_component_resource(args)?)
-    } else if plan.has_optional_component_programs() || args.fuzzy || args.precise {
-        component_candidates(args)
+    features.validate_plan(&plan).map_err(CliError::Policy)?;
+    let component_path = match features.component_requirement(&plan) {
+        ComponentRequirement::Required => Some(resolve_component_resource(args)?),
+        ComponentRequirement::Optional => component_candidates(args)
             .into_iter()
-            .find(|path| path.is_file())
-    } else {
-        None
+            .find(|path| path.is_file()),
+        ComponentRequirement::Unused => None,
     };
     let component = component_path
         .as_deref()
@@ -165,10 +173,14 @@ where
     }
     .map(Arc::new)
     .map_err(CliError::Matcher)?;
-    let matcher = if args.fuzzy || args.precise {
-        let mut advanced =
-            AdvancedSearch::new(Arc::clone(&matcher), component, args.fuzzy, args.precise);
-        if args.precise
+    let matcher = if features.is_advanced() {
+        let mut advanced = AdvancedSearch::new(
+            Arc::clone(&matcher),
+            component,
+            features.fuzzy(),
+            features.precise(),
+        );
+        if features.precise()
             && let Some(path) = resolve_predicate_frames(args)
         {
             let bytes = fs::read(&path).map_err(|source| CliError::Read {
@@ -823,6 +835,7 @@ pub enum CliError {
     Init(InitError),
     MissingQuery,
     Options(CompileOptionError),
+    Policy(SearchPolicyError),
     Data(DataError),
     Frames {
         path: PathBuf,
@@ -852,6 +865,7 @@ impl Display for CliError {
             Self::Init(error) => Display::fmt(error, formatter),
             Self::MissingQuery => formatter.write_str("a search query is required"),
             Self::Options(error) => Display::fmt(error, formatter),
+            Self::Policy(error) => Display::fmt(error, formatter),
             Self::Data(error) => Display::fmt(error, formatter),
             Self::Frames { path, source } => write!(formatter, "{}: {source}", path.display()),
             Self::Compile(error) => Display::fmt(error, formatter),
@@ -888,6 +902,7 @@ impl Error for CliError {
             Self::Init(error) => Some(error),
             Self::MissingQuery => None,
             Self::Options(error) => Some(error),
+            Self::Policy(error) => Some(error),
             Self::Data(error) => Some(error),
             Self::Frames { source, .. } => Some(source),
             Self::Compile(error) => Some(error),
