@@ -10,9 +10,9 @@ kfind는 형태 분석을 [검색 질의](/reference/glossary#query)와 실제 �
 
 ## 검색 질의 경로와 말뭉치 경로 [#query-and-corpus-lanes]
 
-검색 질의 경로는 입력을 parse하고 정규화한 뒤 사전 분석과 형태 규칙으로 [후보 프로그램](/reference/glossary#candidate-program)을 만듭니다. 각 프로그램은 고정 anchor, 원문 core mapping, suffix consumption과 판정 제약을 가집니다. 여러 파일에 같은 계획을 실행할 때 이 과정을 반복하지 않습니다.
+질의를 구문 분석하고 정규화한 뒤, 사전과 형태 규칙을 적용해 [후보 프로그램](/reference/glossary#candidate-program)을 만듭니다. 프로그램은 고정 앵커, 핵심 범위의 원문 좌표를 구하는 방법, 뒤따르는 조사·어미 전이와 판정 조건을 담습니다. 여러 파일에 같은 검색 계획을 재사용합니다.
 
-말뭉치 경로는 파일을 병렬 순회하며 byte anchor를 찾습니다. anchor가 없는 구간에서는 형태소 분석이나 Unicode scalar 순회를 하지 않습니다. 일치 후보가 있는 위치에서만 UTF-8 경계, [조사](/reference/glossary#particle)·[어미](/reference/glossary#ending), token [경계](/reference/glossary#boundary)와 선택적 구성 요소 조건을 확인합니다.
+파일 검색은 경로를 병렬로 순회하면서 앵커 바이트열을 찾습니다. 앵커가 일치한 위치에서 UTF-8 경계, [조사](/reference/glossary#particle)와 [어미](/reference/glossary#ending), 어절 [경계](/reference/glossary#boundary), 필요한 성분 조건을 차례로 검사합니다.
 
 ```text
 query lane
@@ -48,7 +48,7 @@ anchor 일치는 최종 결과가 아닌 검증 후보입니다. 엔진은 byte 
 
 ## 구 span 결합 [#phrase-spans]
 
-[구 검색](/reference/glossary#phrase)은 [atom](/reference/glossary#atom)의 모든 표면형을 조합한 거대한 정규식을 만들지 않습니다. 각 atom을 독립적으로 검증한 뒤 span 목록을 검색 질의 순서와 `max-gap` 조건으로 결합합니다. 후보가 없는 atom이 있으면 결합을 중단합니다.
+[구 검색](/reference/glossary#phrase)은 각 [질의 단위](/reference/glossary#atom)의 원문 범위를 검증한 뒤, 질의 순서와 `max-gap` 조건으로 연결합니다. 해당 경로의 질의 단위에 후보가 없으면 그 경로의 결합을 중단합니다.
 
 ```text
 atom 0 spans ─┐
@@ -60,7 +60,7 @@ atom 2 spans ─┘
 
 ## 병렬 순회와 출력 [#parallel-output]
 
-ignore 규칙을 처리하는 병렬 walker가 파일을 worker에 분배합니다. 각 worker는 별도의 searcher와 scratch buffer를 사용하고, 파일 단위 결과를 용량이 제한된 channel로 단일 writer에 전달합니다. writer가 느리면 backpressure가 worker를 멈추므로 결과 수에 따라 메모리가 계속 늘어나지 않습니다.
+파일 순회기는 제외 규칙을 적용해 검색 작업을 여러 작업자에게 나눕니다. 각 작업자는 독립된 검색기와 임시 버퍼를 사용합니다. 파일별 결과는 용량이 제한된 채널을 거쳐 하나의 출력기로 전달합니다. 채널이 차면 작업자는 출력기가 읽을 때까지 기다립니다.
 
 기본 출력은 파일 결과를 한곳에 모으지 않습니다. `--sort path`를 지정한 경우에만 일정한 경로 순서를 위해 전체 파일 스트림을 버퍼링합니다. 소비자가 pipe를 닫아 발생한 broken pipe는 정상 종료로 처리합니다.
 

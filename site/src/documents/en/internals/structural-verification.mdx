@@ -28,6 +28,4 @@ Core and token ranges are projected back through the edit and normalization. An 
 
 ## Verification failure [#failure]
 
-The resolver rejects candidates with no required path and distinguishes indeterminate states, such as graph-limit failures, as `Unavailable`. Ordinary matcher failures during window extraction or context preparation reject the candidate and are recorded in caller-owned `SearchDiagnostics`. The native CLI reports affected files on stderr and exits with status 2. These are also distinct from resource-loading errors that stop the search. See [results and diagnostics](/cli/diagnostics#structural-limits) for the ordinary search contract. No lower-precision fallback is applied.
-
-`Unavailable`, which can indicate missing evidence or an exceeded limit, is distinct from `Ambiguous`, where several analyses are viable. Contextual summary and detailed results can also report why a contextual decision was deferred.
+The verifier returns `Unavailable` when missing evidence or a lattice limit prevents a decision. Contextual summary and detailed output can report the reason for deferral. If source window extraction or structure preparation fails, the base matcher excludes that candidate and records the failure in `SearchDiagnostics`. [Native CLI diagnostics](/cli/diagnostics#structural-limits)
