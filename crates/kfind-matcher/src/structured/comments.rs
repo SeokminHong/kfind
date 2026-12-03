@@ -205,22 +205,25 @@ fn append_body<B>(
     region: &mut CommentRegion<'_>,
     visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
+    const TARGET_BYTES: usize = 64 * 1024;
+    let independent = block
+        && region.line_local
+        && range.len() >= TARGET_BYTES
+        && source[range.clone()]
+            .split_inclusive('\n')
+            .enumerate()
+            .all(|(index, line)| {
+                let text = comment_line_content(line, index != 0, region.markdown_enabled)
+                    .trim_start_matches([' ', '\t'])
+                    .trim_end_matches(['\r', '\n']);
+                markdown::is_independent_line(text)
+            });
     let mut start = range.start;
-    let mut first = true;
-    for line in source[range].split_inclusive('\n') {
+    let mut batch_start = start;
+    for (index, line) in source[range].split_inclusive('\n').enumerate() {
         let end = start + line.len();
-        let trimmed = line.trim_start_matches([' ', '\t']);
-        let mut content = end - trimmed.len();
-        if block && !first {
-            let after_star = if region.markdown_enabled {
-                trimmed.strip_prefix('*').unwrap_or(trimmed)
-            } else {
-                trimmed.trim_start_matches('*')
-            };
-            if after_star.starts_with([' ', '\t', '\r', '\n']) || after_star.is_empty() {
-                content = end - after_star.len();
-            }
-        }
+        let text = comment_line_content(line, block && index != 0, region.markdown_enabled);
+        let mut content = end - text.len();
         let body = source[content..end].trim();
         if body.is_empty()
             || body
@@ -242,10 +245,31 @@ fn append_body<B>(
             }
             region.push(content..end);
         }
+        if independent
+            && end - batch_start >= TARGET_BYTES
+            && markdown::ends_independent_sentence(text)
+        {
+            region.flush(visit)?;
+            batch_start = end;
+        }
         start = end;
-        first = false;
     }
     ControlFlow::Continue(())
+}
+
+fn comment_line_content(line: &str, block_margin: bool, markdown: bool) -> &str {
+    let trimmed = line.trim_start_matches([' ', '\t']);
+    if block_margin {
+        let after_star = if markdown {
+            trimmed.strip_prefix('*').unwrap_or(trimmed)
+        } else {
+            trimmed.trim_start_matches('*')
+        };
+        if after_star.starts_with([' ', '\t', '\r', '\n']) || after_star.is_empty() {
+            return after_star;
+        }
+    }
+    trimmed
 }
 
 struct CommentRegion<'a> {

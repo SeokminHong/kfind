@@ -136,6 +136,8 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
         .lines()
         .map(|line| format!("/// {line}\n"))
         .collect::<String>();
+    let block = format!("/*\n{}", comments.replace("/// ", " * "));
+    let block = format!("{block} */\n");
 
     for (source, format, scope) in [
         (plain, InputFormat::Markdown, InputScope::Text),
@@ -147,6 +149,7 @@ fn long_markdown_blocks_keep_the_same_physical_matches() {
             InputScope::Text,
         ),
         (comments, InputFormat::RustComments, InputScope::Comments),
+        (block, InputFormat::RustComments, InputScope::Comments),
     ] {
         let reference = whole
             .find_all_structured(&source, format, usize::MAX, &SearchDiagnostics::default())
