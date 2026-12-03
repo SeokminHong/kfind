@@ -3,7 +3,9 @@ use std::ops::Range;
 const TARGET_BLOCK_BYTES: usize = 64 * 1024;
 
 /// Batches paragraphs without reference links, block markup, or delimited content spanning lines.
-pub(super) fn independent_blocks(source: &str) -> Option<impl Iterator<Item = Range<usize>> + '_> {
+pub(in super::super) fn independent_blocks(
+    source: &str,
+) -> Option<impl Iterator<Item = Range<usize>> + '_> {
     blocks(source, is_independent_line)
 }
 

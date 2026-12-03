@@ -1,6 +1,7 @@
 use std::ops::ControlFlow;
+use std::ops::Range;
 
-use super::{InputFormat, LogicalRegion, comments};
+use super::{InputFormat, LogicalRegion, comments, markdown};
 
 /// Selects the source content to search.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -42,6 +43,7 @@ impl InputScope {
             restrict_to_comments: self == Self::Comments,
             complete_source: true,
             line_local: false,
+            offset: 0,
         }
     }
 }
@@ -54,6 +56,7 @@ pub struct InputView {
     restrict_to_comments: bool,
     complete_source: bool,
     line_local: bool,
+    offset: usize,
 }
 
 impl From<InputFormat> for InputView {
@@ -64,11 +67,42 @@ impl From<InputFormat> for InputView {
             restrict_to_comments: false,
             complete_source: true,
             line_local: false,
+            offset: 0,
         }
     }
 }
 
 impl InputView {
+    pub(super) fn at(self, offset: usize) -> Self {
+        Self {
+            offset: self.offset + offset,
+            ..self
+        }
+    }
+
+    #[cfg(feature = "robust")]
+    pub(super) fn identity(self, source: &str, offset: usize) -> LogicalRegion<'_> {
+        LogicalRegion::identity(source, self.offset + offset)
+    }
+
+    pub(super) fn visit_independent_batches<B>(
+        self,
+        source: &str,
+        visit: impl FnMut(Range<usize>) -> ControlFlow<B>,
+    ) -> Option<ControlFlow<B>> {
+        if !self.line_local || !self.complete_source {
+            return None;
+        }
+        match self.format {
+            InputFormat::Markdown => {
+                Some(markdown::independent_blocks(source)?.try_for_each(visit))
+            }
+            InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments => {
+                Some(comments::independent_blocks(source)?.try_for_each(visit))
+            }
+            _ => None,
+        }
+    }
     /// Auto always includes the same physical search as an explicit Raw scope.
     pub(super) fn raw_pass(self) -> Self {
         if self.auto {
@@ -145,8 +179,12 @@ impl InputView {
         self,
         source: &str,
         literal: bool,
-        visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+        mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
+        let visit = |mut region: LogicalRegion<'_>| {
+            region.shift_source(self.offset);
+            visit(region)
+        };
         if self.auto || self.uses_raw_source(literal) {
             InputFormat::Raw.visit(source, visit)
         } else if literal {
