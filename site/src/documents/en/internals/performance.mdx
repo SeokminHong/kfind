@@ -61,6 +61,7 @@ For line-local fuzzy and precise searches of raw source, `--count` evaluates bat
 The native CLI buffers decoded source for document and comment searches. `--count` counts
 physical lines from match ranges. `--quiet` and `--files-with-matches` stop checking ranges
 at the first match. These output modes use neither a line-offset table nor detailed match records.
+For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 

@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use super::RecoveryRule;
 use crate::DEFAULT_ANALYSIS_WINDOW_LIMITS;
 use crate::window::AnalysisWindowRef;
 
@@ -7,10 +8,26 @@ pub(super) struct RecoveredWindow<'a> {
     original: &'a AnalysisWindowRef<'a>,
     normalized_edit: Range<usize>,
     analysis_edit: Range<usize>,
+    internal_boundary: Option<usize>,
     analysis: String,
 }
 
 impl<'a> RecoveredWindow<'a> {
+    pub(super) fn for_rule(
+        original: &'a AnalysisWindowRef<'a>,
+        edit: Range<usize>,
+        replacement: &str,
+        rule: RecoveryRule,
+    ) -> Option<Self> {
+        let repaired = Self::new(original, edit, replacement)?;
+        if rule == RecoveryRule::AspiratedPredicateEnding {
+            let boundary = repaired.analysis_edit.start + replacement.chars().next()?.len_utf8();
+            repaired.with_internal_boundary(boundary)
+        } else {
+            Some(repaired)
+        }
+    }
+
     pub(super) fn new(
         original: &'a AnalysisWindowRef<'a>,
         normalized_edit: Range<usize>,
@@ -35,8 +52,21 @@ impl<'a> RecoveredWindow<'a> {
             original,
             normalized_edit,
             analysis_edit,
+            internal_boundary: None,
             analysis,
         })
+    }
+
+    fn with_internal_boundary(mut self, boundary: usize) -> Option<Self> {
+        if self.normalized_edit.len() != self.analysis_edit.len()
+            || !(self.analysis_edit.start < boundary && boundary < self.analysis_edit.end)
+            || !self.analysis.is_char_boundary(boundary)
+        {
+            return None;
+        }
+        self.original.original_span(boundary..boundary)?;
+        self.internal_boundary = Some(boundary);
+        Some(self)
     }
 
     pub(super) fn analysis(&self) -> &str {
@@ -91,6 +121,9 @@ impl<'a> RecoveredWindow<'a> {
     }
 
     fn normalized_boundary(&self, offset: usize, right_affinity: bool) -> Option<usize> {
+        if self.internal_boundary == Some(offset) {
+            return Some(offset);
+        }
         if offset < self.analysis_edit.start {
             return Some(offset);
         }

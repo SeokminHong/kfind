@@ -23,11 +23,9 @@ kfind --broad v:걷다 sample.txt
 kfind --literal 걸었다 sample.txt
 ```
 
-If only `any` finds a match, boundary or structural constraints may have filtered the candidate. Inspect its context, since `any` includes word-internal candidates. If both boundaries return no matches, check the lemma, part of speech, spelling, and dictionary coverage. Standard CLI expansion covers inflections and registered derivations. [Experimental input recovery](/reference/cli#optional-search) uses a separate executable.
+If only `--broad` finds a match, the default boundary or structural constraints may have filtered the candidate. If neither search finds a match, check the lemma, part of speech, spelling, and dictionary coverage. Use [`--fuzzy`](/reference/cli#optional-search) on the same file to check a suspected spelling error.
 
-`kfind-robust --diagnostics` reports `recovery_status` in JSON on stderr. `unsupported` means the query or option combination does not support Exploratory recovery. Standard output contains the search results for that query.
-
-See the [recovery completion status benchmark](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-recovery-completion-status.md) for the CLI behavior checks and timing.
+If recovery or precision verification cannot finish, the CLI writes the file path and status to stderr and exits with status 2. Matches already found stay on stdout. `unsupported` identifies a query or build that cannot run the requested mode.
 
 Check whether the file is in scope for your CLI. The native CLI uses ignore, glob, and encoding settings. For the npm CLI, see the [traversal rules in the installation guide](/guide/installation). `--explain query` prints the search plan compiled from the query.
 
@@ -39,9 +37,9 @@ Candidates that require structural verification use a bounded source window. The
 
 If window extraction, structural graph preparation, or coordinate alignment fails, the candidate is excluded. The native CLI writes the path and `structural_verification_incomplete` to stderr and exits with status 2 while preserving matches already written to stdout. This applies to text, JSON Lines, count, file-list, and quiet modes.
 
-This diagnostic reports a file-level status. Rust exposes the same state through `find_all_with_diagnostics` and `SearchDiagnostics`.
+This diagnostic reports a file-level status. The Rust search result and the JavaScript `status` expose the same completion state.
 
-To check a missing span, widen the boundary with `any` or search for a known surface form in literal mode.
+To check a missing span, widen the boundary with `--broad` or search for the known source form with `--literal`.
 
 ## Diagnostic format [#diagnostics]
 
