@@ -6,13 +6,13 @@ A one-shot CLI run includes process startup, resources, compilation, file search
 
 The rows below are separate workloads. Native standard-text and CLI results use revision `1b91f98c`. Chrome uses revision `55be7ba4`. Native ran on Apple M1 Max. Chrome repeated the query using the same matcher.
 
-| Workload                                      | Observation                                              |
-| --------------------------------------------- | -------------------------------------------------------- |
-| Native · 1,000 standard cases, Full POS Smart | 32,078 cases/s · p95 76.2 µs                             |
-| One-shot CLI · 100 MiB, dense Smart           | 3,755.60 ms                                              |
-| One-shot CLI · 1 GiB, Smart                   | 1,215.44 ms                                              |
-| Chrome · 1 MiB, Any · main thread             | First search 32.4 ms · repeated p50 / p95 11.8 / 12.3 ms |
-| Chrome · 1 MiB, Any · Worker                  | First search 32.5 ms · repeated p50 / p95 11.8 / 12.2 ms |
+| Workload                                       | Observation                                              |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| Native · 1,000 Canonical cases, Full POS Smart | 32,078 cases/s · p95 76.2 µs                             |
+| One-shot CLI · 100 MiB, dense Smart            | 3,755.60 ms                                              |
+| One-shot CLI · 1 GiB, Smart                    | 1,215.44 ms                                              |
+| Chrome · 1 MiB, Any · main thread              | First search 32.4 ms · repeated p50 / p95 11.8 / 12.3 ms |
+| Chrome · 1 MiB, Any · Worker                   | First search 32.5 ms · repeated p50 / p95 11.8 / 12.2 ms |
 
 The 1 MiB Chrome Worker search returned all 941 UTF-16 ranges. Linear memory after the search was 5,177,344 bytes.
 

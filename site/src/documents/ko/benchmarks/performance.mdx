@@ -6,13 +6,13 @@
 
 아래 표의 행은 서로 다른 workload입니다. Native 표준문 회차와 CLI는 `1b91f98c`, Chrome은 `55be7ba4`입니다. Native는 Apple M1 Max에서, Chrome은 같은 탭에서 매처를 반복해 측정했습니다.
 
-| 작업                                    | 관측                                            |
-| --------------------------------------- | ----------------------------------------------- |
-| Native · 표준문 1,000건, Full POS Smart | 32,078 cases/s · p95 76.2 µs                    |
-| 단발 CLI · 100 MiB, 다빈도 Smart        | 3,755.60 ms                                     |
-| 단발 CLI · 1 GiB, Smart                 | 1,215.44 ms                                     |
-| Chrome · 1 MiB, Any · 메인              | 첫 검색 32.4 ms · 반복 p50 / p95 11.8 / 12.3 ms |
-| Chrome · 1 MiB, Any · Worker            | 첫 검색 32.5 ms · 반복 p50 / p95 11.8 / 12.2 ms |
+| 작업                                       | 관측                                            |
+| ------------------------------------------ | ----------------------------------------------- |
+| Native · Canonical 1,000건, Full POS Smart | 32,078 cases/s · p95 76.2 µs                    |
+| 단발 CLI · 100 MiB, 다빈도 Smart           | 3,755.60 ms                                     |
+| 단발 CLI · 1 GiB, Smart                    | 1,215.44 ms                                     |
+| Chrome · 1 MiB, Any · 메인                 | 첫 검색 32.4 ms · 반복 p50 / p95 11.8 / 12.3 ms |
+| Chrome · 1 MiB, Any · Worker               | 첫 검색 32.5 ms · 반복 p50 / p95 11.8 / 12.2 ms |
 
 Chrome Worker의 1 MiB 검색은 전체 UTF-16 범위 941개를 반환했습니다. 검색 후 선형 메모리는 5,177,344바이트였습니다.
 
