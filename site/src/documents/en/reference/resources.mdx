@@ -18,7 +18,7 @@ The npm `createKfind()` and CLI validate the bundled `krdict.kfpf` predicate fra
 
 A bundler such as Vite that supports `new URL(relative, import.meta.url)` emits the files referenced by the resolver as content-hashed assets in the SPA deployment. The default URL shares the JavaScript origin, so it requires no separate CORS policy.
 
-In the browser, `createKfind()` fetches the bytes for synchronous compilation. The engine validates each resource when a query needs it and shares it across matchers. The example uses the research binding to load the resources directly.
+In the browser, asynchronous `engine.compile()` and `engine.search()` request only the resources they need from these URLs. An engine shares pending requests and validated resources across queries. A download or validation failure rejects the call and a later query can retry. The example uses the research binding to load the resources directly.
 
 ```javascript
 import {

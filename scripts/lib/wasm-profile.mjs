@@ -38,10 +38,11 @@ const frameMagic = Buffer.from("KFPF1\0");
 externalHeaders.push(Buffer.concat([frameMagic, Buffer.from(
   "a8ab7d044d4f6341e0f217db63f38f4d18beed3e1f153130f6cb4e9494fea1d6", "hex",
 )]));
+const binaryPath = "generated/kfind_bg.wasm";
+const binary = readFileSync(join(dir, binaryPath));
 for (const [target, subdir] of [["bundler", "generated"], ["nodejs", "node"]]) {
   const files = {};
   const directory = join(dir, subdir);
-  const binary = readFileSync(join(directory, "kfind_bg.wasm"));
   const names = ["kfind.js", "kfind.d.ts", "kfind_bg.wasm.d.ts"];
   if (target === "bundler") names.push("kfind_bg.js");
   for (const [name, bytes] of [
@@ -87,7 +88,7 @@ for (const [target, subdir] of [["bundler", "generated"], ["nodejs", "node"]]) {
   }
   assert.equal(/\bcompileContextual\(/.test(declarations), contextual);
   assert.equal(wasmExports.includes("kfind_compileContextual"), contextual);
-  artifacts[target] = { exports, declaredExports, wasmExports, files };
+  artifacts[target] = { binaryPath, exports, declaredExports, wasmExports, files };
 }
 assert.deepEqual(artifacts.bundler.exports, artifacts.nodejs.exports);
 assert.deepEqual(artifacts.bundler.declaredExports, artifacts.nodejs.declaredExports);

@@ -2,14 +2,13 @@ use std::collections::HashMap;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use grep_matcher::{LineTerminator, Matcher};
 use kfind_data::ComponentResource;
 #[cfg(feature = "contextual-evidence")]
 use kfind_data::PredicateFrames;
 use kfind_morph::CoarsePos;
 use kfind_query::{AtomPlan, PhraseMatch, QueryComposition, QueryPlan, RoutedMatch};
 
-use super::{InputView, LogicalRegion, ProjectedMatch};
+use super::{InputView, ProjectedMatch};
 use crate::morph::streaming_phrase::{select_verified, verified_atoms};
 use crate::robust::{RobustMatcher, RobustnessPolicy};
 use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
@@ -110,7 +109,8 @@ impl CompoundSearch {
                 AtomSlot::SameAs(first) => *first,
             })
             .collect::<Vec<_>>();
-        let complete = self.visit_regions(source, view, |region| {
+        let literal = self.matcher.plan().explicit_literal;
+        let complete = view.visit_advanced_batches(source, literal, |region| {
             let text = region.text();
             let mut recovered = HashMap::new();
             #[cfg(feature = "contextual-evidence")]
@@ -240,33 +240,6 @@ impl CompoundSearch {
             status = status.max(SearchStatus::Partial);
         }
         (complete.is_continue(), status)
-    }
-
-    fn visit_regions<B>(
-        &self,
-        source: &str,
-        view: InputView,
-        mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
-    ) -> ControlFlow<B> {
-        if !view.uses_raw_source(self.matcher.plan().explicit_literal)
-            || self.matcher.line_terminator() != Some(LineTerminator::byte(b'\n'))
-        {
-            return view.visit(source, self.matcher.plan().explicit_literal, visit);
-        }
-        const TARGET_BYTES: usize = 64 * 1024;
-        let mut start = 0;
-        let mut end = 0;
-        for line in source.split_inclusive('\n') {
-            end += line.len();
-            if end - start >= TARGET_BYTES {
-                visit(view.identity(&source[start..end], start))?;
-                start = end;
-            }
-        }
-        if start < end {
-            visit(view.identity(&source[start..end], start))?;
-        }
-        ControlFlow::Continue(())
     }
 }
 

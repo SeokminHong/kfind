@@ -299,7 +299,7 @@ impl<'a> CommentRegion<'a> {
                 self.builder.verbatim(range.end - text.len()..range.end);
             }
             self.builder.flush(&mut |body| {
-                markdown::visit_regions(body.text(), self.line_local, |region| {
+                markdown::visit_regions(body.text(), self.line_local, &mut |region| {
                     visit(body.compose(region))
                 })
             })

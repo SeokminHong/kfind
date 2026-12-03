@@ -2,6 +2,40 @@ use std::ops::Range;
 
 const TARGET_BLOCK_BYTES: usize = 64 * 1024;
 
+pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
+    let mut cut = 0;
+    let mut end = 0;
+    for line in source.split_inclusive('\n') {
+        let Some(line) = line.strip_suffix('\n') else {
+            break;
+        };
+        let body = line.strip_suffix('\r').unwrap_or(line);
+        if !is_independent_line(body) {
+            break;
+        }
+        if plain {
+            // An unhinted prefix can be followed by Markdown. These physical
+            // lines would have the same searchable text and boundaries there.
+            let sentence = body
+                .trim_end()
+                .trim_end_matches(super::super::sentence::STOPS);
+            if body.starts_with("//")
+                || body.starts_with("/*")
+                || body.contains(['*', '\t'])
+                || sentence.contains(super::super::sentence::STOPS)
+                || !sentence.is_empty() && !ends_independent_sentence(body)
+            {
+                break;
+            }
+        }
+        end += line.len() + 1;
+        if ends_independent_sentence(body) {
+            cut = end;
+        }
+    }
+    cut
+}
+
 /// Batches paragraphs without reference links, block markup, or delimited content spanning lines.
 pub(in super::super) fn independent_blocks(
     source: &str,
@@ -11,12 +45,55 @@ pub(in super::super) fn independent_blocks(
 
 pub(super) fn blocks_with_references(
     source: &str,
-) -> Option<(impl Iterator<Item = Range<usize>> + '_, &str)> {
-    let (content, definitions) = source.rsplit_once("\n\n")?;
-    if definitions.is_empty() || !definitions.lines().all(is_reference_definition) {
+) -> Option<(impl Iterator<Item = Range<usize>> + '_, String)> {
+    if source.len() <= TARGET_BLOCK_BYTES {
         return None;
     }
-    Some((blocks(content, is_independent_reference_line)?, definitions))
+    let (ranges, definitions) = distributed_references(source)?;
+    let ranges = ranges.into_iter().flat_map(|range| {
+        block_ranges(&source[range.clone()])
+            .map(move |block| range.start + block.start..range.start + block.end)
+    });
+    Some((ranges, definitions))
+}
+
+fn distributed_references(source: &str) -> Option<(Vec<Range<usize>>, String)> {
+    let mut content = Vec::new();
+    let mut definitions = String::new();
+    let mut offset = 0;
+    let mut start = 0;
+    let mut after_blank = true;
+    let mut in_definition = false;
+    for physical in source.split_inclusive('\n') {
+        let line = physical.trim_end_matches(['\r', '\n']);
+        let blank = line.trim_matches([' ', '\t']).is_empty();
+        let definition = is_reference_definition(line);
+        if definition {
+            if !in_definition {
+                if !after_blank {
+                    return None;
+                }
+                if start < offset {
+                    content.push(start..offset);
+                }
+            }
+            definitions.push_str(line);
+            definitions.push('\n');
+            start = offset + physical.len();
+        } else if (in_definition && !blank) || !is_independent_reference_line(line) {
+            return None;
+        }
+        offset += physical.len();
+        after_blank = blank;
+        in_definition = definition;
+    }
+    if definitions.is_empty() {
+        return None;
+    }
+    if start < offset {
+        content.push(start..offset);
+    }
+    Some((content, definitions))
 }
 
 fn blocks(
@@ -27,9 +104,13 @@ fn blocks(
         return None;
     }
 
+    Some(block_ranges(source))
+}
+
+fn block_ranges(source: &str) -> impl Iterator<Item = Range<usize>> + '_ {
     let mut offset = 0;
     let mut start = 0;
-    Some(source.split_inclusive('\n').filter_map(move |line| {
+    source.split_inclusive('\n').filter_map(move |line| {
         offset += line.len();
         if offset == source.len()
             || offset - start >= TARGET_BLOCK_BYTES && ends_independent_sentence(line)
@@ -40,7 +121,7 @@ fn blocks(
         } else {
             None
         }
-    }))
+    })
 }
 
 fn is_reference_definition(line: &str) -> bool {
@@ -142,12 +223,28 @@ pub(in super::super) fn ends_independent_sentence(line: &str) -> bool {
             .trim_end_matches('*')
             .chars()
             .next_back()
-            .is_some_and(super::super::sentence::is_hangul)
+            .is_some_and(super::super::sentence::is_sentence_word)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reference_definitions_split_only_at_blank_boundaries() {
+        let line = "**사용자**의 [입력][entry]을 검증**했다**.\n";
+        let content = line.repeat(1_500);
+        let source = format!("{content}\n[entry]: /first\n\n{line}\n[ENTRY]: /second\n");
+        let (ranges, definitions) = blocks_with_references(&source).unwrap();
+        assert_eq!(definitions, "[entry]: /first\n[ENTRY]: /second\n");
+        let parts = ranges.map(|range| &source[range]).collect::<String>();
+        assert_eq!(parts.lines().filter(|body| !body.is_empty()).count(), 1_501);
+
+        let ambiguous = format!("{content}[entry]: /first\n\n{line}");
+        assert!(blocks_with_references(&ambiguous).is_none());
+        let continuation = format!("{content}\n[entry]: /first\n  \"Title\"\n\n{line}");
+        assert!(blocks_with_references(&continuation).is_none());
+    }
 
     #[test]
     fn balanced_emphasis_before_sentence_stop_can_end_a_block() {

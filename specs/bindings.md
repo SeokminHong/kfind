@@ -21,11 +21,12 @@ Rust `Engine::compile`과 JavaScript 검색 엔진의 `compile`은 `smart`, `exa
 형태를 검증한 뒤 투영된 원문 범위의 양끝도 독립 어절 경계인지 확인한다. Precise는
 Smart·Exact·Broad의 후보에 근거가 확인된 경쟁 분석을 적용한다.
 Literal의 고급 기능 및 Broad의 Fuzzy는 컴파일에서 옵션 오류를 반환한다.
-ES module의 `createKfind()`는 패키지의 확장 용언을 준비하고 첫 형태 질의의
-컴파일에서 Full POS를 검증한다. 질의 계획에서
-성분이 필요하면 compact 성분 자료를 검증하고 Precise 검색은 용언 문형도 검증한다.
-Node.js는 이때 각 파일을 읽는다. 브라우저는 동기 컴파일에 사용할 bytes를 생성 단계에서
-받는다. 직접 구성한 프로필의 Precise 결과에는 선택한 통사 또는 통사·문형 정책을
+Node.js와 브라우저의 `createKfind()`는 검색 자료를 읽기 전에 엔진을 반환한다.
+비동기 `compile`과 `search`는 형태 질의에 필요한 Full POS와 보강 용언을 준비하고,
+만들어진 질의 계획에 따라 compact 성분 자료와 용언 문형을 준비한다. Literal 모드는
+검색 자료를 요청하지 않는다. 같은 엔진에서 진행 중인 리소스 설치를 공유하고,
+오류를 호출자에게 전달한 뒤 다음 요청에서 재시도할 수 있다. 설치한 자료는
+준비한 매처 사이에서 공유한다. 직접 구성한 프로필의 Precise 결과에는 선택한 통사 또는 통사·문형 정책을
 `SearchProgress.precision_profile` 또는 `progress.precisionProfile`로 표시한다.
 
 준비한 매처의 `search`는 원문 범위(`auto`, `raw`, `text`, `comments`)와
@@ -35,6 +36,8 @@ Node.js는 이때 각 파일을 읽는다. 브라우저는 동기 컴파일에 �
 `search_first`(`searchFirst`)는 제한을 하나로 설정한다. `visit_matches`(`visitMatches`)는
 같은 정책으로 결과를 순회하며 콜백이 중단을 요청하면 `stopped`를 반환한다.
 검증을 끝내지 못한 경우까지 확인된 일치 범위를 결과에 포함한다.
+줄 단위 Raw의 복구 및 정밀 검증은 물리적 줄 경계에서 나뉜 영역을 순서대로 검사한다.
+일치를 반환한 뒤 중단하면 후속 영역을 검증하지 않는다.
 
 기본 반환에는 일치 및 atom의 물리적 범위, 불연속 조각 및 복구 여부를 담는다.
 `details: true`는 형태 분석 출처와 복구 근거를 요청한다. 각 복구 근거에는 질의 atom
@@ -78,9 +81,9 @@ let result = matcher.search("길을 걸었다.", SourceOptions::default());
 
 ### JavaScript 엔진과 수명
 
-`@kfind/kfind`는 `createKfind()`로 엔진을 만든다. `engine.compile(query, options)`은
-`SearchMatcher`를 반환하며 `engine.search(text, query, options)`는 같은 계층에서
-한 번 검색한다. 컴파일 옵션은 `mode`, `derived`, `maxGap`, `fuzzy`, `precise`다.
+`@kfind/kfind`는 `createKfind()`로 엔진을 만든다. `await engine.compile(query, options)`은
+`SearchMatcher`를 반환하며 `await engine.search(text, query, options)`는 같은 계층에서
+한 번 검색한다. 준비한 매처의 검색은 동기 API다. 컴파일 옵션은 `mode`, `derived`, `maxGap`, `fuzzy`, `precise`다.
 실행 옵션으로 `scope`, `extension`, `limit`, `details`를 지정한다.
 
 `SearchMatcher.search`, `searchFirst`, `visitMatches`는 컴파일한 검색 정책을

@@ -136,6 +136,11 @@ impl LexiconQueryAnalyzer {
         Arc::make_mut(&mut self.lexicons).load_full_pos(input)
     }
 
+    pub fn load_enriched_predicates(&mut self, input: &str) -> Result<(), kfind_data::DataError> {
+        Arc::make_mut(&mut self.lexicons)
+            .load_enriched_predicates("enriched predicate resource", input)
+    }
+
     pub(crate) fn particle_rules(&self) -> &ParticleCompileRules {
         &self.particle_rules
     }

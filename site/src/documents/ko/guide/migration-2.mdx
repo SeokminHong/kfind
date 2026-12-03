@@ -11,14 +11,14 @@ printf '길을 걸었다.\n' | kfind v:걷다
 printf '(괄호)\n' | kfind --literal '('
 ```
 
-Node.js와 브라우저에서는 `createKfind()`를 사용합니다. 반복 질의는 `engine.compile(query, options)`으로 준비합니다. Rust에서도 `Engine::search`와 `Engine::compile`로 같은 정책을 실행합니다.
+Node.js와 브라우저에서는 `createKfind()`를 사용합니다. 반복 질의는 `await engine.compile(query, options)`으로 준비해 동기로 검색합니다. Rust에서도 `Engine::search`와 `Engine::compile`로 같은 정책을 실행합니다.
 
 ```javascript
 import { createKfind } from '@kfind/kfind';
 
 const engine = await createKfind();
 try {
-  const result = engine.search('길을 걸었다.', 'v:걷다');
+  const result = await engine.search('길을 걸었다.', 'v:걷다');
   console.log(result.matches);
 } finally {
   engine.free();
