@@ -4,6 +4,7 @@ use std::fmt::{self, Display, Formatter, Write as _};
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{Command, CommandFactory, FromArgMatches};
 
+use crate::args::ExplainArg;
 use crate::{Args, Language};
 
 const HELP_TEMPLATE_ENGLISH: &str =
@@ -178,19 +179,9 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "1부터 시작하는 Unicode scalar 열 번호를 출력합니다.",
     ),
     (
-        "explain_query",
-        "Print the compiled query plan.",
-        "컴파일된 쿼리 계획을 출력합니다.",
-    ),
-    (
-        "explain_match",
-        "Print the lemma and rules behind each match.",
-        "각 match를 생성한 표제어와 규칙을 출력합니다.",
-    ),
-    (
-        "explain_no_match",
-        "Suggest ways to retry when a search finds no matches.",
-        "검색 결과가 0건일 때 재검색 방법을 제안합니다.",
+        "explain",
+        "Print the query plan, match evidence, or suggestions when nothing matches.",
+        "질의 계획, 일치 근거 또는 결과가 없을 때 재검색 방법을 출력합니다.",
     ),
     (
         "sort",
@@ -239,7 +230,32 @@ where
     let matches = localized_command(language)
         .try_get_matches_from(values)
         .map_err(|error| CliParseError::new(&error, language))?;
-    Args::from_arg_matches(&matches).map_err(|error| CliParseError::new(&error, language))
+    let mut args =
+        Args::from_arg_matches(&matches).map_err(|error| CliParseError::new(&error, language))?;
+    let conflicting = match args.explain {
+        Some(ExplainArg::Query | ExplainArg::NoMatch) if args.json => Some("--json"),
+        Some(ExplainArg::NoMatch) if args.quiet => Some("--quiet"),
+        _ => None,
+    };
+    if let Some(option) = conflicting {
+        let mut error = clap::Error::new(ErrorKind::ArgumentConflict);
+        error.insert(
+            ContextKind::InvalidArg,
+            ContextValue::String("--explain".to_owned()),
+        );
+        error.insert(
+            ContextKind::PriorArg,
+            ContextValue::String(option.to_owned()),
+        );
+        return Err(CliParseError::new(&error, language));
+    }
+    match args.explain {
+        Some(ExplainArg::Query) => args.explain_query = true,
+        Some(ExplainArg::Match) => args.explain_match = true,
+        Some(ExplainArg::NoMatch) => args.explain_no_match = true,
+        None => {}
+    }
+    Ok(args)
 }
 
 pub(crate) fn localized_command(language: Language) -> Command {

@@ -8,12 +8,12 @@ Results are morphological candidates verified under the chosen query, POS, bound
 
 Check the exit status and stderr first. For ordinary searches, 1 means no match and 2 means an error. If there is no error, compare one condition at a time on the same file.
 
-When a plain-text search completes with zero matches, `--explain-no-match` uses the current query and options to suggest changes to boundary, POS, or full-POS lexicon settings on stderr. Run the search again with the suggested settings to see their effect.
+When a plain-text search completes with zero matches, `--explain no-match` uses the current query and options to suggest changes to boundary, POS, or full-POS lexicon settings on stderr. `--explain match` adds lemma and rule evidence to search results.
 
 ```bash
 # Inspect query analysis and resources
-kfind --explain-query --pos verb 걷다
-kfind --explain-no-match 걷다 sample.txt
+kfind --explain query v:걷다 sample.txt
+kfind --explain no-match 걷다 sample.txt
 
 # Compare only the boundary condition on the same file
 kfind --pos verb 걷다 sample.txt
@@ -29,7 +29,7 @@ If only `any` finds a match, boundary or structural constraints may have filtere
 
 See the [recovery completion status benchmark](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-recovery-completion-status.md) for the CLI behavior checks and timing.
 
-Check whether the file is in scope for your CLI. The native CLI uses ignore, glob, and encoding settings. For the npm CLI, see the [traversal rules in the installation guide](/guide/installation). `--explain-query` prints the search plan compiled from the query.
+Check whether the file is in scope for your CLI. The native CLI uses ignore, glob, and encoding settings. For the npm CLI, see the [traversal rules in the installation guide](/guide/installation). `--explain query` prints the search plan compiled from the query.
 
 `걷다` and `걸다` share the form `걸어`. A default Smart search for `걷다` can return that form in both `길을 걸어` (walk along the road) and `전화를 걸어` (make a phone call).
 

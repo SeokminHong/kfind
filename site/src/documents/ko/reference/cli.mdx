@@ -6,7 +6,7 @@
 
 구문은 `kfind [OPTIONS] QUERY [PATH]...`입니다. `--exact`는 독립 어절의 활용형을, `--broad`는 어절 내부 후보까지 찾습니다. `--derived`는 파생 표제어를 포함합니다. 품사를 좁힐 때는 `n:`, `v:` 등의 질의 태그를 사용합니다.
 
-파일 옵션은 encoding, glob, type, ignore, thread와 context 출력을 제어합니다. 출력에는 `--json`, `--explain-query`, `--explain-match`, `--explain-no-match`와 `--sort path`를 사용할 수 있습니다.
+파일 옵션은 encoding, glob, type, ignore, thread와 context 출력을 제어합니다. 출력에는 `--json`, `--explain query`, `--explain match`, `--explain no-match`와 `--sort path`를 사용할 수 있습니다.
 
 ```bash
 kfind --exact v:걷다 src

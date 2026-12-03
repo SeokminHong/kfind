@@ -99,6 +99,13 @@ pub enum SortArg {
     Path,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+pub enum ExplainArg {
+    Query,
+    Match,
+    NoMatch,
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, ValueEnum)]
 pub enum AgentArg {
     ClaudeCode,
@@ -245,13 +252,16 @@ pub struct Args {
     #[arg(long)]
     pub column: bool,
 
-    #[arg(long, conflicts_with = "json")]
+    #[arg(long, value_enum, conflicts_with_all = ["explain_query", "explain_match", "explain_no_match"])]
+    pub explain: Option<ExplainArg>,
+
+    #[arg(long, conflicts_with = "json", hide = true)]
     pub explain_query: bool,
 
-    #[arg(long)]
+    #[arg(long, hide = true)]
     pub explain_match: bool,
 
-    #[arg(long, conflicts_with_all = ["json", "quiet"])]
+    #[arg(long, conflicts_with_all = ["json", "quiet"], hide = true)]
     pub explain_no_match: bool,
 
     #[arg(long, value_enum)]
@@ -299,6 +309,7 @@ pub struct Args {
             "quiet",
             "no_pager",
             "column",
+            "explain",
             "explain_query",
             "explain_match",
             "explain_no_match",
@@ -349,6 +360,7 @@ pub struct Args {
             "color",
             "no_pager",
             "column",
+            "explain",
             "explain_query",
             "explain_match",
             "explain_no_match",
@@ -398,6 +410,7 @@ pub struct Args {
             "color",
             "no_pager",
             "column",
+            "explain",
             "explain_query",
             "explain_match",
             "explain_no_match",
