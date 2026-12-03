@@ -33,6 +33,7 @@ impl InputScope {
             format,
             restrict_to_comments: self == Self::Comments,
             complete_source: true,
+            line_local: false,
         }
     }
 }
@@ -43,6 +44,7 @@ pub struct InputView {
     format: InputFormat,
     restrict_to_comments: bool,
     complete_source: bool,
+    line_local: bool,
 }
 
 impl From<InputFormat> for InputView {
@@ -51,11 +53,16 @@ impl From<InputFormat> for InputView {
             format,
             restrict_to_comments: false,
             complete_source: true,
+            line_local: false,
         }
     }
 }
 
 impl InputView {
+    pub(super) fn with_line_local_search(self, line_local: bool) -> Self {
+        Self { line_local, ..self }
+    }
+
     /// Finds comments in a decoded source prefix whose suffix may still receive input.
     #[must_use]
     pub fn complete_comments_in_prefix(self) -> Option<Self> {
@@ -80,9 +87,9 @@ impl InputView {
         } else if literal {
             comments::visit_physical(source, self.format, self.complete_source, visit)
         } else if !self.complete_source {
-            comments::visit(source, self.format, false, visit)
+            comments::visit(source, self.format, false, self.line_local, visit)
         } else {
-            self.format.visit(source, visit)
+            self.format.visit_regions(source, self.line_local, visit)
         }
     }
 }

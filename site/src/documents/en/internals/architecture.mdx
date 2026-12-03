@@ -14,6 +14,8 @@ The query lane parses and normalizes the input, resolves [lexicon](/reference/gl
 
 The source API and file search use the same prepared search program. It owns the morphology matcher and any requested recovery and precision checks. File search reads input according to the program's boundary rules and consumes only match ranges for counts and quiet searches.
 
+For queries confined to a line, search can process long Markdown paragraphs and comment bodies in sections separated by blank lines or sentence endings. It projects matches back to the physical source. Reference links and multiline markup use the original document structure.
+
 The search walks files in parallel and scans for byte anchors. At each anchor hit, the matcher checks UTF-8 boundaries, particles, endings, token boundaries, and any required component conditions.
 
 <SearchLanes

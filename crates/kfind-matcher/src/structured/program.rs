@@ -1,6 +1,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
+use grep_matcher::{LineTerminator, Matcher as _};
 use kfind_data::ComponentResource;
 use kfind_data::PredicateFrames;
 
@@ -116,6 +117,7 @@ impl SearchProgram {
         diagnostics: &SearchDiagnostics,
         emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
+        let view = self.line_local_view(view);
         #[cfg(feature = "robust")]
         if let Some(advanced) = &self.advanced {
             return advanced.visit(source, view, diagnostics, emit);
@@ -136,6 +138,7 @@ impl SearchProgram {
             Range<usize>,
         ) -> bool,
     ) -> (bool, SearchStatus) {
+        let view = self.line_local_view(view);
         #[cfg(feature = "robust")]
         if let Some(advanced) = &self.advanced {
             return advanced.visit(source, view, diagnostics, |hit| {
@@ -146,6 +149,12 @@ impl SearchProgram {
             self.standard
                 .visit_structured_spans(source, view, diagnostics, emit),
             SearchStatus::Complete,
+        )
+    }
+
+    fn line_local_view(&self, view: InputView) -> InputView {
+        view.with_line_local_search(
+            self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')),
         )
     }
 }

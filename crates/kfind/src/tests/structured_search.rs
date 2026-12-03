@@ -59,6 +59,56 @@ fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
     }
 }
 
+#[test]
+fn long_markdown_blocks_keep_the_same_physical_matches() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let query = "n:사용자 v:검증하다";
+    let matcher = engine
+        .compile_search(query, SearchQueryOptions::default())
+        .unwrap();
+    let whole = engine
+        .compile(
+            query,
+            &CompileOptions {
+                normalization: NormalizationMode::Canonical,
+                ..CompileOptions::default()
+            },
+        )
+        .unwrap();
+    let line = "🙂 **사용자**의 입력을\t\t검증**했다**.\n";
+    let phrase = "**사용자**의 입력을\n검증**했다**.\n";
+    let inline = "🙂 *사용자*의 입력을 검증*했다*.\r\n";
+    let plain = format!("{}{phrase}{inline}{}", line.repeat(1_500), line.repeat(10));
+    let rich = format!(
+        "{}**사용자**의 [입력을][entry]\n검증**했다**.\n\n[entry]: /검증\n",
+        line.repeat(1_500)
+    );
+    let comments = plain
+        .lines()
+        .map(|line| format!("/// {line}\n"))
+        .collect::<String>();
+
+    for (source, format, scope) in [
+        (plain, InputFormat::Markdown, InputScope::Text),
+        (rich, InputFormat::Markdown, InputScope::Text),
+        (comments, InputFormat::RustComments, InputScope::Comments),
+    ] {
+        let reference = whole
+            .find_all_structured(&source, format, usize::MAX, &SearchDiagnostics::default())
+            .unwrap();
+        let result = matcher.search(
+            &source,
+            SourceOptions {
+                scope,
+                extension: "rs",
+                limit: None,
+            },
+        );
+        assert_eq!(result.matches, reference);
+        assert!(reference.len() >= 1_501);
+    }
+}
+
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 #[test]
 fn shared_search_projects_recovered_and_standard_comments() {
