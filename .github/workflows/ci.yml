@@ -368,10 +368,18 @@ jobs:
           rustup toolchain install stable --profile minimal
           rustup target add wasm32-unknown-unknown --toolchain stable
           cargo install wasm-pack --version 0.15.0 --locked
-      - name: Generate the WASM declarations used by site lint
+      - name: Verify the component resource checksum
+        run: scripts/build-component-resource.sh
+      - name: Generate the WASM declarations used by the site
         run: pnpm --dir site run prepare:assets
       - name: Run lint
         run: pnpm --dir site run lint
+      - name: Type-check the site and Pages Functions
+        working-directory: site
+        run: |
+          pnpm run typegen
+          pnpm exec tsc --noEmit
+          pnpm exec tsc --noEmit --project functions/tsconfig.json
 
   site:
     name: Documentation site

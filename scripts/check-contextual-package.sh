@@ -25,10 +25,18 @@ pack() {
 }
 core_tgz="$(pack "$core" "$out/core-pack.json")"
 contextual_tgz="$(pack "$contextual" "$out/contextual-pack.json")"
-jq -e '.[0].files | all(.[]; .path | startswith("contextual/") or endswith(".kfpf") | not)' \
-  "$out/core-pack.json" >/dev/null
-jq -e '.[0].files | all(.[]; .path | startswith("assets/") or endswith(".kfpf") | not)' \
-  "$out/contextual-pack.json" >/dev/null
+if ! jq -e '.[0].files | map(.path) |
+  all(.[]; startswith("contextual/") | not) and
+  (map(select(endswith(".kfpf"))) == ["assets/krdict.kfpf"])' \
+  "$out/core-pack.json" >/dev/null; then
+  echo "Core must ship its predicate frames asset and exclude Contextual bindings" >&2
+  exit 1
+fi
+if ! jq -e '.[0].files | all(.[]; .path | startswith("assets/") or endswith(".kfpf") | not)' \
+  "$out/contextual-pack.json" >/dev/null; then
+  echo "Contextual must exclude bundled resource assets" >&2
+  exit 1
+fi
 
 install_consumer() {
   local consumer=$1
