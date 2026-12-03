@@ -108,9 +108,14 @@ try {
   });
   assert.equal(recovered.status, 0, recovered.stderr);
   assert.equal(JSON.parse(recovered.stdout.trim()).recovered, true);
-  const unsupportedPrecision = execute(["--precise", "입력 검증하다"], { input: "입력을 검증한다.\n" });
-  assert.equal(unsupportedPrecision.status, 2);
-  assert.match(unsupportedPrecision.stderr, /unsupported/);
+  const compound = execute(
+    ["--fuzzy", "--precise", "--comments", "--json", "adj:아니다 (v:걷다 | v:고치다)"],
+    { input: "// 🙂 답이 아니**다면** 고친다.\n" },
+  );
+  assert.equal(compound.status, 0, compound.stderr);
+  const compoundHit = JSON.parse(compound.stdout.trim());
+  assert.equal(compoundHit.recovered, true);
+  assert.equal(compoundHit.atoms.length, 2);
 
   const nfd = "걸었다".normalize("NFD");
   const variants = { input: `걸었다.\n${nfd}.\n` };

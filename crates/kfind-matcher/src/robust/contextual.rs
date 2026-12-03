@@ -1,5 +1,6 @@
 use kfind_data::PredicateFrames;
 use kfind_morph::ConstraintResolver;
+use kfind_query::PhraseMatch;
 
 use super::{
     RecoveredWindow, RecoveryDiagnostics, RecoveryEvidence, RecoverySearchReport,
@@ -29,13 +30,25 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
+        self.precision_for_atom_candidates(input, frames, None)
+    }
+
+    pub(crate) fn precision_for_atom_candidates(
+        &self,
+        input: &str,
+        frames: Option<&PredicateFrames>,
+        candidates: Option<Vec<PhraseMatch>>,
+    ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
         let resolver = self
             .component
             .as_ref()
             .map(|resource| ConstraintResolver::new(resource.clone()));
-        let (canonical, precision_status) =
-            self.matcher
-                .contextual_precision_with_status(input, resolver.as_ref(), frames)?;
+        let (canonical, precision_status) = self.matcher.contextual_precision_with_status(
+            input,
+            resolver.as_ref(),
+            frames,
+            candidates,
+        )?;
         let (candidates, mut report) =
             self.find_with_canonical::<true, true>(input, canonical, &());
         report.status = report.status.max(precision_status);

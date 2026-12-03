@@ -15,8 +15,10 @@ Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
 기본 npm 배포물은 같은 준비 인터페이스에서 탐색 복구 `fuzzy`와 통사 정밀도 `precise`를
 지원한다. Rust에서는 `fuzzy`에 `robust`, `precise`에 `robust`와 `contextual-evidence`
 기능을 사용한다. 공통 검색은 선택한 입력 범위에서 물리적 좌표를 반환하고 복구한
-일치를 표시한다. 통사 정밀도는 단일 Smart atom을 처리하며 `unsupported`는 다른
-질의가 요청한 모드를 지원하지 않는다는 뜻이다. 문형 리소스는 별도 Frame API에서 읽는다.
+일치를 표시한다. Smart 구와 괄호 대안에서는 각 질의 단위의 복구·정밀 검증 결과를
+기존 질의 순서, 대안 및 구 간격에 따라 결합한다. 하나 이상의 복구 범위를 포함한
+일치는 복구로 표시한다. `unsupported`는 다른 질의가 요청한 모드를 지원하지
+않는다는 뜻이다. 문형 리소스는 별도 Frame API에서 읽는다.
 ES module의 `createKfind()`는 npm에 포함된 compact component와 보강 용언을
 읽어 재사용 엔진을 만든다. Node.js에서는 패키지 파일을 읽고 브라우저에서는
 번들러가 제공하는 URL에서 받는다. 반환한 엔진의 `compile`은 `compileSearch`를
@@ -29,6 +31,8 @@ ES module의 `createKfind()`는 npm에 포함된 compact component와 보강 용
 `Engine::compile_literal(text)`와 JavaScript `engine.compileLiteral(text)`는
 원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다. 질의 문법, 경계 검사,
 형태 확장, Unicode 정규화 및 표현 형식 변환을 적용하지 않는다.
+
+### 저수준 매처
 
 형태 확장, 검색 경계, 문맥 정밀도, 입력 복구, 반환 상세 수준을 독립적으로 선택한다.
 기존 `CompileOptions`는 형태 확장과 경계를 지정한다. 선택형 매처와 반환 메서드에서
