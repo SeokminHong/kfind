@@ -190,9 +190,6 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
             .as_ref()
             .map_or(current_span.start, |span| span.start)
             ..next_span.as_ref().map_or(current_span.end, |span| span.end);
-        if context_span.len() > DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes {
-            return None;
-        }
         let raw_context = haystack.get(context_span.clone())?;
         let current_text = std::str::from_utf8(haystack.get(current_span.clone())?).ok()?;
         let relative_current = current_span.start.checked_sub(context_span.start)?
@@ -218,9 +215,6 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
         });
         let context_text = std::str::from_utf8(raw_context).ok()?;
         let (context_is_nfc, scalar_count) = nfc_status_and_scalar_count(context_text);
-        if scalar_count > DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars {
-            return None;
-        }
         let (current, previous, next) = if context_is_nfc {
             let previous = previous_span
                 .as_ref()
@@ -249,6 +243,19 @@ impl<'a> PreparedStructuralContextAnalysis<'a> {
                 next_span.and_then(|span| normalized_token(haystack, span)),
             )
         };
+        let scalar_limit = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars;
+        if scalar_count > scalar_limit
+            && [
+                Some(current.normalized()),
+                previous.as_deref(),
+                next.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            .any(|token| token.chars().count() > scalar_limit)
+        {
+            return None;
+        }
         let context = BoundedTokenContext {
             previous: previous.as_deref(),
             current: current.normalized(),

@@ -31,7 +31,7 @@ kfind --literal 걸었다 sample.txt
 
 ## 구조 판정의 한계 [#structural-limits]
 
-구조 검증이 필요한 후보에는 제한된 원문 window를 사용합니다. 기본 제한은 원문 256 byte와 정규화 후 64 Unicode scalar이며 현재 token과 필요한 인접 문맥에 적용됩니다. 입력 파일 전체의 크기 제한은 아닙니다.
+구조 검증이 필요한 후보에는 제한된 원문 window를 사용합니다. 기본 제한은 원문 256 byte와 정규화 후 64 Unicode scalar입니다. 현재 어절과 각 인접 어절에 한도를 독립적으로 적용하며, 인접 어절의 원문 범위에는 현재 어절과의 사이 간격을 포함합니다.
 
 Window 추출, 구조 graph 준비나 좌표 정렬에 실패하면 해당 후보를 제외하고 네이티브 CLI는 파일 경로와 `structural_verification_incomplete` 진단을 stderr에 출력합니다. 이미 찾은 결과는 stdout에 유지하지만 종료 코드는 2입니다. 일반 text, JSON Lines, 집계와 quiet 출력에 같은 계약을 적용합니다.
 
