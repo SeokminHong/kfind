@@ -4,7 +4,8 @@ import { lstat, readFile, readdir } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
-import { createKfind, Kfind } from "../node.js";
+import { createKfind } from "../node.js";
+import { Kfind } from "../node/kfind.js";
 import { createSearchEngine } from "../search.js";
 
 const packageRoot = new URL("../", import.meta.url);
