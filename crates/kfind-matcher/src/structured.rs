@@ -125,7 +125,7 @@ impl InputFormat {
                 }
                 region.flush(&mut visit)
             }
-            _ => comments::visit(source, self, visit),
+            _ => comments::visit(source, self, true, visit),
         }
     }
 }

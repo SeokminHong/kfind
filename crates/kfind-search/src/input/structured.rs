@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::io::Read;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,8 @@ use super::{
 mod lines;
 
 use self::lines::{LineCheckpoints, LineOffsets};
+
+const COMMENT_PROBE_BYTES: usize = 64 * 1024;
 
 impl InputFormatSelection {
     pub(super) fn resolve(self, path: &Path) -> InputView {
@@ -52,17 +55,50 @@ impl StructuredSearcher {
         format: InputView,
         emit: impl FnMut(SearchRecord) -> bool,
     ) -> Result<FileSearchResult, InputSearchError> {
+        let early_match = Cell::new(None);
+        let prefix = if self.options.stop_after_first_match && !self.options.capture_records {
+            format.complete_comments_in_prefix()
+        } else {
+            None
+        };
+        let mut probe = |source: &str| {
+            let Some(prefix) = prefix else {
+                return false;
+            };
+            let diagnostics = SearchDiagnostics::default();
+            let (finished, status) = if let Some(advanced) = advanced {
+                advanced.visit(source, prefix, &diagnostics, |_| false)
+            } else {
+                (
+                    matcher.visit_structured_spans(source, prefix, &diagnostics, |_| false),
+                    SearchStatus::Complete,
+                )
+            };
+            if !finished {
+                early_match.set(Some((
+                    status,
+                    diagnostics.structural_verification_incomplete(),
+                )));
+            }
+            !finished
+        };
+        let probe: Option<&mut dyn FnMut(&str) -> bool> = if prefix.is_some() {
+            Some(&mut probe)
+        } else {
+            None
+        };
         let mut decoded = DecodedSource {
             bytes: Vec::new(),
             line_starts: self.options.capture_records.then(LineCheckpoints::default),
             binary_offset: None,
+            probe,
         };
         self.decoder
             .search_reader(NeverMatch, reader, &mut decoded)?;
         let source = std::str::from_utf8(&decoded.bytes)
             .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
         let diagnostics = SearchDiagnostics::default();
-        let result = FileSearchResult {
+        let mut result = FileSearchResult {
             path,
             records: Vec::new(),
             matching_lines: 0,
@@ -71,6 +107,12 @@ impl StructuredSearcher {
             structural_verification_incomplete: false,
             status: SearchStatus::Complete,
         };
+        if let Some((status, incomplete)) = early_match.get() {
+            result.matching_lines = 1;
+            result.status = status;
+            result.structural_verification_incomplete = incomplete;
+            return Ok(result);
+        }
         let Some(starts) = decoded.line_starts else {
             let mut result = result;
             let mut matched_line_end = 0;
@@ -155,13 +197,14 @@ impl Matcher for NeverMatch {
     }
 }
 
-struct DecodedSource {
+struct DecodedSource<'a> {
     bytes: Vec<u8>,
     line_starts: Option<LineCheckpoints>,
     binary_offset: Option<u64>,
+    probe: Option<&'a mut dyn FnMut(&str) -> bool>,
 }
 
-impl Sink for DecodedSource {
+impl Sink for DecodedSource<'_> {
     type Error = InputSearchError;
 
     fn matched(
@@ -177,6 +220,15 @@ impl Sink for DecodedSource {
             starts.push(self.bytes.len());
         }
         self.bytes.extend_from_slice(context.bytes());
+        if self.bytes.len() >= COMMENT_PROBE_BYTES
+            && let Some(probe) = self.probe.take()
+            && self.bytes.len() <= 2 * COMMENT_PROBE_BYTES
+            && self.bytes.ends_with(b"\n")
+        {
+            let prefix = std::str::from_utf8(&self.bytes)
+                .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
+            return Ok(!probe(prefix));
+        }
         Ok(true)
     }
 

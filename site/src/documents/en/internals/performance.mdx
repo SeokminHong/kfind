@@ -65,6 +65,8 @@ For match and context output, the CLI samples physical line offsets and resolves
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
+With `--quiet` or `--files-with-matches`, a match in a fully delimited comment in the first input batch stops further decoding.
+
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |
 | Anchor scan                                  | Byte search                | Anchor hit                              |
