@@ -69,6 +69,19 @@ impl From<InputFormat> for InputView {
 }
 
 impl InputView {
+    /// Auto always includes the same physical search as an explicit Raw scope.
+    pub(super) fn raw_pass(self) -> Self {
+        if self.auto {
+            Self {
+                auto: false,
+                format: InputFormat::Raw,
+                ..self
+            }
+        } else {
+            self
+        }
+    }
+
     pub(super) fn independent_comment_prefix(self, source: &str) -> usize {
         if self.restrict_to_comments
             && self.complete_source
