@@ -13,7 +13,12 @@ import init, {
   PredicateFrameResource,
 } from './generated-wasm/advanced/kfind.js';
 import frameUrl from './generated-wasm/advanced/krdict.kfpf?url';
-import { loadComponentResource, restoreComponentResource } from './kfind-wasm';
+import {
+  BoundaryPolicy,
+  ExpandMode,
+  loadComponentResource,
+  restoreComponentResource,
+} from './kfind-wasm';
 import { SearchLoadingStep } from './playground-advanced-search';
 import {
   PrecisionPolicy,
@@ -97,7 +102,11 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
   } = request;
   const contextual = precision !== PrecisionPolicy.Morphology;
   const needsComponent =
-    contextual || recovery === RecoveryPolicy.Exploratory || componentEnabled;
+    contextual ||
+    (recovery === RecoveryPolicy.Exploratory &&
+      options.boundary === BoundaryPolicy.Smart &&
+      options.expand !== ExpandMode.Literal) ||
+    componentEnabled;
   const engine = await loadEngine(id, needsComponent);
 
   let frameResource: PredicateFrameResource | undefined;
@@ -124,6 +133,7 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
         id,
         matches: result.matches,
         evidence: detail === ResultDetail.Basic ? undefined : result,
+        recoveryStatus: result.recoveryStatus,
         elapsedMilliseconds: performance.now() - startedAt,
       });
     } finally {

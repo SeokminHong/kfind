@@ -1,6 +1,70 @@
 use super::*;
 
 #[test]
+fn recovery_status_distinguishes_unsupported_and_incomplete_searches() {
+    let mut engine = test_engine();
+    engine
+        .load_component_resource(component_resource())
+        .unwrap();
+    let options = CompileOptions::default();
+    let matcher = engine
+        .compile_robust("v:읽다", &options, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let (matches, report) = matcher.find_all_with_report("");
+    assert!(matches.is_empty());
+    assert_eq!(report.status, RecoverySearchStatus::Complete);
+
+    let long_token = format!("읽{}", "가".repeat(90));
+    let (_, report) = matcher.find_all_with_report(&long_token);
+    assert!(report.diagnostics.window_rejections > 0);
+    assert_eq!(report.status, RecoverySearchStatus::VerificationLimit);
+
+    for options in [
+        CompileOptions {
+            boundary: BoundaryPolicy::Token,
+            ..CompileOptions::default()
+        },
+        CompileOptions {
+            expand: ExpandMode::Literal,
+            ..CompileOptions::default()
+        },
+        CompileOptions {
+            normalization: NormalizationMode::None,
+            ..CompileOptions::default()
+        },
+    ] {
+        let matcher = engine
+            .compile_robust("읽다", &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let (matches, report) = matcher.find_all_with_report("읽다.");
+        assert_eq!(matches.len(), 1);
+        assert!(matches[0].recovery.is_none());
+        assert_eq!(report.status, RecoverySearchStatus::Unsupported);
+    }
+
+    for policy in [RobustnessPolicy::Off, RobustnessPolicy::Conservative] {
+        let matcher = engine.compile_robust("v:읽다", &options, policy).unwrap();
+        let (_, report) = matcher.find_all_with_report(&long_token);
+        assert_eq!(report.status, RecoverySearchStatus::Complete);
+    }
+
+    let limited = CompileOptions {
+        limits: kfind_query::PlanLimits {
+            max_programs: 3,
+            ..CompileOptions::default().limits
+        },
+        ..CompileOptions::default()
+    };
+    let matcher = engine
+        .compile_robust("n:학교", &limited, RobustnessPolicy::Exploratory)
+        .unwrap();
+    let (matches, report) = matcher.find_all_with_report("학교");
+    assert_eq!(matches.len(), 1);
+    assert!(report.diagnostics.plan_limit_reached);
+    assert_eq!(report.status, RecoverySearchStatus::VerificationLimit);
+}
+
+#[test]
 fn recovers_at_a_separate_location_and_preserves_standard_provenance() {
     let mut engine = test_engine();
     engine

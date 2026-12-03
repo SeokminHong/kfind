@@ -18,8 +18,8 @@ pub use kfind_data::PredicateFrames;
 pub use kfind_data::{DataError, DataErrorKind, SourceLocation};
 #[cfg(feature = "robust")]
 pub use kfind_matcher::robust::{
-    RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RecoveryVerification, RobustMatch,
-    RobustMatcher, RobustnessPolicy,
+    RecoveryDiagnostics, RecoveryEvidence, RecoveryRule, RecoverySearchReport,
+    RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, RobustnessPolicy,
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,
@@ -182,11 +182,6 @@ impl Engine {
         policy: RobustnessPolicy,
     ) -> Result<RobustMatcher, CompileMatcherError> {
         let matcher = self.compile(query, options)?;
-        let policy = if options.expand == ExpandMode::Literal {
-            RobustnessPolicy::Off
-        } else {
-            policy
-        };
         Ok(RobustMatcher::new(
             matcher.inner,
             policy,

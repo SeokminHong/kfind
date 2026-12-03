@@ -2,8 +2,8 @@ use kfind_data::PredicateFrames;
 use kfind_morph::ConstraintResolver;
 
 use super::{
-    RecoveredWindow, RecoveryDiagnostics, RecoveryEvidence, RecoveryVerification, RobustMatch,
-    RobustMatcher, project_match,
+    RecoveredWindow, RecoveryDiagnostics, RecoveryEvidence, RecoverySearchReport,
+    RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, project_match,
 };
 use crate::morph::{AdjacentTokenDirection, adjacent_token_span};
 use crate::window::AnalysisWindowRef;
@@ -19,6 +19,16 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
     ) -> Result<(Vec<RobustMatch>, RecoveryDiagnostics), ContextualQueryError> {
+        let (matches, report) = self.find_all_precision_with_report(input, frames)?;
+        Ok((matches, report.diagnostics))
+    }
+
+    /// Applies contextual precision and reports recovery completion for this input.
+    pub fn find_all_precision_with_report(
+        &self,
+        input: &str,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
         let resolver = self
             .component
             .as_ref()
@@ -33,8 +43,9 @@ impl RobustMatcher {
                 .find_all_with_syntax_precision(text, resolver.as_ref()),
         };
         let canonical = precision(input)?;
-        let (candidates, mut diagnostics) =
+        let (candidates, mut report) =
             self.find_with_canonical::<true, true>(input, canonical, &());
+        let diagnostics = &mut report.diagnostics;
         let mut verified = Vec::with_capacity(candidates.len());
         for mut candidate in candidates {
             let Some(evidence) = candidate.recovery.as_mut() else {
@@ -91,6 +102,9 @@ impl RobustMatcher {
                     evidence.analysis_input = repair.analysis().to_owned();
                     evidence.analysis_match = hit.matched;
                     evidence.contextual_incomplete = hit.alternatives.is_err();
+                    if evidence.contextual_incomplete {
+                        report.status = report.status.max(RecoverySearchStatus::Partial);
+                    }
                     evidence.raw_contextual_range = partial;
                     evidence.raw_construction = construction;
                     evidence.verification = if frames.is_some() {
@@ -103,7 +117,10 @@ impl RobustMatcher {
                 }
             }
         }
-        Ok((verified, diagnostics))
+        if diagnostics.contextual_window_rejections != 0 {
+            report.status = report.status.max(RecoverySearchStatus::Partial);
+        }
+        Ok((verified, report))
     }
 }
 

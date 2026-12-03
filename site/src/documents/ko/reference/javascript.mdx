@@ -60,6 +60,8 @@ try {
 
 Robust 또는 All을 직접 빌드한 WASM은 `compileRobust(query, 'exploratory', options)`와 `findAll(text, true)`로 복구된 범위와 편집 근거를 제공하며, All은 Syntax·Frame 결합도 제공합니다. [자원 수명과 빌드 프로필](/internals/resources)
 
+복구 검색 결과의 `recoveryStatus`에는 완료(`complete`), 일부 창 미검증(`partial`), 조합 미지원(`unsupported`), 성분 자원 부재(`missing-resource`), 계획 또는 분석 창 한도(`verification-limit`), 탐색기 초기화 실패(`failed`)가 표시됩니다. 초기화 오류가 기록되면 `recoveryPlanError`에서 이유를 확인할 수 있습니다.
+
 다음 Node.js 예제는 Core 패키지의 성분 리소스를 읽어 Syntax를 실행한 뒤, `krdict.kfpf`를 적재해 Frame 요약을 반환합니다.
 
 ```javascript

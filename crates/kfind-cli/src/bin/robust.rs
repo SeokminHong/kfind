@@ -107,10 +107,10 @@ fn search(args: Args) -> Result<bool, Box<dyn std::error::Error>> {
         }
         _ => MorphMatcher::new(plan)?,
     };
-    let policy = match (args.policy, args.expand) {
-        (Policy::Off, _) | (_, ExpandArg::Literal) => RobustnessPolicy::Off,
-        (Policy::Conservative, _) => RobustnessPolicy::Conservative,
-        (Policy::Exploratory, _) => RobustnessPolicy::Exploratory,
+    let policy = match args.policy {
+        Policy::Off => RobustnessPolicy::Off,
+        Policy::Conservative => RobustnessPolicy::Conservative,
+        Policy::Exploratory => RobustnessPolicy::Exploratory,
     };
     let matcher = RobustMatcher::new(matcher, policy, component);
     #[cfg(feature = "contextual-evidence")]
@@ -138,20 +138,23 @@ fn search(args: Args) -> Result<bool, Box<dyn std::error::Error>> {
     let mut offset = 0;
     let mut count = 0;
     let mut counters = RecoveryDiagnostics::default();
+    let mut recovery_status = matcher.initial_recovery_status();
     loop {
         while block.len() < block_bytes && input.read_line(&mut block)? != 0 {}
         if block.is_empty() {
             break;
         }
         #[cfg(feature = "contextual-evidence")]
-        let (matches, diagnostics) = if args.syntax || frames.is_some() {
-            matcher.find_all_precision(&block, frames.as_ref())?
+        let (matches, report) = if args.syntax || frames.is_some() {
+            matcher.find_all_precision_with_report(&block, frames.as_ref())?
         } else {
-            matcher.find_all(&block)
+            matcher.find_all_with_report(&block)
         };
         #[cfg(not(feature = "contextual-evidence"))]
-        let (matches, diagnostics) = matcher.find_all(&block);
+        let (matches, report) = matcher.find_all_with_report(&block);
         if args.diagnostics {
+            recovery_status = recovery_status.max(report.status);
+            let diagnostics = report.diagnostics;
             counters.anchor_hits += diagnostics.anchor_hits;
             counters.verification_attempts += diagnostics.verification_attempts;
             counters.window_rejections += diagnostics.window_rejections;
@@ -176,6 +179,8 @@ fn search(args: Args) -> Result<bool, Box<dyn std::error::Error>> {
         eprintln!(
             "{}",
             json!({
+                "recovery_status": recovery_status.as_str(),
+                "recovery_plan_error": matcher.recovery_plan_error().map(ToString::to_string),
                 "anchor_hits": counters.anchor_hits,
                 "verification_attempts": counters.verification_attempts,
                 "window_rejections": counters.window_rejections,

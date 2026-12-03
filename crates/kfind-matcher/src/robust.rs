@@ -27,7 +27,7 @@ use self::trace::RecoveryTrace;
 pub use self::trace::{RecoveryTraceEvent, RecoveryTraceStage};
 use crate::boundary::{is_boundary_after, is_boundary_before};
 use crate::window::AnalysisWindowRef;
-use crate::{DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
+use crate::{AnalysisWindowError, AnchorBuildError, DEFAULT_ANALYSIS_WINDOW_LIMITS, MorphMatcher};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum RobustnessPolicy {
@@ -128,6 +128,36 @@ pub struct RecoveryDiagnostics {
     pub contextual_window_rejections: usize,
 }
 
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum RecoverySearchStatus {
+    Complete,
+    Partial,
+    MissingResource,
+    VerificationLimit,
+    Unsupported,
+    Failed,
+}
+
+impl RecoverySearchStatus {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Complete => "complete",
+            Self::Partial => "partial",
+            Self::Unsupported => "unsupported",
+            Self::MissingResource => "missing-resource",
+            Self::VerificationLimit => "verification-limit",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct RecoverySearchReport {
+    pub status: RecoverySearchStatus,
+    pub diagnostics: RecoveryDiagnostics,
+}
+
 /// Competition checks to disable in a recovery evaluation.
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug, Default)]
@@ -139,8 +169,28 @@ pub struct RecoveryAblation {
 #[derive(Debug)]
 pub struct RobustMatcher {
     matcher: MorphMatcher,
-    recovery: Option<RobustPlan>,
+    recovery: RecoveryPlanState,
     component: Option<Arc<ComponentResource>>,
+}
+
+#[derive(Debug)]
+enum RecoveryPlanState {
+    Skipped,
+    Unsupported,
+    Ready(RobustPlan),
+    Failed(AnchorBuildError),
+}
+
+impl RecoveryPlanState {
+    fn limit_reached(&self) -> bool {
+        match self {
+            Self::Ready(plan) => plan.limited,
+            Self::Failed(
+                AnchorBuildError::TooManyAnchors { .. } | AnchorBuildError::MemoryLimit { .. },
+            ) => true,
+            _ => false,
+        }
+    }
 }
 
 impl RobustMatcher {
@@ -149,7 +199,15 @@ impl RobustMatcher {
         policy: RobustnessPolicy,
         component: Option<Arc<ComponentResource>>,
     ) -> Self {
-        let recovery = RobustPlan::compile(matcher.plan(), policy).ok();
+        let recovery = if policy == RobustnessPolicy::Exploratory {
+            match RobustPlan::compile(matcher.plan()) {
+                Ok(Some(plan)) => RecoveryPlanState::Ready(plan),
+                Ok(None) => RecoveryPlanState::Unsupported,
+                Err(error) => RecoveryPlanState::Failed(error),
+            }
+        } else {
+            RecoveryPlanState::Skipped
+        };
         Self {
             matcher,
             recovery,
@@ -158,8 +216,36 @@ impl RobustMatcher {
     }
 
     pub fn find_all(&self, input: &str) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
+        let (matches, report) = self.find_all_with_report(input);
+        (matches, report.diagnostics)
+    }
+
+    /// Returns matches, recovery counters, and completion status for this input.
+    pub fn find_all_with_report(&self, input: &str) -> (Vec<RobustMatch>, RecoverySearchReport) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
         self.find_with_canonical::<true, true>(input, canonical, &())
+    }
+
+    /// Returns recovery availability before any source text is examined.
+    #[must_use]
+    pub fn initial_recovery_status(&self) -> RecoverySearchStatus {
+        if self.recovery.limit_reached() {
+            return RecoverySearchStatus::VerificationLimit;
+        }
+        match self.recovery {
+            RecoveryPlanState::Unsupported => RecoverySearchStatus::Unsupported,
+            RecoveryPlanState::Failed(_) => RecoverySearchStatus::Failed,
+            _ => RecoverySearchStatus::Complete,
+        }
+    }
+
+    /// Returns the underlying error when the recovery searcher could not initialize.
+    #[must_use]
+    pub fn recovery_plan_error(&self) -> Option<&AnchorBuildError> {
+        match &self.recovery {
+            RecoveryPlanState::Failed(error) => Some(error),
+            _ => None,
+        }
     }
 
     #[doc(hidden)]
@@ -169,12 +255,13 @@ impl RobustMatcher {
         ablation: RecoveryAblation,
     ) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
-        match (ablation.attested_source, ablation.local_standard) {
+        let (matches, report) = match (ablation.attested_source, ablation.local_standard) {
             (false, false) => self.find_with_canonical::<true, true>(input, canonical, &()),
             (true, false) => self.find_with_canonical::<false, true>(input, canonical, &()),
             (false, true) => self.find_with_canonical::<true, false>(input, canonical, &()),
             (true, true) => self.find_with_canonical::<false, false>(input, canonical, &()),
-        }
+        };
+        (matches, report.diagnostics)
     }
 
     #[doc(hidden)]
@@ -188,9 +275,8 @@ impl RobustMatcher {
     ) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
         let trace = std::cell::RefCell::default();
-        let (matches, diagnostics) =
-            self.find_with_canonical::<true, true>(input, canonical, &trace);
-        (matches, diagnostics, trace.into_inner())
+        let (matches, report) = self.find_with_canonical::<true, true>(input, canonical, &trace);
+        (matches, report.diagnostics, trace.into_inner())
     }
 
     #[must_use]
@@ -208,16 +294,17 @@ impl RobustMatcher {
         input: &str,
         canonical: Vec<PhraseMatch>,
         trace: &impl RecoveryTrace,
-    ) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
+    ) -> (Vec<RobustMatch>, RecoverySearchReport) {
         let matcher = &self.matcher;
+        let mut status = self.initial_recovery_status();
         let mut diagnostics = RecoveryDiagnostics {
-            plan_limit_reached: self.recovery.as_ref().is_none_or(|plan| plan.limited),
+            plan_limit_reached: self.recovery.limit_reached(),
             ..RecoveryDiagnostics::default()
         };
         let mut recovered = BTreeMap::new();
         let mut trailing_jamo_window_start = None;
         let mut regional_polite_window_start = None;
-        if let Some(plan) = &self.recovery
+        if let RecoveryPlanState::Ready(plan) = &self.recovery
             && let Some(anchors) = &plan.anchors
         {
             let mut verification_reuse = VerificationReuse::default();
@@ -239,14 +326,25 @@ impl RobustMatcher {
                     site.record_anchor(RecoveryTraceStage::StandardCoverage);
                     continue;
                 }
-                let Ok(window) = AnalysisWindowRef::extract(
+                let window = match AnalysisWindowRef::extract(
                     input.as_bytes(),
                     hit.span.clone(),
                     DEFAULT_ANALYSIS_WINDOW_LIMITS,
-                ) else {
-                    diagnostics.window_rejections += 1;
-                    site.record_anchor(RecoveryTraceStage::WindowLimit);
-                    continue;
+                ) {
+                    Ok(window) => window,
+                    Err(error) => {
+                        diagnostics.window_rejections += 1;
+                        let reason = match error {
+                            AnalysisWindowError::RawBytes { .. }
+                            | AnalysisWindowError::NormalizedScalars { .. } => {
+                                RecoverySearchStatus::VerificationLimit
+                            }
+                            _ => RecoverySearchStatus::Partial,
+                        };
+                        status = status.max(reason);
+                        site.record_anchor(RecoveryTraceStage::WindowLimit);
+                        continue;
+                    }
                 };
                 let Some(anchor) = window.normalized_span(hit.span.clone()) else {
                     site.record_anchor(RecoveryTraceStage::AnchorProjection);
@@ -472,7 +570,16 @@ impl RobustMatcher {
             .chain(recovered.into_values())
             .collect();
         matches.sort_unstable_by_key(|result| (result.matched.span.start, result.matched.span.end));
-        (matches, diagnostics)
+        if diagnostics.spacing_context_unavailable {
+            status = status.max(RecoverySearchStatus::MissingResource);
+        }
+        (
+            matches,
+            RecoverySearchReport {
+                status,
+                diagnostics,
+            },
+        )
     }
 }
 

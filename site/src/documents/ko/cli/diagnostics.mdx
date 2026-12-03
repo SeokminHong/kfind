@@ -25,6 +25,10 @@ kfind --literal 걸었다 sample.txt
 
 `any`에서만 나오면 경계·구조 조건이 후보를 제한했을 수 있습니다. `any`는 단어 내부의 불필요한 후보도 포함하므로 주변 문맥을 확인합니다. 두 경계에서 모두 없으면 표제어·품사·표기와 사전 범위를 확인합니다. 표준 CLI의 질의 확장은 활용과 등록된 파생을 대상으로 합니다. [실험용 입력 복구](/reference/cli#optional-search)는 별도 실행본에서 제공합니다.
 
+`kfind-robust --diagnostics`는 표준 오류의 JSON에 `recovery_status`를 표시합니다. `unsupported`는 질의나 옵션 조합에서 탐색적 복구를 지원하지 않는다는 뜻입니다. 표준 출력에는 해당 질의의 검색 결과가 나옵니다.
+
+복구 결과 상태의 사용자 경로 확인과 실행 비용은 [복구 완료 상태 측정](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-recovery-completion-status.md)을 참고하세요.
+
 파일이 검색 대상에 포함되는지 CLI에 맞는 규칙으로 확인합니다. 네이티브 CLI는 ignore·glob·인코딩 조건을 사용합니다. npm CLI 사용자는 [설치 안내의 탐색 규칙](/guide/installation)을 확인합니다. `--explain-query`는 질의를 분석해 만든 검색 계획을 출력합니다.
 
 `걷다`와 `걸다`는 활용형 `걸어`가 같으므로, `걷다` 검색에 `길을 걸어`와 `전화를 걸어`가 모두 나올 수 있습니다. 기본 Smart는 두 문맥에서 가능한 형태를 반환합니다.

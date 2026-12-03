@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use kfind::expert::QueryPlan;
-use kfind::{PhraseMatch, RecoveryDiagnostics, RecoveryEvidence, RobustMatch, RobustnessPolicy};
+use kfind::{PhraseMatch, RecoveryEvidence, RecoverySearchReport, RobustMatch, RobustnessPolicy};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -32,6 +32,8 @@ export interface RobustMatch extends Span {
 }
 export interface RobustSearchResult {
   readonly matches: readonly RobustMatch[];
+  readonly recoveryStatus: "complete" | "partial" | "unsupported" | "missing-resource" | "verification-limit" | "failed";
+  readonly recoveryPlanError?: string;
   readonly anchorHits: number;
   readonly verificationAttempts: number;
   readonly planLimitReached: boolean;
@@ -74,14 +76,8 @@ impl Kfind {
 impl RobustMatcher {
     #[wasm_bindgen(js_name = findAll, unchecked_return_type = "RobustSearchResult")]
     pub fn find_all(&self, text: &str, detailed: Option<bool>) -> Result<JsValue, JsError> {
-        let (matches, diagnostics) = self.0.find_all(text);
-        serialize(
-            text,
-            &matches,
-            &diagnostics,
-            self.0.plan(),
-            detailed.unwrap_or(false),
-        )
+        let (matches, report) = self.0.find_all_with_report(text);
+        serialize(text, &matches, &report, &self.0, detailed.unwrap_or(false))
     }
 
     #[cfg(feature = "contextual-evidence")]
@@ -114,11 +110,11 @@ impl RobustMatcher {
         frames: Option<&kfind::PredicateFrames>,
         detailed: bool,
     ) -> Result<JsValue, JsError> {
-        let (matches, diagnostics) = self
+        let (matches, report) = self
             .0
-            .find_all_precision(text, frames)
+            .find_all_precision_with_report(text, frames)
             .map_err(|error| JsError::new(&error.to_string()))?;
-        serialize(text, &matches, &diagnostics, self.0.plan(), detailed)
+        serialize(text, &matches, &report, &self.0, detailed)
     }
 }
 
@@ -273,8 +269,8 @@ impl<'a> Evidence<'a> {
 fn serialize(
     text: &str,
     matches: &[RobustMatch],
-    diagnostics: &RecoveryDiagnostics,
-    plan: &QueryPlan,
+    report: &RecoverySearchReport,
+    matcher: &kfind::RobustMatcher,
     detailed: bool,
 ) -> Result<JsValue, JsError> {
     #[derive(Serialize)]
@@ -288,6 +284,9 @@ fn serialize(
     #[serde(rename_all = "camelCase")]
     struct Output<'a> {
         matches: Vec<Item<'a>>,
+        recovery_status: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        recovery_plan_error: Option<String>,
         anchor_hits: usize,
         verification_attempts: usize,
         window_rejections: usize,
@@ -296,6 +295,7 @@ fn serialize(
         plan_limit_reached: bool,
         spacing_context_unavailable: bool,
     }
+    let plan = matcher.plan();
     let mut offsets = Vec::new();
     for item in matches {
         offsets.extend([item.matched.span.start, item.matched.span.end]);
@@ -345,8 +345,11 @@ fn serialize(
             .collect()
     };
     let matches = convert().map_err(|error| JsError::new(&error))?;
+    let diagnostics = &report.diagnostics;
     serde_wasm_bindgen::to_value(&Output {
         matches,
+        recovery_status: report.status.as_str(),
+        recovery_plan_error: matcher.recovery_plan_error().map(ToString::to_string),
         anchor_hits: diagnostics.anchor_hits,
         verification_attempts: diagnostics.verification_attempts,
         window_rejections: diagnostics.window_rejections,

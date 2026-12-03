@@ -60,6 +60,8 @@ On a matcher created with `compileContextual(query, options)`, `findAllSyntaxPre
 
 Self-built Robust and All WASM profiles expose `compileRobust(query, 'exploratory', options)` and `findAll(text, true)` for recovered ranges and edit evidence. All also supports combining recovery with Syntax or Frame. [Resource lifecycle and build profiles](/internals/resources)
 
+`recoveryStatus` reports completion (`complete`), incomplete window verification (`partial`), an unsupported combination (`unsupported`), a missing component resource (`missing-resource`), a plan or analysis window limit (`verification-limit`), or a recovery searcher initialization failure (`failed`). A recorded initialization error includes details in `recoveryPlanError`.
+
 The Node.js example reads the component resource from the Core package, runs Syntax, and then loads `krdict.kfpf` to return a Frame summary.
 
 ```javascript
