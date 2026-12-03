@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-import { Kfind } from "@kfind/kfind";
+import { Kfind } from "@kfind/kfind/expert";
 import { componentResourceFileUrl, enrichedPredicatesFileUrl, fullPosFileUrl } from "@kfind/kfind/assets";
 import { checkRetrieval } from "./conformance.mjs";
 import { highlight, searchPage } from "./search-page.mjs";

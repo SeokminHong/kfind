@@ -21,12 +21,12 @@ Vite처럼 `new URL(relative, import.meta.url)`을 지원하는 번들러는 res
 Component KFC는 약 36 MiB이므로 `smart` 구조 판정이 필요한 화면에서 지연 fetch할 수 있습니다. 한 번 만든 engine은 여러 matcher에서 리소스를 재사용합니다.
 
 ```javascript
-import { Kfind } from '@kfind/kfind';
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,
   fullPosFileUrl,
 } from '@kfind/kfind/assets';
+import { Kfind } from '@kfind/kfind/expert';
 
 const [componentResponse, enrichedResponse, fullPosResponse] =
   await Promise.all([

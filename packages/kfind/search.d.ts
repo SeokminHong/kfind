@@ -5,7 +5,18 @@ import type {
   SearchQueryOptions,
 } from "./generated/kfind.js";
 
-export * from "./generated/kfind.js";
+export type {
+  Match,
+  MatchAtom,
+  MatchOrigin,
+  ScopedSearchResult,
+  SearchMatcher,
+  SearchOptions,
+  SearchProgress,
+  SearchQueryOptions,
+  SourceOptions,
+  Span,
+} from "./generated/kfind.js";
 
 export interface SearchEngine {
   compile(query: string, options?: SearchQueryOptions): SearchMatcher;

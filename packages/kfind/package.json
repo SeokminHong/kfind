@@ -40,7 +40,7 @@
   "bin": {
     "kfind": "bin/kfind.js"
   },
-  "main": "./node/kfind.js",
+  "main": "./node.js",
   "module": "./browser.js",
   "types": "./search.d.ts",
   "exports": {
@@ -53,14 +53,18 @@
         "import": {
           "types": "./search.d.ts",
           "default": "./node.js"
-        },
-        "require": {
-          "types": "./node/kfind.d.ts",
-          "default": "./node/kfind.js"
         }
       },
       "types": "./search.d.ts",
       "default": "./browser.js"
+    },
+    "./expert": {
+      "node": {
+        "types": "./node/kfind.d.ts",
+        "default": "./node/kfind.js"
+      },
+      "types": "./generated/kfind.d.ts",
+      "default": "./generated/kfind.js"
     },
     "./assets": {
       "types": "./assets.d.ts",

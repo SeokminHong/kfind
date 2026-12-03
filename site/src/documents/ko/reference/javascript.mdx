@@ -4,7 +4,7 @@
 
 ## 패키지 공개 경로 [#exports]
 
-브라우저 번들러와 Node.js의 ES 모듈에서 `createKfind()`를 사용할 수 있습니다. CommonJS의 `require`는 기존 `Kfind`와 `Matcher` 바인딩을 제공합니다.
+브라우저 번들러와 Node.js의 ES 모듈에서 `createKfind()`를 사용합니다. 직접 리소스를 구성하거나 분석을 조사하는 바인딩은 패키지의 `/expert` 진입점에서 제공합니다.
 
 ```javascript
 import { createKfind } from '@kfind/kfind';
@@ -43,8 +43,8 @@ try {
 - [asset 자체 서빙 운영 절차](/reference/resources#npm-assets)
 
 ```javascript
-import { Kfind } from '@kfind/kfind';
 import { componentResourceFileUrl } from '@kfind/kfind/assets';
+import { Kfind } from '@kfind/kfind/expert';
 
 const response = await fetch(componentResourceFileUrl);
 if (!response.ok) throw new Error(`component resource: ${response.status}`);
@@ -63,7 +63,7 @@ const engine = Kfind.withResources({
 저수준 `Kfind.compile`의 기본값은 Smart, Inflection, NFC입니다. 다음 예제는 내장 사전으로 질의를 컴파일합니다. 외부 사전이나 성분 리소스를 쓰는 서비스는 이를 `Kfind.withResources`에 전달해 엔진을 재사용할 수 있습니다.
 
 ```javascript
-import { Kfind } from '@kfind/kfind';
+import { Kfind } from '@kfind/kfind/expert';
 
 const engine = new Kfind();
 const matcher = engine.compile('v:걷다');
