@@ -1,4 +1,5 @@
 use kfind_morph::hangul::decompose_syllable;
+use std::ops::Range;
 
 use super::RecoveryRule;
 use super::surface::final_cluster;
@@ -98,6 +99,43 @@ impl Keys {
             }
         }
     }
+}
+
+pub(super) fn repeated_prefix_ranges(
+    text: &str,
+    after: usize,
+) -> impl Iterator<Item = Range<usize>> {
+    let mut syllables = text[after..].char_indices().peekable();
+    std::iter::from_fn(move || {
+        while let Some((offset, first)) = syllables.next() {
+            let &(next, second) = syllables.peek()?;
+            let (Some(first), Some(second)) =
+                (decompose_syllable(first), decompose_syllable(second))
+            else {
+                continue;
+            };
+            if first.choseong != second.choseong
+                || first.jungseong != second.jungseong
+                || first.jongseong == 0
+                || second.jongseong != 0
+            {
+                continue;
+            }
+            let start = after + offset;
+            let end = after + next;
+            let mut following = text[end..].char_indices();
+            let next_end = following
+                .nth(2)
+                .map_or(text.len(), |(end_offset, _)| end + end_offset);
+            if let Some(repeated) = Keys::from_surface(&text[start..end])
+                && let Some(canonical) = Keys::from_surface(&text[end..next_end])
+                && canonical.bytes[..canonical.len].starts_with(&repeated.bytes[..repeated.len])
+            {
+                return Some(start..end);
+            }
+        }
+        None
+    })
 }
 
 fn neighbor(first: u8, second: u8) -> bool {
