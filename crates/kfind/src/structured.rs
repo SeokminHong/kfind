@@ -1,6 +1,6 @@
 use kfind_matcher::structured::{InputFormat, ProjectedMatch, SearchFeatures, SearchProgram};
 pub use kfind_query::SearchMode;
-use kfind_query::{QueryPlan, compile_literal_query, compile_query};
+use kfind_query::{CompileOptions, QueryPlan, compile_literal_query, compile_query};
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
@@ -20,6 +20,31 @@ pub struct SearchQueryOptions {
     pub max_gap: Option<usize>,
     pub fuzzy: bool,
     pub precise: bool,
+}
+
+impl SearchQueryOptions {
+    /// Validates input-independent policy and identifies queries that use the lexicon.
+    pub fn requires_lexicon(self) -> Result<bool, SearchCompileError> {
+        self.features().map(|(_, compile)| compile.is_some())
+    }
+
+    fn features(self) -> Result<(SearchFeatures, Option<CompileOptions>), SearchCompileError> {
+        if self.mode == SearchMode::Literal {
+            if self.derived || self.max_gap.is_some() || self.fuzzy || self.precise {
+                return Err(SearchCompileError::LiteralSearchOptions);
+            }
+            return Ok((SearchFeatures::default(), None));
+        }
+        let compile = self.mode.compile_options(self.derived, self.max_gap);
+        SearchFeatures::validate(
+            compile.boundary,
+            compile.normalization,
+            self.fuzzy,
+            self.precise,
+        )
+        .map(|features| (features, Some(compile)))
+        .map_err(SearchCompileError::Policy)
+    }
 }
 
 /// Invalid settings or query compilation failure in the scoped search API.
@@ -111,27 +136,15 @@ impl Engine {
         query: &str,
         options: SearchQueryOptions,
     ) -> Result<PreparedSearchQuery, SearchCompileError> {
-        if options.mode == SearchMode::Literal {
-            if options.derived || options.max_gap.is_some() || options.fuzzy || options.precise {
-                return Err(SearchCompileError::LiteralSearchOptions);
-            }
+        let (features, compile) = options.features()?;
+        let Some(compile) = compile else {
             let plan = compile_literal_query(query, &self.analyzer)
                 .map_err(|error| SearchCompileError::Query(error.into()))?;
             return Ok(PreparedSearchQuery {
                 plan: Arc::new(plan),
-                features: SearchFeatures::default(),
+                features,
             });
-        }
-        let compile = options
-            .mode
-            .compile_options(options.derived, options.max_gap);
-        let features = SearchFeatures::validate(
-            compile.boundary,
-            compile.normalization,
-            options.fuzzy,
-            options.precise,
-        )
-        .map_err(SearchCompileError::Policy)?;
+        };
         let plan = compile_query(query, &compile, &self.analyzer)
             .map_err(|error| SearchCompileError::Query(error.into()))?;
         features

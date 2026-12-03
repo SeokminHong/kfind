@@ -38,12 +38,13 @@ try {
   const assets = join(isolated, "assets");
   await mkdir(assets);
   await cp(enrichedPredicatesFileUrl, join(assets, "predicates.enriched.tsv"));
-  await cp(fullPosFileUrl, join(assets, "full-pos.bin"));
   const { createKfind: createIsolatedEngine } = await import(pathToFileURL(join(isolated, "node.js")));
   const lazy = await createIsolatedEngine();
   try {
     const literal = lazy.search("🙂 **사용자**", "**사용자**", { mode: "literal" });
     assert.equal(literal.matches.length, 1);
+    assert.throws(() => lazy.compile("v:걷다", { mode: "exact" }), { code: "ENOENT" });
+    await cp(fullPosFileUrl, join(assets, "full-pos.bin"));
     assert.equal(lazy.search("길을 걸었다.", "v:걷다", { mode: "exact" }).matches.length, 1);
     assert.throws(() => lazy.compile("adv:매우"), { code: "ENOENT" });
     assert.equal(lazy.search("config=npm", "lit:npm", { mode: "broad" }).matches.length, 1);

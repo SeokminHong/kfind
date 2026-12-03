@@ -135,7 +135,7 @@ export interface Kfind {
   compileSearch(query: string, options?: SearchQueryOptions, load?: SearchResourceLoader): SearchMatcher;
   search(text: string, query: string, options?: SearchOptions, load?: SearchResourceLoader): ScopedSearchResult;
 }
-export type SearchResourceLoader = (resource: "component" | "predicateFrames") => Uint8Array;
+export type SearchResourceLoader = (resource: "fullPos" | "component" | "predicateFrames") => Uint8Array;
 "#;
 
 /// Reusable lexicon state exposed to JavaScript.
@@ -252,8 +252,17 @@ impl Kfind {
         options: &JsSearchOptions,
         load: Option<js_sys::Function>,
     ) -> Result<SearchMatcher, JsValue> {
-        let query = prepare_search_query(&self.inner, query, options.query_options())
-            .map_err(compile_search_error)?;
+        let options = options.query_options();
+        if let Some(load) = &load
+            && !self.inner.full_pos_loaded()
+            && options.requires_lexicon().map_err(compile_search_error)?
+        {
+            self.inner
+                .load_full_pos(&load_bytes(load, "fullPos")?)
+                .map_err(initialization_error)?;
+        }
+        let query =
+            prepare_search_query(&self.inner, query, options).map_err(compile_search_error)?;
         if let Some(load) = load {
             if !self.inner.component_resource_loaded()
                 && query.component_requirement() != ComponentRequirement::Unused

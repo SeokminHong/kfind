@@ -25,9 +25,9 @@ export async function createKfind() {
     bytes(componentResourceFileUrl),
     bytes(predicateFramesFileUrl),
   ]);
-  const resources = { component, predicateFrames };
+  const resources = { fullPos, component, predicateFrames };
   return createSearchEngine(
-    Kfind.withResources({ fullPos, enrichedPredicates }),
+    Kfind.withResources({ enrichedPredicates }),
     (resource) => resources[resource],
     (resource) => { delete resources[resource]; },
   );

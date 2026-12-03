@@ -166,6 +166,11 @@ impl Engine {
         self.analyzer.lexicons().full_pos_loaded()
     }
 
+    /// Validates and installs Full POS data for subsequently compiled queries.
+    pub fn load_full_pos(&mut self, bytes: &[u8]) -> Result<(), DataError> {
+        self.analyzer.load_full_pos(bytes)
+    }
+
     /// Reports whether this engine includes enriched predicate metadata.
     #[must_use]
     pub fn enriched_predicates_loaded(&self) -> bool {

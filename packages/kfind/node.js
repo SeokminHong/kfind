@@ -13,11 +13,10 @@ export * from "./node/kfind.js";
 export { default } from "./node/kfind.js";
 
 export async function createKfind() {
-  const [fullPos, enrichedPredicates] = await Promise.all([
-    readFile(fullPosFileUrl),
-    readFile(enrichedPredicatesFileUrl, "utf8"),
-  ]);
-  const engine = Kfind.withResources({ fullPos, enrichedPredicates });
-  const urls = { component: componentResourceFileUrl, predicateFrames: predicateFramesFileUrl };
+  const enrichedPredicates = await readFile(enrichedPredicatesFileUrl, "utf8");
+  const engine = Kfind.withResources({ enrichedPredicates });
+  const urls = {
+    fullPos: fullPosFileUrl, component: componentResourceFileUrl, predicateFrames: predicateFramesFileUrl,
+  };
   return createSearchEngine(engine, (resource) => readFileSync(urls[resource]));
 }
