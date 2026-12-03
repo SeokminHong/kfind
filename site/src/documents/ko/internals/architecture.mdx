@@ -44,7 +44,7 @@ CandidateProgram
 
 anchor 일치는 최종 결과가 아닌 검증 후보입니다. 엔진은 byte 위치의 UTF-8 경계, core 왼쪽 경계, suffix 상태 전이, 완성된 token의 오른쪽 경계와 구조 제약을 순서대로 검사합니다. 필요한 조건을 모두 통과한 후보만 원문 span으로 반환합니다.
 
-`smart` 경계의 구조 제약은 token 전체를 다시 분석하지 않습니다. [구성 요소 리소스](/reference/glossary#component-resource)에서 후보 token의 세부 품사와 정렬된 형태소 span을 읽고, 검색 질의가 요구한 lexical identity와 인접 구성 요소 관계만 판정합니다. 말뭉치의 모든 token에 전체 분석 그래프를 만드는 일반 형태소 분석기의 비용을 피할 수 있습니다.
+`smart`에서 구조 판정이 필요한 후보는 [구성 요소 리소스](/reference/glossary#component-resource)로 현재 어절의 세부 품사와 원문 범위를 조회합니다. 완성된 어절 경로와 필요한 인접 관계를 함께 평가합니다. [성분 격자와 구조 판정](/internals/structural-verification)
 
 ## 구 span 결합 [#phrase-spans]
 

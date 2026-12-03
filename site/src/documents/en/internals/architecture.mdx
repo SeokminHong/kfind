@@ -44,7 +44,7 @@ CandidateProgram
 
 An anchor hit is only a candidate. The engine checks its UTF-8 [boundary](/reference/glossary#boundary), the core’s left boundary, suffix-state transitions, the completed token’s right boundary, and structural constraints in that order.
 
-A `smart` structural decision reads aligned fine-[POS](/reference/glossary#part-of-speech) components for the candidate token. It verifies only the lexical identity and adjacency required by the query. Unlike a general morphological analyzer, kfind does not build a full analysis graph for every corpus token.
+When a `smart` candidate requires structural verification, the [component resource](/reference/glossary#component-resource) supplies fine-grained POS and source ranges for the current word. The verifier evaluates complete paths through that word and any necessary neighboring relations. [Component lattice and structural verification](/internals/structural-verification)
 
 ## [Phrase](/reference/glossary#phrase)-span join [#phrase-spans]
 
