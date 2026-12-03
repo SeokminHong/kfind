@@ -12,7 +12,7 @@ mod structured;
 
 use kfind::expert::{ComponentRequirement, MatcherExt, prepare_search_query};
 use kfind::{
-    Engine, InputFormat, Matcher as RustMatcher, ScopedSearchResult, SearchDiagnostics,
+    Engine, InputFormat, Matcher as RustMatcher, SearchDiagnostics,
     SearchMatcher as RustSearchMatcher,
 };
 use wasm_bindgen::JsCast;
@@ -20,9 +20,10 @@ use wasm_bindgen::prelude::*;
 
 use crate::options::{JsSearchOptions, JsSourceOptions, parse_compile_options};
 use crate::output::{
-    serialize_match, serialize_matches, serialize_matches_with_diagnostics,
+    serialize_match, serialize_matches, serialize_matches_with_diagnostics, serialize_progress,
     serialize_projected_matches, serialize_routed_match, serialize_routed_matches,
-    serialize_routed_matches_with_diagnostics, utf16_offset_to_byte,
+    serialize_routed_matches_with_diagnostics, serialize_scoped_result, serialize_visited_match,
+    utf16_offset_to_byte,
 };
 
 #[wasm_bindgen(typescript_custom_section)]
@@ -49,9 +50,13 @@ export interface SourceOptions {
   extension?: string;
   limit?: number;
 }
-export interface ScopedSearchResult extends SearchResult {
-  readonly limitReached: boolean;
-  readonly status: "complete" | "partial" | "unsupported" | "missing-resource" | "verification-limit" | "failed";
+export interface SearchProgress {
+  readonly enumeration: "complete" | "limited" | "stopped";
+  readonly verification: "complete" | "partial" | "unsupported" | "missing-resource" | "verification-limit" | "failed";
+}
+export interface ScopedSearchResult {
+  readonly matches: readonly Match[];
+  readonly progress: SearchProgress;
 }
 export interface SearchQueryOptions {
   mode?: "smart" | "exact" | "broad" | "literal";
@@ -293,28 +298,54 @@ impl SearchMatcher {
     pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
         self.search_source(text, &JsSourceOptions::parse(options)?)
     }
+
+    #[wasm_bindgen(js_name = searchFirst, skip_typescript)]
+    pub fn search_first(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
+        let options = JsSourceOptions::parse_first(options)?;
+        let source = options.source_options();
+        let result = self
+            .inner
+            .search_first(text, source.scope, source.extension);
+        serialize_scoped_result(text, &result, self.inner.plan())
+    }
+
+    #[wasm_bindgen(js_name = visitMatches, skip_typescript)]
+    pub fn visit_matches(
+        &self,
+        text: &str,
+        emit: &js_sys::Function,
+        options: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let options = JsSourceOptions::parse(options)?;
+        let plan = self.inner.plan();
+        let mut cursor = (0, 0);
+        let mut error = None;
+        let progress = self
+            .inner
+            .visit_matches(text, options.source_options(), |matched| {
+                let result = serialize_visited_match(text, &matched, plan, &mut cursor)
+                    .map_err(JsValue::from)
+                    .and_then(|matched| emit.call1(&JsValue::UNDEFINED, &matched));
+                match result {
+                    Ok(response) => response.as_bool() != Some(false),
+                    Err(failure) => {
+                        error = Some(failure);
+                        false
+                    }
+                }
+            });
+        if let Some(error) = error {
+            return Err(error);
+        }
+        Ok(serialize_progress(progress)?)
+    }
 }
 
 impl SearchMatcher {
     fn search_source(&self, text: &str, options: &JsSourceOptions) -> Result<JsValue, JsError> {
         let result = self.inner.search(text, options.source_options());
-        serialize_scoped_result(text, &result, &self.inner)
+        serialize_scoped_result(text, &result, self.inner.plan())
     }
-}
-
-fn serialize_scoped_result(
-    text: &str,
-    result: &ScopedSearchResult,
-    matcher: &impl MatcherExt,
-) -> Result<JsValue, JsError> {
-    serialize_projected_matches(
-        text,
-        &result.matches,
-        matcher.plan(),
-        result.structural_verification_incomplete,
-        Some(result.limit_reached),
-        Some(result.status.as_str()),
-    )
 }
 
 /// A compiled query exposed to JavaScript.
@@ -326,16 +357,6 @@ pub struct Matcher {
 #[wasm_bindgen(js_name = inputFormatForExtension, unchecked_return_type = "InputFormat")]
 pub fn input_format_for_extension(extension: &str) -> String {
     InputFormat::for_extension(extension).as_str().to_owned()
-}
-
-#[wasm_bindgen]
-impl Matcher {
-    #[wasm_bindgen(js_name = search, skip_typescript)]
-    pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
-        let options = JsSourceOptions::parse(options)?;
-        let result = self.inner.search(text, options.source_options());
-        serialize_scoped_result(text, &result, &self.inner)
-    }
 }
 
 #[wasm_bindgen]
@@ -364,8 +385,6 @@ impl Matcher {
             &matches,
             self.inner.plan(),
             diagnostics.structural_verification_incomplete(),
-            None,
-            None,
         )
     }
     #[wasm_bindgen(js_name = candidatePlan, unchecked_return_type = "CandidatePlan")]
@@ -468,12 +487,13 @@ export interface Kfind {
 }
 
 export interface Matcher {
-  search(text: string, options?: SourceOptions): ScopedSearchResult;
-    readonly [kfindWasmInstance]: void;
+  readonly [kfindWasmInstance]: void;
 }
 
 export interface SearchMatcher {
   search(text: string, options?: SourceOptions): ScopedSearchResult;
+  searchFirst(text: string, options?: Omit<SourceOptions, "limit">): ScopedSearchResult;
+  visitMatches(text: string, emit: (match: Match) => boolean | void, options?: SourceOptions): SearchProgress;
   readonly [kfindWasmInstance]: void;
 }
 "#;

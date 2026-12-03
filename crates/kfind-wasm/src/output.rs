@@ -1,5 +1,5 @@
 use kfind::expert::QueryPlan;
-use kfind::{PhraseMatch, ProjectedMatch, RoutedMatch, RuleId};
+use kfind::{PhraseMatch, ProjectedMatch, RoutedMatch, RuleId, ScopedSearchResult, SearchProgress};
 use serde::{Serialize, Serializer};
 use wasm_bindgen::{JsError, JsValue};
 
@@ -106,35 +106,86 @@ pub fn serialize_projected_matches(
     matches: &[ProjectedMatch],
     plan: &QueryPlan,
     structural_verification_incomplete: bool,
-    limit_reached: Option<bool>,
-    status: Option<&str>,
 ) -> Result<JsValue, JsError> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct SearchOutput<'a> {
         matches: Vec<MatchOutput<'a>>,
         structural_verification_incomplete: bool,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        limit_reached: Option<bool>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        status: Option<&'a str>,
     }
-    let entries = matches.iter().map(|matched| {
-        (
-            &matched.routed.matched,
-            Some(matched.routed.query_atom_indices.as_slice()),
-            Some(matched),
-        )
-    });
     let output = SearchOutput {
-        matches: convert_matches_with_routes(text, entries, plan)
+        matches: convert_matches_with_routes(text, matches.iter().map(projected_entry), plan)
             .map_err(|message| JsError::new(&message))?,
         structural_verification_incomplete,
-        limit_reached,
-        status,
     };
     serde_wasm_bindgen::to_value(&output)
         .map_err(|error| JsError::new(&format!("failed to serialize matches: {error}")))
+}
+
+#[derive(Serialize)]
+struct ProgressOutput {
+    enumeration: &'static str,
+    verification: &'static str,
+}
+
+impl From<SearchProgress> for ProgressOutput {
+    fn from(progress: SearchProgress) -> Self {
+        Self {
+            enumeration: progress.enumeration.as_str(),
+            verification: progress.verification.as_str(),
+        }
+    }
+}
+
+pub fn serialize_scoped_result(
+    text: &str,
+    result: &ScopedSearchResult,
+    plan: &QueryPlan,
+) -> Result<JsValue, JsError> {
+    #[derive(Serialize)]
+    struct ScopedOutput<'a> {
+        matches: Vec<MatchOutput<'a>>,
+        progress: ProgressOutput,
+    }
+    let entries = result.matches.iter().map(projected_entry);
+    let output = ScopedOutput {
+        matches: convert_matches_with_routes(text, entries, plan)
+            .map_err(|message| JsError::new(&message))?,
+        progress: result.progress.into(),
+    };
+    serde_wasm_bindgen::to_value(&output)
+        .map_err(|error| JsError::new(&format!("failed to serialize matches: {error}")))
+}
+
+pub fn serialize_progress(progress: SearchProgress) -> Result<JsValue, JsError> {
+    serde_wasm_bindgen::to_value(&ProgressOutput::from(progress))
+        .map_err(|error| JsError::new(&format!("failed to serialize search progress: {error}")))
+}
+
+pub fn serialize_visited_match(
+    text: &str,
+    matched: &ProjectedMatch,
+    plan: &QueryPlan,
+    cursor: &mut (usize, usize),
+) -> Result<JsValue, JsError> {
+    let entry = projected_entry(matched);
+    let offsets = Utf16Offsets::from_entries(text, std::iter::once(entry), *cursor)
+        .map_err(|message| JsError::new(&message))?;
+    // Keep the first boundary so overlapping matches reuse the preceding source scan.
+    if let Some(first) = offsets.values.first() {
+        *cursor = *first;
+    }
+    let output = convert_match(entry, plan, &offsets).map_err(|message| JsError::new(&message))?;
+    serde_wasm_bindgen::to_value(&output)
+        .map_err(|error| JsError::new(&format!("failed to serialize match: {error}")))
+}
+
+fn projected_entry(matched: &ProjectedMatch) -> MatchEntry<'_> {
+    (
+        &matched.routed.matched,
+        Some(matched.routed.query_atom_indices.as_slice()),
+        Some(matched),
+    )
 }
 
 fn convert_routed_matches<'a>(
@@ -220,7 +271,17 @@ fn convert_matches_with_routes<'a>(
     matches: impl Iterator<Item = MatchEntry<'a>> + Clone,
     plan: &'a QueryPlan,
 ) -> Result<Vec<MatchOutput<'a>>, String> {
-    let offsets = Utf16Offsets::new(text, matches.clone())?;
+    let offsets = Utf16Offsets::from_entries(text, matches.clone(), (0, 0))?;
+    matches
+        .map(|entry| convert_match(entry, plan, &offsets))
+        .collect()
+}
+
+fn convert_match<'a>(
+    (matched, route, projection): MatchEntry<'a>,
+    plan: &'a QueryPlan,
+    offsets: &Utf16Offsets,
+) -> Result<MatchOutput<'a>, String> {
     let fragments = |ranges: &[std::ops::Range<usize>]| {
         ranges
             .iter()
@@ -232,9 +293,7 @@ fn convert_matches_with_routes<'a>(
             })
             .collect::<Result<Vec<_>, String>>()
     };
-    matches
-        .map(|(matched, route, projection)| {
-            Ok(MatchOutput {
+    Ok(MatchOutput {
                 start: offsets.get(matched.span.start)?,
                 end: offsets.get(matched.span.end)?,
                 query_atom_indices: if plan.graph.is_some() { route } else { None },
@@ -291,8 +350,6 @@ fn convert_matches_with_routes<'a>(
                     })
                     .collect::<Result<_, String>>()?,
             })
-        })
-        .collect()
 }
 
 pub(crate) struct Utf16Offsets {
@@ -300,7 +357,11 @@ pub(crate) struct Utf16Offsets {
 }
 
 impl Utf16Offsets {
-    fn new<'a>(text: &str, matches: impl Iterator<Item = MatchEntry<'a>>) -> Result<Self, String> {
+    fn from_entries<'a>(
+        text: &str,
+        matches: impl Iterator<Item = MatchEntry<'a>>,
+        cursor: (usize, usize),
+    ) -> Result<Self, String> {
         let mut byte_offsets = Vec::new();
         for (matched, _, projection) in matches {
             byte_offsets.extend([matched.span.start, matched.span.end]);
@@ -322,18 +383,21 @@ impl Utf16Offsets {
                 byte_offsets.extend(ranges.flat_map(|range| [range.start, range.end]));
             }
         }
-        Self::from_byte_offsets(text, byte_offsets)
+        Self::from_byte_offsets_at(text, byte_offsets, cursor)
     }
 
-    pub(crate) fn from_byte_offsets(
+    pub(crate) fn from_byte_offsets(text: &str, byte_offsets: Vec<usize>) -> Result<Self, String> {
+        Self::from_byte_offsets_at(text, byte_offsets, (0, 0))
+    }
+
+    fn from_byte_offsets_at(
         text: &str,
         mut byte_offsets: Vec<usize>,
+        (mut previous_byte, mut utf16_offset): (usize, usize),
     ) -> Result<Self, String> {
         byte_offsets.sort_unstable();
         byte_offsets.dedup();
 
-        let mut previous_byte = 0;
-        let mut utf16_offset = 0;
         let mut values = Vec::with_capacity(byte_offsets.len());
         for byte_offset in byte_offsets {
             if byte_offset > text.len() || !text.is_char_boundary(byte_offset) {
@@ -342,7 +406,11 @@ impl Utf16Offsets {
                     text.len()
                 ));
             }
-            utf16_offset += text[previous_byte..byte_offset].encode_utf16().count();
+            if byte_offset >= previous_byte {
+                utf16_offset += text[previous_byte..byte_offset].encode_utf16().count();
+            } else {
+                utf16_offset -= text[byte_offset..previous_byte].encode_utf16().count();
+            }
             values.push((byte_offset, utf16_offset));
             previous_byte = byte_offset;
         }

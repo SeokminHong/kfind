@@ -77,7 +77,7 @@ fn shared_search_projects_recovered_and_standard_comments() {
     let result = engine
         .search(text, "adj:아니다", query_options, source_options)
         .unwrap();
-    assert_eq!(result.status, SearchStatus::Complete);
+    assert_eq!(result.progress.verification, SearchStatus::Complete);
     let [standard, recovered] = result.matches.as_slice() else {
         panic!("expected both source ranges")
     };
@@ -105,18 +105,20 @@ fn shared_search_projects_recovered_and_standard_comments() {
     assert_eq!(limited.matches, full.matches);
 
     let mut visited = Vec::new();
-    let progress = matcher.visit_matches(
+    let progress = matcher.visit_matches(recovered_only, source_options, |hit| {
+        visited.push(hit);
+        false
+    });
+    assert_eq!(visited, full.matches);
+    assert_eq!(progress.enumeration, SearchEnumeration::Stopped);
+    assert_eq!(progress.verification, full.progress.verification);
+    let first = matcher.search_first(
         recovered_only,
         source_options.scope,
         source_options.extension,
-        |hit| {
-            visited.push(hit);
-            false
-        },
     );
-    assert_eq!(visited, full.matches);
-    assert!(!progress.completed);
-    assert_eq!(progress.status, full.status);
+    assert_eq!(first.matches, full.matches);
+    assert_eq!(first.progress.enumeration, SearchEnumeration::Limited);
 }
 
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
@@ -145,7 +147,7 @@ fn shared_search_combines_recovered_atoms_along_the_original_query_paths() {
                 },
             )
             .unwrap();
-        assert_eq!(result.status, SearchStatus::Complete);
+        assert_eq!(result.progress.verification, SearchStatus::Complete);
         let [hit] = result.matches.as_slice() else {
             panic!("expected one recovered phrase: {:?}", result.matches);
         };
@@ -162,7 +164,7 @@ fn shared_search_combines_recovered_atoms_along_the_original_query_paths() {
             SourceOptions::default(),
         )
         .unwrap();
-    assert_eq!(result.status, SearchStatus::Complete);
+    assert_eq!(result.progress.verification, SearchStatus::Complete);
     assert!(result.matches.is_empty());
 }
 
@@ -197,7 +199,10 @@ fn compound_search_preserves_a_recovered_atom_with_incomplete_precision() {
     );
     assert_eq!(hit.routed.query_atom_indices, [0, 1]);
     assert!(hit.recovered);
-    assert_eq!(output.status, SearchStatus::VerificationLimit);
+    assert_eq!(
+        output.progress.verification,
+        SearchStatus::VerificationLimit
+    );
 }
 
 #[test]
@@ -226,7 +231,7 @@ fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
             .collect::<Vec<_>>(),
         ["걸었다", "걸었다"]
     );
-    assert!(one_shot.limit_reached);
+    assert_eq!(one_shot.progress.enumeration, SearchEnumeration::Limited);
 
     let literal = SearchQueryOptions {
         mode: SearchMode::Literal,
@@ -282,7 +287,11 @@ fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
     assert_eq!(by_scope(InputScope::Auto).matches.len(), 2);
     assert_eq!(by_scope(InputScope::Raw).matches.len(), 2);
 
-    for (limit, count, truncated) in [(0, 0, true), (1, 1, false)] {
+    for (limit, count, enumeration) in [
+        (0, 0, SearchEnumeration::Limited),
+        (1, 1, SearchEnumeration::Limited),
+        (2, 1, SearchEnumeration::Complete),
+    ] {
         let result = matcher.search(
             source,
             SourceOptions {
@@ -292,8 +301,8 @@ fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
             },
         );
         assert_eq!(result.matches.len(), count);
-        assert_eq!(result.limit_reached, truncated);
-        assert!(!result.structural_verification_incomplete);
+        assert_eq!(result.progress.enumeration, enumeration);
+        assert_eq!(result.progress.verification, SearchStatus::Complete);
     }
 }
 

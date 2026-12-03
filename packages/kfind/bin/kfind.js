@@ -327,10 +327,11 @@ async function runSearch(command) {
   function findMatches(text, file = "") {
     const extension = extname(file).slice(1);
     const result = matcher.search(text, { scope: command.scope ?? "auto", extension });
-    const diagnostic = (command.searchOptions.fuzzy || command.searchOptions.precise) && result.status !== "complete"
-      ? result.status
-      : result.structuralVerificationIncomplete && "structural_verification_incomplete";
-    if (diagnostic) {
+    const verification = result.progress.verification;
+    const diagnostic = (command.searchOptions.fuzzy || command.searchOptions.precise) || verification !== "partial"
+      ? verification
+      : "structural_verification_incomplete";
+    if (verification !== "complete") {
       incomplete = true;
       process.stderr.write(`kfind: ${file || "<stdin>"}: ${diagnostic}\n`);
     }

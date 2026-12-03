@@ -16,7 +16,7 @@
 
 `find_all_with_routes`와 대응하는 위치·상한·진단 메서드는 `PhraseMatch`와 선택된 원본 쿼리 atom 번호를 `RoutedMatch`로 반환합니다. 괄호 대안에서 어떤 경로가 일치했는지 확인할 때 사용합니다.
 
-`SearchMatcher::search(source, SourceOptions { scope: InputScope::Text, ..Default::default() })`는 원문 범위와 불연속 UTF-8 조각을 담은 `ProjectedMatch`를 반환합니다. `InputScope::Comments`는 주석을 검색하며 `extension`을 힌트로 사용할 수 있습니다. `limit_reached`는 제한 이후에 추가 일치가 있음을 나타냅니다. `visit_matches`는 같은 정책으로 결과를 순회하며 콜백이 `false`를 반환하면 열거를 종료합니다. [입력 형식](/reference/cli#input-formats)
+`SearchMatcher::search(source, SourceOptions { scope: InputScope::Text, ..Default::default() })`는 원문 범위와 불연속 UTF-8 조각을 담은 `ProjectedMatch`를 반환합니다. `InputScope::Comments`는 주석을 검색하며 `extension`을 힌트로 사용할 수 있습니다. `search_first`는 첫 일치까지 검색하고, `visit_matches`는 콜백이 `false`를 반환하면 열거를 종료합니다. `SearchProgress`는 열거가 끝난 방식과 그 시점까지의 검증 상태를 함께 담습니다. [입력 형식](/reference/cli#input-formats)
 
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 

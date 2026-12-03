@@ -20,9 +20,11 @@ try {
 
 `engine.compile(query, options)`은 같은 질의를 반복 실행할 매처를 만듭니다. 질의 옵션은 `mode`, `derived`, `maxGap`, `fuzzy`, `precise`입니다. 기본 `smart`는 NFC·NFD를 함께 찾고 `literal`은 입력 문자열을 원문에서 그대로 찾습니다.
 
-`SearchMatcher.search(text)`는 준비한 정책으로 일치를 수집합니다. 첫 일치만 필요하면 `matcher.search(text, { limit: 1 })`을 사용합니다. 반복 검색을 마치면 `matcher.free()`를 호출합니다.
+`SearchMatcher.search(text)`는 준비한 정책으로 일치를 수집합니다. `matcher.searchFirst(text)`는 첫 일치까지 검색합니다. `matcher.visitMatches(text, emit)`는 일치를 순서대로 전달하며 콜백이 `false`를 반환하면 종료합니다. 반복 검색을 마치면 `matcher.free()`를 호출합니다.
 
-Smart 질의에서 표기 복구는 `fuzzy: true`, 통사 정밀도는 `precise: true`로 지정합니다. 구와 괄호 대안에서는 질의 단위별 검증 결과를 순서와 허용 간격에 따라 연결합니다. `status`는 검색 모드의 완료 여부를, `limitReached`는 결과 제한을 넘는 일치가 있는지 나타냅니다. 복구된 일치의 `recovered`는 `true`입니다. 문형을 적용하려면 상세 [Contextual API](#contextual-api)를 사용합니다.
+Smart 질의에서 표기 복구는 `fuzzy: true`, 통사 정밀도는 `precise: true`로 지정합니다. 구와 괄호 대안에서는 질의 단위별 검증 결과를 순서와 허용 간격에 따라 연결합니다. 복구된 일치의 `recovered`는 `true`입니다. 문형을 적용하려면 상세 [Contextual API](#contextual-api)를 사용합니다.
+
+`progress.enumeration`은 열거 완료(`complete`), 결과 제한 도달(`limited`), 콜백 중단(`stopped`)을 표시합니다. `progress.verification`은 종료 시점까지 수행한 검증의 상태입니다.
 
 복구한 원문 범위는 정밀 검증에 필요한 문맥이나 상세 좌표를 확보하지 못해도 반환합니다. 분석 창 한도는 `verification-limit`, 성분 자원 부재는 `missing-resource`, 그 밖의 미완료 판정은 `partial`로 표시합니다.
 
@@ -77,7 +79,7 @@ try {
 `findAt(text, offset)`은 지정한 UTF-16 위치 이후 첫 일치 또는 `null`을 반환합니다.
 `findAllWithDiagnostics(text)`는 일치 목록과 `structuralVerificationIncomplete`를 반환합니다.
 
-`matcher.search(text, { scope: 'text', limit: 20 })`는 Markdown을 해석해 검색합니다. `scope: 'comments'`는 주석을 검색하며 `extension: 'ts'`와 같이 형식 힌트를 전달할 수 있습니다. `검증**했다**`의 일치 범위는 원문에서 두 부분을 포괄하며, `fragments`와 atom의 `tokenFragments`는 실제 강조할 UTF-16 조각을 제공합니다. `limitReached`는 제한 뒤에 추가 일치가 있음을 나타냅니다. [입력 형식](/reference/cli#input-formats)
+`matcher.search(text, { scope: 'text', limit: 20 })`는 Markdown을 해석해 20개까지 일치를 수집합니다. `scope: 'comments'`는 주석을 검색하며 `extension: 'ts'`와 같이 형식 힌트를 전달할 수 있습니다. `검증**했다**`의 일치 범위는 원문에서 두 부분을 포괄하며, `fragments`와 atom의 `tokenFragments`는 실제 강조할 UTF-16 조각을 제공합니다. [입력 형식](/reference/cli#input-formats)
 
 `structuredRegions(text, format)`은 각 영역의 `text`와 `mappings`를 반환합니다. 영역별 Syntax·Frame·Robustness 결과의 UTF-16 위치는 이 매핑으로 원문에 투영합니다. `verbatim`이 참이면 조각 내부 상대 위치가 일치하고, 거짓이면 HTML entity나 공백 등 치환한 표현의 원문 범위 전체에 대응합니다.
 

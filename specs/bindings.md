@@ -27,9 +27,11 @@ ES module의 `createKfind()`는 npm에 포함된 compact component와 보강 용
 
 준비한 매처의 `search`는 원문 범위(`auto`, `raw`, `text`, `comments`)와
 선택적 확장자 힌트 및 결과 수 제한을 받는다. 원문의 좌표와 조각을 반환하며,
-제한을 초과하는 후보가 있을 때 수집한 범위와 제한 상태를 함께 반환한다.
-Rust의 `visit_matches`는 같은 정책으로 결과를 순회하며, 호출자가 중단을 요청하면
-열거를 종료한다. 제한 수집과 순회에 동일한 원문 투영과 후보 판정을 적용한다.
+결과 수가 제한에 닿으면 추가 일치를 찾기 전에 멈춘다. 결과의 `progress`는
+열거 상태(`complete`, `limited`, `stopped`)와 그 시점까지의 검증 상태를 담는다.
+`search_first`(`searchFirst`)는 제한을 하나로 설정한다. Rust의 `visit_matches`는
+같은 정책으로 결과를 순회하며 콜백이 중단을 요청하면 `stopped`를 반환한다.
+검증을 끝내지 못한 경우까지 확인된 일치 범위를 결과에 포함한다.
 
 `Engine::compile_literal(text)`와 JavaScript `engine.compileLiteral(text)`는
 원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다. 질의 문법, 경계 검사,
