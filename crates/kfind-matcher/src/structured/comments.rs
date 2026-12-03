@@ -3,6 +3,37 @@ use std::ops::{ControlFlow, Range};
 use super::sentence::SentenceText;
 use super::{InputFormat, LogicalRegion, RegionBuilder, markdown};
 
+/// Finds a restart point after complete, independent line-comment sentences.
+pub(super) fn independent_prefix(source: &str) -> usize {
+    let mut end = 0;
+    let mut cut = 0;
+    for line in source.split_inclusive('\n') {
+        let Some(line_body) = line.strip_suffix('\n') else {
+            break;
+        };
+        let line_body = line_body.strip_suffix('\r').unwrap_or(line_body);
+        end += line.len();
+        if line_body.trim_matches([' ', '\t']).is_empty() {
+            cut = end;
+            continue;
+        }
+        let Some(body) = line_body.trim_start_matches([' ', '\t']).strip_prefix("//") else {
+            break;
+        };
+        let body = body
+            .strip_prefix('!')
+            .unwrap_or_else(|| body.trim_start_matches('/'))
+            .trim_start_matches([' ', '\t']);
+        if !markdown::is_independent_line(body) {
+            break;
+        }
+        if markdown::ends_independent_sentence(body) {
+            cut = end;
+        }
+    }
+    cut
+}
+
 pub(super) fn visit_physical<B>(
     source: &str,
     format: InputFormat,

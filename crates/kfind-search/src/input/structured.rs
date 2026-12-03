@@ -55,6 +55,7 @@ impl StructuredSearcher {
         emit: impl FnMut(SearchRecord) -> bool,
     ) -> Result<FileSearchResult, InputSearchError> {
         let early_match = Cell::new(None);
+        let prefix_status = Cell::new((SearchStatus::Complete, false));
         let prefix = if self.options.stop_after_first_match && !self.options.capture_records {
             format.complete_comments_in_prefix()
         } else {
@@ -62,19 +63,31 @@ impl StructuredSearcher {
         };
         let mut probe = |source: &str| {
             let Some(prefix) = prefix else {
-                return false;
+                return PrefixAction::Keep;
+            };
+            let consumed = matcher.independent_comment_prefix(source, format);
+            let (probe_source, probe_view) = if consumed > 0 {
+                (&source[..consumed], format)
+            } else {
+                (source, prefix)
             };
             let diagnostics = SearchDiagnostics::default();
-            let (finished, status) = matcher.visit_spans(source, prefix, &diagnostics, |_| false);
+            let (finished, status) =
+                matcher.visit_spans(probe_source, probe_view, &diagnostics, |_| false);
+            let (earlier_status, earlier_incomplete) = prefix_status.get();
+            let status = status.max(earlier_status);
+            let incomplete = earlier_incomplete || diagnostics.structural_verification_incomplete();
             if !finished {
-                early_match.set(Some((
-                    status,
-                    diagnostics.structural_verification_incomplete(),
-                )));
+                early_match.set(Some((status, incomplete)));
+                PrefixAction::Match
+            } else if consumed > 0 {
+                prefix_status.set((status, incomplete));
+                PrefixAction::Discard(consumed)
+            } else {
+                PrefixAction::Keep
             }
-            !finished
         };
-        let probe: Option<&mut dyn FnMut(&str) -> bool> = if prefix.is_some() {
+        let probe: Option<&mut dyn FnMut(&str) -> PrefixAction> = if prefix.is_some() {
             Some(&mut probe)
         } else {
             None
@@ -126,9 +139,10 @@ impl StructuredSearcher {
                 true
             };
             let (_, status) = matcher.visit_spans(source, format, &diagnostics, observe);
-            result.status = status;
+            let (earlier_status, earlier_incomplete) = prefix_status.get();
+            result.status = status.max(earlier_status);
             result.structural_verification_incomplete =
-                diagnostics.structural_verification_incomplete();
+                earlier_incomplete || diagnostics.structural_verification_incomplete();
             return Ok(result);
         };
         let mut records = Records {
@@ -182,7 +196,13 @@ struct DecodedSource<'a> {
     bytes: Vec<u8>,
     line_starts: Option<LineCheckpoints>,
     binary_offset: Option<u64>,
-    probe: Option<&'a mut dyn FnMut(&str) -> bool>,
+    probe: Option<&'a mut dyn FnMut(&str) -> PrefixAction>,
+}
+
+enum PrefixAction {
+    Match,
+    Discard(usize),
+    Keep,
 }
 
 impl Sink for DecodedSource<'_> {
@@ -208,7 +228,14 @@ impl Sink for DecodedSource<'_> {
         {
             let prefix = std::str::from_utf8(&self.bytes)
                 .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
-            return Ok(!probe(prefix));
+            match probe(prefix) {
+                PrefixAction::Match => return Ok(false),
+                PrefixAction::Discard(consumed) => {
+                    self.bytes.drain(..consumed);
+                    self.probe = Some(probe);
+                }
+                PrefixAction::Keep => {}
+            }
         }
         Ok(true)
     }

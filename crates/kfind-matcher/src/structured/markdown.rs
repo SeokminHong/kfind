@@ -6,6 +6,7 @@ use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
+pub(super) use chunks::{ends_independent_sentence, is_independent_line};
 
 pub(super) fn visit_regions<B>(
     source: &str,

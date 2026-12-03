@@ -564,14 +564,19 @@ mod tests {
     }
 
     #[test]
-    fn quiet_comment_search_only_stops_on_a_closed_region() {
+    fn quiet_comment_search_stops_after_closed_regions_or_verified_sentences() {
         let code = "let value = 0;\n".repeat(8192);
         let continued = "/// 아직 끝나지 않은 주석이다.\n".repeat(8192);
         for (input, closes_before_tail) in [
             (format!("// 다시 **걸었다**.\n{code}"), true),
             (format!("/** 다시 **걸었다**. */\n{code}"), true),
             (format!("/* 다시 걸었다.\n{code}"), false),
-            (format!("/// 다시 걸었다.\n{continued}"), false),
+            (format!("/// 다시 걸었다.\n{continued}"), true),
+            (
+                format!("{continued}/// 다시 **걸었다**.\n{continued}"),
+                true,
+            ),
+            (format!("/// 다시 **걸었다\n{continued}"), false),
             (format!("let text = r#\"// 다시 걸었다.\"#;\n{code}"), false),
         ] {
             let result = search_reader(
