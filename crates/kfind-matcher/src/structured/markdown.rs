@@ -26,7 +26,7 @@ pub(super) fn fits_auto_parser_budget(source: &str, line_local: bool) -> bool {
             || chunks::blocks_with_references(source).is_some_and(|(mut ranges, definitions)| {
                 definitions.len() <= PARSER_INPUT_BYTES
                     && ranges.all(|range| range.len() <= PARSER_INPUT_BYTES)
-                    && Parser::new_ext(definitions, OPTIONS).next().is_none()
+                    && Parser::new_ext(&definitions, OPTIONS).next().is_none()
             }))
 }
 
