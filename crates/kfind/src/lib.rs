@@ -581,6 +581,16 @@ mod tests {
             },
         );
         assert_eq!(first.matches, all.matches[..1]);
+        let auto = SourceOptions {
+            scope: InputScope::Auto,
+            ..raw
+        };
+        let auto_all = matcher.search(&source, auto);
+        assert_eq!(auto_all.matches, all.matches);
+        assert_eq!(auto_all.progress, all.progress);
+        let auto_first = matcher.search_first(&source, auto);
+        assert_eq!(auto_first.matches, first.matches);
+        assert_eq!(auto_first.progress, first.progress);
     }
 
     #[test]

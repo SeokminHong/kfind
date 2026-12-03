@@ -61,7 +61,7 @@ A phrase verifies each [atom](/reference/glossary#atom) independently and joins 
 
 Single-atom `|` alternatives compile into one logical atom; grouped and phrase alternatives remain paths in an atom graph. One matcher scans unique anchors together and returns each span once.
 
-Fuzzy and Precise compound queries share candidate discovery and verification across identical atom plans. Raw searches with a line-local plan process batches ending at physical line boundaries and stop evaluating further batches once the result limit is reached.
+Fuzzy and Precise compound queries share candidate discovery and verification across identical atom plans. Raw and the physical pass of Auto process line-local plans in batches ending at physical line boundaries. The result limit stops verification of further physical batches.
 
 ## Parallel traversal and output [#parallel-output]
 
