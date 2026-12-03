@@ -334,7 +334,9 @@ fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
             .collect::<Vec<_>>(),
         ["검증", "했다"]
     );
-    assert_eq!(by_scope(InputScope::Auto).matches.len(), 2);
+    let auto = by_scope(InputScope::Auto);
+    assert_eq!(auto.matches.len(), 3);
+    assert_eq!(&auto.matches[1], &comments.matches[0]);
     assert_eq!(by_scope(InputScope::Raw).matches.len(), 2);
 
     for (limit, count, enumeration) in [
@@ -354,6 +356,51 @@ fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
         assert_eq!(result.progress.enumeration, enumeration);
         assert_eq!(result.progress.verification, SearchStatus::Complete);
     }
+}
+
+#[test]
+fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = SearchQueryOptions::default();
+    let query = "n:사용자 v:검증하다";
+    let matcher = engine.compile_search(query, options).unwrap();
+    for source in [
+        "/// **사용자**의 입력을\n/// 검증**했다**.",
+        "**사용자**의 입력을 검증**했다**.",
+        "**사용자**의 입력을 *검증*한다.",
+    ] {
+        let output = matcher.search(source, SourceOptions::default());
+        assert_eq!(output.matches.len(), 1, "{source}");
+        let hit = &output.matches[0];
+        assert_eq!(hit.routed.query_atom_indices, [0, 1]);
+        assert!(surfaces(source, &hit.routed.matched.span, &hit.fragments).contains("사용자"));
+    }
+    for source in [
+        "“**사용자**에게 알렸다.” 검증**했다**.",
+        "(**사용자**를 찾았다.)  검증**했다**.",
+        "**사용자**는 API. 검증**했다**.",
+        "/// **사용자**의 입력을\nlet enabled = true;\n/// 검증**했다**.",
+    ] {
+        assert!(
+            matcher
+                .search(source, SourceOptions::default())
+                .matches
+                .is_empty(),
+            "{source}"
+        );
+    }
+    let document = "[**사용자**](/사용자)\n\n`사용자`\n";
+    let name = engine.compile_search("n:사용자", options).unwrap();
+    let all = name.search(document, SourceOptions::default());
+    let raw = name.search(
+        document,
+        SourceOptions {
+            scope: InputScope::Raw,
+            ..SourceOptions::default()
+        },
+    );
+    assert_eq!(all.matches, raw.matches);
+    assert_eq!(all.matches.len(), 3);
 }
 
 #[test]

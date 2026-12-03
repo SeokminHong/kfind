@@ -4,11 +4,12 @@ use super::RegionBuilder;
 
 #[derive(Default)]
 pub(super) struct SentenceText {
-    after_hangul: bool,
+    after_word: bool,
     after_stop: bool,
 }
 
 pub(super) const STOPS: [char; 6] = ['.', '!', '?', '。', '！', '？'];
+const CLOSERS: [char; 11] = ['"', '\'', '”', '’', ')', ']', '}', '」', '』', '〉', '》'];
 
 pub(super) fn is_hangul(ch: char) -> bool {
     matches!(ch, '가'..='힣' | '\u{1100}'..='\u{11FF}')
@@ -18,7 +19,7 @@ impl SentenceText {
     pub(super) fn source(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
         let text = region.slice(range.clone());
         let mut start = range.start;
-        if self.after_stop || text.contains(STOPS) {
+        if self.after_stop || text.contains(STOPS) || text.ends_with(CLOSERS) {
             for (offset, ch) in text.char_indices() {
                 if ch.is_whitespace() && self.after_stop {
                     let at = range.start + offset;
@@ -61,7 +62,10 @@ impl SentenceText {
     }
 
     fn observe(&mut self, ch: char) {
-        self.after_stop = STOPS.contains(&ch) && (self.after_hangul || self.after_stop);
-        self.after_hangul = is_hangul(ch);
+        if CLOSERS.contains(&ch) {
+            return;
+        }
+        self.after_stop = STOPS.contains(&ch) && (self.after_word || self.after_stop);
+        self.after_word = ch.is_ascii_alphabetic() || is_hangul(ch);
     }
 }
