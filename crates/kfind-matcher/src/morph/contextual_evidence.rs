@@ -69,6 +69,24 @@ pub enum ContextualUnavailable {
     LocalStructure(ConstraintUnavailable),
 }
 
+#[cfg(feature = "robust")]
+impl ContextualUnavailable {
+    pub(crate) fn search_status(self) -> crate::SearchStatus {
+        use crate::SearchStatus;
+        match self {
+            Self::ComponentResource => SearchStatus::MissingResource,
+            Self::Window(
+                AnalysisWindowError::RawBytes { .. }
+                | AnalysisWindowError::NormalizedScalars { .. },
+            )
+            | Self::LocalStructure(ConstraintUnavailable::NodeLimit { .. }) => {
+                SearchStatus::VerificationLimit
+            }
+            _ => SearchStatus::Partial,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct ContextualMatch {
     pub matched: PhraseMatch,
@@ -301,14 +319,8 @@ impl MorphMatcher {
             candidates,
             |matched, observation| {
                 let observed = match &observation {
-                    Err(ContextualUnavailable::ComponentResource) => {
-                        RecoverySearchStatus::MissingResource
-                    }
-                    Err(ContextualUnavailable::Window(
-                        AnalysisWindowError::RawBytes { .. }
-                        | AnalysisWindowError::NormalizedScalars { .. },
-                    )) => RecoverySearchStatus::VerificationLimit,
-                    Err(_) | Ok((_, _, Some(_), _)) => RecoverySearchStatus::Partial,
+                    Err(reason) => reason.search_status(),
+                    Ok((_, _, Some(_), _)) => RecoverySearchStatus::Partial,
                     _ => RecoverySearchStatus::Complete,
                 };
                 status = status.max(observed);

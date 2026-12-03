@@ -42,7 +42,9 @@ mod trailing;
 pub use candidate_retrieval::{CandidateExpr, CandidatePlan};
 pub use candidates::LocalAnalysisCandidate;
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
-pub(crate) use context::{Direction as AdjacentTokenDirection, adjacent_token_span};
+pub(crate) use context::Direction as AdjacentTokenDirection;
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+pub(crate) use context::checked_adjacent_token_span;
 use context::{
     StructuralCache, StructuralPreparation, StructuralRequest, needs_nominal_derivation,
 };

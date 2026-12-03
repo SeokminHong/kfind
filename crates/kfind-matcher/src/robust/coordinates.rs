@@ -1,8 +1,8 @@
 use std::ops::Range;
 
 use super::RecoveryRule;
-use crate::DEFAULT_ANALYSIS_WINDOW_LIMITS;
 use crate::window::AnalysisWindowRef;
+use crate::{AnalysisWindowError, DEFAULT_ANALYSIS_WINDOW_LIMITS};
 
 pub(super) struct RecoveredWindow<'a> {
     original: &'a AnalysisWindowRef<'a>,
@@ -12,19 +12,31 @@ pub(super) struct RecoveredWindow<'a> {
     analysis: String,
 }
 
+#[derive(Debug)]
+pub(super) enum RecoveryProjectionError {
+    Window(AnalysisWindowError),
+    InvalidMapping,
+}
+
 impl<'a> RecoveredWindow<'a> {
     pub(super) fn for_rule(
         original: &'a AnalysisWindowRef<'a>,
         edit: Range<usize>,
         replacement: &str,
         rule: RecoveryRule,
-    ) -> Option<Self> {
+    ) -> Result<Self, RecoveryProjectionError> {
         let repaired = Self::new(original, edit, replacement)?;
         if rule == RecoveryRule::AspiratedPredicateEnding {
-            let boundary = repaired.analysis_edit.start + replacement.chars().next()?.len_utf8();
-            repaired.with_internal_boundary(boundary)
+            let first = replacement
+                .chars()
+                .next()
+                .ok_or(RecoveryProjectionError::InvalidMapping)?;
+            let boundary = repaired.analysis_edit.start + first.len_utf8();
+            repaired
+                .with_internal_boundary(boundary)
+                .ok_or(RecoveryProjectionError::InvalidMapping)
         } else {
-            Some(repaired)
+            Ok(repaired)
         }
     }
 
@@ -32,23 +44,29 @@ impl<'a> RecoveredWindow<'a> {
         original: &'a AnalysisWindowRef<'a>,
         normalized_edit: Range<usize>,
         replacement: &str,
-    ) -> Option<Self> {
-        original.original_span(normalized_edit.clone())?;
+    ) -> Result<Self, RecoveryProjectionError> {
+        original
+            .original_span(normalized_edit.clone())
+            .ok_or(RecoveryProjectionError::InvalidMapping)?;
         let normalized = original.normalized();
         let mut analysis =
             String::with_capacity(normalized.len() - normalized_edit.len() + replacement.len());
         analysis.push_str(&normalized[..normalized_edit.start]);
         analysis.push_str(replacement);
         analysis.push_str(&normalized[normalized_edit.end..]);
-        if analysis.chars().count() > DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars {
-            return None;
+        let actual = analysis.chars().count();
+        let limit = DEFAULT_ANALYSIS_WINDOW_LIMITS.max_normalized_scalars;
+        if actual > limit {
+            return Err(RecoveryProjectionError::Window(
+                AnalysisWindowError::NormalizedScalars { actual, limit },
+            ));
         }
         // A composition across an edit boundary would invalidate the projection.
         if !unicode_normalization::is_nfc(&analysis) {
-            return None;
+            return Err(RecoveryProjectionError::InvalidMapping);
         }
         let analysis_edit = normalized_edit.start..normalized_edit.start + replacement.len();
-        Some(Self {
+        Ok(Self {
             original,
             normalized_edit,
             analysis_edit,

@@ -1149,3 +1149,56 @@ fn syntax_precision_uses_recovered_input_with_real_neighbors() {
     assert_eq!(&text[evidence.raw_edit.clone()], "다");
     assert_eq!(diagnostics.contextual_window_rejections, 0);
 }
+
+#[cfg(feature = "contextual-evidence")]
+#[test]
+fn precision_keeps_verified_recovery_when_the_context_exceeds_a_window_limit() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let options = CompileOptions {
+        normalization: NormalizationMode::Canonical,
+        ..CompileOptions::default()
+    };
+    for (query, typo, standard) in [
+        ("adj:아니다", "아니다면", "아니라면"),
+        ("v:닫다", "닫았습니니다", "닫았습니다"),
+        ("v:닫다", "닫았습니니다", "닫았습니다"),
+        ("n:안내소", "아낸소에서", "안내소에서"),
+    ] {
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let long_ascii = "x".repeat(70);
+        let long_hangul = "한".repeat(100);
+        for source in [
+            format!("🙂 {long_ascii} {typo}. {standard}."),
+            format!("🙂 {typo} {long_ascii}. {standard}."),
+            format!("🙂 {long_hangul} {typo}. {standard}."),
+            format!("🙂 {typo} {long_hangul}. {standard}."),
+        ] {
+            let (morphology, _) = matcher.find_all(&source);
+            let (precision, report) = matcher
+                .find_all_precision_with_report(&source, None)
+                .unwrap();
+            let ranges = |hits: &[RobustMatch]| {
+                hits.iter()
+                    .map(|hit| hit.matched.span.clone())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(ranges(&precision), ranges(&morphology), "{source}");
+            let [recovered, canonical] = precision.as_slice() else {
+                panic!("expected the recovered and standard spans: {source}");
+            };
+            assert_eq!(&source[recovered.matched.span.clone()], typo);
+            assert_eq!(&source[canonical.matched.span.clone()], standard);
+            let evidence = recovered.recovery.as_ref().unwrap();
+            // Incomplete precision preserves the locally verified edit and its physical position.
+            let local = morphology[0].recovery.as_ref().unwrap();
+            assert_eq!(evidence.raw_edit, local.raw_edit);
+            assert_eq!(evidence.analysis_input, local.analysis_input);
+            assert!(evidence.contextual_incomplete);
+            assert_eq!(evidence.verification, RecoveryVerification::Morphology);
+            assert_eq!(report.status, RecoverySearchStatus::VerificationLimit);
+            assert_eq!(report.diagnostics.contextual_window_rejections, 1);
+        }
+    }
+}

@@ -456,25 +456,50 @@ pub(crate) fn adjacent_token_span(
     direction: Direction,
     max_raw_bytes: usize,
 ) -> Result<Option<Range<usize>>, ()> {
+    match checked_adjacent_token_span(bytes, at, direction, max_raw_bytes) {
+        Ok(span) => Ok(span),
+        Err(crate::AnalysisWindowError::RawBytes { .. }) => Ok(None),
+        Err(_) => Err(()),
+    }
+}
+
+pub(crate) fn checked_adjacent_token_span(
+    bytes: &[u8],
+    at: usize,
+    direction: Direction,
+    max_raw_bytes: usize,
+) -> Result<Option<Range<usize>>, crate::AnalysisWindowError> {
+    use crate::AnalysisWindowError;
+    let within_limit = |length| {
+        if length > max_raw_bytes {
+            Err(AnalysisWindowError::RawBytes {
+                minimum: length,
+                limit: max_raw_bytes,
+            })
+        } else {
+            Ok(())
+        }
+    };
     match direction {
         Direction::Previous => {
             let mut end = at;
-            while let Some((start, character)) = previous_character(bytes, end)? {
-                if ends_adjacent_token_context(character)
-                    || at.saturating_sub(start) > max_raw_bytes
-                {
+            while let Some((start, character)) =
+                previous_character(bytes, end).map_err(|()| AnalysisWindowError::InvalidUtf8)?
+            {
+                if ends_adjacent_token_context(character) {
                     return Ok(None);
                 }
+                within_limit(at.saturating_sub(start))?;
                 if is_token_character(character) {
                     break;
                 }
                 end = start;
             }
             let mut start = end;
-            while let Some((previous, character)) = previous_character(bytes, start)? {
-                if at.saturating_sub(previous) > max_raw_bytes {
-                    return Ok(None);
-                }
+            while let Some((previous, character)) =
+                previous_character(bytes, start).map_err(|()| AnalysisWindowError::InvalidUtf8)?
+            {
+                within_limit(at.saturating_sub(previous))?;
                 if !is_token_character(character) {
                     break;
                 }
@@ -484,21 +509,23 @@ pub(crate) fn adjacent_token_span(
         }
         Direction::Next => {
             let mut start = at;
-            while let Some((end, character)) = next_character(bytes, start)? {
-                if ends_adjacent_token_context(character) || end.saturating_sub(at) > max_raw_bytes
-                {
+            while let Some((end, character)) =
+                next_character(bytes, start).map_err(|()| AnalysisWindowError::InvalidUtf8)?
+            {
+                if ends_adjacent_token_context(character) {
                     return Ok(None);
                 }
+                within_limit(end.saturating_sub(at))?;
                 if is_token_character(character) {
                     break;
                 }
                 start = end;
             }
             let mut end = start;
-            while let Some((next, character)) = next_character(bytes, end)? {
-                if next.saturating_sub(at) > max_raw_bytes {
-                    return Ok(None);
-                }
+            while let Some((next, character)) =
+                next_character(bytes, end).map_err(|()| AnalysisWindowError::InvalidUtf8)?
+            {
+                within_limit(next.saturating_sub(at))?;
                 if !is_token_character(character) {
                     break;
                 }
