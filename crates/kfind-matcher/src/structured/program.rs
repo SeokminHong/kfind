@@ -115,6 +115,48 @@ impl SearchProgram {
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus) {
+        let Some(presentation) = view.presentation(source, self.standard.plan().explicit_literal)
+        else {
+            return self.visit_prepared(source, view, diagnostics, emit);
+        };
+
+        let mut formatted = Vec::new();
+        let (_, formatted_status) = self.visit_prepared(source, presentation, diagnostics, |hit| {
+            formatted.push(hit);
+            true
+        });
+        let mut formatted = formatted.into_iter().peekable();
+        let (finished, status) = self.visit_prepared(source, view, diagnostics, |hit| {
+            let span = &hit.routed.matched.span;
+            while formatted.peek().is_some_and(|other| {
+                let range = &other.routed.matched.span;
+                (range.start, range.end) < (span.start, span.end)
+            }) {
+                if !emit(formatted.next().expect("formatted match was inspected")) {
+                    return false;
+                }
+            }
+            while formatted
+                .peek()
+                .is_some_and(|other| other.routed.matched.span == *span)
+            {
+                formatted.next();
+            }
+            emit(hit)
+        });
+        (
+            finished && formatted.all(emit),
+            status.max(formatted_status),
+        )
+    }
+
+    fn visit_prepared(
+        &self,
+        source: &str,
+        view: InputView,
+        diagnostics: &SearchDiagnostics,
         emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
@@ -134,11 +176,17 @@ impl SearchProgram {
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
-        #[cfg_attr(not(feature = "robust"), allow(unused_mut))] mut emit: impl FnMut(
-            Range<usize>,
-        ) -> bool,
+        mut emit: impl FnMut(Range<usize>) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
+        if view
+            .presentation(source, self.standard.plan().explicit_literal)
+            .is_some()
+        {
+            return self.visit_matches(source, view, diagnostics, |hit| {
+                emit(hit.routed.matched.span)
+            });
+        }
         #[cfg(feature = "robust")]
         if let Some(advanced) = &self.advanced {
             return advanced.visit(source, view, diagnostics, |hit| {

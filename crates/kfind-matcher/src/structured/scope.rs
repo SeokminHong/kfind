@@ -16,7 +16,14 @@ impl InputScope {
     /// Resolves presentation hints once per source.
     pub fn for_extension(self, extension: &str) -> InputView {
         let format = match self {
-            Self::Auto | Self::Raw => InputFormat::Raw,
+            Self::Auto => match extension {
+                "mdx" => InputFormat::Markdown,
+                "js" | "jsx" | "ts" | "tsx" | "mjs" | "cjs" | "mts" | "cts" => {
+                    InputFormat::CComments
+                }
+                _ => InputFormat::for_extension(extension),
+            },
+            Self::Raw => InputFormat::Raw,
             Self::Text => InputFormat::Markdown,
             Self::Comments => match extension {
                 "js" | "jsx" | "ts" | "tsx" | "mjs" | "cjs" | "mts" | "cts" => {
@@ -31,6 +38,7 @@ impl InputScope {
         };
         InputView {
             format,
+            auto: self == Self::Auto,
             restrict_to_comments: self == Self::Comments,
             complete_source: true,
             line_local: false,
@@ -42,6 +50,7 @@ impl InputScope {
 #[derive(Clone, Copy, Debug)]
 pub struct InputView {
     format: InputFormat,
+    auto: bool,
     restrict_to_comments: bool,
     complete_source: bool,
     line_local: bool,
@@ -51,6 +60,7 @@ impl From<InputFormat> for InputView {
     fn from(format: InputFormat) -> Self {
         Self {
             format,
+            auto: false,
             restrict_to_comments: false,
             complete_source: true,
             line_local: false,
@@ -73,7 +83,35 @@ impl InputView {
     }
 
     pub fn uses_raw_source(self, literal: bool) -> bool {
-        self.format == InputFormat::Raw || (literal && !self.restrict_to_comments)
+        (literal && !self.restrict_to_comments) || (!self.auto && self.format == InputFormat::Raw)
+    }
+
+    pub(super) fn presentation(self, source: &str, literal: bool) -> Option<Self> {
+        if !self.auto || literal {
+            return None;
+        }
+        let has_markup = source
+            .bytes()
+            .any(|byte| matches!(byte, b'*' | b'_' | b'~' | b'[' | b'&' | b'\\'));
+        let format = match self.format {
+            InputFormat::Raw
+                if source.lines().any(|line| {
+                    let start = line.trim_start_matches([' ', '\t']);
+                    start.starts_with("//") || start.starts_with("/*")
+                }) =>
+            {
+                InputFormat::GenericComments
+            }
+            InputFormat::Raw if has_markup => InputFormat::Markdown,
+            InputFormat::Raw => return None,
+            InputFormat::Markdown if !has_markup && !source.contains('\n') => return None,
+            format => format,
+        };
+        Some(Self {
+            auto: false,
+            format,
+            ..self
+        })
     }
 
     pub fn visit<B>(
@@ -82,7 +120,7 @@ impl InputView {
         literal: bool,
         visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
-        if self.uses_raw_source(literal) {
+        if self.auto || self.uses_raw_source(literal) {
             InputFormat::Raw.visit(source, visit)
         } else if literal {
             comments::visit_physical(source, self.format, self.complete_source, visit)
