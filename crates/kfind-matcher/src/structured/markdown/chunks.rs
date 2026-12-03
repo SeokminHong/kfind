@@ -4,7 +4,24 @@ const TARGET_BLOCK_BYTES: usize = 64 * 1024;
 
 /// Batches paragraphs without reference links, block markup, or delimited content spanning lines.
 pub(super) fn independent_blocks(source: &str) -> Option<impl Iterator<Item = Range<usize>> + '_> {
-    if source.len() <= TARGET_BLOCK_BYTES || !source.lines().all(is_independent_line) {
+    blocks(source, is_independent_line)
+}
+
+pub(super) fn blocks_with_references(
+    source: &str,
+) -> Option<(impl Iterator<Item = Range<usize>> + '_, &str)> {
+    let (content, definitions) = source.rsplit_once("\n\n")?;
+    if definitions.is_empty() || !definitions.lines().all(is_reference_definition) {
+        return None;
+    }
+    Some((blocks(content, is_independent_reference_line)?, definitions))
+}
+
+fn blocks(
+    source: &str,
+    independent_line: impl Fn(&str) -> bool,
+) -> Option<impl Iterator<Item = Range<usize>> + '_> {
+    if source.len() <= TARGET_BLOCK_BYTES || !source.lines().all(independent_line) {
         return None;
     }
 
@@ -22,6 +39,46 @@ pub(super) fn independent_blocks(source: &str) -> Option<impl Iterator<Item = Ra
             None
         }
     }))
+}
+
+fn is_reference_definition(line: &str) -> bool {
+    let Some((label, destination)) = line
+        .strip_prefix('[')
+        .and_then(|line| line.split_once("]:"))
+    else {
+        return false;
+    };
+    let destination = destination.trim_matches([' ', '\t']);
+    simple_label(label) && !destination.is_empty() && !destination.chars().any(char::is_whitespace)
+}
+
+fn simple_label(label: &str) -> bool {
+    !label.is_empty()
+        && label
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
+fn is_independent_reference_line(mut line: &str) -> bool {
+    while let Some((before, reference)) = line.split_once('[') {
+        let Some((text, rest)) = reference.split_once("][") else {
+            return false;
+        };
+        let Some((label, after)) = rest.split_once(']') else {
+            return false;
+        };
+        // Each bracket pair and emphasis run must close within this physical line.
+        if !is_independent_line(before)
+            || !is_independent_line(text)
+            || text.is_empty()
+            || text.contains('[')
+            || !simple_label(label)
+        {
+            return false;
+        }
+        line = after.trim_start_matches([' ', '\t']);
+    }
+    is_independent_line(line)
 }
 
 pub(in super::super) fn is_independent_line(line: &str) -> bool {
