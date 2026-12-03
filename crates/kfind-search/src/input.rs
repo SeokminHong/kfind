@@ -207,7 +207,7 @@ impl InputSearcher {
                 emit,
             );
         }
-        let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
+        let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(path.to_path_buf(), &line_matcher, self.options, emit);
         self.searcher.search_path(&line_matcher, path, &mut sink)?;
         Ok(sink.finish())
@@ -232,7 +232,7 @@ impl InputSearcher {
                 .structured()?
                 .search(matcher, display_path, reader, format, emit);
         }
-        let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
+        let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
         self.searcher
             .search_reader(&line_matcher, reader, &mut sink)?;
@@ -391,19 +391,19 @@ where
             self.result.progress.enumeration = SearchEnumeration::Limited;
         }
         if self.options.capture_records {
-            let (matches, query_atom_indices) = self.matcher.take_line_matches(matched.bytes())?;
+            let evaluation = self.matcher.take_line_matches(matched.bytes())?;
             if let Some(count) = &mut self.result.matched_spans {
-                *count += matches.len() as u64;
+                *count += evaluation.matches.len() as u64;
             }
             return Ok(self.send(SearchRecord::Line(SearchLine {
                 kind: SearchLineKind::Match,
                 line_number: matched.line_number(),
                 absolute_byte_offset: matched.absolute_byte_offset(),
                 bytes: matched.bytes().to_vec(),
-                matches,
-                query_atom_indices,
+                matches: evaluation.matches,
+                query_atom_indices: evaluation.routes,
                 atom_fragments: Vec::new(),
-                evidence: Vec::new(),
+                evidence: evaluation.evidence,
             })));
         }
         Ok(true)
@@ -748,6 +748,50 @@ mod tests {
     }
 
     #[test]
+    fn raw_reader_preserves_alternate_routes_with_details() {
+        let matcher = matcher("(n:길 v:걷다) | (lit:길을 v:걷다)");
+        let search = |capture_details| {
+            search_reader(
+                &matcher,
+                PathBuf::from("<stdin>"),
+                "🙂 길을 걸었다.\n길도 걸었다.".as_bytes(),
+                InputOptions {
+                    format: InputFormatSelection::Explicit(InputFormat::Raw),
+                    capture_details,
+                    ..InputOptions::default()
+                },
+            )
+            .unwrap()
+        };
+        let basic = search(false);
+        let detailed = search(true);
+        assert_eq!(basic.progress, detailed.progress);
+        assert_eq!(detailed.records.len(), 2);
+        for (basic, detailed) in basic.records.iter().zip(&detailed.records) {
+            let (SearchRecord::Line(basic), SearchRecord::Line(detailed)) = (basic, detailed)
+            else {
+                panic!("expected matching lines")
+            };
+            assert_eq!(basic.matches, detailed.matches);
+            assert_eq!(basic.query_atom_indices, detailed.query_atom_indices);
+            assert!(basic.evidence.is_empty());
+            if detailed.line_number == Some(1) {
+                let [evidence] = detailed.evidence.as_slice() else {
+                    panic!("expected evidence for the first match")
+                };
+                assert_eq!(evidence.match_index, 0);
+                let [alternative] = evidence.alternatives.as_slice() else {
+                    panic!("expected one alternate route")
+                };
+                assert_eq!(alternative.routed.query_atom_indices, [2, 3]);
+                assert_eq!(alternative.routed.matched.span, detailed.matches[0].span);
+            } else {
+                assert!(detailed.evidence.is_empty());
+            }
+        }
+    }
+
+    #[test]
     fn raw_anchor_candidates_are_verified_within_their_line() {
         let result = search_reader(
             &matcher("권한"),
@@ -894,7 +938,7 @@ mod tests {
     #[test]
     fn line_match_metadata_handoff_is_one_shot_without_panicking() {
         let matcher = matcher("권한");
-        let line_matcher = LineMatcher::new(&matcher, true);
+        let line_matcher = LineMatcher::new(&matcher, InputOptions::default());
         let found = grep_matcher::Matcher::find_at(&line_matcher, "권한".as_bytes(), 0)
             .expect("line evaluation must succeed");
         assert_eq!(
@@ -905,7 +949,7 @@ mod tests {
         let matches = line_matcher
             .take_line_matches("권한\n".as_bytes())
             .expect("sink must consume the pending line evaluation");
-        assert_eq!(matches.0.len(), 1);
+        assert_eq!(matches.matches.len(), 1);
 
         let error = line_matcher
             .take_line_matches("권한\n".as_bytes())

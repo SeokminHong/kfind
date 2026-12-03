@@ -106,7 +106,9 @@ try {
     const result = await engine.search(source, query, { limit: 1 });
     assert.deepEqual(result, matcher.search(source, { limit: 1 }));
     assert.equal(source.slice(result.matches[0].start, result.matches[0].end), "사용자의 입력을 검증했다");
-    assert.deepEqual(result.progress, { enumeration: "limited", verification: "complete" });
+    assert.deepEqual(result.progress, {
+      enumeration: "limited", verification: "complete", presentationLimited: false,
+    });
 
     const comment = "// 🙂 **사용자**의 입력을\n// 검증**했다**.";
     const comments = matcher.search(comment, { scope: "comments", extension: "ts" });
@@ -130,7 +132,8 @@ try {
   const recoverySource = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";
   const recovered = await engine.search(recoverySource, "adj:아니다", { fuzzy: true, precise: true, scope: "comments", extension: "rs" });
   assert.deepEqual(recovered.progress, {
-    enumeration: "complete", verification: "complete", precisionProfile: "syntax-and-frames",
+    enumeration: "complete", verification: "complete", presentationLimited: false,
+    precisionProfile: "syntax-and-frames",
   });
   assert.equal(recovered.matches.length, 2);
   assert.equal(recovered.matches[0].recovered, undefined);
@@ -163,7 +166,8 @@ try {
     assert.deepEqual(visited, recovered.matches);
     assert.deepEqual(progress, recovered.progress);
     assert.deepEqual(recoveryMatcher.visitMatches(recoverySource, () => false, options), {
-      enumeration: "stopped", verification: "complete", precisionProfile: "syntax-and-frames",
+      enumeration: "stopped", verification: "complete", presentationLimited: false,
+      precisionProfile: "syntax-and-frames",
     });
     const stopWithError = new Error("visitor stopped");
     let calls = 0;

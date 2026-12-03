@@ -25,3 +25,17 @@ node docs/benchmarks/assets/2026-12-04-completed-query-routes/measure.mjs \
 ```
 
 [원래 측정값](assets/2026-12-04-completed-query-routes/observations.json) · [예열 대조](assets/2026-12-04-completed-query-routes/warmed.jsonl)
+
+## Raw CLI의 상세 경로
+
+기준 `4745883832b06a2a6f2c2f0f897796bc0b5dde31`과 후보
+`af6fa9d9`의 릴리스 CLI에 stdin으로 같은 4,000줄을 입력했습니다.
+예열 1회 후 5회 측정한 중앙값은 135.90→137.76 ms입니다. 대표 반환 4,000개의
+해시는 같으며 후보는 상세 대안 경로 2,000개를 추가로 반환합니다.
+[Raw 측정값](assets/2026-12-04-completed-query-routes/raw-stream.json)
+
+```sh
+scripts/benchmark-run.sh run --name kfind-raw-route-output -- node \
+  docs/benchmarks/assets/2026-12-04-completed-query-routes/raw-stream.mjs \
+  RESOURCE_DIRECTORY BASELINE_CLI CANDIDATE_CLI
+```
