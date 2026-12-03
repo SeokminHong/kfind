@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 use kfind_cli::{OutputMode, OutputOptions, OutputWriter};
-use kfind_matcher::{MorphMatcher, SearchStatus};
+use kfind_matcher::MorphMatcher;
 use kfind_query::QueryPlan;
 use kfind_search::{FileRecovery, FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
 use libfuzzer_sys::fuzz_target;
@@ -42,8 +42,7 @@ fuzz_target!(|data: &[u8]| {
         matching_lines: 1,
         matched_spans: Some(matched_spans),
         binary_byte_offset: None,
-        structural_verification_incomplete: false,
-        status: SearchStatus::Complete,
+        progress: Default::default(),
     };
     let options = OutputOptions {
         mode: OutputMode::JsonLines,

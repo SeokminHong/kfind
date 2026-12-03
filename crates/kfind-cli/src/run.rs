@@ -209,18 +209,10 @@ where
             .write_record(path, record, &plan)
             .map_err(output_error_as_io),
         SearchEvent::FileEnd(result) => {
-            if result.status != SearchStatus::Complete {
+            if result.progress.verification != SearchStatus::Complete {
                 stderr.write_all(b"kfind: ")?;
                 write_safe_path(stderr, &result.path)?;
-                writeln!(stderr, ": {}", result.status.as_str())?;
-            } else if result.structural_verification_incomplete {
-                stderr.write_all(b"kfind: ")?;
-                write_safe_path(stderr, &result.path)?;
-                stderr.write_all(b": structural_verification_incomplete: ")?;
-                stderr.write_all(language.select(
-                    "some candidates could not be structurally verified; results may be incomplete\n",
-                    "일부 후보의 구조를 판정하지 못했습니다. 검색 결과가 불완전할 수 있습니다\n",
-                ).as_bytes())?;
+                writeln!(stderr, ": {}", result.progress.verification.as_str())?;
             }
             output.write_file(result, &plan).map_err(output_error_as_io)
         }

@@ -988,7 +988,8 @@ fn incomplete_structural_verification_is_reported_in_every_output_mode() {
             assert!(
                 String::from_utf8(stderr)
                     .unwrap()
-                    .contains("structural_verification_incomplete")
+                    .lines()
+                    .any(|line| line.ends_with(": partial"))
             );
             if suffix.is_empty() {
                 assert!(stdout.is_empty() || mode == "count", "{mode}");
@@ -1017,7 +1018,10 @@ fn structural_diagnostics_do_not_leak_between_files_or_workers() {
         assert_eq!(status, ExitStatus::Error);
         let stderr = String::from_utf8(stderr).unwrap();
         assert_eq!(
-            stderr.matches("structural_verification_incomplete").count(),
+            stderr
+                .lines()
+                .filter(|line| line.ends_with(": partial"))
+                .count(),
             1
         );
         assert!(stderr.contains("bad.txt"));

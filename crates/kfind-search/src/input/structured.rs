@@ -5,8 +5,10 @@ use std::path::{Path, PathBuf};
 
 use grep_matcher::{Match, Matcher, NoCaptures, NoError};
 use grep_searcher::{Searcher, Sink, SinkContext};
-use kfind_matcher::structured::{InputFormat, InputView, ProjectedMatch, SearchProgram};
-use kfind_matcher::{SearchDiagnostics, SearchStatus};
+use kfind_matcher::SearchDiagnostics;
+use kfind_matcher::structured::{
+    InputFormat, InputView, ProjectedMatch, SearchEnumeration, SearchProgram, SearchProgress,
+};
 
 use super::{
     FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
@@ -55,7 +57,12 @@ impl StructuredSearcher {
         emit: impl FnMut(SearchRecord) -> bool,
     ) -> Result<FileSearchResult, InputSearchError> {
         let early_match = Cell::new(None);
-        let prefix_status = Cell::new((SearchStatus::Complete, false));
+        let initial = SearchProgress::new(
+            SearchEnumeration::Complete,
+            matcher.initial_status(),
+            matcher.precision_profile(),
+        );
+        let prefix_progress = Cell::new(initial);
         let prefix = if self.options.stop_after_first_match && !self.options.capture_records {
             format.complete_comments_in_prefix()
         } else {
@@ -74,14 +81,14 @@ impl StructuredSearcher {
             let diagnostics = SearchDiagnostics::default();
             let (finished, status) =
                 matcher.visit_spans(probe_source, probe_view, &diagnostics, |_| false);
-            let (earlier_status, earlier_incomplete) = prefix_status.get();
-            let status = status.max(earlier_status);
-            let incomplete = earlier_incomplete || diagnostics.structural_verification_incomplete();
+            let mut progress = prefix_progress.get();
+            progress.observe_verification(status, &diagnostics);
             if !finished {
-                early_match.set(Some((status, incomplete)));
+                progress.enumeration = SearchEnumeration::Limited;
+                early_match.set(Some(progress));
                 PrefixAction::Match
             } else if consumed > 0 {
-                prefix_status.set((status, incomplete));
+                prefix_progress.set(progress);
                 PrefixAction::Discard(consumed)
             } else {
                 PrefixAction::Keep
@@ -109,14 +116,15 @@ impl StructuredSearcher {
             matching_lines: 0,
             matched_spans: self.options.capture_records.then_some(0),
             binary_byte_offset: decoded.binary_offset,
-            structural_verification_incomplete: false,
-            status: SearchStatus::Complete,
+            progress: prefix_progress.get(),
         };
-        if let Some((status, incomplete)) = early_match.get() {
+        if let Some(progress) = early_match.get() {
             result.matching_lines = 1;
-            result.status = status;
-            result.structural_verification_incomplete = incomplete;
+            result.progress = progress;
             return Ok(result);
+        }
+        if decoded.binary_offset.is_some() {
+            result.progress.enumeration = SearchEnumeration::Stopped;
         }
         let Some(starts) = decoded.line_starts else {
             let mut result = result;
@@ -138,11 +146,11 @@ impl StructuredSearcher {
                 }
                 true
             };
-            let (_, status) = matcher.visit_spans(source, format, &diagnostics, observe);
-            let (earlier_status, earlier_incomplete) = prefix_status.get();
-            result.status = status.max(earlier_status);
-            result.structural_verification_incomplete =
-                earlier_incomplete || diagnostics.structural_verification_incomplete();
+            let (finished, status) = matcher.visit_spans(source, format, &diagnostics, observe);
+            result.progress.observe_verification(status, &diagnostics);
+            if !finished {
+                result.progress.enumeration = SearchEnumeration::Limited;
+            }
             return Ok(result);
         };
         let mut records = Records {
@@ -168,15 +176,16 @@ impl StructuredSearcher {
         } else {
             matcher.visit_matches(source, format, &diagnostics, emit)
         };
-        records.result.status = status;
         if let Some(error) = failed {
             return Err(error);
         }
-        if finished && records.flush() {
-            records.after_context(records.starts.len());
+        if !(finished && records.flush() && records.after_context(records.starts.len())) {
+            records.result.progress.enumeration = SearchEnumeration::Stopped;
         }
-        records.result.structural_verification_incomplete =
-            diagnostics.structural_verification_incomplete();
+        records
+            .result
+            .progress
+            .observe_verification(status, &diagnostics);
         Ok(records.result)
     }
 }

@@ -2,7 +2,7 @@ use std::io::Read;
 use std::path::PathBuf;
 
 use grep_searcher::{Searcher, Sink, SinkContext, SinkMatch};
-use kfind_matcher::structured::{InputFormat, SearchProgram};
+use kfind_matcher::structured::{InputFormat, SearchEnumeration, SearchProgram, SearchProgress};
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
 use super::structured::NeverMatch;
@@ -29,16 +29,21 @@ pub(super) fn search(
         .build()
         .search_reader(NeverMatch, reader, &mut counter)?;
     counter.flush()?;
+    let enumeration = if counter.binary_offset.is_some() {
+        SearchEnumeration::Stopped
+    } else {
+        SearchEnumeration::Complete
+    };
+    let mut progress =
+        SearchProgress::new(enumeration, counter.status, matcher.precision_profile());
+    progress.observe_verification(counter.status, &counter.diagnostics);
     Ok(FileSearchResult {
         path,
         records: Vec::new(),
         matching_lines: counter.matching_lines,
         matched_spans: None,
         binary_byte_offset: counter.binary_offset,
-        structural_verification_incomplete: counter
-            .diagnostics
-            .structural_verification_incomplete(),
-        status: counter.status,
+        progress,
     })
 }
 

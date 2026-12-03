@@ -5,7 +5,8 @@ use grep_searcher::{
 };
 use kfind_matcher::SearchStatus;
 use kfind_matcher::structured::{
-    AtomFragments, InputFormat, InputScope, InputView, ProjectedRecovery, SearchProgram,
+    AtomFragments, InputFormat, InputScope, InputView, ProjectedRecovery, SearchEnumeration,
+    SearchProgram, SearchProgress,
 };
 use kfind_query::PhraseMatch;
 use std::error::Error;
@@ -118,8 +119,7 @@ pub struct FileSearchResult {
     pub matching_lines: u64,
     pub matched_spans: Option<u64>,
     pub binary_byte_offset: Option<u64>,
-    pub structural_verification_incomplete: bool,
-    pub status: SearchStatus,
+    pub progress: SearchProgress,
 }
 
 impl FileSearchResult {
@@ -205,12 +205,7 @@ impl InputSearcher {
             );
         }
         let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
-        let mut sink = MatchSink::new(
-            path.to_path_buf(),
-            &line_matcher,
-            self.options.capture_records,
-            emit,
-        );
+        let mut sink = MatchSink::new(path.to_path_buf(), &line_matcher, self.options, emit);
         self.searcher.search_path(&line_matcher, path, &mut sink)?;
         Ok(sink.finish())
     }
@@ -235,12 +230,7 @@ impl InputSearcher {
                 .search(matcher, display_path, reader, format, emit);
         }
         let line_matcher = LineMatcher::new(matcher, self.options.capture_records);
-        let mut sink = MatchSink::new(
-            display_path,
-            &line_matcher,
-            self.options.capture_records,
-            emit,
-        );
+        let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
         self.searcher
             .search_reader(&line_matcher, reader, &mut sink)?;
         Ok(sink.finish())
@@ -319,7 +309,7 @@ fn decoding_searcher(encoding: InputEncoding) -> Result<SearcherBuilder, InputSe
 struct MatchSink<'a, F> {
     result: FileSearchResult,
     matcher: &'a LineMatcher<'a>,
-    capture_records: bool,
+    options: InputOptions,
     emit: F,
 }
 
@@ -327,32 +317,41 @@ impl<'a, F> MatchSink<'a, F>
 where
     F: FnMut(SearchRecord) -> bool,
 {
-    fn new(path: PathBuf, matcher: &'a LineMatcher<'a>, capture_records: bool, emit: F) -> Self {
+    fn new(path: PathBuf, matcher: &'a LineMatcher<'a>, options: InputOptions, emit: F) -> Self {
         Self {
             result: FileSearchResult {
                 path,
                 records: Vec::new(),
                 matching_lines: 0,
-                matched_spans: capture_records.then_some(0),
+                matched_spans: options.capture_records.then_some(0),
                 binary_byte_offset: None,
-                structural_verification_incomplete: false,
-                status: SearchStatus::Complete,
+                progress: SearchProgress::new(
+                    SearchEnumeration::Complete,
+                    SearchStatus::Complete,
+                    matcher.precision_profile(),
+                ),
             },
             matcher,
-            capture_records,
+            options,
             emit,
         }
     }
 
     fn finish(mut self) -> FileSearchResult {
-        self.result.structural_verification_incomplete =
-            self.matcher.structural_verification_incomplete();
-        self.result.status = self.matcher.status();
+        self.matcher.finish_verification(&mut self.result.progress);
         self.result
     }
 
+    fn send(&mut self, record: SearchRecord) -> bool {
+        let proceed = (self.emit)(record);
+        if !proceed {
+            self.result.progress.enumeration = SearchEnumeration::Stopped;
+        }
+        proceed
+    }
+
     fn emit_context(&mut self, context: &SinkContext<'_>) -> bool {
-        if !self.capture_records {
+        if !self.options.capture_records {
             return true;
         }
         let kind = match context.kind() {
@@ -360,7 +359,7 @@ where
             SinkContextKind::After => SearchLineKind::AfterContext,
             SinkContextKind::Other => SearchLineKind::OtherContext,
         };
-        (self.emit)(SearchRecord::Line(SearchLine {
+        self.send(SearchRecord::Line(SearchLine {
             kind,
             line_number: context.line_number(),
             absolute_byte_offset: context.absolute_byte_offset(),
@@ -385,12 +384,15 @@ where
         matched: &SinkMatch<'_>,
     ) -> Result<bool, Self::Error> {
         self.result.matching_lines += 1;
-        if self.capture_records {
+        if self.options.stop_after_first_match {
+            self.result.progress.enumeration = SearchEnumeration::Limited;
+        }
+        if self.options.capture_records {
             let (matches, query_atom_indices) = self.matcher.take_line_matches(matched.bytes())?;
             if let Some(count) = &mut self.result.matched_spans {
                 *count += matches.len() as u64;
             }
-            return Ok((self.emit)(SearchRecord::Line(SearchLine {
+            return Ok(self.send(SearchRecord::Line(SearchLine {
                 kind: SearchLineKind::Match,
                 line_number: matched.line_number(),
                 absolute_byte_offset: matched.absolute_byte_offset(),
@@ -413,8 +415,8 @@ where
     }
 
     fn context_break(&mut self, _searcher: &Searcher) -> Result<bool, Self::Error> {
-        if self.capture_records {
-            return Ok((self.emit)(SearchRecord::ContextBreak));
+        if self.options.capture_records {
+            return Ok(self.send(SearchRecord::ContextBreak));
         }
         Ok(true)
     }
@@ -427,6 +429,7 @@ where
         self.result
             .binary_byte_offset
             .get_or_insert(binary_byte_offset);
+        self.result.progress.enumeration = SearchEnumeration::Stopped;
         Ok(false)
     }
 }
@@ -539,6 +542,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(result.matching_lines, 1);
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
         assert_eq!(result.matched_spans, Some(1));
         let SearchRecord::Line(line) = &result.records[0] else {
             panic!("expected matching line")
@@ -564,7 +568,9 @@ mod tests {
                 TailReadError(std::io::Cursor::new(input.clone())),
             );
             if quiet {
-                assert_eq!(result.unwrap().matching_lines, 1);
+                let result = result.unwrap();
+                assert_eq!(result.matching_lines, 1);
+                assert_eq!(result.progress.enumeration, SearchEnumeration::Limited);
             } else {
                 assert!(
                     matches!(result, Err(InputSearchError::Io(error)) if error.to_string().contains("unexpected read beyond the test prefix"))
@@ -601,7 +607,9 @@ mod tests {
                 },
             );
             if closes_before_tail {
-                assert_eq!(result.unwrap().matching_lines, 1);
+                let result = result.unwrap();
+                assert_eq!(result.matching_lines, 1);
+                assert_eq!(result.progress.enumeration, SearchEnumeration::Limited);
             } else {
                 assert!(
                     matches!(result, Err(InputSearchError::Io(error)) if error.to_string().contains("unexpected read beyond the test prefix"))
@@ -633,11 +641,7 @@ mod tests {
         let count = run(false);
         assert_eq!(records.matching_lines, 2);
         assert_eq!(count.matching_lines, records.matching_lines);
-        assert_eq!(count.status, records.status);
-        assert_eq!(
-            count.structural_verification_incomplete,
-            records.structural_verification_incomplete
-        );
+        assert_eq!(count.progress, records.progress);
     }
 
     #[test]
@@ -710,6 +714,34 @@ mod tests {
 
         assert!(!result.has_match());
         assert_eq!(result.binary_byte_offset, Some(0));
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Stopped);
+    }
+
+    #[test]
+    fn record_visitors_report_stopped_for_raw_and_projected_search() {
+        let plan = matcher("걷다");
+        for scope in [InputScope::Raw, InputScope::Text] {
+            let mut searcher = InputSearcher::new(InputOptions {
+                format: InputFormatSelection::Scope(scope),
+                ..InputOptions::default()
+            })
+            .unwrap();
+            let mut received = Vec::new();
+            let result = searcher
+                .search_reader_stream(
+                    &plan,
+                    PathBuf::from("source.md"),
+                    "길을 걸었다.\n\n다시 걸었다.".as_bytes(),
+                    |record| {
+                        received.push(record);
+                        false
+                    },
+                )
+                .unwrap();
+            assert_eq!(received.len(), 1);
+            assert_eq!(result.progress.enumeration, SearchEnumeration::Stopped);
+            assert_eq!(result.progress.verification, SearchStatus::Complete);
+        }
     }
 
     #[test]
