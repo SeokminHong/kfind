@@ -6,7 +6,7 @@
 
 Browser condition은 bundler ESM WASM을, Node condition은 CommonJS WASM target을 선택합니다. 두 target은 같은 TypeScript declaration을 공유합니다.
 
-`@kfind/kfind`는 Core와 경량 CLI를 제공합니다. 2.0 후보의 별도 `@kfind/contextual`은 엔진의 `compileContextual`과 `PredicateFrameResource` 클래스를 제공합니다. 각 바인딩에서 객체를 만들고 리소스 bytes를 공유합니다. 직접 빌드한 web WASM 바인딩은 기본 export인 초기화 함수를 먼저 호출한 뒤 `Kfind`를 생성합니다.
+`@kfind/kfind`는 Core와 경량 CLI를 제공합니다. 별도 패키지 `@kfind/contextual`은 엔진의 `compileContextual`과 `PredicateFrameResource` 클래스를 제공합니다. 각 바인딩에서 객체를 만들고 리소스 bytes를 공유합니다. 직접 빌드한 web WASM 바인딩은 기본 export인 초기화 함수를 먼저 호출한 뒤 `Kfind`를 생성합니다.
 
 정적 asset은 raw subpath와 `new URL(relative, import.meta.url)` 기반의 `@kfind/kfind/assets` module로 export합니다. Node.js에서는 설치된 패키지의 `file:` URL을, 이를 지원하는 브라우저 bundler에서는 content hash가 붙은 정적 asset URL을 반환합니다.
 
@@ -58,7 +58,36 @@ try {
 
 `compileContextual(query, options)`으로 만든 매처는 `findAllSyntaxPrecision(text)`와 `findAllPrecision(text, frames)`로 기본 일치를 반환합니다. `findAllSyntaxSummary(text, true)`와 `findAllSummary(text, frames, true)`는 정밀 판정을 적용한 요약을, `findAllWithSyntax(text, true)`와 `findAll(text, frames, true)`는 상세 근거를 반환합니다. 요약·상세의 정밀 인자를 생략하면 기본 Smart 결과에서 문맥 판정을 조사할 수 있습니다.
 
-Robust 또는 All을 직접 빌드한 WASM은 `compileRobust(query, 'exploratory', options)`와 `findAll(text, true)`로 복구된 범위와 편집 근거를 제공하며, All은 Syntax·Frame 결합도 제공합니다. [설치와 실행 예제](/guide/migration-2#contextual) · [자원 수명과 빌드 프로필](/internals/resources)
+Robust 또는 All을 직접 빌드한 WASM은 `compileRobust(query, 'exploratory', options)`와 `findAll(text, true)`로 복구된 범위와 편집 근거를 제공하며, All은 Syntax·Frame 결합도 제공합니다. [자원 수명과 빌드 프로필](/internals/resources)
+
+다음 Node.js 예제는 Core 패키지의 성분 리소스를 읽어 Syntax를 실행한 뒤, `krdict.kfpf`를 적재해 Frame 요약을 반환합니다.
+
+```javascript
+import { readFile } from 'node:fs/promises';
+import { Kfind, PredicateFrameResource } from '@kfind/contextual';
+import { componentResourceFileUrl } from '@kfind/kfind/assets';
+
+const engine = Kfind.withResources({
+  component: await readFile(componentResourceFileUrl),
+});
+try {
+  const matcher = engine.compileContextual('v:먹다');
+  try {
+    const text = '사과를 먹고 밥을 먹었다.';
+    console.log(matcher.findAllSyntaxPrecision(text));
+    const frames = new PredicateFrameResource(await readFile('./krdict.kfpf'));
+    try {
+      console.log(matcher.findAllSummary(text, frames, true));
+    } finally {
+      frames.free();
+    }
+  } finally {
+    matcher.free();
+  }
+} finally {
+  engine.free();
+}
+```
 
 ## 외부 인덱스 후보 조회 [#candidate-plan]
 

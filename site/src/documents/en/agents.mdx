@@ -4,15 +4,13 @@
 
 <Lead>
 
-Move morphology search out of repeated model reasoning. Explicit [POS](/reference/glossary#part-of-speech) queries and JSON Lines give Codex, Claude Code, and Gemini CLI reproducible results.
+Codex, Claude Code, and Gemini CLI can run the native CLI with explicit [part-of-speech](/reference/glossary#part-of-speech) queries and read original ranges and rule evidence from JSON Lines.
 
 </Lead>
 
 ## Search primitive [#search-primitive]
 
-Literal search requires an agent to enumerate inflections for every task. A [query](/reference/glossary#query) for `걷다` may need `걷고`, `걸어`, and `걸었다`. kfind compiles the [lemma](/reference/glossary#lemma) and POS into one plan, so identical input produces the same candidates and rule [provenance](/reference/glossary#provenance).
-
-kfind does not select a word sense. The agent reads the code around each broadly recalled span and keeps the candidates relevant to the task. Separating morphology from context makes the search reproducible without removing contextual judgment from the agent.
+A given [lemma](/reference/glossary#lemma) and part of speech compile to the same [search plan](/reference/glossary#query-plan) with the same dictionary and options. Results carry original ranges and [morphological rules](/reference/glossary#provenance). The agent reads the code and documentation around each range to decide which matches matter for the task.
 
 ## Recommended workflow [#recommended-workflow]
 

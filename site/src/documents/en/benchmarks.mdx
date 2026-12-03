@@ -8,7 +8,7 @@ Morphology quality and execution cost are measured as separate workloads. Every 
 
 </Lead>
 
-The Native candidate was measured at `55be7ba4`. The structural verification fix was tested at `1b91f98c`, whose product tree matches `db4b40d3` recorded in the report. Returned ranges and diagnostics were checked again on frozen standard, contextual, and recovery inputs. Each result below retains its measurement revision. [Final verification](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [Snapshot](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/report.json) · [Raw observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/observations.jsonl.gz)
+Each table groups results that share a dataset and scoring criteria. Separate tables identify runs with different revisions or resources.
 
 ## Evaluation scope [#evaluation-scope]
 
@@ -104,7 +104,7 @@ The workload suite measures setup, repeated queries, and document updates across
 
 See the [comprehensive report and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-02-search-workflows.md) for versions, input sizes, query semantics, environments, and cumulative costs.
 
-## 2.0.0 release candidate [#release-2-0]
+## Contextual precision [#release-2-0]
 
 Contextual precision is evaluated on cases where argument attribution competes. Both cohorts have zero contract reviews.
 
@@ -118,6 +118,8 @@ Contextual precision is evaluated on cases where argument attribution competes. 
 [Performance and distribution sizes](/benchmarks/performance) · [Contextual precision audit](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-contextual-release-audit.md)
 
 ## Source evidence [#source-evidence]
+
+The Native Canonical, query-matrix, and KSL-overlap measurements use source revision `55be7ba4`. The output-range and diagnostic parity check used `1b91f98c`, which has the same product tree as `db4b40d3`. [Structural verification check](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [Snapshot](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/report.json) · [Raw observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/release-2.0.0-rc.1-optimized/observations.jsonl.gz)
 
 [The enumerative quotative range audit](https://github.com/kfind-project/kfind/blob/d22c9746bbe05b21e118c722ece75d4905900b48/docs/benchmarks/2026-12-03-enumerative-quotative.md) is a separate follow-up for `-ㄴ다거나/-는다거나/-다거나`. It scores exact line, core, and token ranges for nine standard targets in translated technical documentation. Those targets are outside the Canonical and KSL denominators.
 

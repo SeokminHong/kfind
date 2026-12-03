@@ -6,7 +6,7 @@
 
 The browser condition selects bundler ESM WASM; the Node condition selects the CommonJS WASM target. Both share the same TypeScript declarations.
 
-`@kfind/kfind` provides Core and the lightweight CLI. The separate 2.0 candidate package `@kfind/contextual` provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.
+`@kfind/kfind` provides Core and the lightweight CLI. The separate `@kfind/contextual` package provides `compileContextual` on its engine and the `PredicateFrameResource` class. Construct objects in their respective bindings and share the resource bytes. With self-built web WASM bindings, call the default initializer before constructing `Kfind`.
 
 Static assets are exported through raw subpaths and the `@kfind/kfind/assets` module based on `new URL(relative, import.meta.url)`. The module resolves to an installed-package `file:` URL in Node.js and a content-hashed static asset URL in browser bundlers that support this pattern.
 
@@ -58,7 +58,36 @@ try {
 
 On a matcher created with `compileContextual(query, options)`, `findAllSyntaxPrecision(text)` and `findAllPrecision(text, frames)` return basic matches. `findAllSyntaxSummary(text, true)` and `findAllSummary(text, frames, true)` return filtered summaries. `findAllWithSyntax(text, true)` and `findAll(text, frames, true)` return detailed evidence. Omit the precision argument on summary and evidence calls to inspect contextual decisions on the basic Smart results.
 
-Self-built Robust and All WASM profiles expose `compileRobust(query, 'exploratory', options)` and `findAll(text, true)` for recovered ranges and edit evidence. All also supports combining recovery with Syntax or Frame. [Runnable examples](/guide/migration-2#contextual) · [Resource lifecycle and build profiles](/internals/resources)
+Self-built Robust and All WASM profiles expose `compileRobust(query, 'exploratory', options)` and `findAll(text, true)` for recovered ranges and edit evidence. All also supports combining recovery with Syntax or Frame. [Resource lifecycle and build profiles](/internals/resources)
+
+The Node.js example reads the component resource from the Core package, runs Syntax, and then loads `krdict.kfpf` to return a Frame summary.
+
+```javascript
+import { readFile } from 'node:fs/promises';
+import { Kfind, PredicateFrameResource } from '@kfind/contextual';
+import { componentResourceFileUrl } from '@kfind/kfind/assets';
+
+const engine = Kfind.withResources({
+  component: await readFile(componentResourceFileUrl),
+});
+try {
+  const matcher = engine.compileContextual('v:먹다');
+  try {
+    const text = '사과를 먹고 밥을 먹었다.';
+    console.log(matcher.findAllSyntaxPrecision(text));
+    const frames = new PredicateFrameResource(await readFile('./krdict.kfpf'));
+    try {
+      console.log(matcher.findAllSummary(text, frames, true));
+    } finally {
+      frames.free();
+    }
+  } finally {
+    matcher.free();
+  }
+} finally {
+  engine.free();
+}
+```
 
 ## Candidate retrieval [#candidate-plan]
 

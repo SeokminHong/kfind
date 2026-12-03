@@ -1,18 +1,18 @@
 <Eyebrow>BENCHMARKS · RECORDS</Eyebrow>
 
-# Historical reports
+# Benchmark reports
 
 ## Report structure [#reports]
 
-Dated Markdown under `docs/benchmarks` preserves the purpose, revisions, environment, inputs, commands, raw results, and interpretation. Baseline-candidate deltas appear only there.
+The [source reports](https://github.com/kfind-project/kfind/tree/main/docs/benchmarks) record revisions, environments, inputs, commands, and baseline comparisons by date.
 
 Quality reports include case-level dispositions and unclassified counts.
 
-## Site snapshot [#snapshots]
+## Archived quality charts [#snapshots]
 
-The site exports only the fields consumed by charts into `site-morphology.json` and `site-search-baseline.json`. Each snapshot retains its source revision and report SHA-256.
+The `site-morphology.json` and `site-search-baseline.json` snapshots contain chart data, the measured revision, and the source report's SHA-256.
 
-The frozen morphology charts below use the revision shown in the snapshot. The [benchmark overview](/benchmarks) presents the release-validation cohorts.
+These charts show results at the revisions and inputs named in their snapshots. The [benchmark overview](/benchmarks) may use different conditions.
 
 <BenchmarkSourceEvidence />
 
@@ -22,8 +22,6 @@ The frozen morphology charts below use the revision shown in the snapshot. The [
 
 <MorphologyEvidence workload="robustness" />
 
-## Retention contract [#retention]
+## Raw observations [#retention]
 
-Unfavorable results, rejected experiments, and measurement noise remain in reports. Experimental instrumentation need not stay in product code.
-
-The current README and technical documentation describe only the present contract, without prior-state or improvement narratives.
+The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.

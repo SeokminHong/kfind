@@ -4,9 +4,9 @@
 
 ## Normalization [#normalization]
 
-`nfc` compares the query and source in NFC. `canonical` searches both NFC and NFD; `none` preserves the input code-point sequence.
+`nfc` looks for NFC anchors in the source bytes. `canonical` searches both NFC and NFD forms of each anchor. `none` takes the input bytes as given.
 
-Normalized buffers exist only for matching. Output surfaces are never replaced with normalized strings.
+Canonical search normalizes only a bounded suffix when it needs to consume particles or endings. The matcher maps that suffix back to source offsets and returns the original spelling.
 
 ## Coordinate systems [#coordinates]
 
@@ -16,6 +16,6 @@ CLI line and column values follow the contract of each execution surface. The np
 
 ## Source spans [#source-spans]
 
-Normalization maps track the original byte or UTF-16 range for every normalized scalar. Spans never split a combining sequence or emoji encoding.
+Normalization maps convert verified boundaries back to original offsets. Canonical search rejects an end before a medial or final jamo that completes the same Hangul syllable. The JavaScript API rejects starting offsets inside surrogate pairs.
 
-Phrase spans combine the original ranges of the first and last atoms. Provenance core and token spans use the same coordinate system.
+A phrase starts at the core of its first atom and ends at the last atom's consumed boundary. Each atom's `core` and `token` ranges use the same coordinate system.

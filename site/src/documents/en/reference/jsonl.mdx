@@ -4,18 +4,18 @@
 
 ## Record [#record]
 
-Native records contain `type`, `path`, `line`, `text`, and `spans`. The npm records contain `path`, `line`, `column`, `start`, `end`, `surface`, and `atoms`.
+A native match record contains `type: "match"`, `path`, `line`, `text`, and `spans`. The matched text is at `spans[].surface`. The npm CLI returns `path`, `line`, `column`, `start`, `end`, `surface`, and `atoms` as top-level fields.
 
 Every object ends with LF; diagnostics remain on stderr.
 
 ## Spans [#spans]
 
-Native UTF-8 text uses `utf8-bytes`; raw byte text uses `bytes`. npm offsets and columns use UTF-16 code units.
+The native `offset_unit` is `utf8-bytes` for UTF-8 text and `bytes` for binary input. The npm CLI reports offsets and columns in UTF-16 code units.
 
 Core covers the query lemma; token may extend through consumed particles and endings.
 
 ## Provenance [#provenance]
 
-An origin preserves lemma, POS, and ordered `rules`, or `analysisIndex` and `rulePath`. One atom may have several origins.
+An atom can have several origins. Native records provide `analysis_index`, `lemma`, `pos`, and `rules` for each origin. npm records provide `analysisIndex` and `rulePath`.
 
-Consumers may ignore unknown fields but must inspect coordinate encoding before slicing source.
+Use the corresponding coordinate unit when slicing the original input.
