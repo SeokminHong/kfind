@@ -1,6 +1,6 @@
 use std::ops::{ControlFlow, Range};
 
-use pulldown_cmark::{BrokenLink, Event, LinkType, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{BrokenLink, Event, LinkType, Options, Parser, RefDefs, Tag, TagEnd};
 
 use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
@@ -13,6 +13,12 @@ pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_indepe
 const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)
     .union(Options::ENABLE_TASKLISTS);
+
+enum References<'definitions, 'source> {
+    Document,
+    Shared(&'definitions RefDefs<'source>),
+    DisplayText,
+}
 
 /// Independent source regions may each use the parser's input budget.
 pub(super) fn fits_parser_budget(source: &str, line_local: bool) -> bool {
@@ -38,10 +44,14 @@ pub(super) fn visit_regions<B>(
     if line_local {
         if let Some(chunks) = chunks::independent_blocks(source) {
             for range in chunks {
-                visit(&source[range.clone()], &mut |mut region| {
-                    region.shift_source(range.start);
-                    emit(region)
-                })?;
+                visit(
+                    &source[range.clone()],
+                    References::Document,
+                    &mut |mut region| {
+                        region.shift_source(range.start);
+                        emit(region)
+                    },
+                )?;
             }
             return ControlFlow::Continue(());
         }
@@ -50,56 +60,54 @@ pub(super) fn visit_regions<B>(
             if definitions.next().is_none() {
                 let definitions = definitions.reference_definitions();
                 for range in chunks {
-                    let block = &source[range.clone()];
-                    let parser = Parser::new_with_broken_link_callback(
-                        block,
-                        OPTIONS,
-                        Some(|link: BrokenLink<'_>| {
-                            definitions.get(&link.reference).map(|definition| {
-                                (
-                                    definition.dest.clone(),
-                                    definition.title.clone().unwrap_or_else(|| "".into()),
-                                )
-                            })
-                        }),
-                    );
-                    visit_events(block, parser.into_offset_iter(), |mut region| {
-                        region.shift_source(range.start);
-                        emit(region)
-                    })?;
+                    visit(
+                        &source[range.clone()],
+                        References::Shared(definitions),
+                        &mut |mut region| {
+                            region.shift_source(range.start);
+                            emit(region)
+                        },
+                    )?;
                 }
                 return ControlFlow::Continue(());
             }
         }
     }
-    visit(source, emit)
+    visit(source, References::Document, emit)
 }
 
-fn visit<B>(
-    source: &str,
-    visit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
-) -> ControlFlow<B> {
-    visit_events(
-        source,
-        Parser::new_ext(source, OPTIONS).into_offset_iter(),
-        visit,
-    )
-}
-
-pub(super) fn visit_local<B>(
-    source: &str,
-    emit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+fn visit<'source, B>(
+    source: &'source str,
+    references: References<'_, 'source>,
+    visit: &mut dyn FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let parser = Parser::new_with_broken_link_callback(
         source,
         OPTIONS,
-        Some(|link: BrokenLink<'_>| {
-            // The explicit label is sufficient to identify the display text.
-            matches!(link.link_type, LinkType::Reference | LinkType::Collapsed)
-                .then(|| ("".into(), "".into()))
+        Some(|link: BrokenLink<'source>| match references {
+            References::Document => None,
+            References::Shared(definitions) => definitions.get(&link.reference).map(|definition| {
+                (
+                    definition.dest.clone(),
+                    definition.title.clone().unwrap_or_else(|| "".into()),
+                )
+            }),
+            References::DisplayText => {
+                // The explicit label is sufficient to identify the display text.
+                matches!(link.link_type, LinkType::Reference | LinkType::Collapsed)
+                    .then(|| ("".into(), "".into()))
+            }
         }),
-    );
-    visit_events(source, parser.into_offset_iter(), emit)
+    )
+    .into_offset_iter();
+    visit_events(source, parser, visit)
+}
+
+pub(super) fn visit_local<B>(
+    source: &str,
+    emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    visit(source, References::DisplayText, emit)
 }
 
 fn visit_events<'source, B>(

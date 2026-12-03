@@ -149,9 +149,15 @@ impl SearchProgram {
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
-        emit: impl FnMut(ProjectedMatch) -> bool,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
-        self.visit_in_scope(source, view, diagnostics, ProjectionDetails::Origins, emit)
+        self.visit_in_scope(
+            source,
+            view,
+            diagnostics,
+            ProjectionDetails::Origins,
+            &mut emit,
+        )
     }
 
     pub fn visit_source_matches(
@@ -160,14 +166,14 @@ impl SearchProgram {
         view: InputView,
         diagnostics: &SearchDiagnostics,
         details: bool,
-        emit: impl FnMut(ProjectedMatch) -> bool,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let details = if details {
             ProjectionDetails::All
         } else {
             ProjectionDetails::Spans
         };
-        self.visit_in_scope(source, view, diagnostics, details, emit)
+        self.visit_in_scope(source, view, diagnostics, details, &mut emit)
     }
 
     fn visit_in_scope(
@@ -176,7 +182,7 @@ impl SearchProgram {
         view: InputView,
         diagnostics: &SearchDiagnostics,
         details: ProjectionDetails,
-        mut emit: impl FnMut(ProjectedMatch) -> bool,
+        emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
         let Some(presentation) = view.presentation(source, self.standard.plan().explicit_literal)
@@ -195,7 +201,7 @@ impl SearchProgram {
                     view.local_markdown().at(range.start),
                     diagnostics,
                     details,
-                    &mut emit,
+                    &mut *emit,
                 );
                 status = status.max(batch_status);
                 finished
@@ -209,7 +215,7 @@ impl SearchProgram {
             return self.visit_presentation(
                 source,
                 raw,
-                markdown::local_batches(source).map(|range| {
+                &mut markdown::local_batches(source).map(|range| {
                     (
                         &source[range.clone()],
                         presentation.local_markdown().at(range.start),
@@ -225,10 +231,10 @@ impl SearchProgram {
             let (finished, batch_status) = self.visit_presentation(
                 &source[range.clone()],
                 raw.at(range.start),
-                std::iter::once((&source[range.clone()], presentation.at(range.start))),
+                &mut std::iter::once((&source[range.clone()], presentation.at(range.start))),
                 diagnostics,
                 details,
-                &mut emit,
+                emit,
             );
             status = status.max(batch_status);
             if finished {
@@ -242,7 +248,7 @@ impl SearchProgram {
             None => self.visit_presentation(
                 source,
                 raw,
-                std::iter::once((source, presentation)),
+                &mut std::iter::once((source, presentation)),
                 diagnostics,
                 details,
                 emit,
@@ -254,10 +260,10 @@ impl SearchProgram {
         &self,
         source: &'source str,
         raw: InputView,
-        regions: impl Iterator<Item = (&'source str, InputView)>,
+        regions: &mut dyn Iterator<Item = (&'source str, InputView)>,
         diagnostics: &SearchDiagnostics,
         details: ProjectionDetails,
-        mut emit: impl FnMut(ProjectedMatch) -> bool,
+        emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let mut formatted_status = self.initial_status();
         let mut formatted = regions
@@ -360,7 +366,7 @@ impl SearchProgram {
                 view,
                 diagnostics,
                 ProjectionDetails::Spans,
-                |hit| emit(hit.routed.matched.span),
+                &mut |hit| emit(hit.routed.matched.span),
             );
         }
         let view = view.raw_pass();

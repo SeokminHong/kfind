@@ -259,7 +259,7 @@ impl InputView {
         literal: bool,
         mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
-        let visit = |mut region: LogicalRegion<'_>| {
+        let mut visit = |mut region: LogicalRegion<'_>| {
             region.shift_source(self.offset);
             visit(region)
         };
@@ -270,7 +270,7 @@ impl InputView {
         } else if !self.complete_source {
             comments::visit(source, self.format, false, self.line_local, visit)
         } else if self.local_markdown {
-            markdown::visit_local(source, visit)
+            markdown::visit_local(source, &mut visit)
         } else {
             self.format.visit_regions(source, self.line_local, visit)
         }
