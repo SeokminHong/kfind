@@ -6,6 +6,7 @@ use aho_corasick::{AhoCorasick, AhoCorasickBuilder, FindOverlappingIter, MatchKi
 use memchr::memmem::Finder;
 
 const LAZY_AUTOMATON_WORK_BYTES: usize = 256 * 1024;
+const MIN_AUTOMATON_INPUT_BYTES: usize = 1024;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AnchorHit {
@@ -204,7 +205,11 @@ fn automaton_for_search<'a>(
         })
         .unwrap_or_else(|current| current);
     let total_work = previous_work.saturating_add(work_bytes);
-    (total_work >= LAZY_AUTOMATON_WORK_BYTES)
+    // Building an automaton also scales with the number of anchors. A large
+    // plan needs to see enough source even when one short search costs many scans.
+    let promotion_work =
+        LAZY_AUTOMATON_WORK_BYTES.max(MIN_AUTOMATON_INPUT_BYTES.saturating_mul(finders.len()));
+    (total_work >= promotion_work)
         .then(|| automaton.get_or_init(|| build_automaton(finders, max_memory_bytes)))
         .and_then(Option::as_ref)
 }
@@ -473,6 +478,26 @@ mod tests {
         let AnchorEngine::Many { automaton, .. } = &matcher else {
             panic!("two anchors must use the adaptive engine");
         };
+        assert!(automaton.get().is_some_and(Option::is_some));
+    }
+
+    #[test]
+    fn short_inputs_amortize_a_large_plan_without_changing_hits() {
+        let values = (0..1_024)
+            .map(|index| format!("anchor{index}").into_bytes().into_boxed_slice())
+            .collect::<Vec<_>>();
+        let matcher = AnchorEngine::new(&values).unwrap();
+        let AnchorEngine::Many { automaton, .. } = &matcher else {
+            panic!("the large plan must use the adaptive engine");
+        };
+        let mut input = b"anchor18 anchor1023".to_vec();
+        input.resize(LAZY_AUTOMATON_WORK_BYTES / values.len(), b' ');
+        let direct = matcher.find_overlapping(&input, 0);
+        assert!(!direct.is_empty());
+        assert!(automaton.get().is_none());
+
+        input.resize(MIN_AUTOMATON_INPUT_BYTES, b' ');
+        assert_eq!(matcher.find_overlapping(&input, 0), direct);
         assert!(automaton.get().is_some_and(Option::is_some));
     }
 
