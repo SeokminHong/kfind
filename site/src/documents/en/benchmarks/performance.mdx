@@ -39,7 +39,7 @@ Lock wait and build time are excluded from workload time. They remain part of th
 
 ### Native execution cost by policy [#native-policies]
 
-At measured source `55be7ba4`, approximately 2 MiB of natural text was supplied as separate documents. Values are medians of five fresh processes. Initialization is measured separately from reading resources. Query p50 covers search across the documents for queries supported by that policy. Syntax and Frame exclude one unsupported compound query, so throughput is not directly comparable across policies.
+At measured source `55be7ba4`, approximately 2 MiB of natural text was supplied as separate documents. Values are medians of five fresh processes. Initialization is measured separately from reading resources. Query p50 includes compilation, search across the documents, and result collection for supported queries. Syntax and Frame exclude one unsupported compound query, so throughput is not directly comparable across policies.
 
 | Policy           | Initialization (ms) | Query p50 (ms) | Queries/s | Peak RSS (MiB) |
 | ---------------- | ------------------: | -------------: | --------: | -------------: |
