@@ -4,7 +4,7 @@
 
 ## Package exports [#exports]
 
-Browser bundlers and Node.js ES modules can use `createKfind()`. CommonJS `require` exposes the existing `Kfind` and `Matcher` bindings.
+Browser bundlers and Node.js ES modules use `createKfind()`. The package's `/expert` entry point provides the resource-building and research bindings.
 
 ```javascript
 import { createKfind } from '@kfind/kfind';
@@ -43,7 +43,7 @@ The component index supplies detailed POS tags, internal component spans, and ad
 - [Asset self-hosting operations](/reference/resources#npm-assets)
 
 ```javascript
-import { Kfind } from '@kfind/kfind';
+import { Kfind } from '@kfind/kfind/expert';
 import { componentResourceFileUrl } from '@kfind/kfind/assets';
 
 const response = await fetch(componentResourceFileUrl);
@@ -63,7 +63,7 @@ Callers read resources and pass them as strings or `Uint8Array` values.
 The defaults are Smart, Inflection, and NFC. This example uses the embedded lexicon. Applications can pass external dictionaries and component data to `Kfind.withResources` and reuse the engine.
 
 ```javascript
-import { Kfind } from '@kfind/kfind';
+import { Kfind } from '@kfind/kfind/expert';
 
 const engine = new Kfind();
 const matcher = engine.compile('v:걷다');

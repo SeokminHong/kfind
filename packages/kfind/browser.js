@@ -7,8 +7,6 @@ import {
 } from "./assets.js";
 import { createSearchEngine } from "./search.js";
 
-export * from "./generated/kfind.js";
-
 async function fetchResource(url) {
   const response = await fetch(url);
   if (!response.ok) {

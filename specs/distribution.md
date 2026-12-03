@@ -474,7 +474,9 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
   `npx @kfind/kfind QUERY [PATH ...]`와 로컬 설치 뒤 `kfind QUERY [PATH ...]`를 지원한다.
   이를 위해 게시 산출물에는 `wasm-pack`의 `nodejs` target도 별도 디렉터리에 포함한다.
   package export는 Node.js에서 이 target을, browser bundler에서 bundler target을 선택하며
-  두 target은 같은 Rust source와 공개 JavaScript API에서 생성한다.
+  두 target은 같은 Rust source와 공개 JavaScript API에서 생성한다. 기본 진입점은
+  `createKfind()`를 제공한다. 리소스 구성과 분석 조사에 쓰는 바인딩은
+  `@kfind/kfind/expert`에서 가져온다.
 - npm CLI는 query, path와 `--exact`, `--broad`, `--derived`, `--max-gap`,
   `--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw` 및 `--json`을
   받는다. Rust 검색 프로그램의 질의 컴파일과 원문 범위 검색을 실행한다.

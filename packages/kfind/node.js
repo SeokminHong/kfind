@@ -9,9 +9,6 @@ import {
 } from "./assets.js";
 import { createSearchEngine } from "./search.js";
 
-export * from "./node/kfind.js";
-export { default } from "./node/kfind.js";
-
 export async function createKfind() {
   const enrichedPredicates = await readFile(enrichedPredicatesFileUrl, "utf8");
   const engine = Kfind.withResources({ enrichedPredicates });

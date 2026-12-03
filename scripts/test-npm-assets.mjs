@@ -7,7 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createKfind } from "@kfind/kfind";
+import * as kfind from "@kfind/kfind";
+
+const { createKfind } = kfind;
+assert.deepEqual(Object.keys(kfind), ["createKfind"]);
 
 import {
   componentResourceFileUrl,

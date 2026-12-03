@@ -1,4 +1,5 @@
-import { createKfind, Kfind, type CandidatePlan } from "@kfind/kfind";
+import { createKfind } from "@kfind/kfind";
+import { Kfind, type CandidatePlan } from "@kfind/kfind/expert";
 import {
   componentResourceFileUrl,
   enrichedPredicatesFileUrl,

@@ -102,7 +102,7 @@ resolver export를 import하면 같은 package 버전의 asset을 content hash�
 초기화할 수 있습니다.
 
 ```js
-import { Kfind } from "@kfind/kfind";
+import { Kfind } from "@kfind/kfind/expert";
 import { componentResourceFileUrl } from "@kfind/kfind/assets";
 
 const response = await fetch(componentResourceFileUrl);

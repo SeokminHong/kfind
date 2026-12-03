@@ -1,4 +1,4 @@
-import type { Kfind as CoreEngine, Matcher as CoreMatcher } from "@kfind/kfind";
+import type { Kfind as CoreEngine, Matcher as CoreMatcher } from "@kfind/kfind/expert";
 import type { Kfind as ContextualEngine, Matcher as ContextualMatcher } from "@kfind/contextual";
 
 type Incompatible<A, B> = A extends B ? false : true;
