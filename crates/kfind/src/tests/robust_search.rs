@@ -990,6 +990,60 @@ fn dictionary_nominals_keep_their_verified_particle_chain() {
     assert_ne!(diagnostics.competing_surface_windows, 0);
 }
 
+#[test]
+fn recovers_extra_keys_and_repeated_blocks_in_predicate_endings() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    for (query, original, expected, rule) in [
+        (
+            "v:읽다",
+            "읽었슯니다",
+            "읽었습니다",
+            RecoveryRule::DubeolsikExtraKey,
+        ),
+        (
+            "v:읽다",
+            "읽었습닏다",
+            "읽었습니다",
+            RecoveryRule::DubeolsikDuplicateKey,
+        ),
+        (
+            "v:먹다",
+            "먹었덨다",
+            "먹었다",
+            RecoveryRule::DubeolsikRepeatedEndingKeys,
+        ),
+        (
+            "v:닫다",
+            "닫았습니니다",
+            "닫았습니다",
+            RecoveryRule::DubeolsikRepeatedEndingKeys,
+        ),
+        (
+            "v:닫다",
+            "닫았습니니다",
+            "닫았습니다",
+            RecoveryRule::DubeolsikRepeatedEndingKeys,
+        ),
+    ] {
+        let options = CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        };
+        let matcher = engine
+            .compile_robust(query, &options, RobustnessPolicy::Exploratory)
+            .unwrap();
+        let text = format!("🙂 {original}. {expected}.");
+        let (hits, _) = matcher.find_all(&text);
+        assert_eq!(hits.len(), 2, "{text}");
+        assert_eq!(&text[hits[0].matched.span.clone()], original);
+        let evidence = hits[0].recovery.as_ref().unwrap();
+        assert_eq!(evidence.analysis_input, expected);
+        assert_eq!(evidence.rule, rule);
+        assert_eq!(&text[hits[1].matched.span.clone()], expected);
+        assert!(hits[1].recovery.is_none());
+    }
+}
+
 #[cfg(feature = "contextual-evidence")]
 #[test]
 fn syntax_precision_uses_recovered_input_with_real_neighbors() {

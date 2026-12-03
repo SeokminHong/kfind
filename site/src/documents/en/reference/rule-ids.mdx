@@ -11,7 +11,8 @@ IDs are stable machine-readable tokens and are never localized.
 Recovery IDs under `dubeolsik.*` describe physical keystroke edits. The suffix names are
 `missing-key`, `duplicate-key`, `extra-key`, `substitute-key` for a neighboring
 key or Shift change, and `transpose-keys` for an adjacent swap.
-`repeated-ending-keys` identifies a repeated keystroke sequence that changed a predicate ending's syllable boundary.
+`repeated-ending-keys` identifies a repeated keystroke sequence in a predicate ending.
+After removing the repeat and recomposing the syllables, the matcher checks competing source analyses and the complete repaired form.
 
 ## Rule paths [#composition]
 
