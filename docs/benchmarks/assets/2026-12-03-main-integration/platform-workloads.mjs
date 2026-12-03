@@ -12,6 +12,8 @@ export const workloads = [
     "n:사용자 v:검증하다", {}, { scope: "text" }],
   ["alternative", "권한을 검증했다. 역할을 걸었다.",
     "(n:권한 | n:역할) (v:검증하다 | v:걷다)", { precise: true }, { scope: "raw" }],
+  ["same-cover-routes", "🙂 길을 걸었다.\n길도 걸었다.",
+    "(n:길 v:걷다) | (lit:길을 v:걷다)", {}, { scope: "raw", details: true }],
   ["recovery", noisy, "adj:아니다", { fuzzy: true }, { scope: "comments" }],
   ["recovery-frames", noisy, "adj:아니다", { fuzzy: true, precise: true }, { scope: "comments", details: true }],
   ["exact-recovery-frames", "답이 아니다면 고친다. " + "답이 아니다면 고친다.".normalize("NFD"),
@@ -99,6 +101,10 @@ export async function exercise(createKfind) {
         const result = matcher.search(text, source);
         const search = performance.now() - first;
         if (result.matches.length === 0) throw new Error(`No matches for ${name}`);
+        if (name === "same-cover-routes") {
+          equal(result.matches[0].alternatives?.map(({ queryAtomIndices }) => queryAtomIndices),
+            [[2, 3]], "Completed alternate query path");
+        }
         equal(result.progress.verification, expectedVerification, `Verification: ${name}`);
         equal(matcher.search(text, source), result, `Prepared matcher: ${name}`);
         equal(await warmed.search(text, query, { ...policy, ...source }), result, `Warm engine: ${name}`);

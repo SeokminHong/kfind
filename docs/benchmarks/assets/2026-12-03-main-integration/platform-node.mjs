@@ -72,7 +72,10 @@ try {
       assert.equal(record.line, utf8.subarray(0, record.absolute_byte_offset).toString("utf8").split("\n").length);
       assert.equal(record.column, [...Buffer.from(record.text).subarray(0, record.spans[0].token.start).toString("utf8")].length + 1);
       const offset = (index) => record.absolute_byte_offset + index;
-      return record.spans.map((atom) => shape(atom.atom,
+      const spans = record.spans.concat(source.details
+        ? (record.alternate_analyses ?? []).flatMap((analysis) => analysis.spans)
+        : []);
+      return spans.map((atom) => shape(atom.atom,
         span(atom.core, offset), span(atom.token, offset),
         (atom.core_fragments ?? []).map((range) => span(range, offset)),
         (atom.token_fragments ?? []).map((range) => span(range, offset)),
@@ -82,7 +85,8 @@ try {
     });
     const bytes = (index) => Buffer.byteLength(text.slice(0, index));
     const outcome = report.outcomes[name];
-    const nodeAtoms = outcome.result.matches.flatMap((match) => match.atoms.map((atom, index) => {
+    const analyses = outcome.result.matches.flatMap((match) => [match, ...(match.alternatives ?? [])]);
+    const nodeAtoms = analyses.flatMap((match) => match.atoms.map((atom, index) => {
       const queryAtom = match.queryAtomIndices?.[index] ?? index;
       return shape(queryAtom, span(atom.core, bytes), span(atom.token, bytes),
         (atom.coreFragments ?? []).map((range) => span(range, bytes)),
