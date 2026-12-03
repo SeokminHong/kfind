@@ -63,8 +63,19 @@ def file_identity(name):
 
 def environment(python):
     os_name = platform.system()
+    harness_revision = command_output(["git", "rev-parse", "HEAD"])
+    product_revision = os.environ.get("KFIND_BENCH_PRODUCT_REVISION", harness_revision)
+    if product_revision != harness_revision:
+        resolved = command_output(["git", "rev-parse", "--verify", f"{product_revision}^{{commit}}"])
+        if resolved != product_revision:
+            raise SystemExit("KFIND_BENCH_PRODUCT_REVISION must be a full product commit hash")
+        subprocess.run(
+            ["git", "diff", "--exit-code", product_revision, "--",
+             "Cargo.toml", "Cargo.lock", "crates", "data", "packages"], cwd=ROOT, check=True
+        )
     return {
-        "revision": command_output(["git", "rev-parse", "HEAD"]),
+        "revision": product_revision,
+        "harness_revision": harness_revision,
         "platform": platform.platform(),
         "machine": platform.machine(),
         "kernel": platform.release(),
