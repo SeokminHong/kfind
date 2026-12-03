@@ -280,6 +280,41 @@ impl MorphMatcher {
         )
     }
 
+    #[cfg(feature = "robust")]
+    pub(crate) fn contextual_precision_with_status(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+    ) -> Result<(Vec<PhraseMatch>, crate::robust::RecoverySearchStatus), ContextualQueryError> {
+        use crate::robust::RecoverySearchStatus;
+        let mut status = RecoverySearchStatus::Complete;
+        let matches = self.contextual_search(
+            text,
+            resolver,
+            frames,
+            ContextualOutput::Matches,
+            |matched, observation| {
+                let observed = match &observation {
+                    Err(ContextualUnavailable::ComponentResource) => {
+                        RecoverySearchStatus::MissingResource
+                    }
+                    Err(ContextualUnavailable::Window(
+                        AnalysisWindowError::RawBytes { .. }
+                        | AnalysisWindowError::NormalizedScalars { .. },
+                    )) => RecoverySearchStatus::VerificationLimit,
+                    Err(_) | Ok((_, _, Some(_), _)) => RecoverySearchStatus::Partial,
+                    _ => RecoverySearchStatus::Complete,
+                };
+                status = status.max(observed);
+                let disposition =
+                    observation.map_or(ContextualDisposition::Retain, |value| value.1);
+                (disposition == ContextualDisposition::Retain).then_some(matched)
+            },
+        )?;
+        Ok((matches, status))
+    }
+
     fn contextual_search<T>(
         &self,
         text: &str,

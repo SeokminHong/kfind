@@ -129,29 +129,7 @@ pub struct RecoveryDiagnostics {
     pub contextual_window_rejections: usize,
 }
 
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub enum RecoverySearchStatus {
-    Complete,
-    Partial,
-    MissingResource,
-    VerificationLimit,
-    Unsupported,
-    Failed,
-}
-
-impl RecoverySearchStatus {
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Complete => "complete",
-            Self::Partial => "partial",
-            Self::Unsupported => "unsupported",
-            Self::MissingResource => "missing-resource",
-            Self::VerificationLimit => "verification-limit",
-            Self::Failed => "failed",
-        }
-    }
-}
+pub use crate::SearchStatus as RecoverySearchStatus;
 
 #[derive(Debug)]
 pub struct RecoverySearchReport {
@@ -169,7 +147,7 @@ pub struct RecoveryAblation {
 
 #[derive(Debug)]
 pub struct RobustMatcher {
-    matcher: MorphMatcher,
+    matcher: Arc<MorphMatcher>,
     recovery: RecoveryPlanState,
     component: Option<Arc<ComponentResource>>,
 }
@@ -196,10 +174,11 @@ impl RecoveryPlanState {
 
 impl RobustMatcher {
     pub fn new(
-        matcher: MorphMatcher,
+        matcher: impl Into<Arc<MorphMatcher>>,
         policy: RobustnessPolicy,
         component: Option<Arc<ComponentResource>>,
     ) -> Self {
+        let matcher = matcher.into();
         let recovery = if policy == RobustnessPolicy::Exploratory {
             match RobustPlan::compile(matcher.plan()) {
                 Ok(Some(plan)) => RecoveryPlanState::Ready(plan),
@@ -224,6 +203,24 @@ impl RobustMatcher {
     /// Returns matches, recovery counters, and completion status for this input.
     pub fn find_all_with_report(&self, input: &str) -> (Vec<RobustMatch>, RecoverySearchReport) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
+        self.find_with_canonical::<true, true>(input, canonical, &())
+    }
+
+    pub fn find_all_with_structural_diagnostics(
+        &self,
+        input: &str,
+        diagnostics: &crate::SearchDiagnostics,
+    ) -> (Vec<RobustMatch>, RecoverySearchReport) {
+        let mut canonical = Vec::new();
+        self.matcher.visit_matches(
+            input.as_bytes(),
+            crate::morph::MatchMetadata::Provenance,
+            diagnostics,
+            |matched, _| {
+                canonical.push(matched);
+                true
+            },
+        );
         self.find_with_canonical::<true, true>(input, canonical, &())
     }
 

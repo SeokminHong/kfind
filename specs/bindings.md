@@ -12,6 +12,11 @@ Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
 `broad`, `literal` 모드와 파생형, 구 간격 설정으로 매처를 만든다. 기본 형태
 검색은 NFC·NFD 앵커를 함께 사용한다. 단일 호출은 `Engine::search` 또는
 `Kfind.search`에서 같은 컴파일·검색 경로를 사용한다.
+기본 npm 배포물은 같은 준비 인터페이스에서 탐색 복구 `fuzzy`와 통사 정밀도 `precise`를
+지원한다. Rust에서는 `fuzzy`에 `robust`, `precise`에 `robust`와 `contextual-evidence`
+기능을 사용한다. 공통 검색은 선택한 입력 범위에서 물리적 좌표를 반환하고 복구한
+일치를 표시한다. 통사 정밀도는 단일 Smart atom을 처리하며 `unsupported`는 다른
+질의가 요청한 모드를 지원하지 않는다는 뜻이다. 문형 리소스는 별도 Frame API에서 읽는다.
 ES module의 `createKfind()`는 npm에 포함된 compact component와 보강 용언을
 읽어 재사용 엔진을 만든다. Node.js에서는 패키지 파일을 읽고 브라우저에서는
 번들러가 제공하는 URL에서 받는다. 반환한 엔진의 `compile`은 `compileSearch`를

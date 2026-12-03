@@ -11,6 +11,40 @@ fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> St
     parts.iter().map(|part| &source[part.clone()]).collect()
 }
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn shared_search_projects_recovered_and_standard_comments() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let query_options = SearchQueryOptions {
+        fuzzy: true,
+        precise: true,
+        ..SearchQueryOptions::default()
+    };
+    let source_options = SourceOptions {
+        scope: InputScope::Comments,
+        extension: "rs",
+        ..SourceOptions::default()
+    };
+    let text = "/// 답이 아니라면 고친다.\n\n/// 🙂 답이 아니**다면** 고친다.\n";
+    let result = engine
+        .search(text, "adj:아니다", query_options, source_options)
+        .unwrap();
+    assert_eq!(result.status, SearchStatus::Complete);
+    let [standard, recovered] = result.matches.as_slice() else {
+        panic!("expected both source ranges")
+    };
+    assert!(!standard.recovered);
+    assert!(recovered.recovered);
+    assert_eq!(
+        surfaces(text, &recovered.routed.matched.span, &recovered.fragments),
+        "아니다면"
+    );
+    let unsupported = engine
+        .search(text, "입력 검증하다", query_options, source_options)
+        .unwrap();
+    assert_eq!(unsupported.status, SearchStatus::Unsupported);
+}
+
 #[test]
 fn one_shot_and_prepared_search_agree_for_canonical_and_literal_modes() {
     let engine = Engine::new().unwrap();

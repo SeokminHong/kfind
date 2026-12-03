@@ -57,7 +57,7 @@ impl InputView {
         self.format == InputFormat::Raw || (literal && !self.restrict_to_comments)
     }
 
-    pub(super) fn visit<B>(
+    pub fn visit<B>(
         self,
         source: &str,
         literal: bool,

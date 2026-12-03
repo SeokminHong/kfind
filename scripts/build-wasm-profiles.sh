@@ -6,8 +6,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 profile="${1:-}"
 cargo_args=(--locked --no-default-features)
 case "$profile" in
-  core) ;;
-  contextual) cargo_args+=(--features contextual-evidence) ;;
+  core) cargo_args+=(--features kfind/contextual-evidence,kfind/robust) ;;
+  contextual) cargo_args+=(--features contextual-evidence,kfind/robust) ;;
   *)
     echo "Usage: $0 {core|contextual} [output-dir] [profile-json]" >&2
     exit 2

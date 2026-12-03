@@ -15,13 +15,15 @@ for (const line of featureTree.split("\n")) {
     cargoFeatures[pkg.split(" ")[0]] = features.split(",").filter(Boolean);
   }
 }
+assert.equal(cargoFeatures["kfind-wasm"].includes("contextual-evidence"), contextual);
 for (const [pkg, feature] of [
-  ["kfind-wasm", "contextual-evidence"],
   ["kfind", "contextual-evidence"],
+  ["kfind", "robust"],
   ["kfind-matcher", "contextual-evidence"],
+  ["kfind-matcher", "robust"],
   ["kfind-morph", "syntax-diagnostics"],
 ]) {
-  assert.equal(cargoFeatures[pkg].includes(feature), contextual, `${pkg}: ${feature}`);
+  assert.equal(cargoFeatures[pkg].includes(feature), true, `${pkg}: ${feature}`);
 }
 
 const artifacts = {};

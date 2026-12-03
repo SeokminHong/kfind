@@ -19,6 +19,7 @@ pub struct ProjectedMatch {
     pub routed: RoutedMatch,
     pub fragments: Vec<Range<usize>>,
     pub atoms: Vec<AtomFragments>,
+    pub recovered: bool,
 }
 
 /// One independent logical search region and its physical coordinate map.
@@ -120,7 +121,7 @@ impl<'a> LogicalRegion<'a> {
     }
 
     /// Projects a match produced by a matcher running on this region.
-    pub(super) fn project_match(&self, mut routed: RoutedMatch) -> ProjectedMatch {
+    pub fn project_match(&self, mut routed: RoutedMatch) -> ProjectedMatch {
         let (span, fragments) = self.project(routed.matched.span);
         routed.matched.span = span;
         let mut atoms = Vec::new();
@@ -144,6 +145,7 @@ impl<'a> LogicalRegion<'a> {
             routed,
             fragments,
             atoms,
+            recovered: false,
         }
     }
 

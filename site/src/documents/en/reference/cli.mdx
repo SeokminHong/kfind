@@ -36,6 +36,8 @@ printf '답이 아니다면 고칩니다.\n' |
 
 On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`.
 
+`--fuzzy` recovers nonstandard spellings and `--precise` uses local syntax evidence. Both options work together for a single Smart query atom. Recovered JSON results have `recovered: true`. An unavailable or incomplete verification is reported on stderr with exit code 2.
+
 `npx`, `pnpm dlx`, and Yarn 2+ `yarn dlx` run the same command without a local installation.
 
 ```bash

@@ -47,11 +47,14 @@ export interface SourceOptions {
 }
 export interface ScopedSearchResult extends SearchResult {
   readonly limitReached: boolean;
+  readonly status: "complete" | "partial" | "unsupported" | "missing-resource" | "verification-limit" | "failed";
 }
 export interface SearchQueryOptions {
   mode?: "smart" | "exact" | "broad" | "literal";
   derived?: boolean;
   maxGap?: number;
+  fuzzy?: boolean;
+  precise?: boolean;
 }
 export type SearchOptions = SearchQueryOptions & SourceOptions;
 
@@ -95,6 +98,7 @@ export interface Match {
   readonly atoms: readonly MatchAtom[];
   readonly queryAtomIndices?: readonly number[];
   readonly fragments?: readonly Span[];
+  readonly recovered?: true;
 }
 
 export interface SearchResult {
@@ -257,6 +261,7 @@ impl Matcher {
             self.inner.plan(),
             result.structural_verification_incomplete,
             Some(result.limit_reached),
+            Some(result.status.as_str()),
         )
     }
 }
@@ -287,6 +292,7 @@ impl Matcher {
             &matches,
             self.inner.plan(),
             diagnostics.structural_verification_incomplete(),
+            None,
             None,
         )
     }
