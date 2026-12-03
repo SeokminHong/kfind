@@ -65,6 +65,10 @@ async function createEngine(id: number, useFrames: boolean): Promise<Kfind> {
   }
 }
 
+function isCurrentEngine(pending: Promise<Kfind>): boolean {
+  return loadedEngine?.engine === pending;
+}
+
 async function search(request: AdvancedSearchRequest): Promise<void> {
   const { id, query, text, options, source, precision } = request;
   const useFrames = precision === PrecisionPolicy.Frame;
@@ -75,7 +79,7 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
       priorEngine?.free();
       return createEngine(id, useFrames);
     })().catch((error: unknown) => {
-      if (loadedEngine?.engine === pending) {
+      if (isCurrentEngine(pending)) {
         loadedEngine = undefined;
       }
       throw error;
@@ -84,7 +88,9 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
   }
   const pending = loadedEngine.engine;
   const engine = await pending;
-  if (loadedEngine?.engine !== pending) return;
+  if (!isCurrentEngine(pending)) {
+    return;
+  }
 
   const startedAt = performance.now();
   const matcher = engine.compileSearch(query, options);
