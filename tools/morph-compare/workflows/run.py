@@ -69,9 +69,11 @@ def environment(python):
         resolved = command_output(["git", "rev-parse", "--verify", f"{product_revision}^{{commit}}"])
         if resolved != product_revision:
             raise SystemExit("KFIND_BENCH_PRODUCT_REVISION must be a full product commit hash")
+        # The package README is part of the tarball, but is never read by a search.
         subprocess.run(
             ["git", "diff", "--exit-code", product_revision, "--",
-             "Cargo.toml", "Cargo.lock", "crates", "data", "packages"], cwd=ROOT, check=True
+             "Cargo.toml", "Cargo.lock", "crates", "data", "packages",
+             ":(exclude)packages/kfind/README.md"], cwd=ROOT, check=True
         )
     return {
         "revision": product_revision,

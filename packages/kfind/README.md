@@ -3,9 +3,8 @@
 WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 패키지입니다.
 
-```sh
-npm install @kfind/kfind@1.1.0
-```
+2.0 소스 빌드는 저장소의 [설치 안내](https://kfind.pages.dev/guide/installation#npm-installation)를
+따라 패키지 tarball을 만든 뒤 설치합니다.
 
 `createKfind()`는 확장 용언을 준비합니다. Full POS 사전, 성분 자료와 용언 문형은 각각
 처음 사용하는 질의에서 검증합니다. Node.js는 검증할 때 해당 자료를 읽고, 브라우저는
@@ -38,13 +37,15 @@ const matcher = engine.compile("v:걷다|n:사용자|n:검증");
 
 대안에 공백 구를 넣거나 괄호로 묶을 수 있습니다. `engine.compile("(사과 | 배) 가격")`은 두 경로를 한 번의 검색으로 처리합니다. Literal 연산자는 escape하거나 인용합니다.
 
-`compile`은 `mode`(`smart`, `exact`, `broad`, `literal`), `derived`와 `maxGap`을
-받습니다. `search`에서는 여기에 입력 범위와 결과 제한도 함께 지정할 수 있습니다.
+`compile`은 `mode`(`smart`, `exact`, `broad`, `literal`), `derived`, `maxGap`,
+`fuzzy`, `precise`를 받습니다. `search`에서는 입력 범위와 결과 제한도 지정할 수 있습니다.
 반복 검색을 끝내면 `matcher.free()`를 호출합니다.
 
-단일 Smart 질의에는 입력 복구 `fuzzy: true`와 통사 정밀도 `precise: true`를 함께
-지정할 수 있습니다. 복구한 결과의 `recovered`는 `true`입니다. 입력 범위와 검증 상태는
-공통 `search` 결과에서 확인합니다.
+표기 복구 `fuzzy: true`는 Smart·Exact, 정밀 검증 `precise: true`는 Smart·Exact·Broad에
+적용합니다. 지원 범위가 겹치는 질의에서는 두 옵션을 함께 쓸 수 있습니다. Literal에서
+형태 옵션을 요청하거나 Broad에서 Fuzzy를 요청하면 컴파일 오류를 반환합니다.
+복구한 결과의 `recovered`는 `true`입니다. `details: true`는 형태 출처, 원문의 복구 편집과
+정밀 검증에서 관찰한 해석을 반환합니다.
 괄호 대안의 match에는 선택된 원본 쿼리 atom 번호가 `queryAtomIndices`에 들어갑니다.
 
 `matcher.search(source, { scope: "text" })`는 Markdown 표시 텍스트를 검색하고
@@ -54,28 +55,21 @@ const matcher = engine.compile("v:걷다|n:사용자|n:검증");
 닿았는지 또는 콜백에서 중단했는지 표시합니다. `progress.verification`은 지금까지 적용한
 검증의 상태입니다.
 
-Match offset은 UTF-16 code unit 기준이므로 `String.prototype.slice`에 직접
-사용할 수 있습니다. CLI의 사전 profile이 필요하면
-`Kfind.withResources({ fullPos?, enrichedPredicates?, component?, predicateFrames? })`에 resource
-bytes를 전달합니다.
+일치 좌표는 UTF-16 코드 단위이며 `String.prototype.slice`에 바로 사용할 수 있습니다.
+직접 리소스를 조립하거나 개별 분석을 조사하는 바인딩은 `@kfind/kfind/expert`에서 제공합니다.
 
 패키지는 Node.js 20 이상에서 `kfind` 실행 파일도 제공합니다.
 
 ```sh
-npx @kfind/kfind 걷다 README.md
-pnpm dlx @kfind/kfind 걷다 README.md
-yarn dlx @kfind/kfind 걷다 README.md
-npx @kfind/kfind --exact --json v:걷다 src
-npx @kfind/kfind 'v:걷다|n:사용자' src
+npm exec -- kfind 걷다 README.md
+npm exec -- kfind --exact --json v:걷다 src
+npm exec -- kfind 'v:걷다|n:사용자' src
 ```
-
-`yarn dlx`는 Yarn 2 이상에서 사용할 수 있습니다. 세 일회 실행 명령은 모두
-패키지의 `kfind` bin을 실행합니다.
 
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
 `--exact`, `--broad`, `--derived`, `--max-gap`,
-`--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
-순회하며 full POS가 필요한 검색은 native CLI를 사용해야 합니다.
+`--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수
+있습니다. npm CLI는 UTF-8 파일을 재귀 순회하고 검색 정책에 필요한 패키지 리소스를 사용합니다.
 형태 검색은 같은 한글의 NFC와 NFD 표기를 함께 찾습니다.
 
 `--literal`은 공백과 기호를 포함한 질의 인수 전체를 원문 부분 문자열로 찾습니다.
@@ -91,7 +85,7 @@ JavaScript에서는 `engine.compile(text, { mode: "literal" })`로 같은 검색
 ## Asset 자체 서빙
 
 형태 구성 요소 리소스는 `smart`가 원문 어절 내부의 같은 품사 성분 범위와 인접 어절의
-구조를 검증할 때 사용하는 35.4 MiB 색인입니다. Full POS 사전은 질의에 적용할 수 있는
+구조를 검증할 때 사용하는 약 35.6 MiB의 색인입니다. Full POS 사전은 질의에 적용할 수 있는
 표제어와 품사 분석을 제공하고, 보강 용언 TSV는 확인된 어간 교체와 파생 정보를 제공합니다.
 
 ### Browser SPA
@@ -152,10 +146,6 @@ createServer((request, response) => {
   `Access-Control-Allow-Origin`에 명시합니다.
 - Package upgrade에서는 JavaScript, WASM과 resource를 함께 배포합니다. Component
   header의 package version이 engine과 다르면 초기화를 거부합니다.
-
-Resolver는 별도로 배포하는 세 리소스 파일의 위치를 반환합니다. 브라우저에서는 애플리케이션이
-번들러가 만든 URL에서 데이터를 읽어 바인딩에 전달합니다. 기본 생성자, `Kfind.withFullPos`와
-`loadComponentResource`도 사용할 수 있습니다.
 
 각 패키지 버전의 component resource header에는 같은 버전이 들어 있습니다. 다른
 버전의 리소스를 읽으면 초기화 오류가 발생합니다. npm `prepack`은 게시 전에 WASM과
