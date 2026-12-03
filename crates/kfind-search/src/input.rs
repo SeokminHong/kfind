@@ -8,7 +8,7 @@ use grep_searcher::{
     SinkError, SinkMatch,
 };
 use kfind_matcher::MorphMatcher;
-use kfind_matcher::structured::{AtomFragments, InputFormat};
+use kfind_matcher::structured::{AtomFragments, InputFormat, InputScope};
 use kfind_query::PhraseMatch;
 
 use self::line_matcher::LineMatcher;
@@ -20,6 +20,7 @@ mod structured;
 pub enum InputFormatSelection {
     Explicit(InputFormat),
     Auto,
+    Scope(InputScope),
 }
 
 impl Default for InputFormatSelection {
@@ -172,8 +173,8 @@ impl InputSearcher {
     where
         F: FnMut(SearchRecord) -> bool,
     {
-        let format = self.options.format.resolve(matcher, path);
-        if format != InputFormat::Raw {
+        let format = self.options.format.resolve(path);
+        if !format.uses_raw_source(matcher.plan().explicit_literal) {
             return self.structured()?.search(
                 matcher,
                 path.to_path_buf(),
@@ -203,8 +204,8 @@ impl InputSearcher {
     where
         F: FnMut(SearchRecord) -> bool,
     {
-        let format = self.options.format.resolve(matcher, &display_path);
-        if format != InputFormat::Raw {
+        let format = self.options.format.resolve(&display_path);
+        if !format.uses_raw_source(matcher.plan().explicit_literal) {
             return self
                 .structured()?
                 .search(matcher, display_path, reader, format, emit);

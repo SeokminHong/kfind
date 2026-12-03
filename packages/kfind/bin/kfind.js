@@ -48,7 +48,9 @@ function usage() {
   --pos <auto|noun|pronoun|numeral|verb|adjective|determiner|adverb|particle|interjection|literal>
   --normalization <nfc|canonical|none>
   --max-gap <정수>
-  --input-format <raw|auto|prose|markdown|c-comments|rust-comments|hash-comments|sql-comments|semicolon-comments|html-comments>
+  --text                    Markdown 표현을 걷어낸 문서 본문 검색
+  --comments                코드 주석 검색
+  --raw                     원문 전체 검색
   --literal                 질의에 입력한 문자 그대로 원문에서 검색
   --json                    match마다 JSON object 한 줄 출력
   -h, --help                도움말 출력
@@ -73,7 +75,8 @@ function parseArguments(arguments_) {
   const compileOptions = {};
   const positional = [];
   let json = false;
-  let inputFormat = "raw";
+  let inputFormat;
+  let scope;
   let optionsEnabled = true;
   let boundaryFlag;
   let derived = false;
@@ -111,6 +114,13 @@ function parseArguments(arguments_) {
       derived = true;
       continue;
     }
+    if (["--comments", "--text", "--raw"].includes(argument)) {
+      if (scope || inputFormat !== undefined) {
+        throw new UsageError("입력 검색 범위는 하나만 지정할 수 있습니다.");
+      }
+      scope = argument.slice(2);
+      continue;
+    }
     if (argument === "--json") {
       json = true;
       continue;
@@ -120,6 +130,9 @@ function parseArguments(arguments_) {
     const name = equals === -1 ? argument : argument.slice(0, equals);
     const inlineValue = equals === -1 ? undefined : argument.slice(equals + 1);
     if (name === "--input-format") {
+      if (scope) {
+        throw new UsageError("입력 검색 범위는 하나만 지정할 수 있습니다.");
+      }
       [inputFormat, index] = optionValue(arguments_, index, name, inlineValue);
       continue;
     }
@@ -190,7 +203,7 @@ function parseArguments(arguments_) {
   ) {
     throw new UsageError("--literal과 함께 사용할 수 없는 검색 옵션입니다.");
   }
-  return { kind: "search", compileOptions, inputFormat, json, paths, query };
+  return { kind: "search", compileOptions, inputFormat, scope, json, paths, query };
 }
 
 function isExcludedDirectory(root, directory) {
@@ -377,14 +390,21 @@ async function runSearch(command) {
     command.compileOptions,
   );
   let matchCount = 0;
+  let incomplete = false;
   function findMatches(text, file = "") {
+    const extension = extname(file).slice(1);
     const format =
       command.inputFormat === "auto"
-        ? inputFormatForExtension(extname(file).slice(1))
+        ? inputFormatForExtension(extension)
         : command.inputFormat;
-    return format === "raw"
-      ? matcher.findAll(text)
-      : matcher.findAllStructured(text, format).matches;
+    const result = !format || format === "raw"
+      ? matcher.search(text, { scope: command.scope ?? "auto", extension })
+      : matcher.findAllStructured(text, format);
+    if (result.structuralVerificationIncomplete) {
+      incomplete = true;
+      process.stderr.write(`kfind: ${file || "<stdin>"}: structural_verification_incomplete\n`);
+    }
+    return result.matches;
   }
 
   try {
@@ -416,7 +436,7 @@ async function runSearch(command) {
     engine.free();
   }
 
-  return matchCount === 0 ? 1 : 0;
+  return incomplete ? 2 : matchCount === 0 ? 1 : 0;
 }
 
 async function main() {

@@ -14,7 +14,7 @@ use kfind::expert::MatcherExt;
 use kfind::{Engine, InputFormat, Matcher as RustMatcher, SearchDiagnostics};
 use wasm_bindgen::prelude::*;
 
-use crate::options::parse_compile_options;
+use crate::options::{JsSourceOptions, parse_compile_options};
 use crate::output::{
     serialize_match, serialize_matches, serialize_matches_with_diagnostics,
     serialize_projected_matches, serialize_routed_match, serialize_routed_matches,
@@ -39,7 +39,15 @@ export type PartOfSpeech =
   | "literal";
 export type NormalizationMode = "nfc" | "canonical" | "none";
 export type InputFormat = "raw" | "prose" | "markdown" | "c-comments" | "rust-comments"
-  | "hash-comments" | "sql-comments" | "semicolon-comments" | "html-comments";
+  | "hash-comments" | "sql-comments" | "semicolon-comments" | "html-comments" | "generic-comments";
+export interface SourceOptions {
+  scope?: "auto" | "raw" | "text" | "comments";
+  extension?: string;
+  limit?: number;
+}
+export interface ScopedSearchResult extends SearchResult {
+  readonly limitReached: boolean;
+}
 
 export interface CompileOptions {
   expand?: ExpandMode;
@@ -206,6 +214,19 @@ pub fn input_format_for_extension(extension: &str) -> String {
 
 #[wasm_bindgen]
 impl Matcher {
+    #[wasm_bindgen(js_name = search, skip_typescript)]
+    pub fn search(&self, text: &str, options: JsValue) -> Result<JsValue, JsError> {
+        let options = JsSourceOptions::parse(options)?;
+        let result = self.inner.search(text, options.source_options());
+        serialize_projected_matches(
+            text,
+            &result.matches,
+            self.inner.plan(),
+            result.structural_verification_incomplete,
+            Some(result.limit_reached),
+        )
+    }
+
     #[wasm_bindgen(js_name = findAllStructured, unchecked_return_type = "SearchResult")]
     pub fn find_all_structured(
         &self,
@@ -230,6 +251,7 @@ impl Matcher {
             &matches,
             self.inner.plan(),
             diagnostics.structural_verification_incomplete(),
+            None,
         )
     }
     #[wasm_bindgen(js_name = candidatePlan, unchecked_return_type = "CandidatePlan")]
@@ -332,6 +354,7 @@ export interface Kfind {
 }
 
 export interface Matcher {
+  search(text: string, options?: SourceOptions): ScopedSearchResult;
     readonly [kfindWasmInstance]: void;
 }
 "#;

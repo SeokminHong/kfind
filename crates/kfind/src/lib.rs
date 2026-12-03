@@ -5,6 +5,7 @@
 
 pub mod expert;
 mod structured;
+pub use structured::{ScopedSearchResult, SourceOptions};
 
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -23,7 +24,8 @@ pub use kfind_matcher::robust::{
     RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, RobustnessPolicy,
 };
 pub use kfind_matcher::structured::{
-    AtomFragments, InputFormat, LogicalRegion, ProjectedMatch, SourceMapping, UnknownInputFormat,
+    AtomFragments, InputFormat, InputScope, LogicalRegion, ProjectedMatch, SourceMapping,
+    UnknownInputFormat,
 };
 pub use kfind_matcher::{
     AnchorBuildError, CandidateExpr, CandidatePlan, MatchLimitExceeded, MorphMatcherBuildError,

@@ -91,8 +91,7 @@ fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
             "1",
             "--max-gap",
             "1",
-            "--input-format",
-            "rust-comments",
+            "--comments",
             "입력을 검증하다",
         ])
         .stdin(Stdio::piped())

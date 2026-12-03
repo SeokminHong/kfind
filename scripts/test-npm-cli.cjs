@@ -85,6 +85,24 @@ try {
   assert.equal(literalHit.line, 2);
   assert.equal(literalHit.surface, literal);
 
+  const comments = execute(["--comments", "--json", "v:검증하다"], {
+    input: "검증했다.\n// 🙂 검증**했다**.\n",
+  });
+  assert.equal(comments.status, 0, comments.stderr);
+  const commentHit = JSON.parse(comments.stdout.trim());
+  assert.equal(commentHit.line, 2);
+  assert.equal(commentHit.surface, "검증**했다");
+  const raw = execute(["--raw", "--json", "v:검증하다"], {
+    input: "검증했다.\n// 🙂 검증**했다**.\n",
+  });
+  assert.equal(raw.status, 0, raw.stderr);
+  assert.equal(JSON.parse(raw.stdout.trim()).line, 1);
+  const physicalComment = execute(["--comments", "--literal", "**했다**"], {
+    input: "**했다**\n// **했다**\n",
+  });
+  assert.equal(physicalComment.status, 0, physicalComment.stderr);
+  assert.equal(physicalComment.stdout, "<stdin>:2:4:**했다**\n");
+
   const noMatch = execute([
     "--literal",
     "없음",

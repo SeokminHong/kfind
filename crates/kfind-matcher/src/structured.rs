@@ -3,6 +3,7 @@
 mod comments;
 mod markdown;
 mod projection;
+mod scope;
 
 use std::fmt;
 use std::ops::{ControlFlow, Range};
@@ -10,6 +11,7 @@ use std::str::FromStr;
 
 use self::projection::RegionBuilder;
 pub use self::projection::{AtomFragments, LogicalRegion, ProjectedMatch, SourceMapping};
+pub use self::scope::{InputScope, InputView};
 use kfind_query::RoutedMatch;
 
 use crate::morph::MatchMetadata;
@@ -29,6 +31,8 @@ pub enum InputFormat {
     SqlComments,
     SemicolonComments,
     HtmlComments,
+    /// Common comment markers for source without a language hint.
+    GenericComments,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -56,6 +60,7 @@ impl FromStr for InputFormat {
             "sql-comments" => Ok(Self::SqlComments),
             "semicolon-comments" => Ok(Self::SemicolonComments),
             "html-comments" => Ok(Self::HtmlComments),
+            "generic-comments" => Ok(Self::GenericComments),
             _ => Err(UnknownInputFormat(value.to_owned())),
         }
     }
@@ -87,6 +92,7 @@ impl InputFormat {
             Self::SqlComments => "sql-comments",
             Self::SemicolonComments => "semicolon-comments",
             Self::HtmlComments => "html-comments",
+            Self::GenericComments => "generic-comments",
         }
     }
 
@@ -122,12 +128,12 @@ impl MorphMatcher {
     pub fn find_all_structured(
         &self,
         source: &str,
-        format: InputFormat,
+        view: impl Into<InputView>,
         limit: usize,
         diagnostics: &SearchDiagnostics,
     ) -> Result<Vec<ProjectedMatch>, MatchLimitExceeded> {
         let mut matches = Vec::new();
-        let completed = self.visit_structured_matches(source, format, diagnostics, |matched| {
+        let completed = self.visit_structured_matches(source, view, diagnostics, |matched| {
             if matches.len() == limit {
                 return false;
             }
@@ -145,13 +151,12 @@ impl MorphMatcher {
     pub fn visit_structured_spans(
         &self,
         source: &str,
-        format: InputFormat,
+        view: impl Into<InputView>,
         diagnostics: &SearchDiagnostics,
         mut emit: impl FnMut(Range<usize>) -> bool,
     ) -> bool {
-        let format = self.effective_format(format);
-        format
-            .visit(source, |region| {
+        view.into()
+            .visit(source, self.plan().explicit_literal, |region| {
                 if self.visit_matches(
                     region.text().as_bytes(),
                     MatchMetadata::SpanOnly,
@@ -170,13 +175,12 @@ impl MorphMatcher {
     pub fn visit_structured_matches(
         &self,
         source: &str,
-        format: InputFormat,
+        view: impl Into<InputView>,
         diagnostics: &SearchDiagnostics,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> bool {
-        let format = self.effective_format(format);
-        format
-            .visit(source, |region| {
+        view.into()
+            .visit(source, self.plan().explicit_literal, |region| {
                 if self.visit_matches(
                     region.text().as_bytes(),
                     MatchMetadata::Provenance,
@@ -197,13 +201,5 @@ impl MorphMatcher {
                 }
             })
             .is_continue()
-    }
-
-    fn effective_format(&self, format: InputFormat) -> InputFormat {
-        if self.plan().explicit_literal {
-            InputFormat::Raw
-        } else {
-            format
-        }
     }
 }

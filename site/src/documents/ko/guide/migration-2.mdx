@@ -8,6 +8,10 @@
 `--boundary any`는 `--broad`로 옮깁니다. 기본 활용 검색에서 `--expand inflection`을
 생략하고 파생형은 `--derived`로 지정합니다. 네이티브와 npm CLI는 기존 인수도 읽습니다.
 
+`--input-format raw`는 `--raw`, `--input-format markdown`은 `--text`로 옮깁니다.
+언어별 주석 형식은 `--comments`로 검색할 수 있습니다. 확장자에 따라 전체 검색과
+주석 검색을 자동으로 섞는 작업에는 기존 `--input-format auto`를 사용할 수 있습니다.
+
 기본 검색은 Inflection, Smart, NFC를 사용합니다. 품사 태그, 구 검색, CLI의 0·1·2 종료 코드와 기존 일반·JSON 출력 계약을 유지합니다. Rust의 `Engine::compile`과 JavaScript의 `Kfind.compile`, `Matcher.findAll`을 기존 방식으로 호출합니다. 형태 규칙과 사전이 바뀐 사례에는 반환 범위의 변화가 있을 수 있습니다.
 
 네이티브 CLI와 Rust의 원문 좌표는 바이트, JavaScript와 npm CLI는 UTF-16 단위입니다. JavaScript의 신규 `candidatePlan()`은 `version: 1`의 필요조건을 반환합니다. 원문 인덱스를 사용해 이 조건으로 후보를 찾고 같은 원문에서 검증합니다.

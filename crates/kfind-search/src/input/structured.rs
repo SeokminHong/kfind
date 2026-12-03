@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use grep_matcher::{Match, Matcher, NoCaptures, NoError};
 use grep_searcher::{Searcher, Sink, SinkContext};
-use kfind_matcher::structured::{InputFormat, ProjectedMatch};
+use kfind_matcher::structured::{InputFormat, InputView, ProjectedMatch};
 use kfind_matcher::{MorphMatcher, SearchDiagnostics};
 
 use super::{
@@ -13,16 +13,15 @@ use super::{
 };
 
 impl InputFormatSelection {
-    pub(super) fn resolve(self, matcher: &MorphMatcher, path: &Path) -> InputFormat {
-        if matcher.plan().explicit_literal {
-            return InputFormat::Raw;
-        }
+    pub(super) fn resolve(self, path: &Path) -> InputView {
+        let extension = path
+            .extension()
+            .and_then(|value| value.to_str())
+            .unwrap_or("");
         match self {
-            Self::Explicit(format) => format,
-            Self::Auto => path
-                .extension()
-                .and_then(|value| value.to_str())
-                .map_or(InputFormat::Raw, InputFormat::for_extension),
+            Self::Explicit(format) => format.into(),
+            Self::Auto => InputFormat::for_extension(extension).into(),
+            Self::Scope(scope) => scope.for_extension(extension),
         }
     }
 }
@@ -45,7 +44,7 @@ impl StructuredSearcher {
         matcher: &MorphMatcher,
         path: PathBuf,
         reader: impl Read,
-        format: InputFormat,
+        format: InputView,
         emit: impl FnMut(SearchRecord) -> bool,
     ) -> Result<FileSearchResult, InputSearchError> {
         let mut decoded = DecodedSource::default();

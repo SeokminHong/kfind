@@ -116,6 +116,7 @@ pub enum AgentArg {
     disable_version_flag = true,
     args_conflicts_with_subcommands = true,
     group(ArgGroup::new("boundary_mode").args(["exact", "broad", "boundary"])),
+    group(ArgGroup::new("source_scope").args(["text", "comments", "raw", "input_format"])),
     group(ArgGroup::new("integration_mode").args(["init", "uninstall"]))
 )]
 pub struct Args {
@@ -171,8 +172,20 @@ pub struct Args {
     pub encoding: EncodingArg,
 
     /// Search the raw source, logical text, or source comments. Auto uses the path extension.
-    #[arg(long, value_enum, default_value_t = InputFormatArg::Raw)]
+    #[arg(long, value_enum, default_value_t = InputFormatArg::Raw, hide = true)]
     pub input_format: InputFormatArg,
+
+    /// Search document text through Markdown formatting.
+    #[arg(long)]
+    pub text: bool,
+
+    /// Search source comments.
+    #[arg(long)]
+    pub comments: bool,
+
+    /// Search the entire source without interpreting its format.
+    #[arg(long)]
+    pub raw: bool,
 
     #[arg(long, value_name = "GLOB", action = ArgAction::Append)]
     pub glob: Vec<String>,
@@ -268,6 +281,7 @@ pub struct Args {
             "unicode_normalization",
             "encoding",
             "input_format",
+            "source_scope",
             "glob",
             "file_type",
             "type_add",
@@ -315,6 +329,7 @@ pub struct Args {
             "unicode_normalization",
             "encoding",
             "input_format",
+            "source_scope",
             "glob",
             "file_type",
             "type_add",
@@ -363,6 +378,7 @@ pub struct Args {
             "unicode_normalization",
             "encoding",
             "input_format",
+            "source_scope",
             "glob",
             "file_type",
             "type_add",
@@ -417,6 +433,17 @@ pub struct Args {
 impl Args {
     pub fn query(&self) -> Option<&str> {
         self.query.as_deref()
+    }
+
+    pub fn source_format(&self) -> kfind_search::InputFormatSelection {
+        use kfind_search::{InputFormatSelection, InputScope};
+        if self.text {
+            InputFormatSelection::Scope(InputScope::Text)
+        } else if self.comments {
+            InputFormatSelection::Scope(InputScope::Comments)
+        } else {
+            self.input_format.into()
+        }
     }
 
     pub fn compile_options(&self) -> Result<CompileOptions, CompileOptionError> {

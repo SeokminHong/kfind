@@ -2,6 +2,30 @@ use std::ops::{ControlFlow, Range};
 
 use super::{InputFormat, LogicalRegion, RegionBuilder, markdown};
 
+pub(super) fn visit_physical<B>(
+    source: &str,
+    format: InputFormat,
+    mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let mut lexer = Comments {
+        source,
+        format,
+        at: 0,
+    };
+    while let Some(comment) = lexer.next() {
+        let end = if comment.line_marker.is_some() {
+            comment.body.end
+        } else {
+            lexer.at
+        };
+        visit(LogicalRegion::identity(
+            &source[comment.start..end],
+            comment.start,
+        ))?;
+    }
+    ControlFlow::Continue(())
+}
+
 pub(super) fn visit<B>(
     source: &str,
     format: InputFormat,
@@ -201,7 +225,9 @@ impl<'a> Comments<'a> {
             return self.html_comment();
         }
         let (line, block) = match self.format {
-            InputFormat::CComments | InputFormat::RustComments => ("//", true),
+            InputFormat::CComments | InputFormat::RustComments | InputFormat::GenericComments => {
+                ("//", true)
+            }
             InputFormat::HashComments => ("#", false),
             InputFormat::SqlComments => ("--", true),
             InputFormat::SemicolonComments => (";", false),
@@ -219,6 +245,24 @@ impl<'a> Comments<'a> {
                         InputFormat::RustComments | InputFormat::SqlComments
                     );
                     return Some(self.block("/*", "*/", nested));
+                }
+                b'#' if self.format == InputFormat::GenericComments
+                    && self.source[..self.at]
+                        .chars()
+                        .next_back()
+                        .is_none_or(char::is_whitespace) =>
+                {
+                    return Some(self.line("#"));
+                }
+                b'<' if self.format == InputFormat::GenericComments && tail.starts_with("<!--") => {
+                    return Some(self.block("<!--", "-->", false));
+                }
+                b'`' if matches!(
+                    self.format,
+                    InputFormat::CComments | InputFormat::GenericComments
+                ) =>
+                {
+                    self.skip_quote(tail);
                 }
                 b'r' if self.format == InputFormat::RustComments => {
                     let hashes = tail.as_bytes()[1..]
@@ -326,9 +370,12 @@ impl<'a> Comments<'a> {
                 }
                 b'\n'
                     if !triple
+                        && quote != b'`'
                         && matches!(
                             self.format,
-                            InputFormat::HashComments | InputFormat::CComments
+                            InputFormat::HashComments
+                                | InputFormat::CComments
+                                | InputFormat::GenericComments
                         ) =>
                 {
                     break;

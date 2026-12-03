@@ -1,6 +1,6 @@
 use kfind::{
-    BoundaryPolicy, CoarsePos, CompileOptionOverrides, CompileOptions, ExpandMode,
-    NormalizationMode,
+    BoundaryPolicy, CoarsePos, CompileOptionOverrides, CompileOptions, ExpandMode, InputScope,
+    NormalizationMode, SourceOptions,
 };
 use serde::Deserialize;
 use wasm_bindgen::{JsCast, JsError, JsValue};
@@ -13,6 +13,48 @@ const OPTION_FIELDS: [&str; 6] = [
     "normalization",
     "pos",
 ];
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct JsSourceOptions {
+    extension: String,
+    limit: Option<usize>,
+    scope: JsInputScope,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum JsInputScope {
+    #[default]
+    Auto,
+    Raw,
+    Text,
+    Comments,
+}
+
+impl JsSourceOptions {
+    pub fn parse(value: JsValue) -> Result<Self, JsError> {
+        if value.is_undefined() || value.is_null() {
+            Ok(Self::default())
+        } else {
+            serde_wasm_bindgen::from_value(value)
+                .map_err(|error| JsError::new(&format!("invalid source options: {error}")))
+        }
+    }
+
+    pub fn source_options(&self) -> SourceOptions<'_> {
+        SourceOptions {
+            extension: &self.extension,
+            limit: self.limit,
+            scope: match self.scope {
+                JsInputScope::Auto => InputScope::Auto,
+                JsInputScope::Raw => InputScope::Raw,
+                JsInputScope::Text => InputScope::Text,
+                JsInputScope::Comments => InputScope::Comments,
+            },
+        }
+    }
+}
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]

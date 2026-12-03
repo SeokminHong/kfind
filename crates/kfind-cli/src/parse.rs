@@ -68,9 +68,19 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "입력 인코딩을 선택합니다(기본값: auto; 값: auto, utf-8, utf-16le, utf-16be, euc-kr).",
     ),
     (
-        "input_format",
-        "Choose the source format (default: raw; values: raw, auto, prose, markdown, c-comments, rust-comments, hash-comments, sql-comments, semicolon-comments, html-comments). Auto selects by file extension.",
-        "입력 형식을 선택합니다(기본값: raw, 값: raw, auto, prose, markdown, c-comments, rust-comments, hash-comments, sql-comments, semicolon-comments, html-comments). auto는 확장자로 형식을 선택합니다.",
+        "text",
+        "Search document text through Markdown formatting.",
+        "Markdown 표현을 걷어낸 문서 본문을 검색합니다.",
+    ),
+    (
+        "comments",
+        "Search source comments.",
+        "코드의 주석을 검색합니다.",
+    ),
+    (
+        "raw",
+        "Search the entire source without interpreting its format.",
+        "표현 형식을 해석하지 않고 원문 전체를 검색합니다.",
     ),
     (
         "glob",
@@ -559,7 +569,9 @@ mod tests {
             "--exact",
             "--broad",
             "--embedded",
-            "--input-format",
+            "--comments",
+            "--text",
+            "--raw",
             "--no-pager",
             "auto",
             "verb",
