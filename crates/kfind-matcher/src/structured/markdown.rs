@@ -2,6 +2,7 @@ use std::ops::ControlFlow;
 
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
+use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 pub(super) fn visit<B>(
@@ -9,6 +10,7 @@ pub(super) fn visit<B>(
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut region = RegionBuilder::new(source);
+    let mut sentence = SentenceText::default();
     let mut code_block = false;
     let options =
         Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
@@ -16,6 +18,7 @@ pub(super) fn visit<B>(
         match event {
             Event::Start(Tag::CodeBlock(_)) => {
                 region.flush(&mut visit)?;
+                sentence = SentenceText::default();
                 code_block = true;
             }
             Event::End(TagEnd::CodeBlock) => {
@@ -50,14 +53,15 @@ pub(super) fn visit<B>(
             Event::Text(text) => {
                 let raw = &source[range.clone()];
                 if raw == text.as_ref() {
-                    region.source(range);
+                    sentence.source(&mut region, range);
                 } else if raw.strip_prefix('\\') == Some(text.as_ref()) {
-                    region.source(range.start + 1..range.end);
+                    sentence.source(&mut region, range.start + 1..range.end);
                 } else {
-                    region.replacement(range, text.as_ref());
+                    sentence.replacement(&mut region, range, text.as_ref());
                 }
             }
             Event::Code(_) => {
+                sentence = SentenceText::default();
                 let raw = &source[range.clone()];
                 let fence = raw.bytes().take_while(|byte| *byte == b'`').count();
                 let mut body = range.start + fence..range.end - fence;
@@ -71,8 +75,13 @@ pub(super) fn visit<B>(
                 }
                 region.source(body);
             }
-            Event::SoftBreak | Event::HardBreak => region.space(range),
-            Event::InlineHtml(html) if html.starts_with("<!--") => region.flush(&mut visit)?,
+            Event::SoftBreak | Event::HardBreak => {
+                sentence.line_break(&mut region, range);
+            }
+            Event::InlineHtml(html) if html.starts_with("<!--") => {
+                region.flush(&mut visit)?;
+                sentence = SentenceText::default();
+            }
             Event::InlineHtml(html) => {
                 let name = html
                     .trim_start_matches(['<', '/'])
@@ -80,7 +89,7 @@ pub(super) fn visit<B>(
                     .next();
                 if let Some(name) = name {
                     if name.eq_ignore_ascii_case("br") {
-                        region.space(range);
+                        sentence.line_break(&mut region, range);
                     } else if [
                         "div", "p", "section", "article", "header", "footer", "ul", "ol", "li",
                         "table", "tr", "td", "th", "pre", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -89,10 +98,14 @@ pub(super) fn visit<B>(
                     .any(|tag| name.eq_ignore_ascii_case(tag))
                     {
                         region.flush(&mut visit)?;
+                        sentence = SentenceText::default();
                     }
                 }
             }
-            _ => region.flush(&mut visit)?,
+            _ => {
+                region.flush(&mut visit)?;
+                sentence = SentenceText::default();
+            }
         }
     }
     region.flush(&mut visit)

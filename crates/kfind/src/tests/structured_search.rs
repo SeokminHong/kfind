@@ -11,6 +11,54 @@ fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> St
     parts.iter().map(|part| &source[part.clone()]).collect()
 }
 
+#[test]
+fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let query = "n:사용자 v:검증하다";
+    let rows = [
+        "**사용자**의 입력을",
+        "검증**했다**. 사용자에게 알렸다.",
+        "새 원문을 검증했다!",
+        "사용자가 도착했다? 바로 문서를 검증했다.",
+    ];
+    for (source, scope) in [
+        (rows.join("\n"), InputScope::Text),
+        (
+            rows.map(|line| format!("/// {line}")).join("\n"),
+            InputScope::Comments,
+        ),
+        (
+            rows.map(|line| format!("/// {}", line.replace("**", "")))
+                .join("\n"),
+            InputScope::Comments,
+        ),
+    ] {
+        let output = engine
+            .search(
+                &source,
+                query,
+                SearchQueryOptions::default(),
+                SourceOptions {
+                    scope,
+                    extension: "rs",
+                    limit: None,
+                },
+            )
+            .unwrap();
+        let [hit] = output.matches.as_slice() else {
+            panic!("expected only the wrapped sentence: {:?}", output.matches);
+        };
+        let atoms = &hit.routed.matched.atoms;
+        for (index, expected) in ["사용자의", "검증했다"].iter().enumerate() {
+            let fragments = hit
+                .atoms
+                .get(index)
+                .map_or(&[][..], |atom| atom.token.as_slice());
+            assert_eq!(&surfaces(&source, &atoms[index].token, fragments), expected);
+        }
+    }
+}
+
 #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
 #[test]
 fn shared_search_projects_recovered_and_standard_comments() {

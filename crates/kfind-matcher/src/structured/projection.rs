@@ -229,6 +229,7 @@ pub(super) struct RegionBuilder<'a> {
     text: String,
     runs: Vec<SourceMapping>,
     space: Option<Range<usize>>,
+    sentence_break: bool,
 }
 
 impl<'a> RegionBuilder<'a> {
@@ -239,6 +240,7 @@ impl<'a> RegionBuilder<'a> {
             text: String::new(),
             runs: Vec::new(),
             space: None,
+            sentence_break: false,
         }
     }
 
@@ -277,6 +279,11 @@ impl<'a> RegionBuilder<'a> {
         }
     }
 
+    pub(super) fn sentence_break(&mut self, range: Range<usize>) {
+        self.space(range);
+        self.sentence_break = self.space.is_some();
+    }
+
     pub(super) fn replacement(&mut self, range: Range<usize>, text: &str) {
         if text.chars().all(char::is_whitespace) {
             self.space(range);
@@ -298,7 +305,12 @@ impl<'a> RegionBuilder<'a> {
 
     fn push(&mut self, range: Range<usize>, replacement: Option<&str>) {
         if let Some(space) = self.space.take() {
-            let replacement = (self.source[space.clone()] != *" ").then_some(" ");
+            let whitespace = if std::mem::take(&mut self.sentence_break) {
+                "\n"
+            } else {
+                " "
+            };
+            let replacement = (self.source[space.clone()] != *whitespace).then_some(whitespace);
             self.append(space, replacement);
         }
         self.append(range, replacement);
@@ -351,6 +363,7 @@ impl<'a> RegionBuilder<'a> {
         visit: &mut impl FnMut(LogicalRegion<'a>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         self.space = None;
+        self.sentence_break = false;
         if let Some(range) = self.borrowed.take() {
             return visit(LogicalRegion::identity(
                 &self.source[range.clone()],

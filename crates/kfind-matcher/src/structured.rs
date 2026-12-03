@@ -6,6 +6,7 @@ mod comments;
 mod markdown;
 mod projection;
 mod scope;
+mod sentence;
 
 use std::fmt;
 use std::ops::{ControlFlow, Range};

@@ -1,0 +1,63 @@
+use std::ops::Range;
+
+use super::RegionBuilder;
+
+#[derive(Default)]
+pub(super) struct SentenceText {
+    after_hangul: bool,
+    after_stop: bool,
+}
+
+const STOPS: [char; 6] = ['.', '!', '?', '。', '！', '？'];
+
+impl SentenceText {
+    pub(super) fn source(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
+        let text = region.slice(range.clone());
+        let mut start = range.start;
+        if self.after_stop || text.contains(STOPS) {
+            for (offset, ch) in text.char_indices() {
+                if ch.is_whitespace() && self.after_stop {
+                    let at = range.start + offset;
+                    region.source(start..at);
+                    start = at + ch.len_utf8();
+                    region.sentence_break(at..start);
+                }
+                self.observe(ch);
+            }
+        } else if let Some(last) = text.chars().next_back() {
+            self.observe(last);
+        }
+        region.source(start..range.end);
+    }
+
+    pub(super) fn replacement(
+        &mut self,
+        region: &mut RegionBuilder<'_>,
+        range: Range<usize>,
+        text: &str,
+    ) {
+        if self.after_stop && text.chars().all(char::is_whitespace) {
+            self.line_break(region, range);
+            return;
+        }
+        for ch in text.chars() {
+            self.observe(ch);
+        }
+        region.replacement(range, text);
+    }
+
+    pub(super) fn line_break(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
+        let stop = self.after_stop;
+        *self = Self::default();
+        if stop {
+            region.sentence_break(range);
+        } else {
+            region.space(range);
+        }
+    }
+
+    fn observe(&mut self, ch: char) {
+        self.after_stop = STOPS.contains(&ch) && (self.after_hangul || self.after_stop);
+        self.after_hangul = matches!(ch, '가'..='힣' | '\u{1100}'..='\u{11FF}');
+    }
+}
