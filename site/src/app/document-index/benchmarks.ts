@@ -19,21 +19,13 @@ export const benchmarksGroup: DocumentGroupIndex = {
           [
             ['evaluation-scope', '평가 범위', 'Evaluation scope'],
             ['quality-contract', '품질 계약', 'Quality contract'],
-            [
-              'canonical-quality',
-              '표준문 품질·성능',
-              'Canonical quality and performance',
-            ],
+            ['canonical-quality', '표준문 품질', 'Canonical quality'],
             [
               'query-matrix-quality',
-              'query matrix 품질·성능',
-              'Query-matrix quality and performance',
+              'Query matrix 품질',
+              'Query-matrix quality',
             ],
-            [
-              'robust-quality',
-              '오류 문장 품질·성능',
-              'Robust quality and performance',
-            ],
+            ['robust-quality', '오류 문장 품질', 'Robust quality'],
             [
               'search-strategy-baseline',
               '형태 질의와 정규식',
@@ -44,7 +36,8 @@ export const benchmarksGroup: DocumentGroupIndex = {
               '종합 검색 워크로드',
               'End-to-end search workloads',
             ],
-            ['source-evidence', 'source 근거', 'Source evidence'],
+            ['release-2-0', '문맥 정밀 평가', 'Contextual precision'],
+            ['source-evidence', '원본 자료', 'Source evidence'],
           ],
         ),
       ],

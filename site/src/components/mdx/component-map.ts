@@ -1,3 +1,5 @@
+import { DurationChart, QualityChart } from '../quality-chart';
+
 import {
   BenchmarkSourceEvidence,
   MorphologyEvidence,
@@ -22,8 +24,10 @@ export const mdxComponents = {
   CodeTitle,
   Eyebrow,
   GlossaryIndex,
+  DurationChart,
   Lead,
   MorphologyEvidence,
+  QualityChart,
   SearchBaselineEvidence,
   Steps,
   a: MdxLink,

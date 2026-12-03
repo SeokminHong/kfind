@@ -12,7 +12,15 @@
 
 Site는 승인된 원본 보고서에서 차트에 필요한 필드만 `site-morphology.json`과 `site-search-baseline.json` snapshot으로 내보냅니다. Snapshot에는 원본 revision과 보고서 SHA-256을 보존합니다.
 
-현재 결과 route는 snapshot을 읽으며 날짜별 보고서 목록을 본문에 복사하지 않습니다.
+아래 형태 분석 차트는 스냅숏에 기록한 고정 revision의 결과입니다. [벤치마크 개요](/benchmarks)에서 출시 검증 평가군을 확인할 수 있습니다.
+
+<BenchmarkSourceEvidence />
+
+<MorphologyEvidence workload="canonical" />
+
+<MorphologyEvidence workload="query_matrix" />
+
+<MorphologyEvidence workload="robustness" />
 
 ## 보존 계약 [#retention]
 
