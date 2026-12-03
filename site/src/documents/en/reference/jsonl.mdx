@@ -25,3 +25,5 @@ An atom can have several origins. Native records provide `analysis_index`, `lemm
 Native `spans[].precision` and npm `precision` return observed interpretations and verification status for Precise searches. Native subject, object, and recovery-edit ranges use absolute offsets in the decoded UTF-8 source. npm ranges use UTF-16 code units in the source string.
 
 Use the corresponding coordinate unit when slicing the original input.
+
+Native `alternate_analyses` lists additional Auto analyses at the same search location. The `range` and `fragments` are relative to the record. The `spans` hold each analysis's query atoms, ranges, and evidence.

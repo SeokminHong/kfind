@@ -7,7 +7,7 @@ use base64::engine::general_purpose::STANDARD;
 use kfind_matcher::structured::{AtomFragments, ProjectedPrecision, ProjectedRecovery};
 use kfind_morph::CoarsePos;
 use kfind_query::{QueryPlan, VerifiedSpan};
-use kfind_search::{FileMatchEvidence, FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
+use kfind_search::{FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
 use serde::Serialize;
 
 use super::explain::pos_label;
@@ -71,6 +71,8 @@ struct JsonLine {
     text: JsonText,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     spans: Vec<JsonSpan>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    alternate_analyses: Vec<JsonAnalysis>,
     offset_unit: &'static str,
     absolute_byte_offset: u64,
 }
@@ -94,6 +96,7 @@ impl JsonLine {
             context_kind: context_kind(line.kind),
             text: JsonText::new(content),
             spans: json_spans(line, plan),
+            alternate_analyses: json_alternatives(line, plan),
             offset_unit,
             absolute_byte_offset: line.absolute_byte_offset,
         }
@@ -184,6 +187,13 @@ struct JsonSpan {
     precision: Option<JsonPrecision>,
 }
 
+#[derive(Clone, Copy, Default)]
+struct MatchEvidence<'a> {
+    recovered: bool,
+    edits: &'a [ProjectedRecovery],
+    precision: &'a [ProjectedPrecision],
+}
+
 impl JsonSpan {
     fn new(
         atom_index: usize,
@@ -191,7 +201,7 @@ impl JsonSpan {
         fragments: Option<&AtomFragments>,
         bytes: &[u8],
         plan: &QueryPlan,
-        evidence: Option<&FileMatchEvidence>,
+        evidence: MatchEvidence<'_>,
     ) -> Self {
         let surface_bytes = bytes.get(span.token.clone()).unwrap_or_default();
         let (surface, surface_base64, surface_encoding) = match std::str::from_utf8(surface_bytes) {
@@ -225,22 +235,17 @@ impl JsonSpan {
             atom: atom_index,
             core: JsonRange::from(span.core.clone()),
             token: JsonRange::from(span.token.clone()),
-            recovered: evidence
-                .is_some_and(|evidence| evidence.recovered)
-                .then_some(true),
+            recovered: evidence.recovered.then_some(true),
             recoveries: evidence
-                .into_iter()
-                .flat_map(|evidence| &evidence.edits)
+                .edits
+                .iter()
                 .filter(|edit| edit.query_atom_index == atom_index)
                 .map(JsonRecovery::from)
                 .collect(),
             precision: evidence
-                .and_then(|evidence| {
-                    evidence
-                        .precision
-                        .iter()
-                        .find(|item| item.query_atom_index == atom_index)
-                })
+                .precision
+                .iter()
+                .find(|item| item.query_atom_index == atom_index)
                 .map(JsonPrecision::from),
             core_fragments: fragments.map_or_else(Vec::new, |parts| {
                 parts.core.iter().cloned().map(JsonRange::from).collect()
@@ -265,7 +270,12 @@ fn json_spans(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonSpan> {
                 .evidence
                 .binary_search_by_key(&match_index, |item| item.match_index)
                 .ok()
-                .map(|index| &line.evidence[index]);
+                .map(|index| &line.evidence[index])
+                .map_or_else(MatchEvidence::default, |evidence| MatchEvidence {
+                    recovered: evidence.recovered,
+                    edits: &evidence.edits,
+                    precision: &evidence.precision,
+                });
             matched
                 .atoms
                 .iter()
@@ -287,6 +297,60 @@ fn json_spans(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonSpan> {
         })
         .map(|(atom_index, span, fragments, evidence)| {
             JsonSpan::new(atom_index, span, fragments, &line.bytes, plan, evidence)
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
+struct JsonAnalysis {
+    range: JsonRange,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    fragments: Vec<JsonRange>,
+    spans: Vec<JsonSpan>,
+}
+
+fn json_alternatives(line: &SearchLine, plan: &QueryPlan) -> Vec<JsonAnalysis> {
+    line.evidence
+        .iter()
+        .flat_map(|evidence| &evidence.alternatives)
+        .map(|analysis| {
+            let evidence = MatchEvidence {
+                recovered: analysis.recovered,
+                edits: &analysis.recoveries,
+                precision: &analysis.precision,
+            };
+            JsonAnalysis {
+                range: analysis.routed.matched.span.clone().into(),
+                fragments: analysis
+                    .fragments
+                    .iter()
+                    .cloned()
+                    .map(JsonRange::from)
+                    .collect(),
+                spans: analysis
+                    .routed
+                    .matched
+                    .atoms
+                    .iter()
+                    .enumerate()
+                    .map(|(position, span)| {
+                        let atom = analysis
+                            .routed
+                            .query_atom_indices
+                            .get(position)
+                            .copied()
+                            .unwrap_or(position);
+                        JsonSpan::new(
+                            atom,
+                            span,
+                            analysis.atoms.get(position),
+                            &line.bytes,
+                            plan,
+                            evidence,
+                        )
+                    })
+                    .collect(),
+            }
         })
         .collect()
 }

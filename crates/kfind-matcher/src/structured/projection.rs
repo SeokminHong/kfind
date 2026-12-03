@@ -22,6 +22,77 @@ pub struct ProjectedMatch {
     pub recovered: bool,
     pub recoveries: Vec<ProjectedRecovery>,
     pub precision: Vec<ProjectedPrecision>,
+    pub alternatives: Vec<ProjectedAnalysis>,
+}
+
+impl ProjectedMatch {
+    pub(super) fn merge_analysis(&mut self, mut other: Self, detailed: bool) {
+        debug_assert_eq!(self.routed.matched.span, other.routed.matched.span);
+        let rank = |hit: &Self| {
+            (
+                !hit.recovered,
+                !hit.fragments.is_empty() || !hit.atoms.is_empty(),
+            )
+        };
+        if rank(&other) > rank(self) {
+            std::mem::swap(self, &mut other);
+        }
+        self.alternatives.append(&mut other.alternatives);
+        if self.recovered == other.recovered
+            && self.fragments == other.fragments
+            && self.atoms == other.atoms
+            && self.routed.query_atom_indices == other.routed.query_atom_indices
+            && self.routed.matched.atoms.len() == other.routed.matched.atoms.len()
+            && self
+                .routed
+                .matched
+                .atoms
+                .iter()
+                .zip(&other.routed.matched.atoms)
+                .all(|(left, right)| left.core == right.core && left.token == right.token)
+            && self.recoveries == other.recoveries
+            && self.precision == other.precision
+        {
+            for (primary, additional) in self
+                .routed
+                .matched
+                .atoms
+                .iter_mut()
+                .zip(other.routed.matched.atoms)
+            {
+                crate::morph::merge_origins(&mut primary.origins, additional.origins);
+            }
+        } else if detailed {
+            let alternate = ProjectedAnalysis::from(other);
+            if !self.alternatives.contains(&alternate) {
+                self.alternatives.push(alternate);
+            }
+        }
+    }
+}
+
+/// Additional analysis at the same physical search location.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ProjectedAnalysis {
+    pub routed: RoutedMatch,
+    pub fragments: Vec<Range<usize>>,
+    pub atoms: Vec<AtomFragments>,
+    pub recovered: bool,
+    pub recoveries: Vec<ProjectedRecovery>,
+    pub precision: Vec<ProjectedPrecision>,
+}
+
+impl From<ProjectedMatch> for ProjectedAnalysis {
+    fn from(hit: ProjectedMatch) -> Self {
+        Self {
+            routed: hit.routed,
+            fragments: hit.fragments,
+            atoms: hit.atoms,
+            recovered: hit.recovered,
+            recoveries: hit.recoveries,
+            precision: hit.precision,
+        }
+    }
 }
 
 /// Local verification observed for one query atom, in physical UTF-8 coordinates.
@@ -205,6 +276,7 @@ impl<'a> LogicalRegion<'a> {
             recovered: false,
             recoveries: Vec::new(),
             precision: Vec::new(),
+            alternatives: Vec::new(),
         }
     }
 

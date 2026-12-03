@@ -224,24 +224,28 @@ impl SearchProgram {
                 true
             });
         let mut formatted = formatted.into_iter().peekable();
-        let (finished, status) = self.visit_projected(source, raw, diagnostics, details, |hit| {
-            let span = &hit.routed.matched.span;
-            while formatted.peek().is_some_and(|other| {
-                let range = &other.routed.matched.span;
-                (range.start, range.end) < (span.start, span.end)
-            }) {
-                if !emit(formatted.next().expect("formatted match was inspected")) {
-                    return false;
+        let (finished, status) =
+            self.visit_projected(source, raw, diagnostics, details, |mut hit| {
+                let span = hit.routed.matched.span.clone();
+                while formatted.peek().is_some_and(|other| {
+                    let range = &other.routed.matched.span;
+                    (range.start, range.end) < (span.start, span.end)
+                }) {
+                    if !emit(formatted.next().expect("formatted match was inspected")) {
+                        return false;
+                    }
                 }
-            }
-            while formatted
-                .peek()
-                .is_some_and(|other| other.routed.matched.span == *span)
-            {
-                formatted.next();
-            }
-            emit(hit)
-        });
+                while formatted
+                    .peek()
+                    .is_some_and(|other| other.routed.matched.span == span)
+                {
+                    hit.merge_analysis(
+                        formatted.next().expect("formatted match was inspected"),
+                        details == ProjectionDetails::All,
+                    );
+                }
+                emit(hit)
+            });
         (
             finished && formatted.all(emit),
             status.max(formatted_status),

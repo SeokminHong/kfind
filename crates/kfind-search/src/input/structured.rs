@@ -322,24 +322,25 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
         let start = self.starts.offset(first);
         let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
         for mut matched in pending.matches {
-            if matched.recovered || !matched.precision.is_empty() {
+            if matched.recovered
+                || !matched.precision.is_empty()
+                || !matched.alternatives.is_empty()
+            {
+                for alternate in &mut matched.alternatives {
+                    relative_atoms(&mut alternate.routed.matched, &mut alternate.atoms, start);
+                    for span in &mut alternate.fragments {
+                        relative(span, start);
+                    }
+                }
                 record.evidence.push(super::FileMatchEvidence {
                     match_index: record.matches.len(),
                     recovered: matched.recovered,
                     edits: matched.recoveries,
                     precision: matched.precision,
+                    alternatives: matched.alternatives,
                 });
             }
-            relative(&mut matched.routed.matched.span, start);
-            for atom in &mut matched.routed.matched.atoms {
-                relative(&mut atom.core, start);
-                relative(&mut atom.token, start);
-            }
-            for atom in &mut matched.atoms {
-                for span in atom.core.iter_mut().chain(&mut atom.token) {
-                    relative(span, start);
-                }
-            }
+            relative_atoms(&mut matched.routed.matched, &mut matched.atoms, start);
             record.matches.push(matched.routed.matched);
             record
                 .query_atom_indices
@@ -386,6 +387,24 @@ impl<F: FnMut(SearchRecord) -> bool> Records<'_, F> {
             atom_fragments: Vec::new(),
             evidence: Vec::new(),
         }
+    }
+}
+
+fn relative_atoms(
+    matched: &mut kfind_query::PhraseMatch,
+    atoms: &mut [kfind_matcher::structured::AtomFragments],
+    base: usize,
+) {
+    relative(&mut matched.span, base);
+    for atom in &mut matched.atoms {
+        relative(&mut atom.core, base);
+        relative(&mut atom.token, base);
+    }
+    for span in atoms
+        .iter_mut()
+        .flat_map(|atom| atom.core.iter_mut().chain(&mut atom.token))
+    {
+        relative(span, base);
     }
 }
 

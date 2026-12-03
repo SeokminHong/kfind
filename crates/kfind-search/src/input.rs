@@ -5,8 +5,8 @@ use grep_searcher::{
 };
 use kfind_matcher::SearchStatus;
 use kfind_matcher::structured::{
-    AtomFragments, InputFormat, InputScope, InputView, ProjectedPrecision, ProjectedRecovery,
-    SearchEnumeration, SearchProgram, SearchProgress,
+    AtomFragments, InputFormat, InputScope, InputView, ProjectedAnalysis, ProjectedPrecision,
+    ProjectedRecovery, SearchEnumeration, SearchProgram, SearchProgress,
 };
 use kfind_query::PhraseMatch;
 use std::error::Error;
@@ -106,6 +106,7 @@ pub struct FileMatchEvidence {
     pub recovered: bool,
     pub edits: Vec<ProjectedRecovery>,
     pub precision: Vec<ProjectedPrecision>,
+    pub alternatives: Vec<ProjectedAnalysis>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

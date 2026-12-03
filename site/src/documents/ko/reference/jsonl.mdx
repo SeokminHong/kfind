@@ -25,3 +25,5 @@ Core는 질의 표제어에 대응하는 범위입니다. Token은 조사·어�
 네이티브 `spans[].precision`과 npm `precision`은 Precise가 관찰한 해석과 검증 상태를 반환합니다. 네이티브 주어·목적어와 복구 편집의 절대 위치는 디코딩한 원문의 UTF-8 바이트, npm의 위치는 원문 문자열의 UTF-16 코드 단위입니다.
 
 원문을 자를 때는 레코드를 생성한 CLI의 좌표 단위를 사용합니다.
+
+네이티브의 `alternate_analyses`는 Auto에서 같은 검색 위치에 성립한 추가 해석입니다. `range`와 `fragments`는 레코드 기준 원문 범위이며, `spans`는 각 해석의 질의 atom과 범위, 근거를 담습니다.

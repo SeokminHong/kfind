@@ -2414,7 +2414,7 @@ fn is_short_source_particle(form: &kfind_morph::ParticleAllomorph) -> bool {
     form.rule_id.as_str() == "particle.source" && form.surface.as_ref() == "서"
 }
 
-fn merge_origins(origins: &mut Vec<Origin>, additional: Vec<Origin>) {
+pub(crate) fn merge_origins(origins: &mut Vec<Origin>, additional: Vec<Origin>) {
     origins.extend(additional);
     origins.sort();
     origins.dedup();
