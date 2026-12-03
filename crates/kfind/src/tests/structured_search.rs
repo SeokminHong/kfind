@@ -12,6 +12,51 @@ fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> St
 }
 
 #[test]
+fn scopes_preserve_physical_matches_and_report_a_truncated_result() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("v:검증하다", &CompileOptions::default())
+        .unwrap();
+    let source = "const code = `// 검증했다`;\n// 🙂 검증**했다**.\n검증했다.\n";
+    let by_scope = |scope| {
+        matcher.search(
+            source,
+            SourceOptions {
+                scope,
+                extension: "ts",
+                limit: None,
+            },
+        )
+    };
+    let comments = by_scope(InputScope::Comments);
+    assert_eq!(comments.matches.len(), 1);
+    assert_eq!(
+        comments.matches[0]
+            .fragments
+            .iter()
+            .map(|part| &source[part.clone()])
+            .collect::<Vec<_>>(),
+        ["검증", "했다"]
+    );
+    assert_eq!(by_scope(InputScope::Auto).matches.len(), 2);
+    assert_eq!(by_scope(InputScope::Raw).matches.len(), 2);
+
+    for (limit, count, truncated) in [(0, 0, true), (1, 1, false)] {
+        let result = matcher.search(
+            source,
+            SourceOptions {
+                scope: InputScope::Comments,
+                extension: "ts",
+                limit: Some(limit),
+            },
+        );
+        assert_eq!(result.matches.len(), count);
+        assert_eq!(result.limit_reached, truncated);
+        assert!(!result.structural_verification_incomplete);
+    }
+}
+
+#[test]
 fn whitespace_and_comment_presentations_preserve_routes_and_origins() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions {

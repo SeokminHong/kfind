@@ -55,7 +55,7 @@ try {
 `findAt(text, offset)` returns the first match at or after a UTF-16 offset, or `null`.
 `findAllWithDiagnostics(text)` returns the matches and `structuralVerificationIncomplete`.
 
-`findAllStructured(text, 'markdown', maxMatches?)` also returns diagnostics. For `검증**했다**`, the match covers both parts of the source. `fragments` and each atom's `tokenFragments` give the UTF-16 ranges to highlight. [Input formats](/reference/cli#input-formats)
+`matcher.search(text, { scope: 'text', limit: 20 })` interprets Markdown. `scope: 'comments'` searches comments and accepts a format hint such as `extension: 'ts'`. For `검증**했다**`, the match covers both parts of the source. `fragments` and each atom's `tokenFragments` give the UTF-16 ranges to highlight. `limitReached` indicates that another match exists beyond the limit. [Input formats](/reference/cli#input-formats)
 
 `structuredRegions(text, format)` returns each region's `text` and `mappings`. Use these maps to project UTF-16 Syntax, Frame, and Robustness ranges back to the source. A `verbatim` mapping preserves relative offsets. A replacement, such as an HTML entity or collapsed whitespace, maps to its entire source range.
 

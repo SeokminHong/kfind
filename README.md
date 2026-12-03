@@ -163,16 +163,16 @@ TUI를 사용합니다. 화살표 또는 `j`/`k`로 이동하고 `q` 또는 `Esc
 
 ## 검색 질의
 
-Markdown 마크업이나 주석 접두사가 형태·구 검색을 끊는 경우 입력 형식을 지정합니다.
-Rust, C 계열, 해시, 세미콜론 및 HTML 주석 안의 Markdown도 해석합니다.
+`--text`는 Markdown 표현을 해석하고, `--comments`는 주석 안에서 같은 표현을 해석합니다.
+기본 검색과 `--raw`는 코드, 링크 목적지를 포함한 전체 원문을 검색합니다.
 
 ```sh
-kfind --input-format markdown 'v:검증하다' README.md
-kfind --input-format rust-comments --max-gap 1 '입력을 검증하다' src
+kfind --text 'v:검증하다' README.md
+kfind --comments --max-gap 1 '입력을 검증하다' src
 ```
 
-`--input-format auto`는 파일 확장자를 사용합니다. 인용·literal 질의는 물리적
-원문을 검색합니다. [지원 형식과 예시](https://kfind.pages.dev/reference/cli#input-formats)
+`--comments`는 파일 확장자를 주석 구분자 선택에 사용합니다. `--literal`과 함께
+사용하면 주석의 마크업과 기호도 문자 그대로 찾습니다. [검색 범위와 예시](https://kfind.pages.dev/reference/cli#input-formats)
 
 atom은 공백으로 구분합니다. 따옴표 안의 문자열은 하나의 literal atom이며,
 백슬래시는 다음 문자를 escape합니다. 따옴표와 escape 밖의 `|`는 양쪽 구 중

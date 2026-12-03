@@ -51,9 +51,10 @@ const matcher = engine.compile("v:걷다|n:사용자|n:검증");
 TypeScript 선언에 포함됩니다.
 괄호 대안의 match에는 선택된 원본 쿼리 atom 번호가 `queryAtomIndices`에 들어갑니다.
 
-`matcher.findAllStructured(source, "markdown")`은 Markdown 표시 텍스트를 검색하고
-원문의 UTF-16 좌표를 반환합니다. 불연속 범위는 `fragments` 및 atom의
-`coreFragments`, `tokenFragments`에 들어갑니다.
+`matcher.search(source, { scope: "text" })`는 Markdown 표시 텍스트를 검색하고
+원문의 UTF-16 좌표를 반환합니다. `scope: "comments"`는 주석을 검색하며 `extension`으로
+확장자를 지정할 수 있습니다. 불연속 범위는 `fragments` 및 atom의 `coreFragments`,
+`tokenFragments`에 들어갑니다. `limit` 이후에 추가 일치가 있으면 `limitReached`가 설정됩니다.
 
 Match offset은 UTF-16 code unit 기준이므로 `String.prototype.slice`에 직접
 사용할 수 있습니다. CLI의 사전 profile이 필요하면
@@ -75,7 +76,7 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
 `--exact`, `--broad`, `--derived`, `--normalization`, `--max-gap`,
-`--literal`, `--input-format`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
+`--literal`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
 순회하며 full POS가 필요한 검색은 native CLI를 사용해야 합니다.
 
 `--literal`은 공백과 기호를 포함한 질의 인수 전체를 원문 부분 문자열로 찾습니다.

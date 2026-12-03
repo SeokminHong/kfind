@@ -104,12 +104,15 @@ pub fn serialize_projected_matches(
     matches: &[ProjectedMatch],
     plan: &QueryPlan,
     structural_verification_incomplete: bool,
+    limit_reached: Option<bool>,
 ) -> Result<JsValue, JsError> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct SearchOutput<'a> {
         matches: Vec<MatchOutput<'a>>,
         structural_verification_incomplete: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        limit_reached: Option<bool>,
     }
     let entries = matches.iter().map(|matched| {
         (
@@ -122,6 +125,7 @@ pub fn serialize_projected_matches(
         matches: convert_matches_with_routes(text, entries, plan)
             .map_err(|message| JsError::new(&message))?,
         structural_verification_incomplete,
+        limit_reached,
     };
     serde_wasm_bindgen::to_value(&output)
         .map_err(|error| JsError::new(&format!("failed to serialize matches: {error}")))

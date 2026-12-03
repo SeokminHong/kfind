@@ -8,6 +8,10 @@
 
 ### 검색 정책과 조합
 
+준비한 매처의 `search`는 원문 범위(`auto`, `raw`, `text`, `comments`)와
+선택적 확장자 힌트 및 결과 수 제한을 받는다. 원문의 좌표와 조각을 반환하며,
+제한을 초과하는 후보가 있을 때 수집한 범위와 제한 상태를 함께 반환한다.
+
 `Engine::compile_literal(text)`와 JavaScript `engine.compileLiteral(text)`는
 원문의 고정 부분 문자열을 찾는 재사용 매처를 만든다. 질의 문법, 경계 검사,
 형태 확장, Unicode 정규화 및 표현 형식 변환을 적용하지 않는다.

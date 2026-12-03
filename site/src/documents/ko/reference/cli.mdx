@@ -47,31 +47,20 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 
 ## 입력 형식 [#input-formats]
 
-두 CLI의 `--input-format` 기본값은 `raw`입니다. 여러 확장자를 한 번에 검색할 때는 `auto`, 표준 입력에는 읽을 형식을 직접 지정합니다.
-
-| 형식                 | 자동 선택 확장자                                  | 검색 대상                                   |
-| -------------------- | ------------------------------------------------- | ------------------------------------------- |
-| `prose`              | 명시적 지정                                       | 빈 줄로 나뉜 문단                           |
-| `markdown`           | `.md`, `.markdown`                                | 표시 텍스트, 인라인 코드와 코드 블록의 내용 |
-| `c-comments`         | `.c`, `.h`, `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hxx` | `//`, `/* … */` 주석                        |
-| `rust-comments`      | `.rs`                                             | `//`, `///`, `//!`, 중첩 블록 주석          |
-| `hash-comments`      | `.py`, `.pyi`                                     | `#` 주석                                    |
-| `sql-comments`       | `.sql`                                            | `--`, `/* … */` 주석                        |
-| `semicolon-comments` | `.el`, `.lisp`, `.scm`                            | `;` 주석                                    |
-| `html-comments`      | `.html`, `.htm`                                   | `<!-- … -->` 주석                           |
+기본 검색과 `--raw`는 코드, 링크 목적지, 마크업을 포함한 전체 원문을 검색합니다. `--text`는 Markdown 표현을 해석합니다. `--comments`는 주석을 골라 같은 표현을 해석합니다. Rust, C/C++, JavaScript/TypeScript, Python과 HTML 등의 파일 확장자는 주석 구분자 선택에 사용됩니다. 확장자가 없는 입력에서는 `//`, `/* … */`, `#`, `<!-- … -->`를 인식합니다.
 
 강조나 링크가 어절 안에 있어도 표시되는 글자가 이어지므로 `v:검증하다`로 `검증**했다**`를 찾을 수 있습니다. 같은 문단이나 연속된 독립 줄 주석에서는 줄바꿈과 들여쓰기를 공백 하나로 계산합니다. 문단, 목록 항목, 표 셀, 독립 주석과 코드 블록의 각 줄은 서로 다른 검색 영역입니다.
 
 C 계열, Rust, 해시, 세미콜론 및 HTML 주석에서도 이 Markdown 표현을 해석합니다. 연속된 `///` 줄에 적힌 `**사용자**의 입력을`과 `검증**했다**`는 `n:사용자 v:검증하다`로 찾을 수 있습니다.
 
 ```bash
-kfind --input-format markdown --json 'v:검증하다' README.md
+kfind --text --json 'v:검증하다' README.md
 printf '// 입력을\n// 검증했다.\n' |
-  kfind --input-format c-comments --max-gap 1 '입력을 검증하다'
+  kfind --comments --max-gap 1 '입력을 검증하다'
 kfind --literal '**했다**' README.md
 ```
 
-인용 또는 `lit:` atom을 포함한 질의와 명시적 literal 모드는 전체 질의를 물리적 원문에서 평가합니다. 자동 선택에서 알 수 없는 확장자는 원문 검색을 적용합니다.
+인용 또는 `lit:` atom을 포함한 질의와 `--literal`은 물리적 원문에서 검색합니다. `--comments`를 함께 쓰면 각 주석의 원문을 검색합니다.
 
 ## 기능 차이 [#differences]
 
