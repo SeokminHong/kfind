@@ -196,6 +196,76 @@ fn markdown_inside_words_preserves_analysis_and_physical_fragments() {
 }
 
 #[test]
+fn markdown_in_comments_keeps_physical_fragments_and_region_boundaries() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", &CompileOptions::default())
+        .unwrap();
+    let cases = [
+        (
+            InputFormat::RustComments,
+            "/// **사용자**의 입력을\r\n/// 검증**했다**.",
+        ),
+        (
+            InputFormat::CComments,
+            "/**\n * [사용자](https://example.com)의 입력을\n * 검증**했다**.\n */",
+        ),
+        (
+            InputFormat::HashComments,
+            "# `사용자`의 입력을\n# 검증~~했다~~.",
+        ),
+        (
+            InputFormat::SemicolonComments,
+            "; **사용자**의 입력을\n; 검증**했다**.",
+        ),
+        (
+            InputFormat::HtmlComments,
+            "<!-- **사용자**의 입력을\n 검증**했다**. -->",
+        ),
+    ];
+    let diagnostics = SearchDiagnostics::default();
+    for (format, source) in cases {
+        let hits = matcher
+            .find_all_structured(source, format, 1, &diagnostics)
+            .unwrap();
+        let [hit] = hits.as_slice() else {
+            panic!("expected one hit in {source:?}: {hits:?}");
+        };
+        let span = source.find("사용자").unwrap()..source.find("했다").unwrap() + "했다".len();
+        assert_eq!(hit.routed.matched.span, span, "{source:?}");
+        let tokens: Vec<Vec<_>> = hit
+            .atoms
+            .iter()
+            .map(|atom| {
+                atom.token
+                    .iter()
+                    .map(|part| &source[part.clone()])
+                    .collect()
+            })
+            .collect();
+        assert_eq!(
+            tokens,
+            [vec!["사용자", "의"], vec!["검증", "했다"]],
+            "{source:?}"
+        );
+    }
+    for source in [
+        "/// - **사용자**의 입력을\n/// - 검증**했다**.",
+        "/// **사용자**의 입력을\n///\n/// 검증**했다**.",
+        "/// **사용자**의 입력을\nconst ID: i32 = 1;\n/// 검증**했다**.",
+        "/** **사용자**의 입력을 */\n/** 검증**했다**. */",
+    ] {
+        assert_eq!(
+            matcher
+                .find_all_structured(source, InputFormat::RustComments, 0, &diagnostics)
+                .unwrap(),
+            [],
+            "{source:?}"
+        );
+    }
+}
+
+#[test]
 fn structural_boundaries_and_literal_queries_remain_physical() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let options = CompileOptions {

@@ -61,6 +61,8 @@ Both CLIs default to `--input-format raw`. Use `auto` for a mix of recognized ex
 
 Emphasis and links can occur inside a word. The visible characters remain adjacent, so `v:검증하다` finds `검증**했다**`. Line breaks and indentation count as one space within a paragraph or a run of standalone line comments. Paragraphs, list items, table cells, independent comments, and individual code block lines form separate search regions.
 
+Markdown also works inside C-style, Rust, hash, semicolon, and HTML comments. The query `n:사용자 v:검증하다` finds `**사용자**의 입력을` and `검증**했다**` on consecutive `///` lines.
+
 ```bash
 kfind --input-format markdown --json 'v:검증하다' README.md
 printf '// 입력을\n// 검증했다.\n' |

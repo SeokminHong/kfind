@@ -160,6 +160,7 @@ TUI를 사용합니다. 화살표 또는 `j`/`k`로 이동하고 `q` 또는 `Esc
 ## 검색 질의
 
 Markdown 마크업이나 주석 접두사가 형태·구 검색을 끊는 경우 입력 형식을 지정합니다.
+Rust, C 계열, 해시, 세미콜론 및 HTML 주석 안의 Markdown도 해석합니다.
 
 ```sh
 kfind --input-format markdown 'v:검증하다' README.md
