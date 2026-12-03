@@ -31,6 +31,8 @@ printf '// 답이 아니**다면** 고칩니다.\n' |
 
 네이티브 `--json`의 `spans[].recoveries`는 원문의 관측 표기, 교정 표기, 규칙과 비용을 담습니다. `absolute_source_edits`와 `absolute_contextual_ranges`는 UTF-8로 디코딩한 원문 전체를 기준으로 합니다.
 
+네이티브 CLI는 이미 확인한 일치를 출력하고 검증이 미완료된 파일의 경로와 상태(`partial`, `missing-resource`, `verification-limit` 등)를 표준 오류에 기록합니다. `--quiet`는 일치가 확인되면 열거를 제한합니다.
+
 Node.js 20 이상에서 `@kfind/kfind`의 `kfind` 명령을 사용합니다. `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, `--json`을 지원합니다. 품사는 `v:걷다`처럼 질의 안에서 지정합니다.
 
 고급 옵션은 네이티브 CLI와 같은 검색 정책을 사용합니다. JSON 출력의 복구 일치에는 `recovered: true`가 들어갑니다. 검증이 불완전하면 코드 2로 종료하며 상태를 stderr에 출력합니다.

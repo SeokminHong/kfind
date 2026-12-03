@@ -6,10 +6,10 @@ use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
 pub use kfind_matcher::structured::{ComponentRequirement, SearchPolicyError};
+pub use kfind_matcher::structured::{SearchEnumeration, SearchProgress};
 
 use crate::{
     CompileMatcherError, Engine, InputScope, MatchLimitExceeded, Matcher, SearchDiagnostics,
-    SearchStatus,
 };
 
 /// Selects the search behavior shared by one-shot and prepared queries.
@@ -186,35 +186,6 @@ pub struct ScopedSearchResult {
     pub progress: SearchProgress,
 }
 
-/// How the match enumeration ended.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum SearchEnumeration {
-    Complete,
-    Limited,
-    Stopped,
-}
-
-impl SearchEnumeration {
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Complete => "complete",
-            Self::Limited => "limited",
-            Self::Stopped => "stopped",
-        }
-    }
-}
-
-/// Enumeration and verification have independent completion states.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub struct SearchProgress {
-    pub enumeration: SearchEnumeration,
-    pub verification: SearchStatus,
-    pub precision_profile: Option<crate::PrecisionProfile>,
-}
-
 /// A reusable search whose input handling, recovery and precision share one policy.
 #[derive(Debug)]
 pub struct SearchMatcher {
@@ -269,11 +240,11 @@ impl SearchMatcher {
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> SearchProgress {
         if options.limit == Some(0) {
-            return SearchProgress {
-                enumeration: SearchEnumeration::Limited,
-                verification: self.program.initial_status(),
-                precision_profile: self.program.precision_profile(),
-            };
+            return SearchProgress::new(
+                SearchEnumeration::Limited,
+                self.program.initial_status(),
+                self.program.precision_profile(),
+            );
         }
         let view = options.scope.for_extension(options.extension);
         let diagnostics = SearchDiagnostics::default();
@@ -293,15 +264,10 @@ impl SearchMatcher {
                     }
                     true
                 });
-        SearchProgress {
-            enumeration,
-            precision_profile: self.program.precision_profile(),
-            verification: if diagnostics.structural_verification_incomplete() {
-                status.max(SearchStatus::Partial)
-            } else {
-                status
-            },
-        }
+        let mut progress =
+            SearchProgress::new(enumeration, status, self.program.precision_profile());
+        progress.observe_verification(status, &diagnostics);
+        progress
     }
 }
 

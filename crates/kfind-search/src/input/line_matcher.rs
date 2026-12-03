@@ -3,7 +3,7 @@ use std::fmt::{self, Display, Formatter};
 use std::io;
 
 use grep_matcher::{LineMatchKind, LineTerminator, Match, Matcher, NoCaptures};
-use kfind_matcher::structured::{InputFormat, SearchProgram};
+use kfind_matcher::structured::{InputFormat, PrecisionProfile, SearchProgram, SearchProgress};
 use kfind_matcher::{MatchLimitExceeded, SearchDiagnostics, SearchStatus};
 use kfind_query::PhraseMatch;
 
@@ -46,12 +46,12 @@ impl<'a> LineMatcher<'a> {
         }
     }
 
-    pub(super) fn structural_verification_incomplete(&self) -> bool {
-        self.diagnostics.structural_verification_incomplete()
+    pub(super) fn precision_profile(&self) -> Option<PrecisionProfile> {
+        self.matcher.precision_profile()
     }
 
-    pub(super) fn status(&self) -> SearchStatus {
-        self.status.get()
+    pub(super) fn finish_verification(&self, progress: &mut SearchProgress) {
+        progress.observe_verification(self.status.get(), &self.diagnostics);
     }
 
     pub(super) fn take_line_matches(

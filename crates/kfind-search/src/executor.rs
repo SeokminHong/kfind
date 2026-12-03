@@ -136,8 +136,7 @@ impl SearchSummary {
             SearchEvent::FileEnd(result) => {
                 self.searched_files += 1;
                 self.structurally_incomplete_files += u64::from(
-                    result.structural_verification_incomplete
-                        || result.status != kfind_matcher::SearchStatus::Complete,
+                    result.progress.verification != kfind_matcher::SearchStatus::Complete,
                 );
                 self.matching_lines += result.matching_lines;
                 if result.has_match() {

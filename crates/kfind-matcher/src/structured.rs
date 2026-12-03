@@ -8,6 +8,7 @@ mod comments;
 mod markdown;
 mod policy;
 mod program;
+mod progress;
 mod projection;
 mod scope;
 mod sentence;
@@ -18,6 +19,7 @@ use std::str::FromStr;
 
 pub use self::policy::{ComponentRequirement, SearchFeatures, SearchPolicyError};
 pub use self::program::{PrecisionProfile, SearchProgram};
+pub use self::progress::{SearchEnumeration, SearchProgress};
 #[cfg(feature = "contextual-evidence")]
 pub use self::projection::ProjectedConstruction;
 use self::projection::RegionBuilder;
