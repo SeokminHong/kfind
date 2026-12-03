@@ -148,11 +148,11 @@ const morphologyPages = [
     RoutePath.MorphPartsOfSpeech,
     '품사 체계',
     'Part-of-speech system',
-    '세부 품사 태그와 공개 coarse POS의 포함 관계를 설명합니다.',
+    '세부 품사 태그가 공개 품사 범주에 어떻게 대응하는지 설명합니다.',
     'Map detailed POS tags into the public coarse-POS categories.',
     [
       ['tag-system', '세부 태그', 'Detailed tags'],
-      ['coarse-mapping', 'coarse mapping', 'Coarse mapping'],
+      ['coarse-mapping', '품사 범주와 세부 태그', 'Coarse mapping'],
       ['ambiguity', '중의 분석', 'Ambiguous analyses'],
     ],
   ),

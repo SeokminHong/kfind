@@ -2,7 +2,7 @@
 
 # JavaScript API
 
-## 패키지 export [#exports]
+## 패키지 공개 경로 [#exports]
 
 브라우저 번들러는 ESM 바인딩을, Node.js는 CommonJS 바인딩을 선택합니다. 두 바인딩은 같은 TypeScript 선언을 사용합니다.
 
@@ -98,7 +98,7 @@ try {
 - [외부 백엔드 통합 가이드](https://github.com/kfind-project/kfind/blob/main/docs/retrieval.md)
 - [Node.js SQLite 실행 예제](https://github.com/kfind-project/kfind/tree/main/tools/retrieval-prototype)
 
-## UTF-16 span [#spans]
+## UTF-16 범위 [#spans]
 
 일치와 각 질의 단위의 `start`와 `end`는 UTF-16 코드 단위입니다. JavaScript `slice(start, end)`에 바로 사용할 수 있습니다.
 `findAt`은 surrogate pair의 중간 위치를 거절합니다.
