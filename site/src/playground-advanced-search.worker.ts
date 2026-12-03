@@ -13,7 +13,12 @@ import init, {
   PredicateFrameResource,
 } from './generated-wasm/advanced/kfind.js';
 import frameUrl from './generated-wasm/advanced/krdict.kfpf?url';
-import { loadComponentResource, restoreComponentResource } from './kfind-wasm';
+import {
+  BoundaryPolicy,
+  ExpandMode,
+  loadComponentResource,
+  restoreComponentResource,
+} from './kfind-wasm';
 import { SearchLoadingStep } from './playground-advanced-search';
 import {
   PrecisionPolicy,
@@ -99,8 +104,8 @@ async function search(request: AdvancedSearchRequest): Promise<void> {
   const needsComponent =
     contextual ||
     (recovery === RecoveryPolicy.Exploratory &&
-      options.boundary === 'smart' &&
-      options.expand !== 'literal') ||
+      options.boundary === BoundaryPolicy.Smart &&
+      options.expand !== ExpandMode.Literal) ||
     componentEnabled;
   const engine = await loadEngine(id, needsComponent);
 
