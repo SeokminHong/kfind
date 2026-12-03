@@ -4,7 +4,7 @@
 
 ## Exploration [#exploration]
 
-Start with a lemma and the default Inflection and Smart settings. Use a tag such as `v:걷다` to select the verb when a spelling has several parts of speech. Use `--boundary any` to inspect word-internal candidates.
+Start with a lemma and the default Inflection and Smart settings. Use a tag such as `v:걷다` to select the verb when a spelling has several parts of speech. Use `--broad` to inspect word-internal candidates.
 
 | Choice                        | Default                           | Use case                                                                                                      |
 | ----------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -41,5 +41,5 @@ The native CLI writes JSON Lines match records to stdout with `--json`. In a Bas
 
 ```bash
 set -o pipefail
-kfind --pos verb --boundary any --json 걷다 src | jq -c 'select(.type == "match")'
+kfind --pos verb --broad --json 걷다 src | jq -c 'select(.type == "match")'
 ```

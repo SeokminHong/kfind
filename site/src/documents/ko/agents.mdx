@@ -20,7 +20,7 @@ Codex, Claude Code, Gemini CLI는 네이티브 CLI를 실행해 [품사](/refere
 
 2.  **회수 우선 경계**
 
-    `--boundary any`로 형태 후보를 넓게 수집합니다. 설치된 full POS 사전을 자동으로 사용합니다.
+    `--broad`로 형태 후보를 넓게 수집합니다. 설치된 full POS 사전을 자동으로 사용합니다.
 
 3.  **구조화된 결과**
 
@@ -31,8 +31,8 @@ Codex, Claude Code, Gemini CLI는 네이티브 CLI를 실행해 [품사](/refere
     결과 줄과 인접 코드를 읽고 의미가 다른 동형이의어를 제외합니다.
 
 ```bash
-kfind --boundary any --json 'n:사용자 v:검증하다' src
-kfind --boundary any --pos verb --json 걷다 crates
+kfind --broad --json 'n:사용자 v:검증하다' src
+kfind --broad --json v:걷다 crates
 ```
 
 ## 통합 설치와 제거 [#skill-installation]
@@ -78,10 +78,10 @@ Homebrew 설치본의 skill은 버전별 Cellar 경로 대신 안정적인 `opt`
 
 ```bash
 kfind --pos verb --quiet 사용하다 docs && exit 1
-kfind --boundary any --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
+kfind --broad --json 'n:권한 v:검증하다' src | jq -c 'select(.type == "match")'
 ```
 
-결과가 너무 많으면 먼저 검색 경로와 glob을 줄입니다. 구조 [정밀도](/reference/glossary#precision)가 필요하면 `--boundary smart`로 다시 검색합니다.
+결과가 너무 많으면 먼저 검색 경로와 glob을 줄입니다. 원문 구조를 확인하려면 `--broad`를 빼고 다시 검색합니다.
 
 ## 통합 계약 [#integration-contract]
 

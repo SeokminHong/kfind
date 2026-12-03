@@ -28,14 +28,19 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
         "품사를 강제합니다(기본값: auto; 값: auto, noun, pronoun, numeral, verb, adjective, determiner, adverb, particle, interjection, literal).",
     ),
     (
-        "expand",
-        "Choose the expansion level (default: inflection; values: literal, inflection, derivation).",
-        "확장 수준을 선택합니다(기본값: inflection; 값: literal, inflection, derivation).",
+        "derived",
+        "Include forms of related derived lemmas.",
+        "관련 파생 표제어의 활용형을 포함합니다.",
     ),
     (
-        "boundary",
-        "Choose the token boundary policy (default: smart; values: smart, token, any).",
-        "토큰 경계 정책을 선택합니다(기본값: smart; 값: smart, token, any).",
+        "exact",
+        "Match inflected forms and particles at independent word boundaries.",
+        "활용형과 조사가 붙은 형태를 독립 어절 경계에서 찾습니다.",
+    ),
+    (
+        "broad",
+        "Include matches inside larger words.",
+        "어절 내부의 일치 후보도 포함합니다.",
     ),
     (
         "literal",
@@ -550,7 +555,9 @@ mod tests {
         assert!(!korean.contains("[possible values:"));
         for token in [
             "--pos",
-            "--expand",
+            "--derived",
+            "--exact",
+            "--broad",
             "--embedded",
             "--input-format",
             "--no-pager",
@@ -560,6 +567,10 @@ mod tests {
         ] {
             assert!(english.contains(token));
             assert!(korean.contains(token));
+        }
+        for token in ["--expand", "--boundary"] {
+            assert!(!english.contains(token));
+            assert!(!korean.contains(token));
         }
     }
 

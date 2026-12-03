@@ -59,7 +59,7 @@ kfind --literal 걸었다 docs
 With the native CLI, specify POS, boundary, and output explicitly. `any` returns broader candidates, so inspect their source context and exclude irrelevant results.
 
 ```bash
-kfind --boundary any --pos verb --json 걷다 src
+kfind --broad --json v:걷다 src
 ```
 
 Native [JSON Lines](/reference/jsonl) records use byte offsets. npm CLI records use UTF-16 code-unit offsets.

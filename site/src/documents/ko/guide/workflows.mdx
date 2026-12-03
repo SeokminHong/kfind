@@ -4,7 +4,7 @@
 
 ## 탐색 검색 [#exploration]
 
-첫 검색에는 표제어와 기본 Inflection·Smart를 사용합니다. 이름이 같은 여러 품사 중 용언만 필요하면 `v:걷다`처럼 태그를 붙입니다. 단어 내부 후보까지 검토할 때는 `--boundary any`를 선택합니다.
+첫 검색에는 표제어와 기본 Inflection·Smart를 사용합니다. 이름이 같은 여러 품사 중 용언만 필요하면 `v:걷다`처럼 태그를 붙입니다. 단어 내부 후보까지 검토할 때는 `--broad`를 선택합니다.
 
 | 선택           | 기본값                       | 사용 사례                                                                                             |
 | -------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -41,5 +41,5 @@ Exploratory도 단일 Smart 형태 atom에 적용합니다. Literal·Token·Any�
 
 ```bash
 set -o pipefail
-kfind --pos verb --boundary any --json 걷다 src | jq -c 'select(.type == "match")'
+kfind --pos verb --broad --json 걷다 src | jq -c 'select(.type == "match")'
 ```

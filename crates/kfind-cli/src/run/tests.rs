@@ -76,7 +76,7 @@ fn no_match_hints_preserve_results_and_exit_status() {
     assert!(stdout.is_empty());
     let explanation = String::from_utf8(stderr).unwrap();
     assert!(explanation.contains("not been tested"));
-    assert!(explanation.contains("--boundary any"));
+    assert!(explanation.contains("--broad"));
     assert!(explanation.contains("--pos"));
     assert!(explanation.contains("without --embedded"));
 

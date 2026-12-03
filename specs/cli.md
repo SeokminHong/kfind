@@ -8,6 +8,12 @@
 
 ### 0.3 CLI 세부 정책
 
+- 기본 형태 검색은 Smart 경계를 적용한다. `--exact`는 활용과 조사가 붙은 형태를
+  독립 어절 경계에서 찾고, `--broad`는 어절 내부 후보까지 찾는다. 두 옵션은 배타적이다.
+  `--derived`는 기본·엄격·넓은 형태 검색에 생산적 파생을 포함한다.
+  `--exact`, `--broad`, `--derived`는 `--literal`과 함께 지정할 수 없다.
+- 기존 스크립트의 `--boundary`와 `--expand`는 호환 입력으로 처리한다.
+  같은 정책을 새 플래그와 함께 지정하면 인수 오류를 반환한다.
 - `smart` query plan에 source component 또는 인접 token 구조 근거가 필요한
   `CandidateProgram`이 하나라도 있으면 matcher 초기화 전에
   `morphology-component-compact.kfc`를 resolve하고 검증한다. resource 누락·손상·schema 또는
@@ -73,9 +79,9 @@
   skill이나 hook이 없으면 변경 없음으로 성공한다. 관리 표식이 없는 skill, 올바르지 않은 JSON
   또는 제거 경로의 잘못된 자료형을 만나면 선택한 어떤 파일도 변경하지 않고 충돌 경로를
   포함한 오류와 exit code 2를 반환한다.
-- 사람이 대화형으로 사용하는 기본 경로는 `--pos auto --boundary smart`를 유지한다. 설치된
+- 사람이 대화형으로 사용하는 기본 검색은 품사 자동 분석과 Smart 경계를 사용한다. 설치된
   full POS lexicon을 자동으로 사용하고, 없으면 core lexicon preview 상태로 계속 실행한다.
-- 에이전트 자동화는 모든 형태 atom에 품사를 명시하고 기본 사전 모드에서 `--boundary any --json`을
+- 에이전트 자동화는 모든 형태 atom에 품사를 명시하고 기본 사전 모드에서 `--broad --json`을
   사용한다. 설치된 full POS lexicon을 자동으로 사용한다. 단일 품사 query는 `--pos`, 혼합
   phrase는 atom 태그로 품사를 지정한다. CLI는 사람의 무품사 입력을 위해 `--pos` 생략을
   허용하지만, 에이전트 통합 계약에서는 이를 잘못된 호출로 취급한다.
@@ -223,8 +229,8 @@ kfind 사용자 src docs
 설치된 full POS lexicon이 있으면 자동으로 조회한다.
 
 ```bash
-kfind --boundary any --pos verb --json 걷다 src docs
-kfind --boundary any --json 'n:사용자 v:검증하다' src
+kfind --broad --json v:걷다 src docs
+kfind --broad --json 'n:사용자 v:검증하다' src
 ```
 
 이 경로는 query-side 형태 확장과 부분 문자열 후보를 빠르게 반환한다. 에이전트는 결과 문맥을 읽고
@@ -271,8 +277,9 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | 옵션                      | 값                                         |              기본값 | 설명                              |
 | ------------------------- | ------------------------------------------ | ------------------: | --------------------------------- |
 | `--pos`                   | 품사                                       |              `auto` | 쿼리 전체 품사 강제               |
-| `--expand`                | `literal`, `inflection`, `derivation`      |        `inflection` | 확장 수준                         |
-| `--boundary`              | `smart`, `token`, `any`                    |             `smart` | 경계 정책                         |
+| `--exact`                 | flag                                       |               false | 독립 어절 형태 검색               |
+| `--broad`                 | flag                                       |               false | 어절 내부까지 형태 검색           |
+| `--derived`               | flag                                       |               false | 파생 표제어의 형태 포함           |
 | `--embedded`              | flag                                       |               false | full POS lexicon을 로드하지 않음  |
 | `--max-gap`               | 정수                                       |                `24` | phrase atom 사이 최대 거리        |
 | `--unicode-normalization` | `nfc`, `canonical`, `none`                 |               `nfc` | Unicode 검색 모드                 |
@@ -341,7 +348,7 @@ UTF-8 바이트 위치다.
 `--explain-no-match`는 사람이 읽는 출력에서 검색이 정상 완료되고, 파일을 하나 이상 검색했으며
 match가 0건일 때만 stderr에 재검색 후보를 출력한다. 기본 결과와 종료 코드는 바꾸지 않고
 다른 경계·품사 설정으로 자동 재검색하지 않는다. 현재 경계가 `any`가 아니면
-`--boundary any`를, 품사를 지정하지 않았으면 명시적 품사 지정 검토를 제안한다.
+`--broad`를, 품사를 지정하지 않았으면 명시적 품사 지정 검토를 제안한다.
 `--embedded`를 사용 중이면 그 옵션을 제거한 재검색을, 필요한 full POS 사전이 없으면
 `--check-data`로 상태를 확인하도록 안내한다. 제안은 성공 여부를 검증한 결과가 아님을
 분명히 표시한다. 검색 오류, 구조 검증 미완료, 검색한 파일 0개, 닫힌 stdout에서는 출력하지

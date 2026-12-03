@@ -16,8 +16,8 @@ kfind --explain-query --pos verb 걷다
 kfind --explain-no-match 걷다 sample.txt
 
 # 같은 파일에서 경계 조건만 비교
-kfind --pos verb --boundary smart 걷다 sample.txt
-kfind --pos verb --boundary any 걷다 sample.txt
+kfind --pos verb 걷다 sample.txt
+kfind --pos verb --broad 걷다 sample.txt
 
 # 원문에 있는 표기를 알고 있는 경우
 kfind --literal 걸었다 sample.txt

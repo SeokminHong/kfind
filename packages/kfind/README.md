@@ -66,7 +66,7 @@ bytes를 전달합니다.
 npx @kfind/kfind 걷다 README.md
 pnpm dlx @kfind/kfind 걷다 README.md
 yarn dlx @kfind/kfind 걷다 README.md
-npx @kfind/kfind --pos verb --json 걷다 src
+npx @kfind/kfind --exact --json v:걷다 src
 npx @kfind/kfind 'v:걷다|n:사용자' src
 ```
 
@@ -74,7 +74,7 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 패키지의 `kfind` bin을 실행합니다.
 
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
-`--expand`, `--boundary`, `--pos`, `--normalization`, `--max-gap`,
+`--exact`, `--broad`, `--derived`, `--normalization`, `--max-gap`,
 `--literal`, `--input-format`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
 순회하며 full POS가 필요한 검색은 native CLI를 사용해야 합니다.
 

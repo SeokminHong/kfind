@@ -4,13 +4,14 @@
 
 ## Native CLI [#native]
 
-구문은 `kfind [OPTIONS] QUERY [PATH]...`입니다. 주요 컴파일 옵션으로 `--pos`, `--expand`, `--boundary`, `--literal`, `--max-gap`, `--unicode-normalization`을 제공합니다.
+구문은 `kfind [OPTIONS] QUERY [PATH]...`입니다. `--exact`는 독립 어절의 활용형을, `--broad`는 어절 내부 후보까지 찾습니다. `--derived`는 파생 표제어를 포함합니다. 품사를 좁힐 때는 `n:`, `v:` 등의 질의 태그를 사용합니다.
 
 파일 옵션은 encoding, glob, type, ignore, thread와 context 출력을 제어합니다. 출력에는 `--json`, `--explain-query`, `--explain-match`, `--explain-no-match`와 `--sort path`를 사용할 수 있습니다.
 
 ```bash
-kfind --pos verb --boundary smart 걷다 src
-kfind --boundary any --json 'n:사용자 v:검증하다' src
+kfind --exact v:걷다 src
+kfind --derived 검증 src
+kfind --broad --json 'n:사용자 v:검증하다' src
 ```
 
 ### 정밀 검색과 입력 복구 [#optional-search]
@@ -33,7 +34,7 @@ printf '답이 아니다면 고칩니다.\n' |
 
 ## npm CLI [#npm]
 
-Node.js 20 이상에서 `@kfind/kfind`의 `kfind` 명령을 사용합니다. `--expand`, `--boundary`, `--pos`, `--normalization`, `--max-gap`, `--literal`, `--json`을 지원합니다.
+Node.js 20 이상에서 `@kfind/kfind`의 `kfind` 명령을 사용합니다. `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, `--normalization`, `--json`을 지원합니다.
 
 `npx`, `pnpm dlx`, Yarn 2 이상의 `yarn dlx`는 설치 없이 같은 명령을 실행합니다.
 
@@ -67,7 +68,7 @@ C 계열, Rust, 해시, 세미콜론 및 HTML 주석에서도 이 Markdown 표�
 kfind --input-format markdown --json 'v:검증하다' README.md
 printf '// 입력을\n// 검증했다.\n' |
   kfind --input-format c-comments --max-gap 1 '입력을 검증하다'
-kfind --input-format markdown --boundary any '"**했다**"' README.md
+kfind --input-format markdown --broad '"**했다**"' README.md
 ```
 
 인용 또는 `lit:` atom을 포함한 질의와 명시적 literal 모드는 전체 질의를 물리적 원문에서 평가합니다. 자동 선택에서 알 수 없는 확장자는 원문 검색을 적용합니다.
