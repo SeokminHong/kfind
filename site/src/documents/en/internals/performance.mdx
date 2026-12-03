@@ -57,6 +57,7 @@ Resource bytes must pass schema, release version, source SHA-256, section digest
 
 ## Scan path [#scan-path]
 
+For line-local fuzzy and precise searches of raw source, `--count` evaluates batches of complete lines and releases each batch after counting.
 The native CLI buffers decoded source for document and comment searches. `--count` counts
 physical lines from match ranges. `--quiet` and `--files-with-matches` stop checking ranges
 at the first match. These output modes use neither a line-offset table nor detailed match records.

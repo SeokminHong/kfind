@@ -18,6 +18,7 @@ use kfind_query::PhraseMatch;
 use self::line_matcher::LineMatcher;
 
 mod line_matcher;
+mod raw_count;
 mod structured;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -189,6 +190,14 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(path);
+        if let Some(advanced) = self.raw_count(matcher, format) {
+            return raw_count::search(
+                self.options.encoding,
+                advanced,
+                path.to_path_buf(),
+                std::fs::File::open(path)?,
+            );
+        }
         if self.requires_buffering(matcher, format) {
             let advanced = self.advanced.clone();
             return self.structured()?.search(
@@ -226,6 +235,9 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
+        if let Some(advanced) = self.raw_count(matcher, format) {
+            return raw_count::search(self.options.encoding, advanced, display_path, reader);
+        }
         if self.requires_buffering(matcher, format) {
             let advanced = self.advanced.clone();
             return self.structured()?.search(
@@ -259,6 +271,18 @@ impl InputSearcher {
                 && (self.options.capture_records
                     || !self.options.stop_after_first_match
                     || Matcher::line_terminator(matcher) != Some(LineTerminator::byte(b'\n')))
+    }
+
+    fn raw_count(&self, matcher: &MorphMatcher, format: InputView) -> Option<&AdvancedSearch> {
+        if !self.options.capture_records
+            && !self.options.stop_after_first_match
+            && format.uses_raw_source(matcher.plan().explicit_literal)
+            && Matcher::line_terminator(matcher) == Some(LineTerminator::byte(b'\n'))
+        {
+            self.advanced.as_deref()
+        } else {
+            None
+        }
     }
 
     fn structured(&mut self) -> Result<&mut structured::StructuredSearcher, InputSearchError> {
@@ -565,6 +589,42 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn raw_advanced_count_matches_the_record_path_across_decode_batches() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let plan = compile_query("adj:아니다", &CompileOptions::default(), &analyzer).unwrap();
+        let matcher = Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap());
+        let advanced = Arc::new(AdvancedSearch::new(Arc::clone(&matcher), None, true, false));
+        let text = format!(
+            "{}답이 아니다면 고친다. 답이 아니라면 고친다.\r\n{}답이 아니라면 고친다.",
+            "alphabetic filler without matches.\r\n".repeat(28_342),
+            "x".repeat(1_100_000) + "\n",
+        );
+        let mut bytes = vec![0xff, 0xfe];
+        bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        let run = |capture_records| {
+            InputSearcher::with_advanced(
+                InputOptions {
+                    capture_records,
+                    ..InputOptions::default()
+                },
+                Some(Arc::clone(&advanced)),
+            )
+            .unwrap()
+            .search_reader(&matcher, PathBuf::from("<memory>"), bytes.as_slice())
+            .unwrap()
+        };
+        let records = run(true);
+        let count = run(false);
+        assert_eq!(records.matching_lines, 2);
+        assert_eq!(count.matching_lines, records.matching_lines);
+        assert_eq!(count.status, records.status);
+        assert_eq!(
+            count.structural_verification_incomplete,
+            records.structural_verification_incomplete
+        );
     }
 
     #[test]
