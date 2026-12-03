@@ -75,7 +75,7 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 형태 검색은 같은 한글의 NFC와 NFD 표기를 함께 찾습니다.
 
 `--literal`은 공백과 기호를 포함한 질의 인수 전체를 원문 부분 문자열로 찾습니다.
-JavaScript에서는 같은 검색을 `engine.compileLiteral(text)`로 준비할 수 있습니다.
+JavaScript에서는 `engine.compile(text, { mode: "literal" })`로 같은 검색을 준비합니다.
 
 패키지는 다음 asset을 export합니다.
 

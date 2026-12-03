@@ -28,15 +28,14 @@ function execute(arguments_, options = {}) {
 }
 
 try {
-  const text = execute(["--pos", "verb", "걷다", fixtureDirectory]);
+  const text = execute(["v:걷다", fixtureDirectory]);
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /input\.txt:1:7:걸어/);
   assert.match(text.stdout, /nested\/other\.txt:1:1:걷지/);
 
   const json = execute([
-    "--pos=verb",
     "--json",
-    "걷다",
+    "v:걷다",
     path.join(fixtureDirectory, "input.txt"),
   ]);
   assert.equal(json.status, 0, json.stderr);
@@ -81,7 +80,7 @@ try {
 
   const literal = 'n:("걷다" |  \\길)';
   const literalCharacters = execute(
-    ["--literal", "--input-format", "markdown", "--json", literal],
+    ["--literal", "--text", "--json", literal],
     {
       input: `${literal.replace("  ", " ")}\n**${literal}**\n`,
     },
@@ -140,9 +139,6 @@ try {
     canonical.stdout.trim().split("\n").map((line) => JSON.parse(line).surface),
     ["걸었다", nfd],
   );
-  const nfcOnly = execute(["--normalization", "nfc", "v:걷다"], variants);
-  assert.equal(nfcOnly.status, 0, nfcOnly.stderr);
-  assert.equal(nfcOnly.stdout, "<stdin>:1:1:걸었다\n");
 
   const noMatch = execute([
     "--literal",
@@ -152,9 +148,14 @@ try {
   assert.equal(noMatch.status, 1, noMatch.stderr);
   assert.equal(noMatch.stdout, "");
 
-  const invalid = execute(["--unknown", "걷다"]);
-  assert.equal(invalid.status, 2);
-  assert.match(invalid.stderr, /알 수 없는 옵션/);
+  for (const removed of [
+    "--unknown", "--pos", "--expand", "--boundary", "--normalization", "--input-format",
+  ]) {
+    const invalid = execute([removed, "걷다"]);
+    assert.equal(invalid.status, 2);
+    assert.equal(invalid.stdout, "");
+    assert.match(invalid.stderr, /알 수 없는 옵션/);
+  }
 
   const morphology = {
     input: "중국요리와 요리를 골랐다. 길을 걸었다. 입력을 검증했다.\n",
@@ -177,7 +178,7 @@ try {
   }
   const conflictingModes = execute(["--exact", "--broad", "걷다"]);
   assert.equal(conflictingModes.status, 2);
-  assert.match(conflictingModes.stderr, /함께 지정할 수 없습니다/);
+  assert.match(conflictingModes.stderr, /검색 모드는 하나만/);
 
   const help = execute(["--help"]);
   assert.equal(help.status, 0, help.stderr);
