@@ -42,7 +42,7 @@ measure_corpus() {
     --backend kiwi-scan --backend mecab-ko-scan --backend garu-scan --backend komoran-scan --backend lindera-scan \
     --corpus-source "$fixtures/../corpora/ko_kaist-ud-test.conllu" \
     --corpus-source "$fixtures/../corpora/ko_ksl-ud-test.conllu" --corpus-normalization mixed \
-    --size "$size" --runs 5 --repeat "$repeat"
+    --level standard --size "$size" --runs 5 --repeat "$repeat"
 }
 
 measure_corpus 1024 1200
