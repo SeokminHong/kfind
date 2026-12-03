@@ -4,7 +4,7 @@
 
 A one-shot CLI run includes process startup, resources, compilation, file search, and output. Repeated matcher measurements reuse the same compiled query. New-query compilation is measured separately.
 
-The rows below are separate workloads. Native standard-text and CLI results use final structural-fix candidate `1b91f98c`. Chrome uses the integrated RC measurement source `55be7ba4`. Native ran on Apple M1 Max. Chrome repeated the query using the same matcher.
+The rows below are separate workloads. Native standard-text and CLI results use revision `1b91f98c`. Chrome uses revision `55be7ba4`. Native ran on Apple M1 Max. Chrome repeated the query using the same matcher.
 
 | Workload                                      | Observation                                              |
 | --------------------------------------------- | -------------------------------------------------------- |
@@ -27,7 +27,7 @@ The rows below are separate workloads. Native standard-text and CLI results use 
 
 A compilation-only experiment measured 217.86 ms to prepare 1,000 new Full POS Smart Derivation queries at `55be7ba4`. The source reports break out source sizes from 4 KiB to 1 GiB, candidate density, Native initialization, and RSS.
 
-[Final Native verification](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [Same-workload comparisons and raw observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-performance-20-final.md)
+[Native measurements](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-release-20-search-stability.md) · [Same-workload comparisons and raw observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-03-performance-20-final.md)
 
 ## Workloads [#workloads]
 
@@ -61,7 +61,7 @@ A separate `8e2fae3b` observation ran All-profile Exploratory 100 times on 95,74
 
 WASM linear memory for the natural text was 41,025,536 bytes. Median peak Node RSS was 238,608 KiB. RSS includes the runtime and returned objects outside WASM.
 
-## Statistics [#statistics]
+## Distribution sizes and statistics [#statistics]
 
 Distribution sizes come from the reproduced build at `62de1ed0` and use bytes. The separate 1,681,104-byte KFPF1 file and other dictionaries are outside the WASM sizes. Core and Contextual npm tarballs are 15,151,890 and 1,947,010 bytes, respectively.
 

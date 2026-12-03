@@ -6,7 +6,7 @@
 
 The native CLI accepts paths, directories, and stdin. It applies ignore rules and scans files in parallel. `-` explicitly selects stdin.
 
-The npm CLI recursively visits UTF-8 paths in deterministic order and does not follow symlinks. With no path, it selects the current directory on a TTY and stdin on a pipe.
+The npm CLI walks directories in a deterministic order and skips symbolic links. With no path, it selects the current directory on a TTY and stdin on a pipe.
 
 ## Encoding [#encoding]
 
@@ -16,9 +16,9 @@ The npm CLI accepts UTF-8 only. It reports and skips files containing NUL or fai
 
 ## Output formats [#output]
 
-Human-readable text contains the path, line, column, and surface form. The native CLI may use its TUI pager on POSIX TTYs and in PowerShell hosted by Windows Terminal; `--no-pager` forces the bounded stdout stream.
+Native text output contains matching lines and any requested context. The native CLI can use a TUI pager on POSIX terminals and in PowerShell hosted by Windows Terminal. `--no-pager` sends output directly to stdout.
 
-Automation uses JSON Lines. Each record preserves the match, atom spans, and every `rulePath`.
+[JSON Lines](/reference/jsonl) carries source ranges and morphological evidence. The record schema and coordinate unit depend on the CLI.
 
 ## npm CLI [#npm-cli]
 

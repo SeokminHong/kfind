@@ -32,8 +32,9 @@ With the component resource, `n:포맷` can find `포멧` in `포멧이라고`. 
 
 ## Automation [#automation]
 
-Agents and scripts use `--json` or the native JSON Lines output. Use the exit status to distinguish a normal no-match result from an execution failure, and feed only stdout into the parser.
+The native CLI writes JSON Lines match records to stdout with `--json`. In a Bash pipeline, `pipefail` makes a failed kfind invocation visible even if the parser succeeds.
 
 ```bash
+set -o pipefail
 kfind --pos verb --boundary any --json 걷다 src | jq -c 'select(.type == "match")'
 ```

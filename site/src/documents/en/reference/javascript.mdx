@@ -35,13 +35,13 @@ const engine = Kfind.withResources({
 
 The API never guesses filesystem paths or URLs. Callers pass resource strings or `Uint8Array` values.
 
-Compile search box input without a part-of-speech option. The defaults are Smart, Inflection, and NFC. Load full-POS, enriched-predicate, and component resources at startup and reuse the Engine.
+The defaults are Smart, Inflection, and NFC. This example uses the embedded lexicon. Applications can pass external dictionaries and component data to `Kfind.withResources` and reuse the engine.
 
 ```javascript
 import { Kfind } from '@kfind/kfind';
 
-const engine = Kfind.withResources({ fullPos, enrichedPredicates, component });
-const matcher = engine.compile('걷다');
+const engine = new Kfind();
+const matcher = engine.compile('v:걷다');
 try {
   console.log(matcher.findAllWithDiagnostics('길을 걸어 갔다.'));
 } finally {

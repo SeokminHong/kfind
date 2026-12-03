@@ -24,10 +24,6 @@ Garu도 같은 표제어·품사 조건과 원문 범위로 측정합니다. Luc
 
 [전체 비교 행렬과 원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-02-search-workflows.md#형태-검색-품질과-질의-비용)
 
-모든 제품 행에는 raw와 contract-adjusted TP·FP·TN·FN, precision, recall과 F1이 포함됩니다. 모든 제품에 같은 contract registry를 적용합니다.
-
-외부 제품의 목적이 문장 분석이라는 점과 projection의 한계를 설명하되 불리한 결과를 생략하지 않습니다.
-
 ## 비용 비교 [#cost]
 
 같은 위키백과 원문 95,744바이트에 혼합 질의 12개를 실행했습니다. 독립 프로세스 5회의 중앙값이며 단위는 ms입니다. 준비 질의는 분석 또는 색인 이후에 실행합니다. 각 경로의 검색 의미와 반환 범위가 다릅니다.
@@ -43,5 +39,3 @@ Garu도 같은 표제어·품사 조건과 원문 범위로 측정합니다. Luc
 Nori의 색인 준비는 삽입·커밋·리더 적재 순서입니다. 별도 Kaist 846문서에서 동일한 Kiwi 반환을 비교하면 메모리 posting은 반복 질의 1–5회 사이, SQLite posting은 10–50회 사이에 구축 비용을 회수했습니다. 공통 모델 초기화와 원문 분석 이후의 비교입니다. [반복 검색과 영구 색인](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-02-search-workflows.md#반복-검색과-영구-색인) · [외부 실행 원시 관측](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/performance-20-external/observations.jsonl.gz)
 
 초기화, case 처리량, p95와 peak RSS를 같은 process model에서 측정합니다. Python·JVM backend의 runtime 시작 비용도 실제 작업 비용에 포함합니다.
-
-품질과 성능을 하나의 종합 점수로 합치지 않습니다.

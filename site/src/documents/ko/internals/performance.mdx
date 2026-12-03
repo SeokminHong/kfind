@@ -4,7 +4,7 @@
 
 <Lead>
 
-형태 지식은 [검색 계획](/reference/glossary#query-plan)과 [anchor](/reference/glossary#anchor) 주변의 제한된 판정에 사용합니다. 말뭉치 크기에 비례하는 경로는 byte 검색과 스트리밍 출력으로 유지합니다.
+형태 규칙은 [검색 계획](/reference/glossary#query-plan)을 만드는 단계와 [앵커](/reference/glossary#anchor) 주변을 검증하는 단계에서 사용합니다. 원문을 훑는 작업은 바이트 단위 탐색으로 처리하고, 결과는 스트리밍으로 출력합니다.
 
 </Lead>
 
@@ -42,7 +42,7 @@
 | Estimated matcher memory | 64 MiB | per plan                             |
 | Continuation depth       | 4      | state transitions                    |
 
-상한을 넘으면 일부 후보를 버린 채 실행하지 않고 컴파일 오류를 반환합니다. 오류에는 어떤 제한에 도달했는지 포함합니다. 호출자는 질의를 나누거나 확장 수준을 좁힐 수 있습니다. 따라서 누락된 [활용](/reference/glossary#inflection)형을 성공 결과로 숨기지 않습니다.
+상한을 넘으면 일부 후보를 버린 채 실행하지 않고 컴파일 오류를 반환합니다. 오류에는 어떤 제한에 도달했는지 포함합니다. 호출자는 질의를 나누거나 확장 수준을 좁힐 수 있습니다.
 
 ## 리소스 초기화 [#resource-initialization]
 
@@ -66,4 +66,4 @@
 
 ## 성능 지표의 경계 [#metric-boundaries]
 
-startup, [형태 사전](/reference/glossary#lexicon) load, 질의 컴파일, filesystem walk, 검색, 검증과 출력은 별도의 workload로 측정합니다. fixture의 [cases/s](/reference/glossary#throughput)는 말뭉치 처리량이 아닙니다. 1 GiB literal 검색도 형태 품질이나 구성 요소 초기화 비용을 설명하지 않습니다. 지연 시간, 처리량, RSS와 후보 프로그램 수는 단위가 다르므로 하나의 종합 점수로 합치지 않습니다.
+프로세스 시작, [형태 사전](/reference/glossary#lexicon) 적재, 질의 컴파일, 파일 탐색, 검증과 출력은 서로 다른 실행 구간입니다. 표준문 검사 처리량은 [cases/s](/reference/glossary#throughput), 원문 탐색 처리량은 바이트 기준으로 기록합니다. [성능 측정](/benchmarks/performance)의 각 표에 포함된 실행 구간과 단위가 나와 있습니다.

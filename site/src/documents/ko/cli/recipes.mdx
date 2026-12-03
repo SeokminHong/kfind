@@ -4,9 +4,7 @@
 
 ## 문자열 검색과 표제어 검색 [#literal-and-lemma-search]
 
-`grep`과 `ripgrep`은 입력 문자열이 원문에 나타난 위치를 찾습니다. `걷다` 한 번으로 `걷고`, `걸어`, `걸었다`를 모두 찾으려면 활용형을 직접 열거한 정규식이 필요합니다.
-
-kfind는 질의의 표제어와 품사를 해석하고 허용된 조사·어미·불규칙 활용만 검색 계획으로 만듭니다. 입력 문자열 그대로 찾을 때는 `--literal`을, 표제어를 찾을 때는 기본 inflection mode를 사용합니다.
+첫 명령은 정규식에 나열한 표면형을 찾습니다. 둘째 명령은 동사 `걷다`의 활용 규칙을 적용합니다. kfind에서 표기를 그대로 찾으려면 `--literal`을 사용합니다.
 
 - [한국어 형태 검색 query 문법](/reference/query-language)
 
@@ -31,9 +29,7 @@ kfind --pos verb --boundary any --json 걷다 docs src
 
 ## 형태소 분석기와 형태 검색 엔진 [#analyzer-and-search-engine]
 
-형태소 분석기는 문장을 token과 표제어로 분석합니다. kfind는 찾을 표제어에서 제한된 표면형 후보를 만들고, 파일에서 anchor를 빠르게 찾은 뒤 후보 주변만 검증합니다.
-
-Rust 구현은 말뭉치 전체를 형태소 분석하지 않습니다. 질의 컴파일, matcher와 국소 verifier를 분리하고, 품질과 비용을 같은 gold와 workload에서 각각 측정합니다.
+형태소 분석기는 원문에서 형태소와 표제어를 추정합니다. kfind는 질의의 표제어에서 출발해 고정 앵커를 만들고, 원문에서 찾은 위치 주변을 검증합니다.
 
 - [한국어 형태 검색 구현 원리](/internals/morphology)
 - [형태 분석기 품질·성능 비교](/benchmarks/comparisons)
@@ -59,8 +55,9 @@ kfind --literal contract-adjust docs site/src
 
 ## 에이전트 입력 [#agent-input]
 
-에이전트에는 제한된 경로의 JSON Lines 결과를 전달합니다. `jq`에서 원문 표면형을 제거하거나 provenance를 축약하지 않습니다.
+다음 명령은 네이티브 CLI의 일치 레코드에서 경로, 줄 번호, 원문과 일치 범위를 추출합니다. `spans`에는 표면형과 형태 근거가 함께 들어 있습니다.
 
 ```bash
-kfind --pos verb --boundary any --json 검증하다 crates/kfind-query | jq -c '{path, line, column, surface, atoms}'
+kfind --pos verb --boundary any --json 검증하다 crates/kfind-query |
+  jq -c 'select(.type == "match") | {path, line, text, spans, offset_unit}'
 ```

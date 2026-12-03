@@ -24,10 +24,6 @@ The search-workflow suite fixes analyzer versions and scores lemma/POS overlap w
 
 [Complete matrices and raw observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-02-search-workflows.md#형태-검색-품질과-질의-비용)
 
-Every product row includes raw and adjusted TP, FP, TN, FN, precision, recall, and F1. The same contract registry applies to every product.
-
-Reports explain that external products target sentence analysis and disclose projection limits without omitting unfavorable results.
-
 ## Cost comparison [#cost]
 
 The workload ran 12 mixed queries on the same 95,744 bytes of Korean Wikipedia. Values are medians from five fresh processes, in milliseconds. Prepared queries run after analysis or indexing. Search semantics and returned ranges vary by path.
@@ -43,5 +39,3 @@ The workload ran 12 mixed queries on the same 95,744 bytes of Korean Wikipedia. 
 Nori index setup lists insertion, commit, and reader opening. A separate comparison on 846 Kaist documents with identical Kiwi results recovered setup cost between one and five queries for memory postings and between ten and fifty for SQLite postings. This comparison starts after common model initialization and source analysis. [Repeated search and indexes](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/2026-12-02-search-workflows.md#반복-검색과-영구-색인) · [External-run observations](https://github.com/kfind-project/kfind/blob/db4b40d3233b74ca80a36d36bd18e923f199b244/docs/benchmarks/assets/performance-20-external/observations.jsonl.gz)
 
 Initialization, cases per second, p95, and peak RSS use the same process model. Python and JVM runtime startup remains part of the workflow cost.
-
-Quality and performance are never combined into one composite score.

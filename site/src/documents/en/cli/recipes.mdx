@@ -4,9 +4,7 @@
 
 ## Literal and lemma search [#literal-and-lemma-search]
 
-`grep` and `ripgrep` find strings that appear in the source. Finding `걷고`, `걸어`, and `걸었다` from the single lemma `걷다` therefore requires a manually enumerated regular expression.
-
-kfind interprets the lemma and POS in the query, then compiles only licensed particles, endings, and irregular inflections. Use `--literal` for surface-string matching and the default inflection mode for lemma search.
+The first command finds the forms listed in a regular expression. The second applies the inflection rules for the verb `걷다`. Use `--literal` to search for an exact spelling with kfind.
 
 - [Korean morphology query syntax](/reference/query-language)
 
@@ -31,9 +29,7 @@ kfind --pos verb --boundary any --json 걷다 docs src
 
 ## Analyzer and search engine [#analyzer-and-search-engine]
 
-A morphological analyzer maps a sentence into tokens and lemmas. kfind starts from a target lemma, expands it into bounded surface forms, scans for file anchors, and verifies only the surrounding candidate.
-
-The Rust implementation separates query compilation, matchers, and local verifiers instead of analyzing the entire corpus. Quality and cost are measured independently against the same gold cases and workloads.
+A morphological analyzer identifies morphemes and lemmas in source text. kfind starts with a query lemma, compiles fixed anchors, and verifies the source around the hits.
 
 - [Korean morphology search internals](/internals/morphology)
 - [Morphological analyzer quality and performance](/benchmarks/comparisons)
@@ -59,8 +55,9 @@ kfind --literal contract-adjust docs site/src
 
 ## Agent input [#agent-input]
 
-Feed agents JSON Lines from bounded paths. Do not remove source surface forms or collapse provenance in `jq`.
+The command extracts the path, line, source text, and spans from native CLI match records. Each span retains the matched form and its morphological evidence.
 
 ```bash
-kfind --pos verb --boundary any --json 검증하다 crates/kfind-query | jq -c '{path, line, column, surface, atoms}'
+kfind --pos verb --boundary any --json 검증하다 crates/kfind-query |
+  jq -c 'select(.type == "match") | {path, line, text, spans, offset_unit}'
 ```

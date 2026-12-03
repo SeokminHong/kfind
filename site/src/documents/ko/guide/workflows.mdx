@@ -32,8 +32,9 @@ Exploratory도 단일 Smart 형태 atom에 적용합니다. Literal·Token·Any�
 
 ## 자동화 [#automation]
 
-에이전트와 script는 `--json` 또는 native CLI의 JSON Lines 출력을 사용합니다. 검색 결과가 없는 정상 종료와 실행 오류를 종료 코드로 구분하고, stdout만 파서에 전달합니다.
+네이티브 CLI의 `--json`은 표준 출력에 JSON Lines로 일치 레코드를 기록합니다. Bash에서 파이프를 사용할 경우 `pipefail`을 설정하면 kfind의 실패 상태가 마지막 명령의 성공에 가려지지 않습니다.
 
 ```bash
+set -o pipefail
 kfind --pos verb --boundary any --json 걷다 src | jq -c 'select(.type == "match")'
 ```
