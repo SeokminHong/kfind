@@ -4,6 +4,43 @@ use super::*;
 #[cfg(feature = "robust")]
 use crate::expert::RecoveryRule;
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn morph_queries_with_no_eligible_analysis_complete_without_matches() {
+    use crate::expert::MatcherExt as _;
+
+    let engine = Engine::new().unwrap();
+    let source = "그래서 그렇게 그러다 다쳤다.";
+    let query = "adj:그러다";
+    assert!(
+        engine
+            .compile_morphology(query, &CompileOptions::default())
+            .unwrap()
+            .plan()
+            .atoms[0]
+            .analyses
+            .is_empty()
+    );
+    for (fuzzy, precise) in [(true, false), (false, true), (true, true)] {
+        let options = SearchQueryOptions {
+            fuzzy,
+            precise,
+            ..SearchQueryOptions::default()
+        };
+        let matcher = engine.compile(query, options).unwrap();
+        let result = matcher.search(source, SourceOptions::default());
+        assert!(result.matches.is_empty());
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
+        assert_eq!(result.progress.verification, SearchStatus::Complete);
+        assert!(matches!(
+            engine.compile("lit:그렇다", options),
+            Err(SearchCompileError::Policy(
+                SearchPolicyError::RequiresMorphology
+            ))
+        ));
+    }
+}
+
 fn surfaces(source: &str, covering: &Range<usize>, parts: &[Range<usize>]) -> String {
     let parts = if parts.is_empty() {
         std::slice::from_ref(covering)

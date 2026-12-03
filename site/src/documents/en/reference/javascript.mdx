@@ -38,6 +38,8 @@ Static assets are exported through raw subpaths and the `@kfind/kfind/assets` mo
 
 The [Playground](/playground) runs Auto, Raw, Text, and Comments through the common search model. Detailed evidence shows the recovery edits and their source ranges.
 
+A supported combination of search options completes with an empty match array when the requested part of speech has no eligible analysis.
+
 ## Asset self-hosting [#asset-self-hosting]
 
 `componentResourceFileUrl` points to the morphological-component verification asset from the exact installed package version. A browser bundler such as Vite emits it as a same-origin static asset in the SPA deployment. A Node.js server can pass the same export as a `file:` URL to `createReadStream`.
