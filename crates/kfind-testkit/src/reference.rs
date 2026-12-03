@@ -1057,6 +1057,9 @@ fn reference_report_contraction(
     } else if rest.starts_with('서') {
         path.push(RuleId::from("ending.report-causal"));
         '서'.len_utf8()
+    } else if matches!(form, "대" | "는대" | "래") && rest.starts_with('도') {
+        path.push(RuleId::from("ending.report-concessive"));
+        '도'.len_utf8()
     } else {
         0
     };

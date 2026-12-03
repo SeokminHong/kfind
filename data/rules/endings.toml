@@ -432,6 +432,16 @@ next = []
 terminal = true
 
 [[ending]]
+id = "ending.report-concessive"
+category = "connective"
+initial = "other"
+forms = ["대도", "ㄴ대도", "는대도", "래도", "으래도"]
+required = []
+forbidden = []
+next = []
+terminal = true
+
+[[ending]]
 id = "ending.directive-ra"
 category = "final"
 initial = "eu"
@@ -1065,7 +1075,7 @@ terminal = true
 id = "ending.copula-reporting-connective"
 category = "connective"
 initial = "other"
-forms = ["랍시고"]
+forms = ["랍시고", "래도", "래서"]
 required = []
 forbidden = []
 next = []

@@ -4841,6 +4841,113 @@ fn retrospective_bieup_fusion_checks_nominal_hosts_and_competing_predicates() {
 }
 
 #[test]
+fn contracted_report_concessives_match_the_complete_connective() {
+    let resource = component_resource_from_entries([
+        component_entry("학생", "NNG"),
+        component_entry("의사", "NNG"),
+    ]);
+    let cases = [
+        (
+            "v",
+            "울다",
+            "개똥이가 운대도 온 얼굴을 찡그릴 뿐이다. 아이가 운대도를 듣는다.",
+            &["운대도"][..],
+        ),
+        (
+            "v",
+            "가다",
+            "간대도 상관없다. 지금 가는대도 못 만난다.",
+            &["간대도"],
+        ),
+        (
+            "v",
+            "읽다",
+            "읽는대도, 읽었대도, 읽으시겠대도, 읽으래도, 읽는데도. 읽대도.",
+            &[
+                "읽는대도",
+                "읽었대도",
+                "읽으시겠대도",
+                "읽으래도",
+                "읽는데도",
+            ],
+        ),
+        (
+            "adj",
+            "춥다",
+            "춥대도 겉옷을 벗는다. 춥는대도 겉옷을 벗는다.",
+            &["춥대도"],
+        ),
+        (
+            "adj",
+            "이다",
+            "학생이래도 보호자가 필요하다. 의사래도 모를 수 있다.",
+            &["이래도", "의사래도"],
+        ),
+        (
+            "adj",
+            "아니다",
+            "오류가 아니래도 자세히 살펴본다.",
+            &["아니래도"],
+        ),
+    ];
+    let full_data = LexiconData {
+        predicates: [
+            ("울다", DataFinePos::Vv),
+            ("가다", DataFinePos::Vv),
+            ("읽다", DataFinePos::Vv),
+            ("춥다", DataFinePos::Va),
+            ("이다", DataFinePos::Vcp),
+            ("아니다", DataFinePos::Vcn),
+        ]
+        .into_iter()
+        .map(|(lemma, pos)| PredicateRecord {
+            lemma: lemma.to_owned(),
+            pos,
+            alternation: DataAlternation::Regular,
+            flags: Default::default(),
+            overrides: Vec::new(),
+            derivations: Vec::new(),
+        })
+        .collect(),
+        ..LexiconData::default()
+    };
+    let mut lexicons = Lexicons::embedded().expect("embedded lexicons must be valid");
+    lexicons
+        .load_full_pos(
+            &encode_pos_lexicon(&collect_pos_entries(&full_data)).expect("valid test POS"),
+        )
+        .expect("test full-POS lexicon must load");
+    let lexicons = Arc::new(lexicons);
+    for (pos, lemma, text, expected) in cases {
+        let boundary = if lemma == "이다" {
+            BoundaryPolicy::Smart
+        } else {
+            BoundaryPolicy::Token
+        };
+        for query in [format!("{pos}:{lemma}"), lemma.to_owned()] {
+            let matcher = compile_with_lexicons_and_resource(
+                &query,
+                CompileOptions {
+                    boundary,
+                    ..CompileOptions::default()
+                },
+                Arc::clone(&lexicons),
+                Arc::clone(&resource),
+            );
+            assert_eq!(
+                matcher
+                    .find_all_with_meta(text.as_bytes())
+                    .iter()
+                    .map(|matched| &text[matched.span.clone()])
+                    .collect::<Vec<_>>(),
+                expected,
+                "{query}: {text}",
+            );
+        }
+    }
+}
+
+#[test]
 fn copula_reporting_and_ro_endings_preserve_explicit_and_omitted_spans() {
     let matcher = compile_embedded_with_resource(
         "adj:이다",
