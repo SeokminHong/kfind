@@ -294,7 +294,7 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 | `--literal`               | flag                                       |               false | 원문 부분 문자열 검색            |
 | `--embedded`              | flag                                       |               false | full POS lexicon을 로드하지 않음  |
 | `--max-gap`               | 정수                                       |                `24` | phrase atom 사이 최대 거리        |
-| `--unicode-normalization` | `nfc`, `canonical`, `none`                 |               `nfc` | Unicode 검색 모드                 |
+| `--unicode-normalization` | `nfc`, `canonical`, `none`                 |         `canonical` | 호환용 정규화 설정                 |
 | `--encoding`              | 인코딩                                     |              `auto` | 원문 인코딩                       |
 | `--input-format`          | 원문·논리적 텍스트·주석 형식               |               `raw` | `auto`는 알려진 확장자로 선택     |
 | `--glob`                  | glob                                       |                없음 | 파일 포함·제외 규칙               |
@@ -510,7 +510,7 @@ atom[0]:
     - 걸었
     - 걸으
   consumption_states: 8
-  normalization: nfc
+  normalization: canonical
   estimated_matcher_bytes: 4288
 ```
 

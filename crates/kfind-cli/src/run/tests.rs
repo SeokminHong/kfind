@@ -835,7 +835,6 @@ fn adjacent_tokens_do_not_exhaust_the_structural_candidate_budget() {
     {
         let mut args = component_args(&temp, "학교");
         args.json = true;
-        args.unicode_normalization = Some(crate::args::NormalizationArg::Canonical);
         let neighbor = neighbor.repeat(31);
         let input = format!("{neighbor} {token} {neighbor}\n");
         let (status, stdout, stderr) = run(args, input.as_bytes(), false);

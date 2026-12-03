@@ -16,7 +16,7 @@
 expand=inflection
 pos=auto
 boundary=smart
-unicode-normalization=nfc
+unicode-normalization=canonical
 max-gap=24
 ```
 
@@ -57,7 +57,7 @@ literal (lit:)
 
 ## 정규화, 구 거리와 대안 [#normalization-and-phrase]
 
-`--unicode-normalization nfc`는 검색 질의와 후보를 NFC로 비교합니다. `none`은 입력 byte 표현을 보존합니다. 검색 결과의 span은 항상 원문 offset을 가리킵니다.
+형태 검색은 NFC와 NFD로 쓰인 같은 한글을 함께 찾습니다. 반환 범위는 원문의 위치를 가리킵니다.
 
 [구 검색](/reference/glossary#phrase)은 각 atom을 독립적으로 찾은 뒤 원문 순서대로 결합합니다. `--max-gap`은 앞 atom의 token 끝과 다음 atom의 token 시작 사이에 허용할 Unicode scalar 수이며, 기본값은 24입니다. atom이 하나면 전역 `--pos`를 사용할 수 있습니다. 여러 atom에는 각각 품사 태그를 지정해야 합니다.
 

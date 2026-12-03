@@ -29,6 +29,10 @@
     "assets",
     "assets.d.ts",
     "assets.js",
+    "browser.js",
+    "node.js",
+    "search.js",
+    "search.d.ts",
     "LICENSE",
     "LICENSES.md",
     "README.md"
@@ -37,15 +41,26 @@
     "kfind": "bin/kfind.js"
   },
   "main": "./node/kfind.js",
-  "module": "./generated/kfind.js",
-  "types": "./generated/kfind.d.ts",
+  "module": "./browser.js",
+  "types": "./search.d.ts",
   "exports": {
     ".": {
-      "types": "./generated/kfind.d.ts",
-      "browser": "./generated/kfind.js",
-      "node": "./node/kfind.js",
-      "import": "./generated/kfind.js",
-      "default": "./generated/kfind.js"
+      "browser": {
+        "types": "./search.d.ts",
+        "default": "./browser.js"
+      },
+      "node": {
+        "import": {
+          "types": "./search.d.ts",
+          "default": "./node.js"
+        },
+        "require": {
+          "types": "./node/kfind.d.ts",
+          "default": "./node/kfind.js"
+        }
+      },
+      "types": "./search.d.ts",
+      "default": "./browser.js"
     },
     "./assets": {
       "types": "./assets.d.ts",

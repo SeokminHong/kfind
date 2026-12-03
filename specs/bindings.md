@@ -8,6 +8,15 @@
 
 ### 검색 정책과 조합
 
+Rust `Engine::compile_search`와 WASM `Kfind.compileSearch`는 `smart`, `exact`,
+`broad`, `literal` 모드와 파생형, 구 간격 설정으로 매처를 만든다. 기본 형태
+검색은 NFC·NFD 앵커를 함께 사용한다. 단일 호출은 `Engine::search` 또는
+`Kfind.search`에서 같은 컴파일·검색 경로를 사용한다.
+ES module의 `createKfind()`는 npm에 포함된 compact component와 보강 용언을
+읽어 재사용 엔진을 만든다. Node.js에서는 패키지 파일을 읽고 브라우저에서는
+번들러가 제공하는 URL에서 받는다. 반환한 엔진의 `compile`은 `compileSearch`를
+사용한다. 기존의 저수준 생성자는 리소스 선택과 적재 시점을 호출자가 제어한다.
+
 준비한 매처의 `search`는 원문 범위(`auto`, `raw`, `text`, `comments`)와
 선택적 확장자 힌트 및 결과 수 제한을 받는다. 원문의 좌표와 조각을 반환하며,
 제한을 초과하는 후보가 있을 때 수집한 범위와 제한 상태를 함께 반환한다.
@@ -47,8 +56,8 @@ WASM 결과에 `unsupported` 상태를 기록한다. CLI의 `--diagnostics`에�
 
 ### 0.7 Rust 라이브러리와 WASM 대상
 
-- native CLI와 npm CLI의 입력·resource 해석과 달리 Rust 라이브러리와 npm binding API는 filesystem, URL 또는 package
-  asset 위치를 추정하지 않는다. caller가 component 기능을 사용할 때만 bytes를 명시적으로 전달한다.
+- Rust 라이브러리와 저수준 WASM 생성자는 filesystem, URL 또는 package asset 위치를
+  추정하지 않는다. 호출자가 component 기능에 필요한 bytes를 명시적으로 전달한다.
 - `kfind` 파사드 crate는 `ResourceBundle { full_pos, enriched_predicates, component }`와
   `Engine::with_resources(resources)`를 전체 사전 profile의 기본 생성 API로 제공한다. full POS binary와
   enriched predicate UTF-8 TSV는 생성 중 lexicon에 병합하고, component bytes는 compact resource로

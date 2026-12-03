@@ -16,7 +16,7 @@ With no options, kfind expands inflections, infers POS from its lexicons, and ap
 expand=inflection
 pos=auto
 boundary=smart
-unicode-normalization=nfc
+unicode-normalization=canonical
 max-gap=24
 ```
 
@@ -57,7 +57,7 @@ Verbs and adjectives use different final, connective, and [adnominal ending](/re
 
 ## Normalization, phrase distance, and alternatives [#normalization-and-phrase]
 
-`--unicode-normalization nfc` compares normalized query and candidate forms. `none` preserves the input representation. Returned spans always address the original text.
+Morphological search finds equivalent Hangul written in NFC or NFD. Returned ranges address the original text.
 
 Phrase atoms are matched independently and joined in source order. `--max-gap` limits the Unicode scalars between adjacent token spans and defaults to 24. A single-[atom](/reference/glossary#atom) query can use global `--pos`; multi-atom queries require per-atom POS tags.
 

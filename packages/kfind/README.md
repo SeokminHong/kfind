@@ -7,27 +7,19 @@ WebAssembly로 실행되는 JavaScript·TypeScript용 한국어 표제어 검색
 npm install @kfind/kfind@1.1.0
 ```
 
-검색창의 입력은 품사 옵션 없이 컴파일합니다. Node.js에서 설치한 패키지의
-Smart 리소스를 시작할 때 읽고 Engine을 재사용합니다.
+`createKfind()`는 패키지의 형태 성분과 보강 용언을 읽습니다. 생성한 엔진을
+재사용해 바로 검색하거나 같은 질의를 여러 원문에 실행합니다.
 
 ```js
-import { readFile } from "node:fs/promises";
-import { Kfind } from "@kfind/kfind";
-import { componentResourceFileUrl, enrichedPredicatesFileUrl, fullPosFileUrl } from "@kfind/kfind/assets";
+import { createKfind } from "@kfind/kfind";
 
-const engine = Kfind.withResources({
-  fullPos: await readFile(fullPosFileUrl),
-  enrichedPredicates: await readFile(enrichedPredicatesFileUrl, "utf8"),
-  component: await readFile(componentResourceFileUrl),
-});
-const matcher = engine.compile("걷다");
+const engine = await createKfind();
 try {
   const text = "길을 걸어 갔다.";
-  for (const match of matcher.findAll(text)) {
+  for (const match of engine.search(text, "걷다").matches) {
     console.log(text.slice(match.start, match.end));
   }
 } finally {
-  matcher.free();
   engine.free();
 }
 ```
@@ -46,9 +38,9 @@ const matcher = engine.compile("v:걷다|n:사용자|n:검증");
 
 대안에 공백 구를 넣거나 괄호로 묶을 수 있습니다. `engine.compile("(사과 | 배) 가격")`은 두 경로를 한 번의 검색으로 처리합니다. Literal 연산자는 escape하거나 인용합니다.
 
-`compile`은 `expand`, `boundary`, `pos`, `normalization`, `maxGap`,
-`literal` 옵션을 받습니다. 허용 값과 match provenance 구조는 패키지의
-TypeScript 선언에 포함됩니다.
+`compile`은 `mode`(`smart`, `exact`, `broad`, `literal`), `derived`와 `maxGap`을
+받습니다. `search`에서는 여기에 입력 범위와 결과 제한도 함께 지정할 수 있습니다.
+반복 검색을 끝내면 `matcher.free()`를 호출합니다.
 괄호 대안의 match에는 선택된 원본 쿼리 atom 번호가 `queryAtomIndices`에 들어갑니다.
 
 `matcher.search(source, { scope: "text" })`는 Markdown 표시 텍스트를 검색하고
@@ -75,9 +67,10 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 패키지의 `kfind` bin을 실행합니다.
 
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
-`--exact`, `--broad`, `--derived`, `--normalization`, `--max-gap`,
+`--exact`, `--broad`, `--derived`, `--max-gap`,
 `--literal`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수 있습니다. npm CLI는 UTF-8 파일을 재귀
 순회하며 full POS가 필요한 검색은 native CLI를 사용해야 합니다.
+형태 검색은 같은 한글의 NFC와 NFD 표기를 함께 찾습니다.
 
 `--literal`은 공백과 기호를 포함한 질의 인수 전체를 원문 부분 문자열로 찾습니다.
 JavaScript에서는 같은 검색을 `engine.compileLiteral(text)`로 준비할 수 있습니다.
