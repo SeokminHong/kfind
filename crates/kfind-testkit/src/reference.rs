@@ -1126,6 +1126,7 @@ fn reference_simple_continuation(
         };
     }
     const PAST: &[ReferenceSuffix] = &[
+        reference_suffix("다거나", &["ending.quotative-dageona"]),
         reference_suffix("던들", &["ending.counterfactual-deondeul"]),
         reference_suffix("다느니", &["ending.quotative-daneuni"]),
         reference_suffix("다던데", &["ending.quotative-deonde"]),
@@ -1172,6 +1173,7 @@ fn reference_simple_continuation(
         reference_suffix("게", &["ending.final-ge"]),
     ];
     const FUTURE: &[ReferenceSuffix] = &[
+        reference_suffix("다거나", &["ending.quotative-dageona"]),
         reference_suffix("다느니", &["ending.quotative-daneuni"]),
         reference_suffix("다던데", &["ending.quotative-deonde"]),
         reference_suffix("다던데요", &["ending.quotative-deonde", "ending.polite-yo"]),
@@ -1200,6 +1202,7 @@ fn reference_simple_continuation(
         reference_suffix("어요", &["ending.aoeo", "ending.polite-yo"]),
     ];
     const DECLARATIVE: &[ReferenceSuffix] = &[
+        reference_suffix("거나", &["ending.quotative-dageona"]),
         reference_suffix("느니", &["ending.quotative-daneuni"]),
         reference_suffix("던데", &["ending.quotative-deonde"]),
         reference_suffix("던데요", &["ending.quotative-deonde", "ending.polite-yo"]),
@@ -3772,6 +3775,7 @@ fn reference_simple_continuation(
                             | "ending.archaic-honorific-sa"
                             | "ending.quotative-nyaneuni"
                             | "ending.quotative-nyamyeo"
+                            | "ending.quotative-dageona"
                             | "ending.quotative-daneuni"
                             | "ending.quotative-janeuni"
                             | "ending.archaic-interrogative-nyo"

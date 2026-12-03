@@ -208,7 +208,7 @@ initial = "a-or-eo"
 forms = ["았", "었"]
 required = []
 forbidden = []
-next = ["ending.self-question-nam", "ending.concessive-eotja", "ending.dialect-past-je", "ending.prefinal-eo", "ending.final-da", "ending.hao-final-u", "ending.hao-final-so", "ending.hao-final-soda", "ending.hao-final-soida", "ending.hao-respectful-connective", "ending.hao-respectful-final", "ending.final-ge", "ending.polite-declarative", "ending.past-polite-yo", "ending.conditional", "ending.connective-eudoe", "ending.connective-jiman", "ending.connective-neunde", "ending.connective-go", "ending.coordinate-myeo", "ending.future-adnominal", "ending.retrospective-adnominal", "ending.quotative-go", "ending.interrogative-neunya", "ending.geodeun", "ending.geodeun-short", "ending.geodeun-polite", "ending.necessity-yaji", "ending.necessity-yaji-polite", "ending.doubt-rieulji", "ending.doubt-rieulneunji", "ending.conjecture-rieulgeol", "ending.interrogative-ni", "ending.formal-interrogative", "ending.retrospective-interrogative", "ending.retrospective-declarative", "ending.formal-boast-ne", "ending.formal-declarative-neunda", "ending.formal-retrospective-dinda", "ending.formal-confirmation-jiyo", "ending.prospective-final", "ending.prospective-connective", "ending.prospective-quotative"]
+next = ["ending.self-question-nam", "ending.concessive-eotja", "ending.dialect-past-je", "ending.prefinal-eo", "ending.final-da", "ending.hao-final-u", "ending.hao-final-so", "ending.hao-final-soda", "ending.hao-final-soida", "ending.hao-respectful-connective", "ending.hao-respectful-final", "ending.final-ge", "ending.polite-declarative", "ending.past-polite-yo", "ending.conditional", "ending.connective-eudoe", "ending.connective-jiman", "ending.connective-neunde", "ending.connective-go", "ending.coordinate-myeo", "ending.future-adnominal", "ending.retrospective-adnominal", "ending.quotative-go", "ending.interrogative-neunya", "ending.geodeun", "ending.geodeun-short", "ending.geodeun-polite", "ending.necessity-yaji", "ending.necessity-yaji-polite", "ending.doubt-rieulji", "ending.doubt-rieulneunji", "ending.conjecture-rieulgeol", "ending.interrogative-ni", "ending.formal-interrogative", "ending.retrospective-interrogative", "ending.retrospective-declarative", "ending.formal-boast-ne", "ending.formal-declarative-neunda", "ending.formal-retrospective-dinda", "ending.formal-confirmation-jiyo", "ending.prospective-final", "ending.prospective-connective", "ending.prospective-quotative", "ending.quotative-dageona"]
 terminal = true
 
 [[ending]]
@@ -678,7 +678,7 @@ initial = "attach-nieun"
 forms = ["ㄴ다", "는다"]
 required = ["action-verb"]
 forbidden = []
-next = ["ending.quotative-go", "ending.quotative-adnominal", "ending.quotative-retrospective", "ending.conditional", "ending.quotative-ni", "ending.quotative-myeo", "ending.quotative-myeonseo", "ending.quotative-neunde", "ending.quotative-ji"]
+next = ["ending.quotative-go", "ending.quotative-adnominal", "ending.quotative-retrospective", "ending.conditional", "ending.quotative-ni", "ending.quotative-myeo", "ending.quotative-myeonseo", "ending.quotative-neunde", "ending.quotative-ji", "ending.quotative-dageona"]
 terminal = true
 
 [[ending]]
@@ -1272,6 +1272,16 @@ next = []
 terminal = true
 
 [[ending]]
+id = "ending.quotative-dageona"
+category = "connective"
+initial = "consonant"
+forms = ["ㄴ다거나", "는다거나", "다거나"]
+required = []
+forbidden = []
+next = []
+terminal = true
+
+[[ending]]
 id = "ending.quotative-daneuni"
 category = "connective"
 initial = "consonant"
@@ -1398,7 +1408,7 @@ initial = "consonant"
 forms = ["겠"]
 required = []
 forbidden = []
-next = ["ending.self-question-nam", "ending.prefinal-eo", "ending.final-da", "ending.hao-final-so", "ending.hao-final-soda", "ending.hao-final-soida", "ending.hao-respectful-connective", "ending.hao-respectful-final", "ending.polite-declarative", "ending.connective-eudoe", "ending.interrogative-ni", "ending.formal-interrogative", "ending.retrospective-interrogative", "ending.retrospective-declarative", "ending.formal-boast-ne", "ending.formal-declarative-neunda", "ending.formal-retrospective-dinda", "ending.formal-confirmation-jiyo", "ending.prospective-final", "ending.prospective-connective", "ending.prospective-quotative"]
+next = ["ending.self-question-nam", "ending.prefinal-eo", "ending.final-da", "ending.hao-final-so", "ending.hao-final-soda", "ending.hao-final-soida", "ending.hao-respectful-connective", "ending.hao-respectful-final", "ending.polite-declarative", "ending.connective-eudoe", "ending.interrogative-ni", "ending.formal-interrogative", "ending.retrospective-interrogative", "ending.retrospective-declarative", "ending.formal-boast-ne", "ending.formal-declarative-neunda", "ending.formal-retrospective-dinda", "ending.formal-confirmation-jiyo", "ending.prospective-final", "ending.prospective-connective", "ending.prospective-quotative", "ending.quotative-dageona"]
 terminal = true
 
 [[ending]]

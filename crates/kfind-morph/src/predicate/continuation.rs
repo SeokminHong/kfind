@@ -708,6 +708,8 @@ pub(super) const HONORIFIC_CAUSAL_NI: &[Suffix] = &[
 const DECLARATIVE_MYEONSEO: Suffix = suffix("면서", &["ending.quotative-myeonseo"]);
 const DECLARATIVE_NEUNDE: Suffix = suffix("는데", &["ending.quotative-neunde"]);
 const DECLARATIVE_GO: Suffix = suffix("고", &["ending.quotative-go"]);
+const DECLARATIVE_GEONA: Suffix = suffix("거나", &["ending.quotative-dageona"]);
+const DAGEONA: Suffix = suffix("다거나", &["ending.quotative-dageona"]);
 const DECLARATIVE_NEUNI: Suffix = suffix("느니", &["ending.quotative-daneuni"]);
 const DANEUNI: Suffix = suffix("다느니", &["ending.quotative-daneuni"]);
 const DECLARATIVE_ADNOMINAL: Suffix = suffix("는", &["ending.quotative-adnominal"]);
@@ -2209,6 +2211,11 @@ fn verify_simple_continuation(
                 &["ending.honorific", "ending.exclamative-numeon"],
             )]
         }
+        ContinuationState::Past | ContinuationState::Future
+            if following.starts_with(DAGEONA.surface) =>
+        {
+            &[DAGEONA]
+        }
         ContinuationState::Past | ContinuationState::Future if following.starts_with("다며") => {
             &[suffix("다며", &["ending.quotative-damyeo"])]
         }
@@ -3676,6 +3683,7 @@ fn verify_simple_continuation(
                         | "ending.humble-wa"
                         | "ending.quotative-nyaneuni"
                         | "ending.quotative-nyamyeo"
+                        | "ending.quotative-dageona"
                         | "ending.quotative-daneuni"
                         | "ending.quotative-janeuni"
                         | "ending.propositive-quotative-adnominal"
@@ -3858,6 +3866,7 @@ fn declarative_suffix(following: &str) -> Option<&'static Suffix> {
         })
     };
     match following.chars().next()? {
+        '거' if ends_at_boundary(DECLARATIVE_GEONA.surface) => Some(&DECLARATIVE_GEONA),
         '마' if ends_at_boundary(MANEUN.surface) => Some(&MANEUN),
         '만' if ends_at_boundary(MAN.surface) => Some(&MAN),
         '면' if following.starts_with(DECLARATIVE_MYEONSEO.surface) => Some(&DECLARATIVE_MYEONSEO),
@@ -4214,6 +4223,7 @@ mod tests {
     #[test]
     fn declarative_state_consumes_bounded_continuations() {
         for (following, surface, rule_id) in [
+            ("거나 그린다", "쓴다거나", "ending.quotative-dageona"),
             ("고 말했다", "쓴다고", "ending.quotative-go"),
             ("는 말", "쓴다는", "ending.quotative-adnominal"),
             ("던 말", "쓴다던", "ending.quotative-retrospective"),
