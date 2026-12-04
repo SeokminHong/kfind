@@ -169,6 +169,62 @@ pub(crate) fn verified_atoms(
     atoms
 }
 
+#[cfg(all(feature = "contextual-evidence", feature = "robust"))]
+pub(crate) fn select_with_candidate_verification(
+    matcher: &MorphMatcher,
+    text: &str,
+    representatives: &[usize],
+    diagnostics: &SearchDiagnostics,
+    mut verify: impl FnMut(usize, &VerifiedSpan) -> bool,
+    emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
+) -> bool {
+    let mut candidates = CandidateStream::new(
+        matcher,
+        text.as_bytes(),
+        0,
+        MatchMetadata::Provenance,
+        Some(diagnostics),
+    );
+    let include = |index| representatives[index] == index;
+    let mut verified = Vec::new();
+    let completed = select_groups(
+        &matcher.plan,
+        text,
+        0,
+        |group| {
+            loop {
+                let start = candidates.next_group(&mut verified, include)?;
+                for candidate in verified.drain(..) {
+                    if verify(candidate.atom_index, &candidate.span) {
+                        for (index, &representative) in representatives.iter().enumerate() {
+                            if representative == candidate.atom_index {
+                                let mut selected = candidate.clone();
+                                selected.atom_index = index;
+                                group.push(selected);
+                            }
+                        }
+                    }
+                }
+                if !group.is_empty() {
+                    group.sort_by_key(|candidate| candidate.atom_index);
+                    return Some(start);
+                }
+            }
+        },
+        false,
+        emit,
+    );
+    // Complete verification for the region whose candidate stream was opened.
+    if !completed {
+        while candidates.next_group(&mut verified, include).is_some() {
+            for candidate in verified.drain(..) {
+                verify(candidate.atom_index, &candidate.span);
+            }
+        }
+    }
+    completed
+}
+
 #[cfg(feature = "robust")]
 pub(crate) fn select_verified(
     plan: &kfind_query::QueryPlan,

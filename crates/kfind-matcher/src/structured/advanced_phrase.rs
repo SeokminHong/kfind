@@ -119,6 +119,67 @@ impl CompoundSearch {
         let literal = self.matcher.plan().explicit_literal;
         let complete = view.visit_advanced_batches(source, literal, |region| {
             let text = region.text();
+            #[cfg(feature = "contextual-evidence")]
+            if !details
+                && let Verification::Precise(frames) = verification
+                && self.atoms.iter().all(|slot| match slot {
+                    AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.skips_recovery(),
+                    _ => true,
+                })
+            {
+                let resolvers = self
+                    .atoms
+                    .iter()
+                    .map(|slot| match slot {
+                        AtomSlot::Own(AtomSearch::Advanced(matcher)) => {
+                            matcher.canonical_precision_resolver()
+                        }
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>();
+                let verifiers = self
+                    .atoms
+                    .iter()
+                    .zip(&resolvers)
+                    .map(|(slot, resolver)| match slot {
+                        AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher
+                            .canonical_candidate_verifier(text, resolver.as_ref(), frames)
+                            .map(Some),
+                        _ => Ok(None),
+                    })
+                    .collect::<Result<Vec<_>, _>>();
+                let Ok(mut verifiers) = verifiers else {
+                    status = status.max(SearchStatus::Unsupported);
+                    return ControlFlow::Continue(());
+                };
+                let finished = crate::morph::streaming_phrase::select_with_candidate_verification(
+                    &self.matcher,
+                    text,
+                    &representatives,
+                    diagnostics,
+                    |index, candidate| {
+                        verifiers[index].as_mut().is_none_or(|verify| {
+                            let (keep, verification) = verify(candidate);
+                            status = status.max(verification);
+                            keep
+                        })
+                    },
+                    |matched, mut query_atom_indices, _| {
+                        if query_atom_indices.is_empty() {
+                            query_atom_indices.extend(0..matched.atoms.len());
+                        }
+                        emit(region.project_match(RoutedMatch {
+                            matched,
+                            query_atom_indices,
+                        }))
+                    },
+                );
+                return if finished {
+                    ControlFlow::Continue(())
+                } else {
+                    ControlFlow::Break(())
+                };
+            }
             let mut recovered = HashMap::new();
             #[cfg(feature = "contextual-evidence")]
             let mut precision = HashMap::new();

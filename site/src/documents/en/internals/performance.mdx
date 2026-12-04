@@ -85,7 +85,9 @@ independent segment after the search processes it.
 | Span match                                   | Source byte range only     | Explanation requested                   |
 | [Provenance](/reference/glossary#provenance) | Computed on matching lines | JSON or explain output                  |
 | Normalization                                | Direct NFC anchor search   | Canonical mapping or suffix consumption |
-| [Phrase](/reference/glossary#phrase)         | Collect atom spans once    | Every atom has candidates               |
+| [Phrase](/reference/glossary#phrase)         | Combine the atom spans     | Every atom has candidates               |
+
+With recovery off, Precise verifies single-atom candidates as they arrive. For compound queries without detailed evidence, the same verifier feeds accepted candidates to the phrase selector in source order. Candidate verification can finish with a diagnostic even when enumeration has returned matches.
 
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 

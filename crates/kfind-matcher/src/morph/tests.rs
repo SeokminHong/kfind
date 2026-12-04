@@ -18,6 +18,52 @@ use unicode_normalization::UnicodeNormalization;
 use super::trailing::licensed_source_ending_surface;
 use super::*;
 
+#[cfg(all(feature = "contextual-evidence", feature = "robust"))]
+#[test]
+fn streamed_precise_candidates_preserve_ranges_status_and_selected_routes() {
+    use crate::structured::{InputScope, SearchFeatures, SearchProgram};
+    use kfind_query::{CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query};
+
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let resource = Arc::new(component_resource());
+    let compile = CompileOptions::default();
+    let features =
+        SearchFeatures::validate(compile.boundary, compile.normalization, false, true).unwrap();
+    let dense = "사용자가 입력을 검증했다 ".repeat(100);
+    let source = format!("🙂 길을 걸었다. {dense}길을 걷는 사용자.\n사용자가 검증했다.");
+    for query in [
+        "v:걷다",
+        "n:사용자 v:검증하다",
+        "n:사용자 v:검증하다 n:사용자",
+        "(n:길 v:걷다) | (lit:길을 v:걷다)",
+    ] {
+        let plan = compile_query(query, &compile, &analyzer).unwrap();
+        let program =
+            SearchProgram::compile(Arc::new(plan), Some(Arc::clone(&resource)), features, None)
+                .unwrap();
+        let search = |details, first: bool| {
+            let mut matches = Vec::new();
+            let view = InputScope::Raw.for_extension("");
+            let diagnostics = SearchDiagnostics::default();
+            let mut emit = |hit: crate::structured::ProjectedMatch| {
+                matches.push(hit.routed);
+                !first
+            };
+            let progress = if details {
+                program.visit_source_matches(&source, view, &diagnostics, true, &mut emit)
+            } else {
+                program.visit_matches(&source, view, &diagnostics, &mut emit)
+            };
+            (matches, progress)
+        };
+        for first in [false, true] {
+            let streamed = search(false, first);
+            assert!(!streamed.0.is_empty(), "{query}");
+            assert_eq!(streamed, search(true, first), "{query}");
+        }
+    }
+}
+
 #[cfg(feature = "contextual-evidence")]
 #[test]
 fn contextual_nominal_attribution_preserves_a_competing_overt_object() {

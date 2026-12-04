@@ -118,6 +118,8 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
 
 256 MiB 단일 행에서 Raw Fuzzy + Precise count는 같은 0건을 집계했습니다. 단회 측정의 최대 RSS는 338.91 MiB에서 83.17 MiB로 줄었습니다. 4 MiB 밀집 양성 대조는 한 줄을 집계했고 최대 RSS 중앙값은 197.28 MiB에서 85.00 MiB로 줄었습니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-advanced-input-frontier.md)
 
+후보가 밀집한 8 MiB 단일 행에서 복합 Raw Precise count는 두 빌드에서 한 줄과 검증 한도 진단을 반환했습니다. 최대 RSS 중앙값은 518.88 MiB에서 91.73 MiB로 줄었고, 실행 시간 중앙값은 1,902.66 ms에서 1,896.33 ms로 바뀌었습니다. [점진적 후보 검증 측정](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-precise-candidate-stream.md)
+
 ## JSON Lines 원문 직렬화 [#json-record-stream]
 
 256 MiB 단일 행에서 335,544,752바이트의 JSON이 바이트 단위로 일치했습니다. 전체 시간 중앙값은 650.76 ms에서 494.44 ms, 최대 RSS 중앙값은 1,055.63 MiB에서 732.17 MiB로 줄었습니다. [재현 방법과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-json-record-stream.md)

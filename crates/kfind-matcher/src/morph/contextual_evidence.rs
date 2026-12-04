@@ -233,6 +233,26 @@ impl MorphMatcher {
         )
     }
 
+    #[cfg(feature = "robust")]
+    pub(crate) fn contextual_candidate_verifier<'a>(
+        &'a self,
+        text: &'a str,
+        resolver: Option<&'a kfind_morph::ConstraintResolver>,
+        frames: Option<&'a PredicateFrames>,
+    ) -> Result<impl FnMut(&VerifiedSpan) -> (bool, crate::SearchStatus) + 'a, ContextualQueryError>
+    {
+        let mut verify =
+            self.contextual_verifier(text, resolver, frames, ContextualOutput::Matches)?;
+        Ok(move |candidate: &VerifiedSpan| {
+            let decision = verify(candidate, true);
+            let status = observation_status(&decision);
+            (
+                !decision.is_ok_and(|observation| observation.1 != ContextualDisposition::Retain),
+                status,
+            )
+        })
+    }
+
     /// Returns detailed evidence together with the witness of a structural decision.
     pub fn find_all_with_contextual_construction(
         &self,
@@ -413,6 +433,54 @@ impl MorphMatcher {
         Ok((matches, status))
     }
 
+    #[cfg(feature = "robust")]
+    pub(crate) fn visit_contextual_precision(
+        &self,
+        text: &str,
+        resolver: Option<&kfind_morph::ConstraintResolver>,
+        frames: Option<&PredicateFrames>,
+        details: bool,
+        mut emit: impl FnMut(PhraseMatch, Option<crate::robust::PrecisionObservation>) -> bool,
+    ) -> Result<(bool, crate::SearchStatus), ContextualQueryError> {
+        let mut verify =
+            self.contextual_verifier(text, resolver, frames, ContextualOutput::Matches)?;
+        let mut observe = details
+            .then(|| self.contextual_verifier(text, resolver, frames, ContextualOutput::Projection))
+            .transpose()?;
+        let mut complete = true;
+        let mut status = crate::SearchStatus::Complete;
+        self.visit_matches(
+            text.as_bytes(),
+            super::MatchMetadata::Provenance,
+            &crate::SearchDiagnostics::default(),
+            |matched, _| {
+                let atom = &matched.atoms[0];
+                let full_token = matched.span == atom.token;
+                let decision = verify(atom, full_token);
+                status = status.max(observation_status(&decision));
+                if complete
+                    && !decision
+                        .is_ok_and(|observation| observation.1 != ContextualDisposition::Retain)
+                {
+                    let evidence = observe.as_mut().map(|observe| {
+                        let observation = observe(atom, full_token);
+                        let status = observation_status(&observation);
+                        crate::robust::PrecisionObservation::project(
+                            unpack_observation(observation).alternatives,
+                            status,
+                            Some,
+                        )
+                    });
+                    complete = emit(matched, evidence);
+                }
+                // The verification status covers the region, even if the
+                // consumer has stopped taking results from it.
+                true
+            },
+        );
+        Ok((complete, status))
+    }
+
     fn contextual_search<
         M: Borrow<PhraseMatch>,
         I: IntoIterator<Item = M>,
@@ -427,6 +495,25 @@ impl MorphMatcher {
         candidates: impl FnOnce() -> I,
         mut project: impl FnMut(M, Observation) -> Option<U>,
     ) -> Result<T, ContextualQueryError> {
+        let mut verify = self.contextual_verifier(text, resolver, frames, output)?;
+        Ok(candidates()
+            .into_iter()
+            .filter_map(|candidate| {
+                let matched = candidate.borrow();
+                let atom = &matched.atoms[0];
+                let observation = verify(atom, matched.span == atom.token);
+                project(candidate, observation)
+            })
+            .collect())
+    }
+
+    fn contextual_verifier<'a>(
+        &'a self,
+        text: &'a str,
+        resolver: Option<&'a kfind_morph::ConstraintResolver>,
+        frames: Option<&'a PredicateFrames>,
+        output: ContextualOutput,
+    ) -> Result<impl FnMut(&VerifiedSpan, bool) -> Observation + 'a, ContextualQueryError> {
         if self.plan.atoms.len() != 1 || self.plan.graph.is_some() {
             return Err(ContextualQueryError);
         }
@@ -438,294 +525,281 @@ impl MorphMatcher {
         let is_predicate =
             |analysis: &Analysis| matches!(analysis.fine_pos, FinePos::Verb | FinePos::Adjective);
         let check_predicate_origin = matches_only && !query_analyses.iter().all(is_predicate);
-        Ok(candidates()
-            .into_iter()
-            .filter_map(|candidate| {
-                let matched = candidate.borrow();
-                let origins = &matched.atoms[0].origins;
-                let demand = LocalPrecisionDemand {
-                    nominalization: !origins.is_empty()
-                        && origins.iter().all(Origin::ends_with_nominalizer),
-                    adnominal_head: (matched.span == matched.atoms[0].token
-                        && !origins.is_empty()
-                        && origins.iter().all(|origin| {
-                            origin.rule_path.last().is_some_and(|rule| {
-                                Lexicons::is_adnominal_ending_rule(rule.as_str())
-                            })
+        Ok(move |matched: &VerifiedSpan, full_token| {
+            let origins = &matched.origins;
+            let demand = LocalPrecisionDemand {
+                nominalization: !origins.is_empty()
+                    && origins.iter().all(Origin::ends_with_nominalizer),
+                adnominal_head: (full_token
+                    && !origins.is_empty()
+                    && origins.iter().all(|origin| {
+                        origin
+                            .rule_path
+                            .last()
+                            .is_some_and(|rule| Lexicons::is_adnominal_ending_rule(rule.as_str()))
+                    }))
+                .then(|| {
+                    if origins.iter().all(|origin| {
+                        origin
+                            .rule_path
+                            .last()
+                            .is_some_and(|rule| rule.as_str() == "ending.future-adnominal")
+                    }) {
+                        AdnominalRival::NominalOrAdverb
+                    } else {
+                        AdnominalRival::Nominal
+                    }
+                }),
+                object_frame: frames.is_some(),
+            };
+            if matches_only
+                && !demand.nominalization
+                && demand.adnominal_head.is_none()
+                && (frames.is_none()
+                    || check_predicate_origin
+                        && !origins.iter().any(|origin| {
+                            query_analyses
+                                .get(usize::from(origin.analysis_index))
+                                .is_some_and(is_predicate)
                         }))
-                    .then(|| {
-                        if origins.iter().all(|origin| {
-                            origin
-                                .rule_path
-                                .last()
-                                .is_some_and(|rule| rule.as_str() == "ending.future-adnominal")
-                        }) {
-                            AdnominalRival::NominalOrAdverb
-                        } else {
-                            AdnominalRival::Nominal
+            {
+                return Ok((Vec::new(), ContextualDisposition::Retain, None, None));
+            }
+            resolver
+                .ok_or(ContextualUnavailable::ComponentResource)
+                .and_then(|resolver| {
+                    let target = matched.core.clone();
+                    let sentence = match &mut cached {
+                        Some((span, observation))
+                            if span.start <= target.start
+                                && target.end <= span.end
+                                && observation.as_ref().is_ok_and(|analysis| !analysis.partial) =>
+                        {
+                            observation
                         }
-                    }),
-                    object_frame: frames.is_some(),
-                };
-                if matches_only
-                    && !demand.nominalization
-                    && demand.adnominal_head.is_none()
-                    && (frames.is_none()
-                        || check_predicate_origin
-                            && !origins.iter().any(|origin| {
-                                query_analyses
-                                    .get(usize::from(origin.analysis_index))
-                                    .is_some_and(is_predicate)
-                            }))
-                {
-                    return project(
-                        candidate,
-                        Ok((Vec::new(), ContextualDisposition::Retain, None, None)),
-                    );
-                }
-                let alternatives = resolver
-                    .ok_or(ContextualUnavailable::ComponentResource)
-                    .and_then(|resolver| {
-                        let target = matched.atoms[0].core.clone();
-                        let sentence = match &mut cached {
-                            Some((span, observation))
-                                if span.start <= target.start
-                                    && target.end <= span.end
-                                    && observation
-                                        .as_ref()
-                                        .is_ok_and(|analysis| !analysis.partial) =>
+                        cache => {
+                            let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
+                            let span = sentence_span(text, target.clone(), limits);
+                            // Only complete sentences with the same text and origins can reuse an exclusion.
+                            if matches_only
+                                && (demand.nominalization || demand.adnominal_head.is_some())
+                                && !structural_exclusions.is_empty()
+                                && let Ok(span) = &span
+                                && let Some((cached_origins, disposition)) = structural_exclusions
+                                    .get(&(
+                                        &text[span.clone()],
+                                        target.start - span.start..target.end - span.start,
+                                    ))
+                                && cached_origins == origins
                             {
-                                observation
+                                return Ok((Vec::new(), *disposition, None, None));
                             }
-                            cache => {
-                                let limits = DEFAULT_ANALYSIS_WINDOW_LIMITS;
-                                let span = sentence_span(text, target.clone(), limits);
-                                // Only complete sentences with the same text and origins can reuse an exclusion.
-                                if matches_only
-                                    && (demand.nominalization || demand.adnominal_head.is_some())
-                                    && !structural_exclusions.is_empty()
-                                    && let Ok(span) = &span
-                                    && let Some((cached_origins, disposition)) =
-                                        structural_exclusions.get(&(
-                                            &text[span.clone()],
-                                            target.start - span.start..target.end - span.start,
-                                        ))
-                                    && cached_origins == origins
+                            let (span, observation) = match (&span, cache.take()) {
+                                (Ok(span), Some((previous, Ok(mut sentence))))
+                                    if !sentence.partial
+                                        && text[previous.clone()] == text[span.clone()] =>
                                 {
-                                    return Ok((Vec::new(), *disposition, None, None));
-                                }
-                                let (span, observation) = match (&span, cache.take()) {
-                                    (Ok(span), Some((previous, Ok(mut sentence))))
-                                        if !sentence.partial
-                                            && text[previous.clone()] == text[span.clone()] =>
-                                    {
-                                        sentence.window.relocate_identical_span(span.clone());
-                                        if !full_observation {
-                                            sentence
-                                                .repeated_decisions
-                                                .get_or_insert_with(Vec::new);
-                                        }
-                                        (span.clone(), Ok(sentence))
+                                    sentence.window.relocate_identical_span(span.clone());
+                                    if !full_observation {
+                                        sentence.repeated_decisions.get_or_insert_with(Vec::new);
                                     }
-                                    _ => {
-                                        let (window, partial) = match span
-                                            .and_then(|span| normalize_window(text, span, limits))
+                                    (span.clone(), Ok(sentence))
+                                }
+                                _ => {
+                                    let (window, partial) = match span
+                                        .and_then(|span| normalize_window(text, span, limits))
+                                    {
+                                        Ok(window) => (window, false),
+                                        Err(
+                                            AnalysisWindowError::RawBytes { .. }
+                                            | AnalysisWindowError::NormalizedScalars { .. },
+                                        ) if !matches_only
+                                            || demand.adnominal_head.is_some()
+                                                && partial::can_reach_right_boundary(
+                                                    text, &target, limits,
+                                                ) =>
                                         {
-                                            Ok(window) => (window, false),
-                                            Err(
-                                                AnalysisWindowError::RawBytes { .. }
-                                                | AnalysisWindowError::NormalizedScalars { .. },
-                                            ) if !matches_only
-                                                || demand.adnominal_head.is_some()
-                                                    && partial::can_reach_right_boundary(
-                                                        text, &target, limits,
-                                                    ) =>
-                                            {
-                                                (
-                                                    partial::window(text, target.clone(), limits)
-                                                        .map_err(ContextualUnavailable::Window)?,
-                                                    true,
-                                                )
-                                            }
-                                            Err(error) => {
-                                                return Err(ContextualUnavailable::Window(error));
-                                            }
-                                        };
-                                        let span = window.raw_span();
-                                        let right_boundary_observed = !partial
-                                            || text[span.end..]
-                                                .chars()
-                                                .next()
-                                                .is_none_or(hard_sentence_break);
-                                        if matches_only && !right_boundary_observed {
+                                            (
+                                                partial::window(text, target.clone(), limits)
+                                                    .map_err(ContextualUnavailable::Window)?,
+                                                true,
+                                            )
+                                        }
+                                        Err(error) => {
+                                            return Err(ContextualUnavailable::Window(error));
+                                        }
+                                    };
+                                    let span = window.raw_span();
+                                    let right_boundary_observed = !partial
+                                        || text[span.end..]
+                                            .chars()
+                                            .next()
+                                            .is_none_or(hard_sentence_break);
+                                    if matches_only && !right_boundary_observed {
+                                        return Ok((
+                                            Vec::new(),
+                                            ContextualDisposition::Retain,
+                                            None,
+                                            None,
+                                        ));
+                                    }
+                                    let syntax = if matches_only {
+                                        let core = window.normalized_span(target).ok_or(
+                                            ContextualUnavailable::Window(
+                                                AnalysisWindowError::InvalidTarget,
+                                            ),
+                                        )?;
+                                        let Some(syntax) = resolver
+                                            .local_syntax_for_precision(
+                                                window.normalized(),
+                                                core,
+                                                if partial {
+                                                    LocalPrecisionDemand {
+                                                        adnominal_head: demand.adnominal_head,
+                                                        ..LocalPrecisionDemand::default()
+                                                    }
+                                                } else {
+                                                    demand
+                                                },
+                                                DEFAULT_LATTICE_NODE_LIMIT,
+                                                is_token_character,
+                                            )
+                                            .map_err(ContextualUnavailable::LocalStructure)?
+                                        else {
                                             return Ok((
                                                 Vec::new(),
                                                 ContextualDisposition::Retain,
                                                 None,
                                                 None,
                                             ));
-                                        }
-                                        let syntax = if matches_only {
-                                            let core = window.normalized_span(target).ok_or(
-                                                ContextualUnavailable::Window(
-                                                    AnalysisWindowError::InvalidTarget,
-                                                ),
-                                            )?;
-                                            let Some(syntax) = resolver
-                                                .local_syntax_for_precision(
-                                                    window.normalized(),
-                                                    core,
-                                                    if partial {
-                                                        LocalPrecisionDemand {
-                                                            adnominal_head: demand.adnominal_head,
-                                                            ..LocalPrecisionDemand::default()
-                                                        }
-                                                    } else {
-                                                        demand
-                                                    },
-                                                    DEFAULT_LATTICE_NODE_LIMIT,
-                                                    is_token_character,
-                                                )
-                                                .map_err(ContextualUnavailable::LocalStructure)?
-                                            else {
-                                                return Ok((
-                                                    Vec::new(),
-                                                    ContextualDisposition::Retain,
-                                                    None,
-                                                    None,
-                                                ));
-                                            };
-                                            Ok(syntax)
-                                        } else {
-                                            resolver
-                                                .local_syntax(
-                                                    window.normalized(),
-                                                    0..window.normalized().len(),
-                                                    DEFAULT_LATTICE_NODE_LIMIT,
-                                                    is_token_character,
-                                                )
-                                                .map_err(ContextualUnavailable::LocalStructure)
                                         };
-                                        let observation = syntax.map(|syntax| ContextualSentence {
-                                            window,
-                                            syntax,
-                                            relative: OnceCell::new(),
-                                            repeated_decisions: None,
-                                            partial,
-                                            right_boundary_observed,
-                                        });
-                                        (span, observation)
-                                    }
-                                };
-                                &mut cache.insert((span, observation)).1
-                            }
-                        }
-                        .as_mut()
-                        .map_err(|error| *error)?;
-                        if sentence.syntax.is_case_projection()
-                            && (demand.nominalization
-                                || demand.adnominal_head.is_some()
-                                    && sentence.right_boundary_observed
-                                    && sentence
-                                        .window
-                                        .normalized_span(matched.atoms[0].token.clone())
-                                        .is_some_and(|token| {
-                                            sentence.syntax.can_test_adnominal_head(token.end)
-                                        }))
-                            && let Some(syntax) = resolver
-                                .complete_case_projection(
-                                    sentence.window.normalized(),
-                                    DEFAULT_LATTICE_NODE_LIMIT,
-                                    &sentence.syntax,
-                                )
-                                .map_err(ContextualUnavailable::LocalStructure)?
-                        {
-                            sentence.syntax = syntax;
-                        }
-                        let matched = &matched.atoms[0];
-                        let normalized = sentence
-                            .window
-                            .normalized_span(matched.core.clone())
-                            .ok_or(ContextualUnavailable::Window(
-                                AnalysisWindowError::InvalidTarget,
-                            ))?;
-                        let previous = sentence.repeated_decisions.as_ref().and_then(|cache| {
-                            cache
-                                .iter()
-                                .position(|decision| decision.target == normalized)
-                        });
-                        if let Some(decision) = previous
-                            .and_then(|index| sentence.repeated_decisions.as_ref()?.get(index))
-                            .filter(|decision| decision.origins == matched.origins)
-                        {
-                            return Ok((Vec::new(), decision.disposition, None, None));
-                        }
-                        let (mut alternatives, mut disposition, mut construction) =
-                            collect_alternatives(
-                                sentence,
-                                matched,
-                                &normalized,
-                                query_analyses,
-                                frames,
-                                output,
-                                demand,
-                            );
-                        if matches_only
-                            && disposition != ContextualDisposition::Retain
-                            && let Some(syntax) = resolver
-                                .complete_case_projection(
-                                    sentence.window.normalized(),
-                                    DEFAULT_LATTICE_NODE_LIMIT,
-                                    &sentence.syntax,
-                                )
-                                .map_err(ContextualUnavailable::LocalStructure)?
-                        {
-                            sentence.syntax = syntax;
-                            (alternatives, disposition, construction) = collect_alternatives(
-                                sentence,
-                                matched,
-                                &normalized,
-                                query_analyses,
-                                frames,
-                                output,
-                                demand,
-                            );
-                        }
-                        if let Some(cache) = &mut sentence.repeated_decisions {
-                            let decision = CachedDecision {
-                                target: normalized,
-                                origins: matched.origins.clone(),
-                                disposition,
+                                        Ok(syntax)
+                                    } else {
+                                        resolver
+                                            .local_syntax(
+                                                window.normalized(),
+                                                0..window.normalized().len(),
+                                                DEFAULT_LATTICE_NODE_LIMIT,
+                                                is_token_character,
+                                            )
+                                            .map_err(ContextualUnavailable::LocalStructure)
+                                    };
+                                    let observation = syntax.map(|syntax| ContextualSentence {
+                                        window,
+                                        syntax,
+                                        relative: OnceCell::new(),
+                                        repeated_decisions: None,
+                                        partial,
+                                        right_boundary_observed,
+                                    });
+                                    (span, observation)
+                                }
                             };
-                            if let Some(index) = previous {
-                                cache[index] = decision;
-                            } else {
-                                cache.push(decision);
-                            }
+                            &mut cache.insert((span, observation)).1
                         }
-                        if matches_only
-                            && !sentence.partial
-                            && matches!(
-                                disposition,
-                                ContextualDisposition::CompetingNominalAttribution
-                                    | ContextualDisposition::CompetingStructure
+                    }
+                    .as_mut()
+                    .map_err(|error| *error)?;
+                    if sentence.syntax.is_case_projection()
+                        && (demand.nominalization
+                            || demand.adnominal_head.is_some()
+                                && sentence.right_boundary_observed
+                                && sentence
+                                    .window
+                                    .normalized_span(matched.token.clone())
+                                    .is_some_and(|token| {
+                                        sentence.syntax.can_test_adnominal_head(token.end)
+                                    }))
+                        && let Some(syntax) = resolver
+                            .complete_case_projection(
+                                sentence.window.normalized(),
+                                DEFAULT_LATTICE_NODE_LIMIT,
+                                &sentence.syntax,
                             )
-                        {
-                            let span = sentence.window.raw_span();
-                            let core = &matched.core;
-                            let key = (
-                                &text[span.clone()],
-                                core.start - span.start..core.end - span.start,
-                            );
-                            structural_exclusions
-                                .insert(key, (matched.origins.clone(), disposition));
-                        }
-                        let partial_span = sentence.partial.then(|| sentence.window.raw_span());
-                        Ok((alternatives, disposition, partial_span, construction))
+                            .map_err(ContextualUnavailable::LocalStructure)?
+                    {
+                        sentence.syntax = syntax;
+                    }
+                    let normalized = sentence
+                        .window
+                        .normalized_span(matched.core.clone())
+                        .ok_or(ContextualUnavailable::Window(
+                            AnalysisWindowError::InvalidTarget,
+                        ))?;
+                    let previous = sentence.repeated_decisions.as_ref().and_then(|cache| {
+                        cache
+                            .iter()
+                            .position(|decision| decision.target == normalized)
                     });
-                project(candidate, alternatives)
-            })
-            .collect())
+                    if let Some(decision) = previous
+                        .and_then(|index| sentence.repeated_decisions.as_ref()?.get(index))
+                        .filter(|decision| decision.origins == matched.origins)
+                    {
+                        return Ok((Vec::new(), decision.disposition, None, None));
+                    }
+                    let (mut alternatives, mut disposition, mut construction) =
+                        collect_alternatives(
+                            sentence,
+                            matched,
+                            &normalized,
+                            query_analyses,
+                            frames,
+                            output,
+                            demand,
+                        );
+                    if matches_only
+                        && disposition != ContextualDisposition::Retain
+                        && let Some(syntax) = resolver
+                            .complete_case_projection(
+                                sentence.window.normalized(),
+                                DEFAULT_LATTICE_NODE_LIMIT,
+                                &sentence.syntax,
+                            )
+                            .map_err(ContextualUnavailable::LocalStructure)?
+                    {
+                        sentence.syntax = syntax;
+                        (alternatives, disposition, construction) = collect_alternatives(
+                            sentence,
+                            matched,
+                            &normalized,
+                            query_analyses,
+                            frames,
+                            output,
+                            demand,
+                        );
+                    }
+                    if let Some(cache) = &mut sentence.repeated_decisions {
+                        let decision = CachedDecision {
+                            target: normalized,
+                            origins: matched.origins.clone(),
+                            disposition,
+                        };
+                        if let Some(index) = previous {
+                            cache[index] = decision;
+                        } else {
+                            cache.push(decision);
+                        }
+                    }
+                    if matches_only
+                        && !sentence.partial
+                        && matches!(
+                            disposition,
+                            ContextualDisposition::CompetingNominalAttribution
+                                | ContextualDisposition::CompetingStructure
+                        )
+                    {
+                        let span = sentence.window.raw_span();
+                        let core = &matched.core;
+                        let key = (
+                            &text[span.clone()],
+                            core.start - span.start..core.end - span.start,
+                        );
+                        structural_exclusions.insert(key, (matched.origins.clone(), disposition));
+                    }
+                    let partial_span = sentence.partial.then(|| sentence.window.raw_span());
+                    Ok((alternatives, disposition, partial_span, construction))
+                })
+        })
     }
 }
 
