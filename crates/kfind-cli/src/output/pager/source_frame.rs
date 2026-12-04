@@ -237,7 +237,11 @@ impl IndexedLine {
         })
     }
 
-    pub(super) fn display_slice(&self, columns: Range<usize>) -> io::Result<(usize, String)> {
+    pub(super) fn visit_display(
+        &self,
+        columns: Range<usize>,
+        mut visit: impl FnMut(char, Range<usize>) -> io::Result<()>,
+    ) -> io::Result<()> {
         let first = self
             .checkpoints
             .partition_point(|point| point.columns < columns.start)
@@ -250,12 +254,18 @@ impl IndexedLine {
             .checkpoints
             .get(last)
             .map_or(self.source.len(), |point| point.bytes);
-        let mut display = String::new();
+        let mut column = begin.columns;
         visit_units(&self.source, begin.bytes..end, |unit| {
-            unit.append(&mut display);
-            Ok(())
-        })?;
-        Ok((begin.columns, display))
+            unit.visit_display(|character| {
+                let width = UnicodeWidthChar::width(character).unwrap_or(0);
+                let next = column.saturating_add(width);
+                if column >= columns.start && next <= columns.end {
+                    visit(character, column..next)?;
+                }
+                column = next;
+                Ok(())
+            })
+        })
     }
 
     fn point_at(&self, stop: usize) -> io::Result<DisplayPoint> {
@@ -279,11 +289,11 @@ enum Unit {
 }
 
 impl Unit {
-    fn append(self, text: &mut String) {
+    fn visit_display(self, mut visit: impl FnMut(char) -> io::Result<()>) -> io::Result<()> {
         match self {
-            Self::Scalar(value) if !value.is_control() => text.push(value),
-            Self::Scalar(value) => text.push_str(&safe_character(value)),
-            Self::Invalid(byte) => text.push_str(&format!("\\x{byte:02X}")),
+            Self::Scalar(value) if !value.is_control() => visit(value),
+            Self::Scalar(value) => safe_character(value).chars().try_for_each(visit),
+            Self::Invalid(byte) => format!("\\x{byte:02X}").chars().try_for_each(visit),
         }
     }
 }

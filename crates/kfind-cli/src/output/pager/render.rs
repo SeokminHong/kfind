@@ -162,8 +162,8 @@ fn draw_rows(
     for screen_row in start..end {
         queue!(output, MoveTo(0, screen_row as u16))?;
         if let Some(row) = layout.row(offset + screen_row) {
-            let text = document.render_row(row, usize::from(width))?;
-            queue!(output, Print(text), Clear(ClearType::UntilNewLine))?;
+            document.write_row(output, row, usize::from(width))?;
+            queue!(output, Clear(ClearType::UntilNewLine))?;
         } else {
             queue!(output, Clear(ClearType::CurrentLine))?;
         }

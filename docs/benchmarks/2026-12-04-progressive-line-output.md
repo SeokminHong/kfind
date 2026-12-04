@@ -140,3 +140,26 @@ python3 tools/morph-compare/workflows/run.py \
   --intent tools/morph-compare/real_corpus/intent-tasks.tsv --runs 1 \
   --native SEARCH_WORKLOAD --output REPORT_DIRECTORY
 ```
+
+## 너비 0인 문자를 포함한 페이저 행
+
+기준 `eead4608`과 후보 `81d857e4`를 같은 작업공간 빌드 명령과 리소스로
+대조했습니다. 실제 75열×25행 터미널에서 두 일치 사이에 폭이 0인 U+0301 결합
+문자를 한 열에 반복해 배치했습니다. 결과가 한 화면에 들어가면 페이저가
+화면을 닫은 뒤 최종 줄을 출력합니다. 각 조건은 한 번 실행했습니다.
+
+| 결합 문자 원문 (MiB) | 최대 RSS (MiB) |
+| ---: | ---: |
+| 4 | 70.38 → 64.53 |
+| 16 | 137.64 → 64.59 |
+| 64 | 329.80 → 64.50 |
+| 256 | — → 64.91 |
+
+두 일치가 멀리 떨어진 256 MiB 입력은 75열×2행 터미널에서 앞뒤 화면의
+일치와 원문을 확인했습니다. 후보의 첫 표시는 1.11초, 최대 RSS는 64.94 MiB였습니다.
+[결합 문자와 화면 이동의 개별 관측](assets/pager-zero-width-observations.json)
+
+```sh
+python3 docs/benchmarks/assets/pager-zero-width.py BASELINE RESOURCE_DIR 4 16 64
+python3 docs/benchmarks/assets/pager-zero-width.py CANDIDATE RESOURCE_DIR 4 16 64 256
+```

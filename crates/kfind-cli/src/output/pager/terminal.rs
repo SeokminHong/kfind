@@ -315,7 +315,8 @@ fn max_offset(layout: &Layout, height: u16) -> usize {
 fn write_full(document: &mut Document) -> io::Result<()> {
     let mut output = io::stdout().lock();
     for source in 0..document.source_count() {
-        writeln!(output, "{}", document.full_row(source)?)?;
+        document.write_full_row(&mut output, source)?;
+        output.write_all(b"\n")?;
     }
     Ok(())
 }
@@ -329,7 +330,8 @@ fn write_layout(
     let mut output = io::stdout().lock();
     for index in offset..offset.saturating_add(limit).min(layout.len()) {
         let row = layout.row(index).expect("row index is within layout");
-        writeln!(output, "{}", document.render_row(row, layout.width)?)?;
+        document.write_row(&mut output, row, layout.width)?;
+        output.write_all(b"\n")?;
     }
     Ok(())
 }
