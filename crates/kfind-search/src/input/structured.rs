@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::io::Read;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -53,7 +54,7 @@ pub(super) fn search(
             matcher.precision_profile(),
         ),
     };
-    let mut position = BatchPosition::default();
+    let mut state = BatchState::default();
     let mut stopped = false;
     let prefix = if options.stop_after_first_match && !options.capture_records {
         format.complete_comments_in_prefix()
@@ -63,8 +64,7 @@ pub(super) fn search(
     let stream_presentation = matches!(
         options.format,
         InputFormatSelection::Scope(InputScope::Auto | InputScope::Text | InputScope::Comments)
-    ) && options.before_context == 0
-        && options.after_context == 0;
+    );
     let stream_raw = !options.capture_records
         && format.uses_raw_source(matcher.standard().plan().explicit_literal)
         && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'));
@@ -92,19 +92,22 @@ pub(super) fn search(
             let batch = &source[..consumed];
             if !search_decoded(
                 matcher,
-                batch,
-                search_view,
+                InputBatch {
+                    source: batch,
+                    view: search_view,
+                    more: true,
+                },
                 options,
-                &mut position,
+                &mut state,
                 &mut emit,
                 &mut result,
             ) {
                 stopped = true;
                 return PrefixAction::Stop;
             }
-            position.bytes += consumed;
+            state.position.bytes += consumed;
             if options.capture_records {
-                position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
+                state.position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
             }
             return PrefixAction::Discard(consumed);
         }
@@ -141,7 +144,7 @@ pub(super) fn search(
     result.binary_byte_offset = binary_offset;
     if binary_offset.is_some() {
         result.progress.enumeration = SearchEnumeration::Stopped;
-        if bytes.is_empty() && position.tail_line == OpenLine::Counted {
+        if bytes.is_empty() && state.position.tail_line == OpenLine::Counted {
             result.matching_lines -= 1;
         }
     }
@@ -150,7 +153,7 @@ pub(super) fn search(
         Err(_) if raw_bytes => {
             let diagnostics = SearchDiagnostics::default();
             for (index, line) in bytes.split_inclusive(|&byte| byte == b'\n').enumerate() {
-                if (index > 0 || position.tail_line == OpenLine::Unmatched)
+                if (index > 0 || state.position.tail_line == OpenLine::Unmatched)
                     && matcher
                         .standard()
                         .find_span_at_with_diagnostics(line, 0, &diagnostics)
@@ -172,14 +175,23 @@ pub(super) fn search(
     };
     search_decoded(
         matcher,
-        source,
-        format,
+        InputBatch {
+            source,
+            view: format,
+            more: false,
+        },
         options,
-        &mut position,
+        &mut state,
         &mut emit,
         &mut result,
     );
     Ok(result)
+}
+
+#[derive(Default)]
+struct BatchState {
+    position: BatchPosition,
+    context: ContextBuffer,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -187,6 +199,13 @@ struct BatchPosition {
     bytes: usize,
     lines: usize,
     tail_line: OpenLine,
+}
+
+#[derive(Default)]
+struct ContextBuffer {
+    before: VecDeque<SearchLine>,
+    next_line: usize,
+    last_match_end: Option<usize>,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -197,17 +216,24 @@ enum OpenLine {
     Counted,
 }
 
+struct InputBatch<'source> {
+    source: &'source str,
+    view: InputView,
+    more: bool,
+}
+
 fn search_decoded(
     matcher: &SearchProgram,
-    source: &str,
-    format: InputView,
+    batch: InputBatch<'_>,
     options: InputOptions,
-    position: &mut BatchPosition,
+    state: &mut BatchState,
     emit: &mut dyn FnMut(SearchRecord) -> bool,
     result: &mut FileSearchResult,
 ) -> bool {
+    let InputBatch { source, view, more } = batch;
+    let position = &mut state.position;
     let diagnostics = SearchDiagnostics::default();
-    let format = format.at(position.bytes);
+    let format = view.at(position.bytes);
     if !options.capture_records {
         let mut matched_line_end = if position.tail_line != OpenLine::Unmatched {
             source.find('\n').map_or(source.len(), |offset| offset + 1)
@@ -262,8 +288,8 @@ fn search_decoded(
         position: *position,
         emit,
         pending: None,
-        last_match_end: None,
-        next_line: 0,
+        first_match_limit: false,
+        context: &mut state.context,
         result,
     };
     let emit = |matched| records.push(matched);
@@ -272,14 +298,28 @@ fn search_decoded(
     } else {
         matcher.visit_matches(source, format, &diagnostics, emit)
     };
-    let finished = finished && records.flush() && records.after_context(records.starts.len());
+    let finished = finished && records.finish(more);
     if !finished {
-        records.result.progress.enumeration = SearchEnumeration::Stopped;
+        records.result.progress.enumeration = if records.first_match_limit {
+            SearchEnumeration::Limited
+        } else {
+            SearchEnumeration::Stopped
+        };
     }
     records
         .result
         .progress
         .observe_verification(status, &diagnostics);
+    if finished
+        && more
+        && options.stop_after_first_match
+        && records.context.last_match_end.is_some_and(|end| {
+            end.saturating_add(options.after_context) <= records.context.next_line
+        })
+    {
+        records.result.progress.enumeration = SearchEnumeration::Limited;
+        return false;
+    }
     finished
 }
 
@@ -300,8 +340,8 @@ struct Records<'a> {
     options: InputOptions,
     emit: &'a mut dyn FnMut(SearchRecord) -> bool,
     pending: Option<Pending>,
-    last_match_end: Option<usize>,
-    next_line: usize,
+    first_match_limit: bool,
+    context: &'a mut ContextBuffer,
     result: &'a mut FileSearchResult,
     position: BatchPosition,
 }
@@ -320,7 +360,7 @@ impl Records<'_> {
             return false;
         }
         if self.options.stop_after_first_match && self.result.has_match() {
-            self.after_context(first);
+            self.first_match_limit = self.after_context(self.position.lines + first);
             return false;
         }
         let pending = self.pending.get_or_insert_with(|| Pending {
@@ -344,20 +384,21 @@ impl Records<'_> {
         };
         self.result.matching_lines += 1;
         let first = pending.lines.start;
-        if !self.after_context(first) {
+        let first_line = self.position.lines + first;
+        if !self.after_context(first_line) {
             return false;
         }
-        let before = first
+        let before = first_line
             .saturating_sub(self.options.before_context)
-            .max(self.next_line);
-        if self.last_match_end.is_some()
-            && self.next_line < before
+            .max(self.context.next_line);
+        if self.context.last_match_end.is_some()
+            && self.context.next_line < before
             && (self.options.before_context != 0 || self.options.after_context != 0)
             && !(self.emit)(SearchRecord::ContextBreak)
         {
             return false;
         }
-        if !self.context(before..first, SearchLineKind::BeforeContext) {
+        if !self.before_context(before, first_line) {
             return false;
         }
         let start = self.position.bytes + self.starts.offset(first);
@@ -391,25 +432,70 @@ impl Records<'_> {
         if let Some(total) = &mut self.result.matched_spans {
             *total += record.matches.len() as u64;
         }
-        self.next_line = pending.lines.end;
-        self.last_match_end = Some(self.next_line);
+        self.context.next_line = self.position.lines + pending.lines.end;
+        self.context.last_match_end = Some(self.context.next_line);
         (self.emit)(SearchRecord::Line(record))
     }
 
     fn after_context(&mut self, until: usize) -> bool {
-        let Some(end) = self.last_match_end else {
+        let Some(end) = self.context.last_match_end else {
             return true;
         };
         let end = end.saturating_add(self.options.after_context).min(until);
-        if !self.context(self.next_line..end, SearchLineKind::AfterContext) {
+        let start = self.context.next_line.max(self.position.lines);
+        if start >= end {
+            return true;
+        }
+        if !self.context_lines(start..end, SearchLineKind::AfterContext) {
             return false;
         }
-        self.next_line = end;
+        self.context.next_line = end;
         true
     }
 
-    fn context(&mut self, lines: Range<usize>, kind: SearchLineKind) -> bool {
-        lines.into_iter().all(|line| {
+    fn before_context(&mut self, start: usize, end: usize) -> bool {
+        while let Some(record) = self.context.before.pop_front() {
+            if record.line_number.is_some_and(|line| line > start as u64)
+                && !(self.emit)(SearchRecord::Line(record))
+            {
+                return false;
+            }
+        }
+        self.context_lines(
+            start.max(self.position.lines)..end,
+            SearchLineKind::BeforeContext,
+        )
+    }
+
+    fn finish(&mut self, more: bool) -> bool {
+        let end = self.position.lines + self.starts.len();
+        if !self.flush() || !self.after_context(end) {
+            return false;
+        }
+        if !more {
+            return true;
+        }
+        let keep_from = end
+            .saturating_sub(self.options.before_context)
+            .max(self.context.next_line);
+        while self.context.before.front().is_some_and(|record| {
+            record
+                .line_number
+                .is_some_and(|line| line <= keep_from as u64)
+        }) {
+            self.context.before.pop_front();
+        }
+        for line in keep_from.max(self.position.lines)..end {
+            let offset = line - self.position.lines;
+            let record = self.line(offset..offset + 1, SearchLineKind::BeforeContext);
+            self.context.before.push_back(record);
+        }
+        true
+    }
+
+    fn context_lines(&mut self, lines: Range<usize>, kind: SearchLineKind) -> bool {
+        let first = self.position.lines;
+        lines.map(|line| line - first).all(|line| {
             let record = self.line(line..line + 1, kind);
             (self.emit)(SearchRecord::Line(record))
         })

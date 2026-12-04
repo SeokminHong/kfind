@@ -204,33 +204,50 @@ where
 
     let config = search_config(args, paths);
     let mut record_limited = false;
-    let summary = execute_search_with_stdin(matcher, config, stdin, |event| match event {
-        SearchEvent::FileStart { .. } => Ok(()),
-        SearchEvent::Record { path, record } => output
-            .write_record(path, record, &plan)
-            .map_err(output_error_as_io),
-        SearchEvent::FileEnd(result) => {
-            use kfind_matcher::structured::SearchEnumeration;
-            if !args.quiet && result.progress.enumeration == SearchEnumeration::Limited {
-                record_limited = true;
-                stderr.write_all(b"kfind: ")?;
-                write_safe_path(stderr, &result.path)?;
-                writeln!(stderr, ": limited")?;
+    let mut first_output_flushed = false;
+    let summary = execute_search_with_stdin(matcher, config, stdin, |event| {
+        let wrote_result = match event {
+            SearchEvent::FileStart { .. } => false,
+            SearchEvent::Record { path, record } => {
+                output
+                    .write_record(path, record, &plan)
+                    .map_err(output_error_as_io)?;
+                true
             }
-            if result.progress.presentation_limited {
-                record_limited = true;
-                stderr.write_all(b"kfind: ")?;
-                write_safe_path(stderr, &result.path)?;
-                writeln!(stderr, ": presentation-limit")?;
+            SearchEvent::FileEnd(result) => {
+                use kfind_matcher::structured::SearchEnumeration;
+                if !args.quiet && result.progress.enumeration == SearchEnumeration::Limited {
+                    record_limited = true;
+                    stderr.write_all(b"kfind: ")?;
+                    write_safe_path(stderr, &result.path)?;
+                    writeln!(stderr, ": limited")?;
+                }
+                if result.progress.presentation_limited {
+                    record_limited = true;
+                    stderr.write_all(b"kfind: ")?;
+                    write_safe_path(stderr, &result.path)?;
+                    writeln!(stderr, ": presentation-limit")?;
+                }
+                if result.progress.verification != SearchStatus::Complete {
+                    stderr.write_all(b"kfind: ")?;
+                    write_safe_path(stderr, &result.path)?;
+                    writeln!(stderr, ": {}", result.progress.verification.as_str())?;
+                }
+                output
+                    .write_file(result, &plan)
+                    .map_err(output_error_as_io)?;
+                args.count || (args.files_with_matches && result.has_match())
             }
-            if result.progress.verification != SearchStatus::Complete {
-                stderr.write_all(b"kfind: ")?;
-                write_safe_path(stderr, &result.path)?;
-                writeln!(stderr, ": {}", result.progress.verification.as_str())?;
+            SearchEvent::Issue(issue) => {
+                write_issue(stderr, issue, language)?;
+                false
             }
-            output.write_file(result, &plan).map_err(output_error_as_io)
+        };
+        if wrote_result && !first_output_flushed {
+            output.flush().map_err(output_error_as_io)?;
+            first_output_flushed = true;
         }
-        SearchEvent::Issue(issue) => write_issue(stderr, issue, language),
+        Ok(())
     })
     .map_err(CliError::Search)?;
 
