@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossbeam_channel::Receiver;
 
+use super::handoff::QueuedBytes;
 use super::{
     ExecutionOptions, FileSearchResult, SearchEvent, SearchIssue, SearchIssueKind, SearchRecord,
     SearchRunError, SearchSummary, panic_message,
@@ -23,7 +24,8 @@ pub(super) struct FileStream {
 }
 
 pub(super) enum FileMessage {
-    Record(SearchRecord),
+    Record(SearchRecord, QueuedBytes),
+    Direct(Receiver<SearchRecord>),
     Finished(FileSearchResult),
     Issue(SearchIssue),
 }
@@ -86,13 +88,26 @@ where
         return Ok(false);
     }
     for message in stream.receiver {
-        let event = match message {
-            FileMessage::Record(record) => SearchEvent::Record {
-                path: path.clone(),
-                record,
-            },
-            FileMessage::Finished(result) => SearchEvent::FileEnd(result),
-            FileMessage::Issue(issue) => SearchEvent::Issue(issue),
+        let (event, _credit) = match message {
+            FileMessage::Record(record, credit) => (
+                SearchEvent::Record {
+                    path: path.clone(),
+                    record,
+                },
+                Some(credit),
+            ),
+            FileMessage::Direct(receiver) => (
+                match receiver.recv() {
+                    Ok(record) => SearchEvent::Record {
+                        path: path.clone(),
+                        record,
+                    },
+                    Err(_) => SearchEvent::Issue(disconnected_stream_issue(path.clone())),
+                },
+                None,
+            ),
+            FileMessage::Finished(result) => (SearchEvent::FileEnd(result), None),
+            FileMessage::Issue(issue) => (SearchEvent::Issue(issue), None),
         };
         let complete = matches!(event, SearchEvent::FileEnd(_) | SearchEvent::Issue(_));
         if !write_search_event(event, summary, cancelled, options, callback)? {

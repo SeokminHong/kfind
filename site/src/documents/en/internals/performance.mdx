@@ -65,6 +65,7 @@ Auto and Comments begin the next segment of a line-comment run at the end of an 
 `--count` counts physical lines from match ranges. `--quiet` and `--files-with-matches` stop reading once a verified
 match in an independent region satisfies the request. These modes work directly with ranges.
 For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.
+The parallel file-output queues retain up to 4 MiB of source record bytes per run. Workers hand records directly to the writer when the queue budget is full.
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
