@@ -22,9 +22,19 @@ Apple M1 Max와 macOS 26.6.2, Rust 1.97.0 및
 각 실행의 읽기 바이트, 입력 SHA-256 및 진단 상태는
 [원본 관측](assets/2026-12-04-local-delimiters/text-sentences.json)에 기록했습니다.
 
+동일한 문장을 268,435,444바이트로 확장한 파일에서 빌드별로 한 번 더 검사했습니다.
+두 범위의 집계는 한 줄이었습니다. Auto의 최대 RSS는 326.78 → 65.19 MiB,
+Text는 327.77 → 65.48 MiB였으며 Text의 종료 코드는 2 → 0이었습니다.
+[256 MiB 파일의 원본 관측](assets/2026-12-04-local-delimiters/text-sentences-256.json)
+
 한 행에서 문장 끝을 지나 처음 성립하는 Auto 원문 일치, 행 끝 이후의 CRLF와 강조 문단,
 열린 Rust 문자열과 블록 주석을 경계 대조군으로 검증했습니다. 상세 출력을 사용하는
 경우의 구간과 요약 검색의 일치 줄 및 완료 상태를 비교했습니다.
+
+[복합 Markdown 평가](2026-12-04-input-regions.md#복합-markdown과-품질)의
+46,001개 핵심·어절·조각 범위를 파일, stdin과 Node.js WASM 문자열에서 대조했습니다.
+확장자가 있는 문자열과 형식 힌트가 없는 문자열을 포함한 네 반환 배열의 UTF-8
+범위 해시는 `25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc`입니다.
 
 ## 재현
 
@@ -33,3 +43,6 @@ scripts/benchmark-run.sh run --name plain-sentence-count -- \
   python3 docs/benchmarks/assets/2026-12-04-local-delimiters/text_sentences.py \
   BASELINE CANDIDATE RESOURCE_DIR
 ```
+
+256 MiB 파일은 같은 37바이트 문장을 `floor(268435456 / 37)`회 반복한 원문입니다.
+입력 파일을 마지막 인자로 전달하고 `/usr/bin/time -l`에서 최대 RSS를 읽습니다.

@@ -1,0 +1,64 @@
+{
+  "baseline": [
+    {
+      "label": "dense-auto",
+      "mib": 256,
+      "bytes": 268435444,
+      "sha256": "63117aab4c433c3ddfe71678c4f26e4cc5700a88b8f1349e1f4758236d51a192",
+      "query": "n:사용자 v:검증하다",
+      "flags": [],
+      "count": 1,
+      "status": 0,
+      "diagnostics": [],
+      "ms": 44775.59912499999,
+      "rss": 342654976
+    },
+    {
+      "label": "dense-text",
+      "mib": 256,
+      "bytes": 268435444,
+      "sha256": "63117aab4c433c3ddfe71678c4f26e4cc5700a88b8f1349e1f4758236d51a192",
+      "query": "n:사용자 v:검증하다",
+      "flags": [
+        "--text"
+      ],
+      "count": 1,
+      "status": 2,
+      "diagnostics": [
+        "kfind: audit.md: presentation-limit"
+      ],
+      "ms": 49153.590875,
+      "rss": 343687168
+    }
+  ],
+  "candidate": [
+    {
+      "label": "dense-auto",
+      "mib": 256,
+      "bytes": 268435444,
+      "sha256": "63117aab4c433c3ddfe71678c4f26e4cc5700a88b8f1349e1f4758236d51a192",
+      "query": "n:사용자 v:검증하다",
+      "flags": [],
+      "count": 1,
+      "status": 0,
+      "diagnostics": [],
+      "ms": 1576.152834,
+      "rss": 68354048
+    },
+    {
+      "label": "dense-text",
+      "mib": 256,
+      "bytes": 268435444,
+      "sha256": "63117aab4c433c3ddfe71678c4f26e4cc5700a88b8f1349e1f4758236d51a192",
+      "query": "n:사용자 v:검증하다",
+      "flags": [
+        "--text"
+      ],
+      "count": 1,
+      "status": 0,
+      "diagnostics": [],
+      "ms": 994.0868750000002,
+      "rss": 68665344
+    }
+  ]
+}
