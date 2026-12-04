@@ -7,7 +7,8 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const [baseline, candidate, resources, memoryPackage] = process.argv.slice(2).map((path) => resolve(path));
-assert(baseline && candidate && resources, "usage: node reference-regions.mjs BASELINE CANDIDATE RESOURCE_DIR [MEMORY_PACKAGE]");
+assert(baseline && candidate && resources, "usage: node reference-regions.mjs BASELINE CANDIDATE RESOURCE_DIR [MEMORY_PACKAGE] [BASELINE_STATUS]");
+const baselineStatus = Number(process.argv[6] ?? 2);
 const source = Array.from({ length: 46_000 }, (_, index) =>
   `- [ ] **사용자**가 입력을 검증**했다**. [문서][ref-${index}]\n> \`본문\`과 ~~검사~~\n\n[ref-${index}]: https://example.org/guide-${index}\n\n`,
 ).join("") + "사용자가 입력을 검증했다.";
@@ -15,7 +16,7 @@ const query = "n:사용자 v:검증하다";
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const directory = mkdtempSync(join(tmpdir(), "kfind-reference-regions-"));
 const path = join(directory, "links.md");
-const builds = [["baseline", baseline, 2], ["candidate", candidate, 0]];
+const builds = [["baseline", baseline, baselineStatus], ["candidate", candidate, 0]];
 const report = { bytes: Buffer.byteLength(source), sha256: digest(source), transports: {} };
 try {
   writeFileSync(path, source);

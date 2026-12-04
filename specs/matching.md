@@ -2770,7 +2770,9 @@ flowchart LR
   Boundary --> Verify["형태 검증과 원문 좌표 투영"]
   Boundary --> Pending["보류 구간과 다음 입력"]
   Pending --> Boundary
-  Verify --> Summary["원문 줄 집계 또는 읽기 중단"]
+  Verify --> Frontier["검증 상태 집계와 후보 진행점 확정"]
+  Frontier --> Decode
+  Frontier --> Summary["원문 줄 집계 또는 읽기 중단"]
   Verify --> Records["일치·문맥 레코드"]
 ```
 Auto와 Text의 Markdown 입력에서 독립 배치를 마련할 수 없고 파서에 전달할
