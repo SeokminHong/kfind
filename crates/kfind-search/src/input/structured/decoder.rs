@@ -6,8 +6,7 @@ use memchr::{memchr, memrchr};
 
 use super::{InputSearchError, PrefixAction, SourceStore};
 use crate::input::InputEncoding;
-
-const READ_BYTES: usize = 64 * 1024;
+use crate::input::source::SOURCE_CHUNK_BYTES;
 
 pub(super) struct Tail {
     pub bytes: Vec<u8>,
@@ -35,11 +34,11 @@ pub(super) fn search(
         .bom_override(true)
         .bom_sniffing(sniff_bom)
         .build(source);
-    let mut bytes = Vec::with_capacity(READ_BYTES);
-    let mut buffer = [0; READ_BYTES];
+    let mut bytes = Vec::with_capacity(SOURCE_CHUNK_BYTES);
+    let mut buffer = [0; SOURCE_CHUNK_BYTES];
     let mut position = 0;
     let mut complete_line_end = 0;
-    let mut probe_at = READ_BYTES;
+    let mut probe_at = SOURCE_CHUNK_BYTES;
     let mut skip_line = false;
     let binary_offset = loop {
         let start = bytes.len();
@@ -101,12 +100,12 @@ pub(super) fn search(
                     bytes.drain(..consumed);
                     position += consumed;
                     complete_line_end = complete_line_end.saturating_sub(consumed);
-                    probe_at = READ_BYTES;
+                    probe_at = SOURCE_CHUNK_BYTES;
                 }
                 PrefixAction::SkipLine => {
                     position += bytes.len();
                     bytes.clear();
-                    probe_at = READ_BYTES;
+                    probe_at = SOURCE_CHUNK_BYTES;
                     skip_line = true;
                 }
                 PrefixAction::Keep => {

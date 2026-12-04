@@ -151,7 +151,7 @@ impl FileSearchResult {
 /// Create one value per traversal worker so that `grep-searcher` can reuse its
 /// scratch buffers without sharing mutable state between workers.
 pub struct InputSearcher {
-    searcher: Searcher,
+    searcher: Option<Searcher>,
     options: InputOptions,
     cancelled: Option<Arc<AtomicBool>>,
 }
@@ -159,7 +159,7 @@ pub struct InputSearcher {
 impl InputSearcher {
     pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
         Ok(Self {
-            searcher: build_searcher(options)?,
+            searcher: None,
             options,
             cancelled: None,
         })
@@ -214,7 +214,11 @@ impl InputSearcher {
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(path.to_path_buf(), &line_matcher, self.options, emit);
-        self.searcher.search_path(&line_matcher, path, &mut sink)?;
+        multiline_searcher(&mut self.searcher, self.options)?.search_path(
+            &line_matcher,
+            path,
+            &mut sink,
+        )?;
         Ok(sink.finish())
     }
 
@@ -238,8 +242,11 @@ impl InputSearcher {
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
-        self.searcher
-            .search_reader(&line_matcher, reader, &mut sink)?;
+        multiline_searcher(&mut self.searcher, self.options)?.search_reader(
+            &line_matcher,
+            reader,
+            &mut sink,
+        )?;
         Ok(sink.finish())
     }
 
@@ -329,7 +336,13 @@ pub fn search_reader(
     InputSearcher::new(options)?.search_reader(matcher, display_path, reader)
 }
 
-fn build_searcher(options: InputOptions) -> Result<Searcher, InputSearchError> {
+fn multiline_searcher(
+    slot: &mut Option<Searcher>,
+    options: InputOptions,
+) -> Result<&mut Searcher, InputSearchError> {
+    if let Some(searcher) = slot {
+        return Ok(searcher);
+    }
     let mut builder = decoding_searcher(options.encoding)?;
     builder
         .line_number(true)
@@ -337,7 +350,7 @@ fn build_searcher(options: InputOptions) -> Result<Searcher, InputSearchError> {
         .before_context(options.before_context)
         .after_context(options.after_context)
         .max_matches(options.stop_after_first_match.then_some(1));
-    Ok(builder.build())
+    Ok(slot.insert(builder.build()))
 }
 
 fn decoding_searcher(encoding: InputEncoding) -> Result<SearcherBuilder, InputSearchError> {
@@ -439,7 +452,7 @@ where
             self.result.progress.enumeration = SearchEnumeration::Limited;
         }
         if self.options.capture_records {
-            let evaluation = self.matcher.take_line_matches(matched.bytes())?;
+            let evaluation = self.matcher.evaluate(matched.bytes());
             if let Some(count) = &mut self.result.matched_spans {
                 *count += evaluation.matches.len() as u64;
             }
@@ -1879,27 +1892,5 @@ mod tests {
                 assert_eq!(hit.span, start..start + "권한".len());
             }
         }
-    }
-
-    #[test]
-    fn line_match_metadata_handoff_is_one_shot_without_panicking() {
-        let matcher = matcher("권한");
-        let line_matcher = LineMatcher::new(&matcher, InputOptions::default());
-        let found = grep_matcher::Matcher::find_at(&line_matcher, "권한".as_bytes(), 0)
-            .expect("line evaluation must succeed");
-        assert_eq!(
-            found.map(|matched| matched.start()..matched.end()),
-            Some(0..6)
-        );
-
-        let matches = line_matcher
-            .take_line_matches("권한\n".as_bytes())
-            .expect("sink must consume the pending line evaluation");
-        assert_eq!(matches.matches.len(), 1);
-
-        let error = line_matcher
-            .take_line_matches("권한\n".as_bytes())
-            .unwrap_err();
-        assert!(matches!(error, InputSearchError::Io(_)));
     }
 }

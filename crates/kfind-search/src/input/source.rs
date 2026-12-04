@@ -4,7 +4,9 @@ use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::ops::Range;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-const INLINE_LIMIT: usize = 64 * 1024;
+pub(super) const SOURCE_CHUNK_BYTES: usize = 64 * 1024;
+// One decoded chunk can arrive while the previous chunk still has an open suffix.
+const STAGING_LIMIT: usize = 2 * SOURCE_CHUNK_BYTES;
 
 /// Decoded source bytes for one output record.
 #[derive(Clone, Debug)]
@@ -47,20 +49,28 @@ pub(super) struct SourceStore {
 
 impl SourceStore {
     pub(super) fn capture(&mut self, bytes: &[u8]) -> io::Result<RecordSource> {
-        if bytes.len() <= INLINE_LIMIT {
+        if bytes.len() <= SOURCE_CHUNK_BYTES {
             return Ok(bytes.to_vec().into());
         }
         let start = self.end;
-        self.append(bytes)?;
+        self.append_file(bytes)?;
         let record = self.range(start..self.end);
         self.start = self.end;
         Ok(record)
     }
 
     pub(super) fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
-        if self.file.is_none() && self.inline.len() + bytes.len() <= INLINE_LIMIT {
+        if self.file.is_none() && self.inline.len() + bytes.len() <= STAGING_LIMIT {
             self.inline.extend_from_slice(bytes);
-        } else if let Some(file) = &self.file {
+            self.end += bytes.len();
+            Ok(())
+        } else {
+            self.append_file(bytes)
+        }
+    }
+
+    fn append_file(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if let Some(file) = &self.file {
             let mut file = lock(file)?;
             file.seek(SeekFrom::Start((self.end - self.file_start) as u64))?;
             file.write_all(bytes)?;
@@ -95,7 +105,7 @@ impl SourceStore {
         assert!((self.start..=self.end).contains(&position));
         if let Some(file) = &self.file {
             let remaining = self.end - position;
-            if remaining < INLINE_LIMIT && position - self.file_start >= INLINE_LIMIT {
+            if remaining < SOURCE_CHUNK_BYTES && position - self.file_start >= STAGING_LIMIT {
                 self.inline.resize(remaining, 0);
                 if remaining != 0 {
                     read_at(file, (position - self.file_start) as u64, &mut self.inline)?;
@@ -152,7 +162,7 @@ impl RecordSource {
         match &self.0 {
             Storage::Memory(bytes) => visit(&bytes[range]),
             Storage::Temporary { file, start, .. } => {
-                let mut buffer = [0; INLINE_LIMIT];
+                let mut buffer = [0; SOURCE_CHUNK_BYTES];
                 let mut position = range.start;
                 while position < range.end {
                     let count = (range.end - position).min(buffer.len());
@@ -194,19 +204,19 @@ mod tests {
     #[test]
     fn decoded_ranges_survive_spill_and_release_while_the_reader_advances() {
         let mut store = SourceStore::default();
-        let prefix = vec![b'a'; INLINE_LIMIT];
+        let prefix = vec![b'a'; STAGING_LIMIT];
         store.append(&prefix).unwrap();
-        let inline = store.range(INLINE_LIMIT - 1..INLINE_LIMIT);
+        let inline = store.range(STAGING_LIMIT - 1..STAGING_LIMIT);
         store.append(b"bc").unwrap();
-        let spilled = store.range(INLINE_LIMIT - 1..INLINE_LIMIT + 1);
-        store.release_before(INLINE_LIMIT + 1).unwrap();
+        let spilled = store.range(STAGING_LIMIT - 1..STAGING_LIMIT + 1);
+        store.release_before(STAGING_LIMIT + 1).unwrap();
         store.append(b"d").unwrap();
 
         assert_eq!(inline.read(0..1).unwrap(), &b"a"[..]);
         assert_eq!(spilled.read(0..2).unwrap(), &b"ab"[..]);
         assert_eq!(
             store
-                .range(INLINE_LIMIT + 1..INLINE_LIMIT + 3)
+                .range(STAGING_LIMIT + 1..STAGING_LIMIT + 3)
                 .read(0..2)
                 .unwrap(),
             &b"cd"[..]
