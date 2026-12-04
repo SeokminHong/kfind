@@ -53,9 +53,31 @@ NUL에서 멈춘 경우의 일치 줄 수, 진단과 종료 코드를 각각 확
 달리한 Node WASM 메모리 입력에서 UTF-8 절대 좌표와 조각이 일치했습니다.
 [지역 입력 검증](assets/settled-precision-regions.json)
 
+## 전체 줄 출력의 대조
+
+같은 환경에서 256 MiB 희소 단일 행을 `n:사용자`로 검색하고 색상 없이
+전체 줄을 출력했습니다. 기준은 `755a9cb239af3e1d90d747668a174e0e76bd3b99`,
+후보는 `a510d20190ad11c9bd695f3a69f0d26c7eb05cbf`입니다.
+각 조건을 한 번 실행했으며, 모든 출력의 268,435,456바이트와 원문 SHA-256이
+일치했습니다.
+
+| 범위 | 첫 출력 (ms) | 최대 RSS (MiB) | 종료 코드 | 진단 |
+| --- | ---: | ---: | ---: | --- |
+| Raw | 222.85 → 204.55 | 732.06 → 732.14 | 0 | 없음 |
+| Auto | 5,185.13 → 4,991.16 | 582.41 → 582.44 | 2 | `presentation-limit` |
+
+Raw 출력은 검색기의 물리적 줄 버퍼와 레코드가 소유한 원문을 보존합니다.
+Auto의 로컬 표현 검사는 긴 줄에서 확인하지 못한 배치 경계에 진단을 남깁니다.
+[전체 줄 출력의 원시 관측](assets/plain-line-output-audit.json)
+
 ## 재현
 
 ```sh
 scripts/benchmark-run.sh run --name settled-precision -- \
   node docs/benchmarks/assets/precise-candidate-stream.mjs BASELINE CANDIDATE RESOURCE_DIR settled
+```
+
+```sh
+scripts/benchmark-run.sh run --name plain-line-contract -- \
+  node docs/benchmarks/assets/plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR
 ```
