@@ -44,6 +44,26 @@ pub(super) fn fits_parser_budget(source: &str, line_local: bool, workspace: usiz
         ))
 }
 
+pub(super) fn needs_document_parse(
+    source: &str,
+    line_local: bool,
+    preserve_plain_lines: bool,
+    workspace: usize,
+) -> bool {
+    const DOCUMENT_INPUT_BYTES: usize = 4 * 1024 * 1024;
+    if fits_parser_budget(source, line_local, workspace) {
+        return true;
+    }
+    // Whole-document references and delimiters can change text across an
+    // arbitrarily placed cut. Preserve the complete parser's input envelope
+    // until the local parser can establish independence for that document.
+    source.len() <= DOCUMENT_INPUT_BYTES
+        && (!line_local
+            || !local_batches(source, workspace).all(|(range, syntax)| {
+                local_search_is_complete(source, &range, syntax, preserve_plain_lines)
+            }))
+}
+
 fn parser_cost_fits(source: &str, limit: usize) -> bool {
     source.len() <= limit / SOURCE_BYTE_COST && parser_cost(source) <= limit
 }

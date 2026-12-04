@@ -1583,6 +1583,30 @@ mod tests {
     }
 
     #[test]
+    fn text_keeps_a_long_inline_link_destination_out_of_search() {
+        let program = matcher("n:권한");
+        let source = format!(
+            "[소개 {}](https://example.com/권한)\n권한이 필요하다.\n",
+            "일반 문장 ".repeat(220_000)
+        );
+        let result = search_reader(
+            &program,
+            PathBuf::from("link.md"),
+            source.as_bytes(),
+            InputOptions {
+                format: InputFormatSelection::Scope(InputScope::Text),
+                ..InputOptions::default()
+            },
+        )
+        .unwrap();
+        let [SearchRecord::Line(line)] = result.records.as_slice() else {
+            panic!("only the visible occurrence may match");
+        };
+        assert_eq!(line.line_number, Some(2));
+        assert!(!result.progress.presentation_limited);
+    }
+
+    #[test]
     fn projected_prefixes_keep_one_physical_record_and_its_adjacent_context() {
         let program = matcher("n:사용자");
         let padding = "padding ".repeat(310_000);

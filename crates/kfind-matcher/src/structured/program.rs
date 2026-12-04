@@ -407,7 +407,7 @@ impl SearchProgram {
                     .flat_map(|(range, view)| {
                         let section = &source[range.clone()];
                         let view = view.at(range.start);
-                        let local = (!view.fits_parser_budget(section)).then(|| {
+                        let local = (!view.needs_document_parse(section)).then(|| {
                             markdown::local_batches(section, view.parser_workspace()).map(
                                 move |(range, syntax)| {
                                     if !view.local_search_is_complete(section, &range, syntax) {
@@ -453,7 +453,7 @@ impl SearchProgram {
         }
         let view = view.raw_pass();
         if view.uses_raw_source(self.standard.plan().explicit_literal)
-            || view.fits_parser_budget(source)
+            || view.needs_document_parse(source)
         {
             return self.visit_projected(source, view, diagnostics, details, emit);
         }
@@ -592,7 +592,7 @@ impl SearchProgram {
         let view = self.line_local_view(view);
         let literal = self.standard.plan().explicit_literal;
         if view.has_presentation(literal)
-            || (!view.uses_raw_source(literal) && !view.fits_parser_budget(source))
+            || (!view.uses_raw_source(literal) && !view.needs_document_parse(source))
         {
             return self.visit_in_scope(
                 source,

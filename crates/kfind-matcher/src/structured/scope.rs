@@ -347,13 +347,18 @@ impl InputView {
             && !source.as_bytes().windows(2).any(|pair| pair == b"  ")
     }
 
-    pub(super) fn fits_parser_budget(self, source: &str) -> bool {
+    pub(super) fn needs_document_parse(self, source: &str) -> bool {
         self.format != InputFormat::Markdown
             || matches!(
                 self.local_markdown,
                 Some(markdown::LocalSyntax::Code { .. } | markdown::LocalSyntax::Hidden)
             )
-            || markdown::fits_parser_budget(source, self.line_local, self.parser_workspace)
+            || markdown::needs_document_parse(
+                source,
+                self.line_local,
+                self.preserve_plain_lines,
+                self.parser_workspace,
+            )
     }
 
     pub(super) fn local_markdown(self, syntax: markdown::LocalSyntax) -> Self {
