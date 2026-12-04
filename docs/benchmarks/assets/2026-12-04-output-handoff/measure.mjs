@@ -7,17 +7,18 @@ import { join, resolve } from "node:path";
 
 const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
 assert(baseline && candidate && resources, "usage: node measure.mjs BASELINE CANDIDATE RESOURCES");
+const dense = process.argv[5] === "dense";
 const directory = mkdtempSync(join(tmpdir(), "kfind-handoff-"));
 const query = "n:사용자";
 const lineBytes = 60 * 1024;
 const builds = [["baseline", baseline], ["candidate", candidate]];
 const sha256 = () => createHash("sha256");
 
-function input(name, lines, hitEvery) {
+function input(name, lines, hitEvery, repeatedHits = 0) {
   const path = join(directory, name);
   const descriptor = openSync(path, "w");
   const hash = sha256();
-  const filler = Buffer.from("x".repeat(lineBytes - 2));
+  const filler = Buffer.from(repeatedHits ? "사용자 ".repeat(repeatedHits) : "x".repeat(lineBytes - 2));
   let bytes = 0;
   try {
     for (let index = 0; index < lines; index += 1) {
@@ -62,10 +63,10 @@ const observations = [];
 try {
   const sources = [input("00-quiet.txt", 2_200, 0)];
   for (let index = 1; index <= 7; index += 1) {
-    sources.push(input(`0${index}-matches.txt`, 220, 2));
+    sources.push(input(`0${index}-matches.txt`, 220, 2, dense ? 160 : 0));
   }
   let gold;
-  for (const threads of [1, 8]) {
+  for (const threads of dense ? [1, 2, 4, 8] : [1, 8]) {
     const runs = { baseline: [], candidate: [] };
     for (let round = 0; round <= 5; round += 1) {
       for (const [label, binary] of round % 2 ? builds.toReversed() : builds) {
