@@ -91,6 +91,6 @@ The matcher resolves overlaps using the leftmost-longest match based on core and
 
 ## Performance-metric boundaries [#metric-boundaries]
 
-The parallel file-output queues retain up to 4 MiB of source record bytes per run. Workers hand records directly to the writer when the queue budget is full. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
+Parallel file-output queues share a 4 MiB budget for records and their owned source bytes, match ranges, and evidence. When a record would exceed the available queue budget, the worker waits for the writer to receive it directly. Each worker can have one such transfer pending. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
 
 Startup, lexicon load, query compile, filesystem walk, scan, verification, and output are separate workloads. Fixture [cases/s](/reference/glossary#throughput) is not corpus throughput. A 1 GiB literal scan does not measure morphology quality or component initialization. Latency, throughput, RSS, and program count retain their own units.

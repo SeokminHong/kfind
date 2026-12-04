@@ -5,7 +5,9 @@ use crossbeam_channel::{Receiver, Sender, bounded};
 
 use super::{FileMessage, SearchRecord};
 
-const QUEUED_SOURCE_BYTES: usize = 4 * 1024 * 1024;
+mod record_memory;
+
+const QUEUED_RECORD_BYTES: usize = 4 * 1024 * 1024;
 
 pub(super) struct FileChannels {
     slots: usize,
@@ -43,10 +45,7 @@ impl FileSender {
     }
 
     pub(super) fn record(&self, cancelled: &AtomicBool, record: SearchRecord) -> bool {
-        let bytes = match &record {
-            SearchRecord::Line(line) => line.bytes.capacity(),
-            SearchRecord::ContextBreak => 0,
-        };
+        let bytes = record_memory::retained_bytes(&record);
         if let Some(credit) = QueuedBytes::reserve(&self.used_bytes, bytes) {
             return self.send(cancelled, FileMessage::Record(record, credit));
         }
@@ -70,7 +69,7 @@ impl QueuedBytes {
         loop {
             let next = current
                 .checked_add(bytes)
-                .filter(|&total| total <= QUEUED_SOURCE_BYTES)?;
+                .filter(|&total| total <= QUEUED_RECORD_BYTES)?;
             match used.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
                 Ok(_) => {
                     return Some(Self {
@@ -96,6 +95,33 @@ mod tests {
     use crate::{SearchLine, SearchLineKind};
 
     #[test]
+    fn a_record_with_large_match_storage_waits_for_direct_delivery() {
+        let channels = FileChannels::new(2);
+        let cancelled = AtomicBool::new(false);
+        let (worker, output) = channels.file();
+        let record = SearchRecord::Line(SearchLine {
+            kind: SearchLineKind::Match,
+            line_number: Some(1),
+            absolute_byte_offset: 0,
+            bytes: vec![b'a'],
+            matches: Vec::with_capacity(
+                QUEUED_RECORD_BYTES / size_of::<kfind_query::PhraseMatch>() + 1,
+            ),
+            query_atom_indices: Vec::new(),
+            atom_fragments: Vec::new(),
+            evidence: Vec::new(),
+        });
+        std::thread::scope(|scope| {
+            scope.spawn(|| assert!(worker.record(&cancelled, record)));
+            let FileMessage::Direct(receiver) = output.recv().unwrap() else {
+                panic!("match storage exceeds the budget even though the source is small");
+            };
+            assert!(receiver.recv().is_ok());
+        });
+        assert_eq!(channels.used_bytes.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
     fn a_full_later_queue_can_yield_directly_to_the_active_file() {
         let channels = FileChannels::new(2);
         let cancelled = AtomicBool::new(false);
@@ -113,10 +139,11 @@ mod tests {
                 evidence: Vec::new(),
             })
         };
-        assert!(later.record(&cancelled, record(QUEUED_SOURCE_BYTES)));
+        let source_bytes = QUEUED_RECORD_BYTES - size_of::<SearchRecord>();
+        assert!(later.record(&cancelled, record(source_bytes)));
         assert_eq!(
             channels.used_bytes.load(Ordering::Relaxed),
-            QUEUED_SOURCE_BYTES
+            QUEUED_RECORD_BYTES
         );
 
         std::thread::scope(|scope| {

@@ -244,6 +244,15 @@ impl RuleId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// Capacity of the string storage owned by this rule identifier.
+    #[must_use]
+    pub fn owned_capacity(&self) -> usize {
+        match &self.0 {
+            Cow::Borrowed(_) => 0,
+            Cow::Owned(value) => value.capacity(),
+        }
+    }
 }
 
 impl From<&str> for RuleId {
