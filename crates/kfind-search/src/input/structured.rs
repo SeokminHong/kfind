@@ -12,7 +12,7 @@ use kfind_matcher::structured::{
 
 use super::{
     FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
-    SearchLineKind, SearchRecord, line_matcher::MAX_MATCHES_PER_RECORD,
+    SearchLineKind, SearchRecord, SourceStore, line_matcher::MAX_MATCHES_PER_RECORD,
 };
 
 mod decoder;
@@ -145,7 +145,7 @@ pub(super) fn search(
                 return PrefixAction::Discard(consumed);
             }
             let batch = &source[..consumed];
-            if !search_decoded(
+            match search_decoded(
                 matcher,
                 InputBatch {
                     source: batch,
@@ -157,8 +157,12 @@ pub(super) fn search(
                 &mut emit,
                 &mut result,
             ) {
-                stopped = true;
-                return PrefixAction::Stop;
+                Ok(true) => {}
+                Ok(false) => {
+                    stopped = true;
+                    return PrefixAction::Stop;
+                }
+                Err(error) => return PrefixAction::Error(error),
             }
             if options.capture_records {
                 state.position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
@@ -262,7 +266,7 @@ pub(super) fn search(
         &mut state,
         &mut emit,
         &mut result,
-    );
+    )?;
     Ok(result)
 }
 
@@ -270,6 +274,7 @@ pub(super) fn search(
 struct BatchState {
     position: BatchPosition,
     context: ContextBuffer,
+    source: SourceStore,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -310,7 +315,7 @@ fn search_decoded(
     state: &mut BatchState,
     emit: &mut dyn FnMut(SearchRecord) -> bool,
     result: &mut FileSearchResult,
-) -> bool {
+) -> Result<bool, InputSearchError> {
     let InputBatch { source, view, more } = batch;
     let position = &mut state.position;
     let format = view.at(position.bytes);
@@ -380,7 +385,7 @@ fn search_decoded(
         if !finished {
             result.progress.enumeration = SearchEnumeration::Limited;
         }
-        return finished;
+        return Ok(finished);
     }
     let mut starts = LineCheckpoints::default();
     let mut offset = 0;
@@ -390,11 +395,13 @@ fn search_decoded(
     }
     let mut records = Records {
         source: source.as_bytes(),
+        store: &mut state.source,
         starts: LineOffsets::new(source.as_bytes(), starts),
         options,
         position: *position,
         emit,
         pending: None,
+        source_error: None,
         first_match_limit: false,
         context: &mut state.context,
         result,
@@ -406,6 +413,9 @@ fn search_decoded(
         matcher.visit_matches(source, format, &diagnostics, emit)
     };
     let finished = finished && records.finish(more);
+    if let Some(error) = records.source_error {
+        return Err(error.into());
+    }
     if !finished {
         records.result.progress.enumeration = if records.first_match_limit {
             SearchEnumeration::Limited
@@ -425,12 +435,13 @@ fn search_decoded(
         })
     {
         records.result.progress.enumeration = SearchEnumeration::Limited;
-        return false;
+        return Ok(false);
     }
-    finished
+    Ok(finished)
 }
 
 enum PrefixAction {
+    Error(InputSearchError),
     Stop,
     Discard(usize),
     SkipLine,
@@ -444,10 +455,12 @@ struct Pending {
 
 struct Records<'a> {
     source: &'a [u8],
+    store: &'a mut SourceStore,
     starts: LineOffsets<'a>,
     options: InputOptions,
     emit: &'a mut dyn FnMut(SearchRecord) -> bool,
     pending: Option<Pending>,
+    source_error: Option<std::io::Error>,
     first_match_limit: bool,
     context: &'a mut ContextBuffer,
     result: &'a mut FileSearchResult,
@@ -510,7 +523,9 @@ impl Records<'_> {
             return false;
         }
         let start = self.position.bytes + self.starts.offset(first);
-        let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
+        let Some(mut record) = self.line(pending.lines.clone(), SearchLineKind::Match) else {
+            return false;
+        };
         for mut matched in pending.matches {
             if matched.recovered
                 || !matched.precision.is_empty()
@@ -595,7 +610,9 @@ impl Records<'_> {
         }
         for line in keep_from.max(self.position.lines)..end {
             let offset = line - self.position.lines;
-            let record = self.line(offset..offset + 1, SearchLineKind::BeforeContext);
+            let Some(record) = self.line(offset..offset + 1, SearchLineKind::BeforeContext) else {
+                return false;
+            };
             self.context.before.push_back(record);
         }
         true
@@ -604,24 +621,31 @@ impl Records<'_> {
     fn context_lines(&mut self, lines: Range<usize>, kind: SearchLineKind) -> bool {
         let first = self.position.lines;
         lines.map(|line| line - first).all(|line| {
-            let record = self.line(line..line + 1, kind);
-            (self.emit)(SearchRecord::Line(record))
+            self.line(line..line + 1, kind)
+                .is_some_and(|record| (self.emit)(SearchRecord::Line(record)))
         })
     }
 
-    fn line(&mut self, lines: Range<usize>, kind: SearchLineKind) -> SearchLine {
+    fn line(&mut self, lines: Range<usize>, kind: SearchLineKind) -> Option<SearchLine> {
         let start = self.starts.offset(lines.start);
         let end = self.starts.offset(lines.end);
-        SearchLine {
+        let source = match self.store.capture(&self.source[start..end]) {
+            Ok(source) => source,
+            Err(error) => {
+                self.source_error = Some(error);
+                return None;
+            }
+        };
+        Some(SearchLine {
             kind,
             line_number: Some((self.position.lines + lines.start) as u64 + 1),
             absolute_byte_offset: (self.position.bytes + start) as u64,
-            bytes: self.source[start..end].to_vec(),
+            source,
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
             evidence: Vec::new(),
-        }
+        })
     }
 }
 

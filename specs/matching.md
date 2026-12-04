@@ -2886,7 +2886,7 @@ WalkParallel workers
   → BufWriter<StdoutLock>
 ```
 
-기본 출력은 match와 context record를 검색 중에 bounded stream으로 전달한다. record callback은 파일 EOF와 검색 완료 이전에 시작할 수 있어야 하며, 출력 종료를 관찰하면 남은 입력을 더 읽지 않고 취소한다. 전체 record를 `Vec`에 모은 뒤 callback으로 재생하는 구현은 기본 경로에서 허용하지 않는다. writer는 stream이 소유한 line bytes와 match metadata를 다시 복제하지 않고 borrowed record로 직렬화한다. writer는 선택한 file stream을 끝까지 비운 뒤 다음 stream을 처리하므로 한 파일의 결과는 연속 블록으로 출력한다. 대기 중인 worker는 bounded stream에 backpressure를 받으며, 기본 경로의 결과 메모리는 corpus 또는 전체 match 수가 아니라 worker 수와 channel capacity에 의해 제한된다. 한 줄의 형태 분석 metadata는 최대 65,536개까지만 수집하고 초과하면 해당 입력을 오류로 보고하여 비정상 종료나 무제한 메모리 증가를 막는다. 기본 출력 순서는 파일 시스템 순회 순서를 보장하지 않는다.
+기본 출력은 match와 context record를 검색 중에 bounded stream으로 전달한다. record callback은 파일 EOF와 검색 완료 이전에 시작할 수 있어야 하며, 출력 종료를 관찰하면 남은 입력을 더 읽지 않고 취소한다. writer는 빌린 레코드의 메타데이터를 직렬화하고 원문 범위를 읽는다. 선택한 file stream을 끝까지 비운 뒤 다음 stream을 처리하므로 한 파일의 결과는 연속 블록으로 출력한다. 대기 중인 worker는 bounded stream에 backpressure를 받는다. 한 줄에 형태 분석 metadata를 최대 65,536개까지 수집하며 초과를 검색 상태에 보고한다. 기본 출력 순서는 파일 시스템 순회 순서를 보장하지 않는다.
 
 ```text
 --sort path
@@ -2896,6 +2896,11 @@ WalkParallel workers
 
 broken pipe는 정상 종료로 처리한다. 출력기가 취소를 알리면 진행 중인 파일과 stdin
 검색은 다음 읽기 요청에서 중단된다.
+
+출력 레코드는 디코딩된 원문 범위를 검색 좌표와 별도로 보유한다. 64 KiB를 넘는 범위는
+입력별 임시 파일에 저장하고, 일반 텍스트와 JSON Lines 출력은 필요한 범위를 나누어
+읽는다. 임시 파일은 마지막 참조가 해제되면 닫는다. 저장 및 읽기 오류는 해당 검색
+또는 출력의 오류로 전달한다.
 
 ### 12.6 표현 형식과 원문 좌표
 

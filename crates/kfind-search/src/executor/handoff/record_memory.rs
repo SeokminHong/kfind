@@ -11,7 +11,7 @@ pub(super) fn retained_bytes(record: &SearchRecord) -> usize {
         return inline;
     };
     inline
-        + line.bytes.capacity()
+        + line.source.retained_bytes()
         + nested_bytes(&line.matches, phrase_bytes)
         + nested_bytes(&line.query_atom_indices, vector_bytes)
         + nested_bytes(&line.atom_fragments, |atoms| {

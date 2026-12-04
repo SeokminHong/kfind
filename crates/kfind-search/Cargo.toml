@@ -17,6 +17,7 @@ ignore.workspace = true
 kfind-matcher = { workspace = true, features = ["robust", "contextual-evidence"] }
 kfind-query.workspace = true
 memchr.workspace = true
+tempfile = "3.27.0"
 
 [lints]
 workspace = true

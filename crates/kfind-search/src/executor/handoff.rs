@@ -103,7 +103,7 @@ mod tests {
             kind: SearchLineKind::Match,
             line_number: Some(1),
             absolute_byte_offset: 0,
-            bytes: vec![b'a'],
+            source: vec![b'a'].into(),
             matches: Vec::with_capacity(
                 QUEUED_RECORD_BYTES / size_of::<kfind_query::PhraseMatch>() + 1,
             ),
@@ -132,14 +132,14 @@ mod tests {
                 kind: SearchLineKind::Match,
                 line_number: Some(1),
                 absolute_byte_offset: 0,
-                bytes: vec![b'a'; size],
+                source: vec![b'a'; size].into(),
                 matches: Vec::new(),
                 query_atom_indices: Vec::new(),
                 atom_fragments: Vec::new(),
                 evidence: Vec::new(),
             })
         };
-        let source_bytes = QUEUED_RECORD_BYTES - size_of::<SearchRecord>();
+        let source_bytes = QUEUED_RECORD_BYTES - size_of::<SearchRecord>() - size_of::<Vec<u8>>();
         assert!(later.record(&cancelled, record(source_bytes)));
         assert_eq!(
             channels.used_bytes.load(Ordering::Relaxed),

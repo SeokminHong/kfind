@@ -6,7 +6,7 @@ use kfind_query::{
     AnalysisSource, Morphology, NormalizationMode, QueryComposition, QueryDiagnostic, QueryPlan,
     VerifiedSpan,
 };
-use kfind_search::SearchLine;
+use kfind_search::{RecordSource, SearchLine};
 
 use super::text::write_safe_bytes;
 use super::write_safe_path;
@@ -178,10 +178,10 @@ pub(super) fn write_match_explanations(
                 language.select("atom", "요소")
             )?;
             write_label(writer, language, "token", "토큰", 6)?;
-            write_span(writer, &line.bytes, span, true, language)?;
+            write_span(writer, &line.source, span, true, language)?;
             writer.write_all(b"\n")?;
             write_label(writer, language, "core", "핵심", 6)?;
-            write_span(writer, &line.bytes, span, false, language)?;
+            write_span(writer, &line.source, span, false, language)?;
             writer.write_all(b"\n")?;
             write_section_label(writer, language, "origins", "생성_근거", 6)?;
             for origin in &span.origins {
@@ -225,14 +225,14 @@ pub(super) fn write_match_explanations(
 
 fn write_span(
     writer: &mut impl Write,
-    bytes: &[u8],
+    source: &RecordSource,
     span: &VerifiedSpan,
     token: bool,
     language: Language,
 ) -> io::Result<()> {
     let range = if token { &span.token } else { &span.core };
-    if let Some(surface) = bytes.get(range.clone()) {
-        write_safe_bytes(writer, surface)
+    if range.start <= range.end && range.end <= source.len() {
+        super::text::write_safe_source(writer, source, range.clone())
     } else {
         writer.write_all(
             language

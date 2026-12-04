@@ -98,7 +98,7 @@ impl SearchIssue {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug)]
 pub enum SearchEvent {
     FileStart { path: PathBuf },
     Record { path: PathBuf, record: SearchRecord },
