@@ -27,15 +27,6 @@ enum AdvancedMatcher {
 }
 
 impl AdvancedSearch {
-    #[cfg(feature = "contextual-evidence")]
-    pub(super) fn scopes_verification(&self) -> bool {
-        self.precise
-            && match &self.matcher {
-                AdvancedMatcher::Single(matcher) => matcher.skips_recovery(),
-                AdvancedMatcher::Compound(matcher) => matcher.skips_recovery(),
-            }
-    }
-
     pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
         match &self.matcher {
             AdvancedMatcher::Single(matcher) => matcher.has_recovery_anchor(source),
@@ -174,6 +165,9 @@ impl AdvancedSearch {
                         self.frames.as_deref(),
                         None,
                         precision.as_mut(),
+                        &|at| {
+                            diagnostics.observes_verification_start(|| region.cover(at..at).start)
+                        },
                     )
                 } else {
                     Ok(matcher.find_all_with_structural_diagnostics(region.text(), diagnostics))

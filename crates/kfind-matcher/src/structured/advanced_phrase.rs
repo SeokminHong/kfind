@@ -214,6 +214,9 @@ impl CompoundSearch {
                         frames,
                         Some(canonical),
                         observations.as_mut(),
+                        &|at| {
+                            diagnostics.observes_verification_start(|| region.cover(at..at).start)
+                        },
                     ),
                     Verification::Morphology => Ok(matcher.search_atom_candidates(text, canonical)),
                 };

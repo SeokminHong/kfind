@@ -393,6 +393,7 @@ impl MorphMatcher {
         frames: Option<&PredicateFrames>,
         candidates: Option<Vec<PhraseMatch>>,
         details: Option<&mut crate::robust::PrecisionObservations>,
+        observe_status: &impl Fn(usize) -> bool,
     ) -> Result<(Vec<PhraseMatch>, crate::robust::RecoverySearchStatus), ContextualQueryError> {
         use crate::robust::RecoverySearchStatus;
         let mut status = RecoverySearchStatus::Complete;
@@ -403,7 +404,9 @@ impl MorphMatcher {
             ContextualOutput::Matches,
             || candidates.unwrap_or_else(|| self.find_all_with_meta(text.as_bytes())),
             |matched, observation| {
-                status = status.max(observation_status(&observation));
+                if observe_status(matched.span.start) {
+                    status = status.max(observation_status(&observation));
+                }
                 let disposition =
                     observation.map_or(ContextualDisposition::Retain, |value| value.1);
                 (disposition == ContextualDisposition::Retain).then_some(matched)

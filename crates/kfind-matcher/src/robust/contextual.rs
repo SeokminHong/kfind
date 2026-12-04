@@ -131,7 +131,7 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
-        self.precision_for_atom_candidates(input, frames, None, None)
+        self.precision_for_atom_candidates(input, frames, None, None, &|_| true)
     }
 
     pub(crate) fn precision_for_atom_candidates(
@@ -140,6 +140,7 @@ impl RobustMatcher {
         frames: Option<&PredicateFrames>,
         candidates: Option<Vec<PhraseMatch>>,
         mut details: Option<&mut PrecisionObservations>,
+        observe_status: &impl Fn(usize) -> bool,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
         let resolver = self
             .component
@@ -151,9 +152,10 @@ impl RobustMatcher {
             frames,
             candidates,
             details.as_deref_mut(),
+            observe_status,
         )?;
         let (candidates, mut report) =
-            self.find_with_canonical::<true, true>(input, canonical, &());
+            self.find_with_canonical::<true, true>(input, canonical, &(), observe_status);
         report.status = report.status.max(precision_status);
         let diagnostics = &mut report.diagnostics;
         let mut verified = Vec::with_capacity(candidates.len());
@@ -163,7 +165,7 @@ impl RobustMatcher {
                 continue;
             };
             let mut observation = details.is_some().then(PrecisionObservation::default);
-            match self.refine_recovery(
+            let incomplete = match self.refine_recovery(
                 input,
                 &mut candidate.matched,
                 evidence,
@@ -172,21 +174,20 @@ impl RobustMatcher {
                 observation.as_mut(),
             )? {
                 Refinement::Excluded => continue,
-                Refinement::Verified => {}
+                Refinement::Verified => None,
                 Refinement::Unavailable(status) => {
                     diagnostics.contextual_window_rejections += 1;
-                    evidence.contextual_incomplete = true;
-                    report.status = report.status.max(status);
-                    if let Some(observation) = &mut observation {
-                        observation.status = observation.status.max(status);
-                    }
+                    Some(status)
                 }
-                Refinement::Incomplete(status) => {
-                    evidence.contextual_incomplete = true;
+                Refinement::Incomplete(status) => Some(status),
+            };
+            if let Some(status) = incomplete {
+                evidence.contextual_incomplete = true;
+                if observe_status(candidate.matched.span.start) {
                     report.status = report.status.max(status);
-                    if let Some(observation) = &mut observation {
-                        observation.status = observation.status.max(status);
-                    }
+                }
+                if let Some(observation) = &mut observation {
+                    observation.status = observation.status.max(status);
                 }
             }
             if let Some((observation, details)) = observation.zip(details.as_deref_mut()) {

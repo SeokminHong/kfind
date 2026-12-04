@@ -217,7 +217,7 @@ impl RobustMatcher {
     /// Returns matches, recovery counters, and completion status for this input.
     pub fn find_all_with_report(&self, input: &str) -> (Vec<RobustMatch>, RecoverySearchReport) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
-        self.find_with_canonical::<true, true>(input, canonical, &())
+        self.find_with_canonical::<true, true>(input, canonical, &(), &|_| true)
     }
 
     pub fn find_all_with_structural_diagnostics(
@@ -235,7 +235,7 @@ impl RobustMatcher {
                 true
             },
         );
-        self.find_with_canonical::<true, true>(input, canonical, &())
+        self.find_with_canonical::<true, true>(input, canonical, &(), &|_| true)
     }
 
     /// Returns recovery availability before any source text is examined.
@@ -268,10 +268,18 @@ impl RobustMatcher {
     ) -> (Vec<RobustMatch>, RecoveryDiagnostics) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
         let (matches, report) = match (ablation.attested_source, ablation.local_standard) {
-            (false, false) => self.find_with_canonical::<true, true>(input, canonical, &()),
-            (true, false) => self.find_with_canonical::<false, true>(input, canonical, &()),
-            (false, true) => self.find_with_canonical::<true, false>(input, canonical, &()),
-            (true, true) => self.find_with_canonical::<false, false>(input, canonical, &()),
+            (false, false) => {
+                self.find_with_canonical::<true, true>(input, canonical, &(), &|_| true)
+            }
+            (true, false) => {
+                self.find_with_canonical::<false, true>(input, canonical, &(), &|_| true)
+            }
+            (false, true) => {
+                self.find_with_canonical::<true, false>(input, canonical, &(), &|_| true)
+            }
+            (true, true) => {
+                self.find_with_canonical::<false, false>(input, canonical, &(), &|_| true)
+            }
         };
         (matches, report.diagnostics)
     }
@@ -287,7 +295,8 @@ impl RobustMatcher {
     ) {
         let canonical = self.matcher.find_all_with_meta(input.as_bytes());
         let trace = std::cell::RefCell::default();
-        let (matches, report) = self.find_with_canonical::<true, true>(input, canonical, &trace);
+        let (matches, report) =
+            self.find_with_canonical::<true, true>(input, canonical, &trace, &|_| true);
         (matches, report.diagnostics, trace.into_inner())
     }
 
@@ -306,7 +315,7 @@ impl RobustMatcher {
         input: &str,
         candidates: Vec<PhraseMatch>,
     ) -> (Vec<RobustMatch>, RecoverySearchReport) {
-        self.find_with_canonical::<true, true>(input, candidates, &())
+        self.find_with_canonical::<true, true>(input, candidates, &(), &|_| true)
     }
 
     fn find_with_canonical<const CHECK_SOURCE: bool, const CHECK_LOCAL: bool>(
@@ -314,6 +323,7 @@ impl RobustMatcher {
         input: &str,
         canonical: Vec<PhraseMatch>,
         trace: &impl RecoveryTrace,
+        observe_status: &impl Fn(usize) -> bool,
     ) -> (Vec<RobustMatch>, RecoverySearchReport) {
         let matcher = &self.matcher;
         let mut status = self.initial_recovery_status();
@@ -375,7 +385,9 @@ impl RobustMatcher {
                             }
                             _ => RecoverySearchStatus::Partial,
                         };
-                        status = status.max(reason);
+                        if observe_status(hit.span.start) {
+                            status = status.max(reason);
+                        }
                         site.record_anchor(RecoveryTraceStage::WindowLimit);
                         continue;
                     }
@@ -525,6 +537,9 @@ impl RobustMatcher {
                             }
                             let Some(component) = self.component.as_deref() else {
                                 diagnostics.spacing_context_unavailable = true;
+                                if observe_status(hit.span.start) {
+                                    status = status.max(RecoverySearchStatus::MissingResource);
+                                }
                                 site.record_anchor(RecoveryTraceStage::MissingComponent);
                                 continue;
                             };
@@ -588,7 +603,9 @@ impl RobustMatcher {
                                 continue;
                             }
                             if self.component.is_none() {
-                                status = status.max(RecoverySearchStatus::MissingResource);
+                                if observe_status(hit.span.start) {
+                                    status = status.max(RecoverySearchStatus::MissingResource);
+                                }
                                 continue;
                             }
                             let text = window.normalized();
@@ -622,7 +639,9 @@ impl RobustMatcher {
                                 continue;
                             };
                             if self.component.is_none() {
-                                status = status.max(RecoverySearchStatus::MissingResource);
+                                if observe_status(hit.span.start) {
+                                    status = status.max(RecoverySearchStatus::MissingResource);
+                                }
                                 continue;
                             }
                             let edit = anchor.end - standard_final.len_utf8()
@@ -743,9 +762,6 @@ impl RobustMatcher {
             .chain(recovered.into_values())
             .collect();
         matches.sort_unstable_by_key(|result| (result.matched.span.start, result.matched.span.end));
-        if diagnostics.spacing_context_unavailable {
-            status = status.max(RecoverySearchStatus::MissingResource);
-        }
         (
             matches,
             RecoverySearchReport {
