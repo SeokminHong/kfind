@@ -142,6 +142,21 @@ export const koreanTranslation = {
   'pipeline.core': '핵심 범위',
   'pipeline.emit': '원문 일치 {{count}}개',
   'pipeline.empty': '반환된 범위가 없습니다.',
+  'pipeline.generation.dictionary':
+    '사전에서 동사(VV)·ㄷ 불규칙을 읽고 표제형 끝의 다를 뗍니다.',
+  'pipeline.generation.alternation':
+    '다 앞에서는 걷-을 쓰고, 어·으 앞에서는 받침 ㄷ을 ㄹ로 바꿉니다.',
+  'pipeline.generation.branches': '대표 앵커와 원문에서 확인할 조건',
+  'pipeline.generation.stem':
+    '어간만 먼저 찾고, 뒤에서 -고 같은 어미를 검사합니다.',
+  'pipeline.generation.final':
+    '종결 어미 -다까지 앵커에 넣고, 원문의 어절 경계를 확인합니다.',
+  'pipeline.generation.vowel':
+    '-어까지 앵커에 넣고, 요·서처럼 뒤에 올 수 있는 문자를 검사합니다.',
+  'pipeline.generation.past':
+    '걸어의 마지막 음절에 받침 ㅆ을 더해 과거형의 앞부분을 만듭니다. 걸었다의 다는 원문에서 이어서 검사합니다.',
+  'pipeline.generation.eu':
+    '걸으면·걸으니에 공통인 걸으를 먼저 찾고, 면·니는 원문에서 이어서 검사합니다.',
   'pipeline.incomplete': '검증 상태',
   'pipeline.matches': '원문 일치 범위',
   'pipeline.mode': '검색 모드',

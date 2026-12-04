@@ -9,6 +9,13 @@ const samples = {
   inflection: {
     query: '걷다',
     source: '어제 그 길을 걸었다. 매일 걷다 보면 익숙해진다.',
+    anchorExamples: {
+      stem: { input: '걷', anchor: '걷' },
+      final: { input: '걷 + 다', anchor: '걷다' },
+      vowel: { input: '걸 + 어', anchor: '걸어' },
+      past: { input: '걸어 + ㅆ', anchor: '걸었' },
+      eu: { input: '걸 + 으', anchor: '걸으' },
+    },
   },
   boundary: {
     query: '사과',
@@ -37,7 +44,7 @@ const engine = Kfind.withResources({
   component: await readFile(process.argv[2]),
 });
 
-function runSample({ query, source, maxGap }, mode, boundary) {
+function runSample({ query, source, maxGap, anchorExamples }, mode, boundary) {
   const matcher =
     boundary === undefined
       ? engine.compileLiteral(query)
@@ -51,6 +58,15 @@ function runSample({ query, source, maxGap }, mode, boundary) {
     const anchors = matcher
       .candidatePlan()
       .nodes.flatMap((node) => (node.kind === 'contains' ? [node.text] : []));
+    if (boundary !== undefined && anchorExamples !== undefined) {
+      for (const { anchor } of Object.values(anchorExamples)) {
+        if (!anchors.includes(anchor)) {
+          throw new Error(
+            `Compiled ${mode} query ${query} is missing the example anchor ${anchor}`,
+          );
+        }
+      }
+    }
     const hits = anchors.flatMap((text) => {
       const spans = [];
       for (

@@ -57,6 +57,51 @@ function rangeLabel({ start, end }: Span): string {
   return `[${start}, ${end})`;
 }
 
+function AnchorGeneration(): React.JSX.Element {
+  const { t } = useDocumentTranslation();
+  const { stem, final, vowel, past, eu } = examples.inflection.anchorExamples;
+  const branches = [
+    { ...stem, description: t('pipeline.generation.stem') },
+    { ...final, description: t('pipeline.generation.final') },
+    { ...vowel, description: t('pipeline.generation.vowel') },
+    { ...past, description: t('pipeline.generation.past') },
+    { ...eu, description: t('pipeline.generation.eu') },
+  ];
+  return (
+    <div className={styles.generation}>
+      <div className={styles.items}>
+        <code className={styles.code} lang="ko">
+          걷다 → 걷-
+        </code>
+        <span>{t('pipeline.generation.dictionary')}</span>
+      </div>
+      <div className={styles.items}>
+        <code className={styles.code} lang="ko">
+          걷- → 걸-
+        </code>
+        <span>{t('pipeline.generation.alternation')}</span>
+      </div>
+      <strong>{t('pipeline.generation.branches')}</strong>
+      <dl className={styles.branches}>
+        {branches.map(({ input, anchor, description }) => (
+          <div className={styles.branch} key={anchor}>
+            <dt className={styles.items}>
+              <code className={styles.code} lang="ko">
+                {input}
+              </code>
+              <span>→</span>
+              <code className={`${styles.code} ${styles.highlight}`} lang="ko">
+                {anchor}
+              </code>
+            </dt>
+            <dd className={styles.branchDescription}>{description}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function Source({
   text,
   primary,
@@ -124,6 +169,10 @@ export function SearchPipeline(): React.JSX.Element {
   const example = examples[sample];
   const maxGap = 'maxGap' in example ? example.maxGap : undefined;
   const result: PipelineResult = example.results[mode];
+  const showAnchorGeneration =
+    stage === Stage.Compile &&
+    sample === Sample.Inflection &&
+    mode !== Mode.Literal;
   const modeDescriptions = {
     [Mode.Smart]: t('pipeline.mode.smart'),
     [Mode.Exact]: t('pipeline.mode.exact'),
@@ -242,31 +291,37 @@ export function SearchPipeline(): React.JSX.Element {
         aria-live="polite"
         aria-atomic="true"
       >
-        <div className={styles.annotation}>
-          {stage === Stage.Compile &&
-            t(
-              mode === Mode.Literal
-                ? 'pipeline.compile.literal'
-                : 'pipeline.compile.morphology',
-            )}
-          {stage === Stage.Scan &&
-            t('pipeline.scan', { count: result.hits.length })}
-          {stage === Stage.Verify && modeDescriptions[mode]}
-          {stage === Stage.Emit &&
-            t('pipeline.emit', { count: result.matches.length })}
-        </div>
-        {stage === Stage.Compile && compileAnchors.length > 0 && (
-          <div className={styles.items}>
-            <span className={styles.annotation}>
-              {t('pipeline.compile.anchors')}
-            </span>
-            {compileAnchors.map((anchor) => (
-              <code className={styles.code} key={anchor} lang="ko">
-                {anchor}
-              </code>
-            ))}
+        {showAnchorGeneration ? (
+          <AnchorGeneration />
+        ) : (
+          <div className={styles.annotation}>
+            {stage === Stage.Compile &&
+              t(
+                mode === Mode.Literal
+                  ? 'pipeline.compile.literal'
+                  : 'pipeline.compile.morphology',
+              )}
+            {stage === Stage.Scan &&
+              t('pipeline.scan', { count: result.hits.length })}
+            {stage === Stage.Verify && modeDescriptions[mode]}
+            {stage === Stage.Emit &&
+              t('pipeline.emit', { count: result.matches.length })}
           </div>
         )}
+        {stage === Stage.Compile &&
+          !showAnchorGeneration &&
+          compileAnchors.length > 0 && (
+            <div className={styles.items}>
+              <span className={styles.annotation}>
+                {t('pipeline.compile.anchors')}
+              </span>
+              {compileAnchors.map((anchor) => (
+                <code className={styles.code} key={anchor} lang="ko">
+                  {anchor}
+                </code>
+              ))}
+            </div>
+          )}
         <div>
           <div className={styles.annotation}>{t('pipeline.source')}</div>
           <Source
