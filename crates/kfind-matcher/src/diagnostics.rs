@@ -1,5 +1,4 @@
 use std::cell::Cell;
-#[cfg(feature = "robust")]
 use std::ops::Range;
 
 /// Completion of the requested verification policy.
@@ -36,7 +35,6 @@ impl SearchStatus {
 pub struct SearchDiagnostics {
     structural_verification_incomplete: Cell<bool>,
     presentation_limited: Cell<bool>,
-    #[cfg(feature = "robust")]
     verification_starts: Option<Range<usize>>,
 }
 
@@ -44,7 +42,6 @@ impl SearchDiagnostics {
     /// Limits contextual diagnostic aggregation to committed source starts.
     /// The caller still supplies the surrounding input needed by the verifier.
     #[must_use]
-    #[cfg(feature = "robust")]
     pub fn with_verification_starts(starts: Range<usize>) -> Self {
         Self {
             verification_starts: Some(starts),
@@ -52,7 +49,6 @@ impl SearchDiagnostics {
         }
     }
 
-    #[cfg(feature = "robust")]
     pub(crate) fn for_verification_starts(&self, mut starts: Range<usize>) -> Self {
         if let Some(outer) = &self.verification_starts {
             starts.start = starts.start.max(outer.start);

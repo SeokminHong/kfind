@@ -6,6 +6,7 @@ mod advanced;
 mod advanced_phrase;
 mod comments;
 mod markdown;
+pub use markdown::RootCodeFence;
 mod policy;
 mod program;
 mod progress;

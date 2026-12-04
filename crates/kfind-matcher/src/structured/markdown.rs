@@ -7,6 +7,7 @@ use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
+pub use chunks::RootCodeFence;
 pub(super) use chunks::independent_plain_prefix;
 pub(super) use chunks::{LocalSyntax, changes_whitespace, local_batches};
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
@@ -22,20 +23,82 @@ enum References<'definitions, 'source> {
     DisplayText,
 }
 
+pub(super) const DEFAULT_PARSER_WORKSPACE: usize = 8 * 1024 * 1024;
+
 /// Independent source regions may each use the parser's input budget.
-pub(super) fn fits_parser_budget(source: &str, line_local: bool) -> bool {
-    const PARSER_INPUT_BYTES: usize = 4 * 1024 * 1024;
-    if source.len() <= PARSER_INPUT_BYTES {
+pub(super) fn fits_parser_budget(source: &str, line_local: bool, workspace: usize) -> bool {
+    if parser_cost_fits(source, workspace) {
         return true;
     }
     line_local
-        && (chunks::independent_blocks(source)
-            .is_some_and(|mut ranges| ranges.all(|range| range.len() <= PARSER_INPUT_BYTES))
-            || chunks::blocks_with_references(source).is_some_and(|(mut ranges, definitions)| {
-                definitions.len() <= PARSER_INPUT_BYTES
-                    && ranges.all(|range| range.len() <= PARSER_INPUT_BYTES)
+        && (chunks::independent_blocks(source).is_some_and(|mut ranges| {
+            ranges.all(|range| parser_cost_fits(&source[range], workspace))
+        }) || chunks::blocks_with_references(source).is_some_and(
+            |(mut ranges, definitions)| {
+                let definition_cost = parser_cost(&definitions);
+                definition_cost <= workspace
+                    && ranges
+                        .all(|range| parser_cost_fits(&source[range], workspace - definition_cost))
                     && Parser::new_ext(&definitions, OPTIONS).next().is_none()
-            }))
+            },
+        ))
+}
+
+fn parser_cost_fits(source: &str, limit: usize) -> bool {
+    source.len() <= limit / SOURCE_BYTE_COST && parser_cost(source) <= limit
+}
+
+const SOURCE_BYTE_COST: usize = 4;
+const STRUCTURAL_BYTE_COST: usize = 128;
+
+fn parser_cost(source: &str) -> usize {
+    // Delimiters can create parser nodes, delimiter stacks, and projection
+    // runs. Their cost includes arena capacity growth and coordinate storage.
+    let delimiters = source
+        .bytes()
+        .filter(|&byte| is_structural_byte(byte))
+        .count();
+    source
+        .len()
+        .saturating_mul(SOURCE_BYTE_COST)
+        .saturating_add(delimiters.saturating_mul(STRUCTURAL_BYTE_COST))
+}
+
+fn is_structural_byte(byte: u8) -> bool {
+    matches!(
+        byte,
+        b'\n'
+            | b'*'
+            | b'_'
+            | b'~'
+            | b'['
+            | b']'
+            | b'<'
+            | b'>'
+            | b'!'
+            | b'`'
+            | b'&'
+            | b'\\'
+            | b'|'
+            | b'#'
+            | b'-'
+            | b'+'
+            | b'='
+            | b')'
+            | b'.'
+    )
+}
+
+fn parser_prefix(source: &str, workspace: usize) -> usize {
+    let mut remaining = workspace;
+    for (at, byte) in source.bytes().enumerate() {
+        let cost = SOURCE_BYTE_COST + usize::from(is_structural_byte(byte)) * STRUCTURAL_BYTE_COST;
+        let Some(next) = remaining.checked_sub(cost) else {
+            return source.floor_char_boundary(at);
+        };
+        remaining = next;
+    }
+    source.len()
 }
 
 pub(super) fn visit_regions<B>(
@@ -141,7 +204,10 @@ pub(super) fn local_search_is_complete(
     let body = &source[range.clone()];
     let rest = &source[range.end..];
     if range.start < range.end
-        && SentenceText::independent_plain_prefix(&source[range.start..], body.len()) == body.len()
+        && (SentenceText::independent_plain_prefix(&source[range.start..], body.len())
+            == body.len()
+            || chunks::independent_inline_prefix_within(&source[range.start..], body.len())
+                == body.len())
     {
         return true;
     }
@@ -210,6 +276,12 @@ pub(super) fn independent_local_prefix(source: &str, preserve_plain_lines: bool)
     } else {
         0
     }
+}
+
+pub(super) fn independent_inline_prefix(source: &str, workspace: usize) -> usize {
+    let end = source.floor_char_boundary(source.len().min(64 * 1024));
+    let allowed = parser_prefix(&source[..end], workspace);
+    chunks::independent_inline_prefix_within(source, allowed)
 }
 
 fn visit_code_lines<'source, B>(

@@ -306,6 +306,10 @@ impl RobustMatcher {
         self.matcher.plan()
     }
 
+    pub(crate) fn standard(&self) -> &MorphMatcher {
+        &self.matcher
+    }
+
     /// Measures the unchanged canonical verifier for comparison with recovery diagnostics.
     pub fn canonical_work(&self, input: &str) -> crate::VerificationCounters {
         self.matcher.verification_counters(input.as_bytes())

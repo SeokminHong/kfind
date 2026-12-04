@@ -320,14 +320,15 @@ impl<'a> LogicalRegion<'a> {
     pub(super) fn project_precision(
         &self,
         query_atom_index: usize,
-        observation: crate::robust::PrecisionObservation,
+        observation: &crate::robust::PrecisionObservation,
     ) -> ProjectedPrecision {
         use crate::FrameSupport;
         use kfind_morph::LocalSyntaxRole;
         let mut verification = observation.status;
-        let mut arguments = |ranges: Vec<Range<usize>>| {
+        let mut arguments = |ranges: &[Range<usize>]| {
             ranges
-                .into_iter()
+                .iter()
+                .cloned()
                 .filter_map(|range| {
                     let projected = self.source_ranges(range);
                     if projected.is_none() {
@@ -339,11 +340,13 @@ impl<'a> LogicalRegion<'a> {
         };
         let alternatives = observation
             .alternatives
-            .into_iter()
+            .iter()
             .map(|alternative| {
-                let (predicate, predicate_pos) =
-                    alternative.predicate.map_or((None, None), |identity| {
-                        (Some(identity.lemma), Some(identity.pos.as_str()))
+                let (predicate, predicate_pos) = alternative
+                    .predicate
+                    .as_ref()
+                    .map_or((None, None), |identity| {
+                        (Some(identity.lemma.clone()), Some(identity.pos.as_str()))
                     });
                 ProjectedAlternative {
                     role: match alternative.role {
@@ -372,8 +375,8 @@ impl<'a> LogicalRegion<'a> {
                         FrameSupport::ObservedCasesSupported => "observed-cases-supported",
                         FrameSupport::ObservedCasesUnrecorded => "observed-cases-unrecorded",
                     },
-                    subjects: arguments(alternative.observed_subjects),
-                    objects: arguments(alternative.observed_objects),
+                    subjects: arguments(&alternative.observed_subjects),
+                    objects: arguments(&alternative.observed_objects),
                 }
             })
             .collect();

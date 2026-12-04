@@ -49,13 +49,13 @@ pub(in super::super) enum LocalSyntax {
 
 #[derive(Clone, Copy)]
 enum Block {
-    Code(Fence),
+    Code(RootCodeFence),
     HtmlComment,
 }
 
 impl Block {
     fn open(line: &str) -> Option<Self> {
-        if let Some((fence, rest)) = Fence::parse(line)
+        if let Some((fence, rest)) = RootCodeFence::parse(line)
             && (fence.marker == b'~' || !rest.contains('`'))
         {
             return Some(Self::Code(fence));
@@ -72,7 +72,7 @@ impl Block {
 
     fn closes(self, line: &str) -> bool {
         match self {
-            Self::Code(open) => Fence::parse(line).is_some_and(|(close, rest)| {
+            Self::Code(open) => RootCodeFence::parse(line).is_some_and(|(close, rest)| {
                 open.marker == close.marker
                     && open.width <= close.width
                     && rest.trim_matches([' ', '\t', '\r', '\n']).is_empty()
@@ -92,13 +92,13 @@ impl Block {
 }
 
 #[derive(Clone, Copy)]
-struct Fence {
+pub struct RootCodeFence {
     marker: u8,
     width: usize,
     indentation: usize,
 }
 
-impl Fence {
+impl RootCodeFence {
     fn parse(line: &str) -> Option<(Self, &str)> {
         let trimmed = line.trim_start_matches(' ');
         let indentation = line.len() - trimmed.len();
@@ -117,6 +117,44 @@ impl Fence {
                 &trimmed[width..],
             )
         })
+    }
+
+    /// Identifies an opening fence at a Markdown root restart point.
+    #[must_use]
+    pub fn opening_prefix(source: &str, more: bool) -> Option<(usize, Self)> {
+        let content = source.trim_start_matches([' ', '\t', '\r', '\n']);
+        let start = source.len() - content.len();
+        let line_start = source[..start].rfind('\n').map_or(0, |at| at + 1);
+        let line = source[line_start..].split_inclusive('\n').next()?;
+        if more && !line.ends_with('\n') {
+            return None;
+        }
+        let Block::Code(fence) = Block::open(line.trim_end_matches(['\r', '\n']))? else {
+            return None;
+        };
+        Some((line_start + line.len(), fence))
+    }
+
+    /// Returns the complete code prefix and the end of a following closing fence.
+    #[must_use]
+    pub fn body_prefix(self, source: &str, more: bool) -> (usize, Option<usize>) {
+        let mut end = 0;
+        for line in source.split_inclusive('\n') {
+            if more && !line.ends_with('\n') {
+                break;
+            }
+            if Block::Code(self).closes(line) {
+                return (end, Some(end + line.len()));
+            }
+            end += line.len();
+        }
+        (end, None)
+    }
+
+    /// Returns the Markdown indentation removed from each code line.
+    #[must_use]
+    pub fn indentation(self) -> usize {
+        self.indentation
     }
 }
 
@@ -152,6 +190,7 @@ pub(in super::super) fn fenced_block_end(source: &str, marker: usize) -> Option<
 /// Retains root block state across parser windows.
 pub(in super::super) fn local_batches(
     source: &str,
+    workspace: usize,
 ) -> impl Iterator<Item = (Range<usize>, LocalSyntax)> + '_ {
     let mut start = 0;
     let mut block: Option<Block> = None;
@@ -161,10 +200,14 @@ pub(in super::super) fn local_batches(
                 return None;
             }
             let tail = &source[start..];
-            let plain_end = block.is_none().then(|| independent_plain_prefix(tail));
-            let len = plain_end
+            let end = tail.floor_char_boundary((2 * TARGET_BLOCK_BYTES).min(tail.len()));
+            let max = super::parser_prefix(&tail[..end], workspace);
+            let sentence_end = block
+                .is_none()
+                .then(|| independent_inline_prefix_within(tail, max));
+            let len = sentence_end
                 .filter(|&end| end != 0)
-                .unwrap_or_else(|| local_batch_len(tail));
+                .unwrap_or_else(|| local_batch_len(tail).min(max));
             let syntax = block.map_or(LocalSyntax::Markdown, Block::syntax);
             let mut line_start = start;
             let mut transition = None;
@@ -201,6 +244,51 @@ pub(in super::super) fn local_batches(
 
 pub(in super::super) fn independent_plain_prefix(source: &str) -> usize {
     super::super::sentence::SentenceText::independent_plain_prefix(source, TARGET_BLOCK_BYTES)
+}
+
+pub(super) fn independent_inline_prefix_within(source: &str, max: usize) -> usize {
+    use super::super::sentence::{STOPS, is_sentence_word};
+
+    // An unindented paragraph with balanced emphasis can restart after a
+    // sentence break, with the same logical text on either side of the cut.
+    let paragraph_start = |text: &str| {
+        text.starts_with(is_sentence_word)
+            || text.strip_prefix('*').is_some_and(|body| {
+                body.strip_prefix('*')
+                    .unwrap_or(body)
+                    .starts_with(is_sentence_word)
+            })
+    };
+    if !paragraph_start(source) {
+        return 0;
+    }
+    let window =
+        &source[..source.floor_char_boundary(max.min(TARGET_BLOCK_BYTES).min(source.len()))];
+    let window = window.split(['\r', '\n']).next().unwrap_or_default();
+    let mut boundary = 0;
+    let mut segment_start = 0;
+    for (at, stop) in window.match_indices(STOPS) {
+        let end = at + stop.len();
+        let sentence = &source[segment_start..end];
+        if !sentence[..sentence.len() - stop.len()].ends_with(is_sentence_word) {
+            continue;
+        }
+        let Some(rest) = source[end..].strip_prefix(' ') else {
+            continue;
+        };
+        if !paragraph_start(rest) {
+            continue;
+        }
+        if !is_independent_line(sentence) {
+            break;
+        }
+        if end >= max {
+            break;
+        }
+        boundary = end + 1;
+        segment_start = boundary;
+    }
+    boundary
 }
 
 pub(super) fn local_batch_len(tail: &str) -> usize {
