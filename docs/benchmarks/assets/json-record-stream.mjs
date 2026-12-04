@@ -62,7 +62,7 @@ async function measure(binary) {
 }
 
 try {
-  for (const [mib, invalid] of [[1, false], [16, false], [16, true], [256, false]]) {
+  for (const [mib, invalid] of [...[1, 4, 16, 64, 256].map((size) => [size, false]), [16, true]]) {
     const bytes = mib * 1024 ** 2;
     const inputSha256 = makeSource(bytes, invalid);
     const runs = { baseline: [], candidate: [] };
