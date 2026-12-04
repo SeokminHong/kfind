@@ -89,6 +89,10 @@ Both builds counted one matching line at each sparse single-line input size of 1
   alt="Peak resident memory of Auto count across sparse single-line input sizes"
 />
 
+## Context output across local regions [#input-context]
+
+Both builds emitted the same 29 JSON Lines records from sparse 64 MiB Markdown with four lines of context on each side. Time to first output fell from 1,197.67 ms to 53.64 ms, and peak RSS fell from 136.09 MiB to 65.81 MiB. The report also covers summary searches on a 256 MiB Hangul line with no punctuation. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-input-context.md)
+
 ## Raw observations [#retention]
 
 The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.
