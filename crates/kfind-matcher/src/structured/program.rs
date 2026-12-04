@@ -401,9 +401,8 @@ impl SearchProgram {
         {
             return None;
         }
-        // The guard must also survive presentation whitespace normalization.
-        // A run of unchanged ASCII letters preserves the scalar gap and can
-        // contain neither a canonical decomposition nor a fused Hangul ending.
+        // Letters survive presentation whitespace normalization. Counting them
+        // preserves both the scalar gap and the byte context on each side.
         let context = self.standard.source_boundary_halo();
         let gap = if plan.atoms.len() > 1 {
             plan.phrase_policy.max_gap
@@ -411,24 +410,27 @@ impl SearchProgram {
             0
         };
         let required = context.checked_mul(2)?.checked_add(gap)?.checked_add(1)?;
-        let bytes = line.as_bytes();
-        // Count letters so collapsing runs of spaces cannot shrink the gap.
         let mut letters = 0;
-        let mut end = bytes.len();
-        for (index, &byte) in bytes.iter().enumerate().rev() {
-            if byte.is_ascii_alphabetic() {
+        let mut end = line.len();
+        for (index, character) in line.char_indices().rev() {
+            if guard_letter(character) {
                 letters += 1;
-            } else if byte != b' ' {
+            } else if !character.is_whitespace() || matches!(character, '\n' | '\r') {
                 letters = 0;
                 end = index;
             }
             if letters == required {
-                let guard = &bytes[index..end];
-                if self.summary_guard_is_clear(guard) {
+                let guard = &line[index..end];
+                let clear = self.summary_guard_is_clear(guard)
+                    && (view.uses_raw_source(plan.explicit_literal)
+                        || !markdown::changes_whitespace(guard)
+                        || self.summary_guard_is_clear(
+                            &guard.split_whitespace().collect::<Vec<_>>().join(" "),
+                        ));
+                if clear {
                     return guard
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, byte)| byte.is_ascii_alphabetic())
+                        .char_indices()
+                        .filter(|(_, character)| guard_letter(*character))
                         .nth(required / 2)
                         .map(|(midpoint, _)| index + midpoint);
                 }
@@ -439,22 +441,17 @@ impl SearchProgram {
         None
     }
 
-    fn summary_guard_is_clear(&self, guard: &[u8]) -> bool {
-        let canonical = self
-            .standard
-            .anchor_engine()
-            .hits(guard, 0)
-            .next()
-            .is_some();
+    fn summary_guard_is_clear(&self, guard: &str) -> bool {
+        let bytes = guard.as_bytes();
         #[cfg(feature = "robust")]
         if self
             .advanced
             .as_ref()
-            .is_some_and(|advanced| advanced.has_recovery_anchor(guard))
+            .is_some_and(|advanced| advanced.has_recovery_anchor(bytes))
         {
             return false;
         }
-        !canonical
+        !self.standard.has_source_anchor(bytes)
     }
 
     /// Finds a complete presentation region whose matches cannot depend on later source.
@@ -470,4 +467,8 @@ impl SearchProgram {
             None
         }
     }
+}
+
+fn guard_letter(character: char) -> bool {
+    character.is_alphabetic() && !matches!(character, '\u{1100}'..='\u{11ff}')
 }

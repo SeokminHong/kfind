@@ -789,6 +789,63 @@ mod tests {
     }
 
     #[test]
+    fn structured_context_keeps_physical_lines_across_both_region_edges() {
+        let filler = "독립 문장입니다.\r\n";
+        let hit = "다시 **걸**었다.\r\n";
+        let lines = 64 * 1024 / filler.len();
+        let source = format!(
+            "{}{hit}{}{hit}{}",
+            filler.repeat(lines - 1),
+            filler.repeat(lines),
+            filler.repeat(lines * 3),
+        );
+        let program = matcher("걷다");
+        let mut options = InputOptions {
+            encoding: InputEncoding::Utf8,
+            format: InputFormatSelection::Explicit(InputFormat::Markdown),
+            before_context: 8,
+            after_context: 8,
+            capture_details: true,
+            ..InputOptions::default()
+        };
+        let path = PathBuf::from("source.md");
+        let whole = search_reader(&program, path.clone(), source.as_bytes(), options).unwrap();
+        options.format = InputFormatSelection::Scope(InputScope::Auto);
+        let streamed = search_reader(&program, path.clone(), source.as_bytes(), options).unwrap();
+        assert_eq!(streamed, whole);
+        assert_eq!(streamed.matching_lines, 2);
+        assert_eq!(streamed.records.len(), 35);
+
+        let mut input = io::Cursor::new(source.as_bytes());
+        let mut records = 0;
+        let result = InputSearcher::new(options)
+            .unwrap()
+            .search_reader_stream(&program, path, &mut input, |_| {
+                records += 1;
+                records < 17
+            })
+            .unwrap();
+        assert_eq!(records, 17);
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Stopped);
+        assert!(input.position() < (source.len() / 2) as u64);
+
+        let mut input = io::Cursor::new(source.as_bytes());
+        let first = search_reader(
+            &program,
+            PathBuf::from("source.md"),
+            &mut input,
+            InputOptions {
+                stop_after_first_match: true,
+                ..options
+            },
+        )
+        .unwrap();
+        assert_eq!(first.records, whole.records[..17]);
+        assert_eq!(first.progress.enumeration, SearchEnumeration::Limited);
+        assert!(input.position() < (source.len() / 2) as u64);
+    }
+
+    #[test]
     fn raw_advanced_count_matches_the_record_path_across_decode_batches() {
         let matcher = recovery_matcher();
         let text = format!(
@@ -888,6 +945,54 @@ mod tests {
         let result = search_reader(&program, path, input.as_bytes(), options).unwrap();
         assert_eq!(result.matching_lines, 0);
         assert_eq!(result.binary_byte_offset, Some((input.len() - 2) as u64));
+    }
+
+    #[test]
+    fn summaries_keep_compound_gaps_and_morphology_inside_long_unicode_lines() {
+        let token = "본문".repeat(35_000);
+        let actual = "사용자가 입력을 검증했다.";
+        let line = format!("{token} {actual} {token}");
+        let program = matcher("n:사용자 v:검증하다");
+        for scope in [InputScope::Auto, InputScope::Raw] {
+            let mut input = io::Cursor::new(line.as_bytes());
+            let result = search_reader(
+                &program,
+                PathBuf::from("<stdin>"),
+                &mut input,
+                InputOptions {
+                    format: InputFormatSelection::Scope(scope),
+                    capture_records: false,
+                    stop_after_first_match: true,
+                    ..InputOptions::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(result.matching_lines, 1, "{scope:?}");
+            assert_eq!(result.progress.enumeration, SearchEnumeration::Limited);
+            assert!(input.position() < line.len() as u64, "{scope:?}");
+        }
+
+        let quoted = matcher("\"alpha beta\" n:사용자");
+        let candidates = "alpha   beta ".repeat(9_000);
+        let raw = InputScope::Raw.for_extension("");
+        let auto = InputScope::Auto.for_extension("");
+        assert_eq!(
+            quoted.independent_summary_boundary(&candidates, raw),
+            quoted.independent_summary_boundary(&candidates, auto),
+        );
+        let text = format!("{candidates}사용자.");
+        let result = search_reader(
+            &quoted,
+            PathBuf::from("<stdin>"),
+            text.as_bytes(),
+            InputOptions {
+                format: InputFormatSelection::Scope(InputScope::Auto),
+                capture_records: false,
+                ..InputOptions::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(result.matching_lines, 0);
     }
 
     #[test]

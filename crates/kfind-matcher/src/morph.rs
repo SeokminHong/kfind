@@ -211,6 +211,10 @@ impl MorphMatcher {
             + 2 * crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
     }
 
+    pub(crate) fn has_source_anchor(&self, source: &[u8]) -> bool {
+        self.anchor_hits(source, 0).next().is_some()
+    }
+
     #[cfg(feature = "robust")]
     pub(crate) fn has_attested_competing_surface(
         &self,
