@@ -8,10 +8,11 @@ use std::thread;
 use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
 use ignore::{DirEntry, Error as IgnoreError, WalkParallel, WalkState};
 
+use super::handoff::{FileChannels, FileSender};
 use super::writer::{FileMessage, FileStream, WorkerEvent, write_events};
 use super::{
     ExecutionOptions, InputOptions, InputSearcher, ResultOrder, SearchIssue, SearchIssueKind,
-    SearchRunError, SearchSummary, panic_message, send_file_message, send_stdin, send_worker_event,
+    SearchRunError, SearchSummary, panic_message, send_stdin, send_worker_event,
 };
 
 enum OrderedSource {
@@ -32,7 +33,7 @@ impl OrderedSource {
 
 struct FileJob {
     path: PathBuf,
-    sender: Sender<FileMessage>,
+    sender: FileSender,
 }
 
 pub(super) struct OrderedExecution<R> {
@@ -67,6 +68,7 @@ where
     let sources = collect_sources(walker, search_stdin);
     let mut stdin = Some(stdin);
     let capacity = execution_options.channel_capacity.max(1);
+    let streams = FileChannels::new(capacity);
     let (sender, receiver) = bounded::<WorkerEvent>(capacity);
     let cancelled = Arc::new(AtomicBool::new(false));
 
@@ -92,7 +94,7 @@ where
             }
             match source {
                 OrderedSource::File(path) => {
-                    let (stream_sender, stream_receiver) = bounded(capacity);
+                    let (stream_sender, stream_receiver) = streams.file();
                     if !send_worker_event(
                         &sender,
                         &cancelled,
@@ -121,7 +123,7 @@ where
                             stdin,
                             &sender,
                             &cancelled,
-                            capacity,
+                            &streams,
                             input_options.capture_records,
                         );
                     }
@@ -215,7 +217,7 @@ fn run_worker(
                     path: Some(job.path),
                     message: error.to_string(),
                 };
-                send_file_message(&job.sender, cancelled, FileMessage::Issue(issue));
+                job.sender.send(cancelled, FileMessage::Issue(issue));
             }
             return;
         }
@@ -227,15 +229,13 @@ fn run_worker(
         }
         let FileJob { path, sender } = job;
         let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            searcher.search_path_stream(matcher, &path, |record| {
-                send_file_message(&sender, cancelled, FileMessage::Record(record))
-            })
+            searcher.search_path_stream(matcher, &path, |record| sender.record(cancelled, record))
         }));
         let message = match result {
             Ok(Ok(result)) => FileMessage::Finished(result),
             Ok(Err(error)) => FileMessage::Issue(SearchIssue::input(path, &error)),
             Err(payload) => FileMessage::Issue(SearchIssue::worker_panic(Some(path), payload)),
         };
-        send_file_message(&sender, cancelled, message);
+        sender.send(cancelled, message);
     }
 }

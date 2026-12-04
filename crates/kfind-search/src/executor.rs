@@ -17,9 +17,11 @@ use crate::{
     WalkOptions, build_walker,
 };
 
+mod handoff;
 mod ordered;
 mod writer;
 
+use handoff::FileChannels;
 use writer::{FileMessage, FileStream, WorkerEvent, write_events};
 
 const DEFAULT_CHANNEL_CAPACITY: usize = 64;
@@ -205,6 +207,7 @@ where
         );
     }
     let capacity = config.execution.channel_capacity.max(1);
+    let streams = FileChannels::new(capacity);
     let (sender, receiver) = bounded::<WorkerEvent>(capacity);
     let cancelled = Arc::new(AtomicBool::new(false));
 
@@ -221,7 +224,7 @@ where
                 stdin,
                 &sender,
                 &cancelled,
-                capacity,
+                &streams,
                 input_options.capture_records,
             );
         }
@@ -234,7 +237,7 @@ where
                 input_options,
                 &sender,
                 Arc::clone(&cancelled),
-                capacity,
+                &streams,
                 input_options.capture_records,
             );
         }
@@ -268,7 +271,7 @@ fn send_stdin(
     stdin: impl Read,
     sender: &Sender<WorkerEvent>,
     cancelled: &AtomicBool,
-    capacity: usize,
+    streams: &FileChannels,
     stream_records: bool,
 ) {
     let path = PathBuf::from("-");
@@ -283,7 +286,7 @@ fn send_stdin(
         send_worker_event(sender, cancelled, event);
         return;
     }
-    let (stream_sender, stream_receiver) = bounded(capacity);
+    let (stream_sender, stream_receiver) = streams.file();
     if !send_worker_event(
         sender,
         cancelled,
@@ -296,7 +299,7 @@ fn send_stdin(
     }
     let result = panic::catch_unwind(AssertUnwindSafe(|| {
         searcher.search_reader_stream(matcher, path.clone(), stdin, |record| {
-            send_file_message(&stream_sender, cancelled, FileMessage::Record(record))
+            stream_sender.record(cancelled, record)
         })
     }));
     let message = match result {
@@ -304,7 +307,7 @@ fn send_stdin(
         Ok(Err(error)) => FileMessage::Issue(SearchIssue::input(path, &error)),
         Err(payload) => FileMessage::Issue(SearchIssue::worker_panic(Some(path), payload)),
     };
-    send_file_message(&stream_sender, cancelled, message);
+    stream_sender.send(cancelled, message);
 }
 
 fn run_walker(
@@ -313,7 +316,7 @@ fn run_walker(
     input_options: InputOptions,
     sender: &Sender<WorkerEvent>,
     cancelled: Arc<AtomicBool>,
-    capacity: usize,
+    streams: &FileChannels,
     stream_records: bool,
 ) {
     let initialization_error_sent = Arc::new(AtomicBool::new(false));
@@ -355,7 +358,7 @@ fn run_walker(
                         &matcher,
                         &sender,
                         &cancelled,
-                        capacity,
+                        streams,
                         stream_records,
                     )
                 })) {
@@ -391,7 +394,7 @@ fn process_entry(
     matcher: &SearchProgram,
     sender: &Sender<WorkerEvent>,
     cancelled: &AtomicBool,
-    capacity: usize,
+    streams: &FileChannels,
     stream_records: bool,
 ) -> WalkState {
     let entry = match entry {
@@ -429,7 +432,7 @@ fn process_entry(
         };
         return send_worker_state(sender, cancelled, event);
     }
-    let (stream_sender, stream_receiver) = bounded(capacity);
+    let (stream_sender, stream_receiver) = streams.file();
     if !send_worker_event(
         sender,
         cancelled,
@@ -441,12 +444,12 @@ fn process_entry(
         return WalkState::Quit;
     }
     let message = match searcher.search_path_stream(matcher, &path, |record| {
-        send_file_message(&stream_sender, cancelled, FileMessage::Record(record))
+        stream_sender.record(cancelled, record)
     }) {
         Ok(result) => FileMessage::Finished(result),
         Err(error) => FileMessage::Issue(SearchIssue::input(path, &error)),
     };
-    if send_file_message(&stream_sender, cancelled, message) {
+    if stream_sender.send(cancelled, message) {
         WalkState::Continue
     } else {
         WalkState::Quit
@@ -471,14 +474,6 @@ fn send_worker_event(
     event: WorkerEvent,
 ) -> bool {
     !cancelled.load(Ordering::Acquire) && sender.send(event).is_ok()
-}
-
-fn send_file_message(
-    sender: &Sender<FileMessage>,
-    cancelled: &AtomicBool,
-    message: FileMessage,
-) -> bool {
-    !cancelled.load(Ordering::Acquire) && sender.send(message).is_ok()
 }
 
 fn entry_path(entry: &Result<DirEntry, IgnoreError>) -> Option<PathBuf> {
