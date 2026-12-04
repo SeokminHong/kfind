@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::ops::{ControlFlow, Range};
 
 use pulldown_cmark::{BrokenLink, Event, LinkType, Options, Parser, RefDefs, Tag, TagEnd};
@@ -121,6 +122,87 @@ pub(super) fn visit_local<B>(
             region.flush(&mut emit)
         }
         LocalSyntax::Hidden => ControlFlow::Continue(()),
+    }
+}
+
+/// Checks whether a locally parsed region has everything it needs for search.
+/// A blank line at a root restart point closes the visible paragraph, and
+/// reference destinations affect display only when a reference fails to resolve.
+pub(super) fn local_search_is_complete(
+    source: &str,
+    range: &Range<usize>,
+    syntax: LocalSyntax,
+    preserve_plain_lines: bool,
+) -> bool {
+    if !matches!(syntax, LocalSyntax::Markdown) {
+        return false;
+    }
+    let body = &source[range.clone()];
+    let rest = &source[range.end..];
+    // A root definition at the checkpoint must remain visible to the parser.
+    // An open code or HTML block can consume it despite the physical blank line.
+    const LABEL: &str = "kfind-region-checkpoint";
+    let checkpoint = if rest.is_empty() {
+        None
+    } else {
+        if !body.ends_with('\n')
+            || !body
+                .lines()
+                .next_back()
+                .is_some_and(|line| line.trim_matches([' ', '\t']).is_empty())
+            || rest.starts_with([' ', '\t'])
+            || body
+                .as_bytes()
+                .windows(LABEL.len())
+                .any(|window| window.eq_ignore_ascii_case(LABEL.as_bytes()))
+        {
+            return false;
+        }
+        Some(format!("{body}[{LABEL}]: /\n"))
+    };
+    let missing_link = Cell::new(false);
+    let mut parser = Parser::new_with_broken_link_callback(
+        checkpoint.as_deref().unwrap_or(body),
+        OPTIONS,
+        Some(|_: BrokenLink<'_>| {
+            missing_link.set(true);
+            None
+        }),
+    );
+    if checkpoint.is_some()
+        && !parser
+            .reference_definitions()
+            .get(LABEL)
+            .is_some_and(|definition| definition.span.start == body.len())
+    {
+        return false;
+    }
+    if parser.any(|event| {
+        // List continuation can change tight paragraphs into explicit
+        // paragraphs. Preserve the unhinted plain-line policy if that happens.
+        preserve_plain_lines
+            && checkpoint.is_some()
+            && matches!(event, Event::SoftBreak | Event::HardBreak)
+    }) {
+        return false;
+    }
+    !missing_link.get()
+}
+
+pub(super) fn independent_local_prefix(source: &str, preserve_plain_lines: bool) -> usize {
+    let end = chunks::local_batch_len(source);
+    if end > 0
+        && end < source.len()
+        && local_search_is_complete(
+            source,
+            &(0..end),
+            LocalSyntax::Markdown,
+            preserve_plain_lines,
+        )
+    {
+        end
+    } else {
+        0
     }
 }
 
@@ -256,4 +338,29 @@ fn visit_events<'source, B>(
         }
     }
     region.flush(&mut visit)
+}
+
+#[cfg(test)]
+mod completion_tests {
+    use super::{LocalSyntax, local_search_is_complete};
+
+    #[test]
+    fn blank_lines_require_a_root_restart_and_resolved_links() {
+        let body = "- [ ] **사용자** [문서][entry]\n> `본문`\n\n[entry]: /guide\n\n";
+        let rest = "- 다음 항목\n";
+        for (body, rest, expected) in [
+            (body, rest, true),
+            ("[문서][entry]\n\n", "[entry]: /guide\n", false),
+            ("```md\n[문서][entry]\n\n", "```\n", false),
+            ("<!--\n본문\n\n", "-->\n", false),
+            (body, "  이전 항목의 문단\n", false),
+        ] {
+            let source = format!("{body}{rest}");
+            assert_eq!(
+                local_search_is_complete(&source, &(0..body.len()), LocalSyntax::Markdown, true),
+                expected,
+                "{source}"
+            );
+        }
+    }
 }

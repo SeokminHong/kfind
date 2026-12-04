@@ -61,6 +61,7 @@ Native structured input and Raw summary searches decode source incrementally. A 
 plain line where the query's anchors, compound gap, and morphological context establish an independent
 boundary. Plain prefixes can use Raw search when physical and presentation-aware whitespace distances agree.
 The decoder retains unresolved segments for a later boundary check.
+Auto and Comments begin the next segment of a line-comment run at the end of an independent sentence.
 `--count` counts physical lines from match ranges. `--quiet` and `--files-with-matches` stop reading once a verified
 match in an independent region satisfies the request. These modes work directly with ranges.
 For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.

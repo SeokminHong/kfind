@@ -167,7 +167,7 @@ pub(in super::super) fn local_batches(
     })
 }
 
-fn local_batch_len(tail: &str) -> usize {
+pub(super) fn local_batch_len(tail: &str) -> usize {
     if tail.len() <= TARGET_BLOCK_BYTES {
         return tail.len();
     }
@@ -186,7 +186,28 @@ fn local_batch_len(tail: &str) -> usize {
             sentence_end = Some(line_end);
         }
     }
-    if let Some(boundary) = paragraph_end.or(sentence_end) {
+    if let Some(boundary) = paragraph_end {
+        // Keep a following definition group with the preceding text. Each line
+        // still needs to be confirmed as a definition by the Markdown parser.
+        let lookahead_end =
+            tail.floor_char_boundary((boundary + TARGET_BLOCK_BYTES).min(tail.len()));
+        let mut definitions_end = boundary;
+        for line in tail[boundary..lookahead_end].split_inclusive('\n') {
+            let Some(body) = line.strip_suffix('\n') else {
+                break;
+            };
+            let body = body.strip_suffix('\r').unwrap_or(body);
+            if is_reference_definition(body) {
+                definitions_end += line.len();
+            } else if definitions_end > boundary && body.trim_matches([' ', '\t']).is_empty() {
+                return definitions_end + line.len();
+            } else {
+                break;
+            }
+        }
+        return boundary;
+    }
+    if let Some(boundary) = sentence_end {
         return boundary;
     }
     if line_end > 0 {

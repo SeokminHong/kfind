@@ -192,8 +192,10 @@ impl SearchProgram {
                         let section = &source[range.clone()];
                         let view = view.at(range.start);
                         let local = (!view.fits_parser_budget(section)).then(|| {
-                            diagnostics.record_presentation_limit();
                             markdown::local_batches(section).map(move |(range, syntax)| {
+                                if !view.local_search_is_complete(section, &range, syntax) {
+                                    diagnostics.record_presentation_limit();
+                                }
                                 (
                                     &section[range.clone()],
                                     view.local_markdown(syntax).at(range.start),
@@ -237,9 +239,11 @@ impl SearchProgram {
         {
             return self.visit_projected(source, view, diagnostics, details, emit);
         }
-        diagnostics.record_presentation_limit();
         let mut status = self.initial_status();
         let finished = markdown::local_batches(source).all(|(range, syntax)| {
+            if !view.local_search_is_complete(source, &range, syntax) {
+                diagnostics.record_presentation_limit();
+            }
             let (finished, batch_status) = self.visit_projected(
                 &source[range.clone()],
                 view.local_markdown(syntax).at(range.start),
@@ -453,24 +457,15 @@ impl SearchProgram {
         !canonical
     }
 
+    /// Finds a complete presentation region whose matches cannot depend on later source.
     #[must_use]
-    pub fn independent_comment_prefix(&self, source: &str, view: InputView) -> usize {
-        if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
-            view.independent_comment_prefix(source)
-        } else {
-            0
-        }
-    }
-
-    /// Finds a complete Auto prefix whose matches cannot depend on later source.
-    #[must_use]
-    pub fn independent_auto_prefix(
+    pub fn independent_presentation_prefix(
         &self,
         source: &str,
         view: InputView,
     ) -> Option<(usize, InputView)> {
         if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
-            view.independent_auto_prefix(source)
+            view.independent_prefix(source)
         } else {
             None
         }

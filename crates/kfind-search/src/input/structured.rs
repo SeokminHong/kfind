@@ -60,22 +60,22 @@ pub(super) fn search(
     } else {
         None
     };
-    let stream_auto = matches!(
+    let stream_presentation = matches!(
         options.format,
-        InputFormatSelection::Scope(InputScope::Auto)
+        InputFormatSelection::Scope(InputScope::Auto | InputScope::Text | InputScope::Comments)
     ) && options.before_context == 0
         && options.after_context == 0;
     let stream_raw = !options.capture_records
         && format.uses_raw_source(matcher.standard().plan().explicit_literal)
         && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'));
     let raw_bytes = stream_raw && !matcher.is_advanced();
-    let summary = !options.capture_records && (stream_raw || stream_auto);
+    let summary = !options.capture_records && (stream_raw || stream_presentation);
     let mut probe = |source: &str, line_end: usize| {
         let lines = &source[..line_end];
         let independent = if stream_raw && line_end > 0 {
             Some((line_end, format))
-        } else if stream_auto {
-            matcher.independent_auto_prefix(lines, format)
+        } else if stream_presentation {
+            matcher.independent_presentation_prefix(lines, format)
         } else {
             None
         };
@@ -111,24 +111,15 @@ pub(super) fn search(
         let Some(comment_prefix) = prefix else {
             return PrefixAction::Keep;
         };
-        let consumed = matcher.independent_comment_prefix(lines, format);
-        let (probe_source, probe_view) = if consumed > 0 {
-            (&lines[..consumed], format)
-        } else {
-            (lines, comment_prefix)
-        };
         let diagnostics = SearchDiagnostics::default();
         let (finished, status) =
-            matcher.visit_spans(probe_source, probe_view, &diagnostics, |_| false);
+            matcher.visit_spans(lines, comment_prefix, &diagnostics, |_| false);
         if !finished {
             result.progress.observe_verification(status, &diagnostics);
             result.progress.enumeration = SearchEnumeration::Limited;
             result.matching_lines = 1;
             stopped = true;
             PrefixAction::Stop
-        } else if consumed > 0 {
-            result.progress.observe_verification(status, &diagnostics);
-            PrefixAction::Discard(consumed)
         } else {
             PrefixAction::Keep
         }
@@ -139,7 +130,7 @@ pub(super) fn search(
     } = decoder::search(
         options.encoding,
         reader,
-        stream_raw || stream_auto || prefix.is_some(),
+        stream_raw || stream_presentation,
         summary,
         raw_bytes,
         &mut probe,

@@ -156,7 +156,7 @@ impl InputView {
         }
     }
 
-    pub(super) fn independent_comment_prefix(self, source: &str) -> usize {
+    pub(super) fn independent_prefix(self, source: &str) -> Option<(usize, Self)> {
         if self.restrict_to_comments
             && self.complete_source
             && matches!(
@@ -164,15 +164,16 @@ impl InputView {
                 InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments
             )
         {
-            comments::independent_prefix(source)
-        } else {
-            0
+            let end = comments::independent_prefix(source);
+            return (end > 0).then_some((end, self));
         }
-    }
-
-    pub(super) fn independent_auto_prefix(self, source: &str) -> Option<(usize, Self)> {
         if !self.auto {
-            return None;
+            let end = if self.format == InputFormat::Markdown {
+                markdown::independent_local_prefix(source, false)
+            } else {
+                0
+            };
+            return (end > 0).then_some((end, self));
         }
         let (bytes, view) = match self.format {
             InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments => {
@@ -190,7 +191,21 @@ impl InputView {
                 if plain > 0 {
                     (plain, self.raw_pass())
                 } else {
-                    (markdown::independent_prefix(source, false), self)
+                    let formatted = markdown::independent_prefix(source, false);
+                    let end = if formatted > 0 {
+                        formatted
+                    } else {
+                        let end = markdown::independent_local_prefix(
+                            source,
+                            self.format == InputFormat::Raw,
+                        );
+                        if comments::can_restart_markdown(&source[..end]) {
+                            end
+                        } else {
+                            0
+                        }
+                    };
+                    (end, self)
                 }
             }
             _ => return None,
@@ -235,6 +250,15 @@ impl InputView {
             local_markdown: Some(syntax),
             ..self
         }
+    }
+
+    pub(super) fn local_search_is_complete(
+        self,
+        source: &str,
+        range: &Range<usize>,
+        syntax: markdown::LocalSyntax,
+    ) -> bool {
+        markdown::local_search_is_complete(source, range, syntax, self.preserve_plain_lines)
     }
 
     pub(super) fn has_presentation(self, literal: bool) -> bool {

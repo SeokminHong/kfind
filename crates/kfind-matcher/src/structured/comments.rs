@@ -60,17 +60,10 @@ pub(super) fn auto_sections(
     hint: Option<InputFormat>,
 ) -> impl Iterator<Item = (Range<usize>, InputFormat)> + '_ {
     let format = hint.unwrap_or(InputFormat::GenericComments);
-    let mut lexer = Comments {
-        source,
-        format,
-        at: 0,
-    };
+    let mut lexer = Comments::new(source, format);
     let mut comments = std::iter::from_fn(move || {
         while let Some(comment) = lexer.next() {
-            if hint.is_some()
-                || source[comment.start..].starts_with("/*") && starts_line(source, comment.start)
-                || comment.full_line && source[comment.start..].starts_with("//")
-            {
+            if hint.is_some() || comment.is_unhinted_auto_comment(source) {
                 return Some((comment, lexer.at));
             }
         }
@@ -102,6 +95,16 @@ pub(super) fn auto_sections(
         offset = end;
         Some((body, format))
     })
+}
+
+pub(super) fn can_restart_markdown(source: &str) -> bool {
+    let mut lexer = Comments::new(source, InputFormat::GenericComments);
+    while let Some(comment) = lexer.next() {
+        if comment.is_unhinted_auto_comment(source) || !comment.ends_before_unknown_input(&lexer) {
+            return false;
+        }
+    }
+    !lexer.pending_quote
 }
 
 fn starts_line(source: &str, offset: usize) -> bool {
@@ -136,11 +139,7 @@ pub(super) fn visit_physical<B>(
     complete_source: bool,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    let mut lexer = Comments {
-        source,
-        format,
-        at: 0,
-    };
+    let mut lexer = Comments::new(source, format);
     while let Some(comment) = lexer.next() {
         if !complete_source && !comment.ends_before_unknown_input(&lexer) {
             break;
@@ -199,11 +198,7 @@ fn visit_regions<B>(
 ) -> ControlFlow<B> {
     let mut region = CommentRegion::new(source, format, line_local);
     let mut previous = None;
-    let mut lexer = Comments {
-        source,
-        format,
-        at: 0,
-    };
+    let mut lexer = Comments::new(source, format);
     while let Some(comment) = lexer.next() {
         let continues = previous.take().and_then(|(end, marker)| {
             continues_line_comment(source, end, marker, &comment).map(|next| end..next)
@@ -415,6 +410,12 @@ struct Comment<'a> {
 }
 
 impl Comment<'_> {
+    fn is_unhinted_auto_comment(&self, source: &str) -> bool {
+        let tail = &source[self.start..];
+        tail.starts_with("/*") && starts_line(source, self.start)
+            || self.full_line && tail.starts_with("//")
+    }
+
     fn ends_before_unknown_input(&self, lexer: &Comments<'_>) -> bool {
         lexer.at < lexer.source.len() || (self.line_marker.is_none() && self.body.end < lexer.at)
     }
@@ -424,9 +425,19 @@ struct Comments<'a> {
     source: &'a str,
     format: InputFormat,
     at: usize,
+    pending_quote: bool,
 }
 
 impl<'a> Comments<'a> {
+    fn new(source: &'a str, format: InputFormat) -> Self {
+        Self {
+            source,
+            format,
+            at: 0,
+            pending_quote: false,
+        }
+    }
+
     fn next(&mut self) -> Option<Comment<'a>> {
         if self.format == InputFormat::HtmlComments {
             return self.html_comment();
@@ -551,6 +562,7 @@ impl<'a> Comments<'a> {
                     .next_back()
                     .is_some_and(|ch| ch.is_alphanumeric() || ch == '_'));
         let mut index = if triple { 3 } else { 1 };
+        let mut closed = false;
         while index < bytes.len() {
             match bytes[index] {
                 b'\\' if escapes => {
@@ -562,6 +574,7 @@ impl<'a> Comments<'a> {
                 byte if byte == quote => {
                     if triple && bytes.get(index..index + 3) == Some(&[quote; 3]) {
                         index += 3;
+                        closed = true;
                         break;
                     }
                     if self.format == InputFormat::SqlComments
@@ -571,6 +584,7 @@ impl<'a> Comments<'a> {
                     } else {
                         index += 1;
                         if !triple {
+                            closed = true;
                             break;
                         }
                     }
@@ -585,12 +599,14 @@ impl<'a> Comments<'a> {
                                 | InputFormat::GenericComments
                         ) =>
                 {
+                    closed = true;
                     break;
                 }
                 _ => index += 1,
             }
         }
         self.at += index;
+        self.pending_quote = !closed;
     }
 
     fn skip_delimited(&mut self, open: usize, close: &str) {

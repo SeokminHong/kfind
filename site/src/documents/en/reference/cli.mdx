@@ -36,6 +36,7 @@ With `--precise --json`, `spans[].precision` contains the verification status an
 The native CLI emits verified matches and reports the file path and incomplete verification status (`partial`, `missing-resource`, `verification-limit`, or another status) on standard error. `--quiet` limits enumeration once a match is found.
 
 When local Markdown searches may leave presentation across regions unresolved, the CLI reports `presentation-limit` on standard error and returns exit status 2. Auto emits verified physical and presentation matches. Text emits verified presentation matches.
+A local search reports completion when presentation boundaries and references can be verified within regions split by blank lines.
 
 The native CLI's `--count` and `--quiet` search plain-text segments as they arrive when matches and morphological context stay within segment boundaries. `--count` counts a matching source line once across segments. Line and context output preserves the requested source ranges.
 
