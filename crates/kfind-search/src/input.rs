@@ -1374,6 +1374,113 @@ mod tests {
     }
 
     #[test]
+    fn text_streams_root_html_comments_and_keeps_their_context_bytes() {
+        let program = matcher("n:사용자");
+        let size = 5 * 1024 * 1024;
+        let opening = "\r\n  <!-- 사용자 ";
+        let closing = "--> 사용자\r\n";
+        let visible = "**사용자**가 검증했다.\r\n";
+        let format = InputFormatSelection::Scope(InputScope::Text);
+        for overlap in 0..=2 {
+            let hidden = format!(
+                "{opening}{}{closing}",
+                "a".repeat(size - opening.len() - overlap),
+            );
+            let source = format!("{hidden}{visible}");
+            let search = |capture_records| {
+                search_reader(
+                    &program,
+                    PathBuf::from("<stdin>"),
+                    source.as_bytes(),
+                    InputOptions {
+                        format,
+                        before_context: 1,
+                        capture_details: capture_records,
+                        capture_records,
+                        ..InputOptions::default()
+                    },
+                )
+                .unwrap()
+            };
+            let output = search(true);
+            let count = search(false);
+            assert_eq!(output.matching_lines, 1);
+            assert_eq!(count.matching_lines, 1);
+            assert_eq!(count.progress, output.progress);
+            assert!(!output.progress.presentation_limited);
+            let [SearchRecord::Line(context), SearchRecord::Line(hit)] = output.records.as_slice()
+            else {
+                panic!("expected a context line and a matching line");
+            };
+            assert_eq!(context.kind, SearchLineKind::BeforeContext);
+            assert_eq!(context.line_number, Some(2));
+            let mut position = 2;
+            context
+                .source
+                .visit(0..context.source.len(), |bytes| {
+                    assert_eq!(bytes, &hidden.as_bytes()[position..position + bytes.len()]);
+                    position += bytes.len();
+                    Ok(())
+                })
+                .unwrap();
+            assert_eq!(position, hidden.len());
+            assert_eq!(hit.line_number, Some(3));
+            assert_eq!(hit.absolute_byte_offset, hidden.len() as u64);
+            assert_eq!(hit.matches[0].atoms[0].core, 2..11);
+            assert_eq!(
+                hit.source.read(0..hit.source.len()).unwrap(),
+                visible.as_bytes()
+            );
+        }
+    }
+
+    #[test]
+    fn text_root_html_comment_boundaries_match_markdown_projection() {
+        let program = matcher("n:사용자");
+        let view = InputScope::Text.for_extension("md");
+        for source in [
+            "<!-- 사용자\n사용자",
+            "<!-->\n사용자\n",
+            "<!--->\n사용자\n",
+            "<!-- -->\r사용자\n",
+            "<!-- 사용자 --> 사용자\n사용자\n",
+            "    <!-- 사용자\n사용자",
+            "\t<!-- 사용자\n사용자",
+            "`<!-- 사용자`\n사용자",
+            "> <!-- 사용자\n사용자",
+        ] {
+            let mut expected = Vec::new();
+            program.visit_spans(
+                source,
+                view,
+                &kfind_matcher::SearchDiagnostics::default(),
+                |span| {
+                    expected.push(span);
+                    true
+                },
+            );
+            let result = search_reader(
+                &program,
+                PathBuf::from("input.md"),
+                source.as_bytes(),
+                InputOptions {
+                    format: InputFormatSelection::Scope(InputScope::Text),
+                    ..InputOptions::default()
+                },
+            )
+            .unwrap();
+            let actual = result.records.iter().flat_map(|record| match record {
+                SearchRecord::Line(line) => line.matches.iter().map(|hit| {
+                    let offset = line.absolute_byte_offset as usize;
+                    offset + hit.span.start..offset + hit.span.end
+                }),
+                _ => panic!("unexpected search record"),
+            });
+            assert_eq!(actual.collect::<Vec<_>>(), expected, "{source:?}");
+        }
+    }
+
+    #[test]
     fn projected_prefixes_keep_one_physical_record_and_its_adjacent_context() {
         let program = matcher("n:사용자");
         let padding = "padding ".repeat(310_000);
