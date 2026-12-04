@@ -423,16 +423,19 @@ fn broken_pipe_is_reported_without_hiding_its_kind() {
         }
     }
 
-    let mut output = OutputWriter::new(
-        BrokenWriter,
-        OutputOptions {
-            mode: OutputMode::Count,
-            ..OutputOptions::default()
-        },
+    let file = result(
+        vec![SearchRecord::Line(match_line(1, "걸어\n".as_bytes()))],
+        1,
     );
-    let error = output
-        .write_file(&result(Vec::new(), 1), &query_plan())
-        .unwrap_err();
-
-    assert!(error.is_broken_pipe());
+    for mode in [OutputMode::Count, OutputMode::JsonLines] {
+        let mut output = OutputWriter::new(
+            BrokenWriter,
+            OutputOptions {
+                mode,
+                ..OutputOptions::default()
+            },
+        );
+        let error = output.write_file(&file, &query_plan()).unwrap_err();
+        assert!(error.is_broken_pipe());
+    }
 }

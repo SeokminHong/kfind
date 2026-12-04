@@ -7,6 +7,7 @@
 A native match record contains `type: "match"`, `path`, `line`, `text`, and `spans`. The matched text is at `spans[].surface`. The npm CLI returns `path`, `line`, `column`, `start`, `end`, `surface`, and `atoms` as top-level fields.
 
 Every object ends with LF; diagnostics remain on stderr.
+The native CLI escapes source text or encodes source bytes as base64 while writing each record.
 
 The native CLI limits each record to 65,536 matches. A record above that limit retains its verified prefix, and the search continues with subsequent records. The CLI writes the file path and `limited` to stderr and exits with code 2.
 
