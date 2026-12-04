@@ -39,6 +39,14 @@ pub(super) enum Verification<'a> {
 }
 
 impl CompoundSearch {
+    #[cfg(feature = "contextual-evidence")]
+    pub(super) fn skips_recovery(&self) -> bool {
+        self.atoms.iter().all(|slot| match slot {
+            AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.skips_recovery(),
+            _ => true,
+        })
+    }
+
     pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
         self.atoms.iter().any(|atom| match atom {
             AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.has_recovery_anchor(source),
@@ -122,10 +130,7 @@ impl CompoundSearch {
             #[cfg(feature = "contextual-evidence")]
             if !details
                 && let Verification::Precise(frames) = verification
-                && self.atoms.iter().all(|slot| match slot {
-                    AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.skips_recovery(),
-                    _ => true,
-                })
+                && self.skips_recovery()
             {
                 let resolvers = self
                     .atoms
@@ -160,7 +165,11 @@ impl CompoundSearch {
                     |index, candidate| {
                         verifiers[index].as_mut().is_none_or(|verify| {
                             let (keep, verification) = verify(candidate);
-                            status = status.max(verification);
+                            if diagnostics.observes_verification_start(|| {
+                                region.cover(candidate.token.clone()).start
+                            }) {
+                                status = status.max(verification);
+                            }
                             keep
                         })
                     },

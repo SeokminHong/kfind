@@ -7,13 +7,19 @@ import { join, resolve } from "node:path";
 
 const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
 assert(baseline && candidate && resources, "usage: node precise-candidate-stream.mjs BASELINE CANDIDATE RESOURCES");
+const settled = process.argv[5] === "settled";
 const directory = mkdtempSync(join(tmpdir(), "kfind-precise-"));
 const unit = "사용자가 입력을 검증했다 ";
 const compound = "n:사용자 v:검증하다";
 const builds = [["baseline", baseline], ["candidate", candidate]];
 const observations = [];
 try {
-  for (const [mib, scope, query] of [
+  for (const [mib, scope, query] of settled ? [
+    [8, "--raw", compound],
+    [16, "--raw", compound],
+    [64, "--raw", compound],
+    [256, "--raw", compound],
+  ] : [
     [1, "--raw", compound],
     [4, "--raw", compound],
     [8, "--raw", compound],
@@ -25,7 +31,8 @@ try {
     const path = join(directory, "dense.txt");
     writeFileSync(path, source);
     const runs = { baseline: [], candidate: [] };
-    for (let round = 0; round <= 5; round += 1) {
+    const rounds = mib >= 64 ? 1 : 5;
+    for (let round = Number(rounds === 1); round <= rounds; round += 1) {
       for (const [label, binary] of round % 2 ? builds.toReversed() : builds) {
         const start = performance.now();
         const { status, stdout, stderr, error } = spawnSync(

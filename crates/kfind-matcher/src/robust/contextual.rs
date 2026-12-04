@@ -98,6 +98,7 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
         details: bool,
+        observe_status: impl Fn(&kfind_query::VerifiedSpan) -> bool,
         emit: impl FnMut(PhraseMatch, Option<PrecisionObservation>) -> bool,
     ) -> Option<Result<(bool, RecoverySearchStatus), ContextualQueryError>> {
         if !self.skips_recovery() {
@@ -109,6 +110,7 @@ impl RobustMatcher {
             resolver.as_ref(),
             frames,
             details,
+            observe_status,
             emit,
         ))
     }

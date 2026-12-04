@@ -77,16 +77,53 @@ fn advanced_source_prefix_can_discard_verified_negative_candidates() {
         discard,
         next_start,
         matched: false,
-    }) = program.raw_prefix_progress(&padding, 0, raw, false)
+        ..
+    }) = program.raw_prefix_progress(&padding, 0, raw, false, false)
     else {
         panic!("the fully verified negative prefix must advance");
     };
     assert!(discard > padding.len() / 2 && discard < next_start);
     let with_match = format!("사용자가 입력을 검증했다. {padding}");
     assert!(matches!(
-        program.raw_prefix_progress(&with_match, 0, raw, false),
+        program.raw_prefix_progress(&with_match, 0, raw, false, false),
         Some(RawPrefixProgress::Advance { matched: true, .. }),
     ));
+}
+
+#[test]
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+fn precise_raw_count_commits_candidates_with_settled_verification_limits() {
+    use kfind_matcher::SearchStatus;
+    use kfind_matcher::structured::{InputScope, RawPrefixProgress, SearchFeatures, SearchProgram};
+
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions::default();
+    let features =
+        SearchFeatures::validate(options.boundary, options.normalization, false, true).unwrap();
+    let raw = InputScope::Raw.for_extension("");
+    for query in ["v:검증하다", "n:사용자 v:검증하다"] {
+        let plan = compile_query(query, &options, &analyzer).unwrap();
+        let program =
+            SearchProgram::compile(Arc::new(plan), Some(component_resource()), features, None)
+                .unwrap();
+        let source = "사용자가 검증할 입력 ".repeat(2_500);
+        let Some(RawPrefixProgress::Advance {
+            discard,
+            next_start,
+            matched,
+            verification,
+        }) = program.raw_prefix_progress(&source, 0, raw, false, false)
+        else {
+            panic!("the verification limit should allow input progress for {query}");
+        };
+        assert!(matched, "{query}");
+        assert!(discard > source.len() / 2 && discard < next_start);
+        assert_eq!(verification, SearchStatus::VerificationLimit);
+        assert!(matches!(
+            program.raw_prefix_progress(&source, 0, raw, false, true),
+            Some(RawPrefixProgress::NeedsLaterBoundary)
+        ));
+    }
 }
 
 #[test]

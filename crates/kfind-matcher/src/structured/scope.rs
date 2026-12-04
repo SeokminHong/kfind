@@ -79,6 +79,10 @@ impl From<InputFormat> for InputView {
 }
 
 impl InputView {
+    pub(super) fn source_offset(self) -> usize {
+        self.offset
+    }
+
     /// Shifts projected ranges by the decoded byte position of this source slice.
     pub fn at(self, offset: usize) -> Self {
         Self {

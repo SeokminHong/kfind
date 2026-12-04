@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 285">
+  <rect width="680" height="285" rx="12" fill="#f7fafc"/>
+  <g stroke="#dbe6ea" fill="none">
+    <path d="M72 249H640M72 195H640M72 141H640M72 87H640M72 60H640"/>
+  </g>
+  <g fill="#183846" font-family="system-ui,sans-serif" font-size="13">
+    <text x="37" y="48">MiB</text>
+    <g text-anchor="end">
+      <text x="62" y="253">0</text>
+      <text x="62" y="199">100</text>
+      <text x="62" y="145">200</text>
+      <text x="62" y="91">300</text>
+      <text x="62" y="64">350</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="100" y="270">8</text>
+      <text x="202" y="270">16</text>
+      <text x="406" y="270">64</text>
+      <text x="610" y="270">256</text>
+    </g>
+    <text x="640" y="270">MiB</text>
+  </g>
+  <g stroke="#287297" fill="#287297">
+    <path d="M100 199.50L202 195.12 406 169.24 610 65.51" stroke-width="3" fill="none"/>
+    <circle cx="100" cy="199.50" r="4"/>
+    <circle cx="202" cy="195.12" r="4"/>
+    <circle cx="406" cy="169.24" r="4"/>
+    <circle cx="610" cy="65.51" r="4"/>
+  </g>
+  <g stroke="#a24226" fill="#a24226">
+    <path d="M100 203.75L202 203.69 406 203.72 610 203.73" stroke-width="3" fill="none"/>
+    <circle cx="100" cy="203.75" r="4"/>
+    <circle cx="202" cy="203.69" r="4"/>
+    <circle cx="406" cy="203.72" r="4"/>
+    <circle cx="610" cy="203.73" r="4"/>
+  </g>
+</svg>

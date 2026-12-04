@@ -440,6 +440,7 @@ impl MorphMatcher {
         resolver: Option<&kfind_morph::ConstraintResolver>,
         frames: Option<&PredicateFrames>,
         details: bool,
+        observe_status: impl Fn(&VerifiedSpan) -> bool,
         mut emit: impl FnMut(PhraseMatch, Option<crate::robust::PrecisionObservation>) -> bool,
     ) -> Result<(bool, crate::SearchStatus), ContextualQueryError> {
         let mut verify =
@@ -457,7 +458,9 @@ impl MorphMatcher {
                 let atom = &matched.atoms[0];
                 let full_token = matched.span == atom.token;
                 let decision = verify(atom, full_token);
-                status = status.max(observation_status(&decision));
+                if observe_status(atom) {
+                    status = status.max(observation_status(&decision));
+                }
                 if complete
                     && !decision
                         .is_ok_and(|observation| observation.1 != ContextualDisposition::Retain)

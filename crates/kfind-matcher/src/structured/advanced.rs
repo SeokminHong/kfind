@@ -27,6 +27,15 @@ enum AdvancedMatcher {
 }
 
 impl AdvancedSearch {
+    #[cfg(feature = "contextual-evidence")]
+    pub(super) fn scopes_verification(&self) -> bool {
+        self.precise
+            && match &self.matcher {
+                AdvancedMatcher::Single(matcher) => matcher.skips_recovery(),
+                AdvancedMatcher::Compound(matcher) => matcher.skips_recovery(),
+            }
+    }
+
     pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
         match &self.matcher {
             AdvancedMatcher::Single(matcher) => matcher.has_recovery_anchor(source),
@@ -127,6 +136,11 @@ impl AdvancedSearch {
                         region.text(),
                         self.frames.as_deref(),
                         details,
+                        |atom| {
+                            diagnostics.observes_verification_start(|| {
+                                region.cover(atom.token.clone()).start
+                            })
+                        },
                         |matched, evidence| {
                             let mut physical = region.project_match(RoutedMatch {
                                 query_atom_indices: (0..matched.atoms.len()).collect(),

@@ -887,7 +887,13 @@ mod tests {
         );
         assert_eq!(status, kfind_matcher::SearchStatus::MissingResource);
         assert!(matches!(
-            program.raw_prefix_progress(&padding, 0, InputScope::Raw.for_extension(""), false),
+            program.raw_prefix_progress(
+                &padding,
+                0,
+                InputScope::Raw.for_extension(""),
+                false,
+                true
+            ),
             Some(RawPrefixProgress::NeedsLaterBoundary),
         ));
         for (tail, expected) in [
@@ -1079,7 +1085,8 @@ mod tests {
                 discard,
                 next_start,
                 matched: false,
-            }) = program.raw_prefix_progress(&padding, 0, view, false)
+                ..
+            }) = program.raw_prefix_progress(&padding, 0, view, false, false)
             else {
                 panic!("the checked {scope:?} identity prefix should advance");
             };
@@ -1292,7 +1299,14 @@ mod tests {
             discard,
             next_start,
             matched: false,
-        }) = program.raw_prefix_progress(&padding, 0, InputScope::Raw.for_extension(""), false)
+            ..
+        }) = program.raw_prefix_progress(
+            &padding,
+            0,
+            InputScope::Raw.for_extension(""),
+            false,
+            false,
+        )
         else {
             panic!("rejected anchors must allow the checked prefix to advance");
         };

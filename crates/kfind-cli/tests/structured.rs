@@ -67,27 +67,7 @@ fn structured_summary_counts_physical_lines_and_stops_after_a_hit() {
 #[test]
 fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
     // The Smart phrase requires a component profile even when the POS lexicon is embedded.
-    let resources = tempfile::tempdir().unwrap();
-    let component = encode_component_resource(
-        COMPONENT_RESOURCE_SOURCE_DIGEST,
-        &[MecabSourceMorphologyEntry {
-            surface: "입력".to_owned(),
-            pos: "NNG".to_owned(),
-            left_id: 1,
-            right_id: 1,
-            word_cost: 0,
-            analysis_type: "*".to_owned(),
-            start_pos: "*".to_owned(),
-            end_pos: "*".to_owned(),
-            expression: "*".to_owned(),
-        }],
-    )
-    .unwrap();
-    std::fs::write(
-        resources.path().join("morphology-component-compact.kfc"),
-        component,
-    )
-    .unwrap();
+    let resources = component_fixture();
     let mut child = Command::new(env!("CARGO_BIN_EXE_kfind"))
         .arg("--data-dir")
         .arg(resources.path())
@@ -129,4 +109,64 @@ fn structured_stdin_preserves_decoded_source_context_and_line_numbers() {
     assert_eq!(json[1]["spans"][1]["surface"], "검증했다");
     assert_eq!(json[2]["line"], 4);
     assert_eq!(json[2]["context_kind"], "after");
+}
+
+#[test]
+fn precise_count_keeps_only_the_diagnostics_of_complete_source_lines() {
+    let resources = component_fixture();
+    let file = tempfile::NamedTempFile::new().unwrap();
+    let source = "사용자가 검증할 입력 ".repeat(4_000);
+    for (suffix, expected_count, expected_status, verification_limited) in [
+        ("", "1\n", 2, true),
+        ("\n\0", "1\n", 2, true),
+        ("\0", "0\n", 1, false),
+    ] {
+        std::fs::write(file.path(), format!("{source}{suffix}")).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_kfind"))
+            .arg("--data-dir")
+            .arg(resources.path())
+            .args([
+                "--embedded",
+                "--raw",
+                "--count",
+                "--precise",
+                "--",
+                "v:검증하다",
+            ])
+            .arg(file.path())
+            .output()
+            .unwrap();
+        let diagnostics = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(expected_status), "{diagnostics}");
+        assert_eq!(out.stdout, expected_count.as_bytes());
+        assert_eq!(
+            diagnostics.contains("verification-limit"),
+            verification_limited
+        );
+    }
+}
+
+fn component_fixture() -> tempfile::TempDir {
+    let resources = tempfile::tempdir().unwrap();
+    let component = encode_component_resource(
+        COMPONENT_RESOURCE_SOURCE_DIGEST,
+        &[MecabSourceMorphologyEntry {
+            surface: "입력".to_owned(),
+            pos: "NNG".to_owned(),
+            left_id: 1,
+            right_id: 1,
+            word_cost: 0,
+            analysis_type: "*".to_owned(),
+            start_pos: "*".to_owned(),
+            end_pos: "*".to_owned(),
+            expression: "*".to_owned(),
+        }],
+    )
+    .unwrap();
+    std::fs::write(
+        resources.path().join("morphology-component-compact.kfc"),
+        component,
+    )
+    .unwrap();
+    resources
 }

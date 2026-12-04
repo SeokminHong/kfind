@@ -28,6 +28,7 @@ pub enum RawPrefixProgress {
         discard: usize,
         next_start: usize,
         matched: bool,
+        verification: SearchStatus,
     },
 }
 
@@ -197,6 +198,7 @@ impl SearchProgram {
         at: usize,
         view: InputView,
         line_counted: bool,
+        first_match_only: bool,
     ) -> Option<RawPrefixProgress> {
         if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n')) {
             return None;
@@ -209,29 +211,74 @@ impl SearchProgram {
             return None;
         }
         let atoms = plan.atoms.len();
-        let diagnostics = SearchDiagnostics::default();
-        let first = if advanced {
+        if advanced {
             // Recovery and precision can follow a repaired token into a
             // sentence window in either direction.
             let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
             halo = halo.checked_add(sentence.checked_mul(2)?)?;
+        }
+        // Reserve the maximum phrase width beyond a committed start. A Raw
+        // gap counts Unicode scalars, each of which can occupy four bytes.
+        let frontier = || {
+            let gap_bytes = plan
+                .phrase_policy
+                .max_gap
+                .checked_mul(atoms - 1)?
+                .checked_mul(4)?;
+            let width = halo.checked_mul(atoms)?.checked_add(gap_bytes)?;
+            let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
+            // The selector can enumerate starts in the retained left context.
+            // Preserve its selection reach before the first eligible start.
+            let overlap = if raw && !advanced {
+                halo
+            } else {
+                halo.checked_add(width)?
+            };
+            let discard = source.floor_char_boundary(next_start.checked_sub(overlap)?);
+            (discard > 0 && next_start > at).then_some((discard, next_start))
+        };
+        let offset = view.source_offset();
+        #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+        let scoped = raw
+            && !first_match_only
+            && self
+                .advanced
+                .as_ref()
+                .is_some_and(|advanced| advanced.scopes_verification());
+        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
+        let scoped = false;
+        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
+        let _ = first_match_only;
+        #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+        let diagnostics = if scoped {
+            let (_, next_start) = frontier()?;
+            SearchDiagnostics::with_verification_starts(offset + at..offset + next_start)
+        } else {
+            SearchDiagnostics::default()
+        };
+        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
+        let diagnostics = SearchDiagnostics::default();
+        let (first, verification) = if advanced {
             let mut first = None;
             let (_, status) = self.visit_spans(source, view.raw_pass(), &diagnostics, |span| {
-                if span.start < at {
+                if span.start < offset + at {
                     return true;
                 }
-                first = Some(span);
+                first = Some(span.start - offset..span.end - offset);
                 false
             });
-            if status != SearchStatus::Complete {
+            if status != SearchStatus::Complete && !scoped {
                 return Some(RawPrefixProgress::NeedsLaterBoundary);
             }
-            first
+            (first, status)
         } else if line_counted {
-            None
+            (None, SearchStatus::Complete)
         } else {
-            self.standard
-                .find_span_at_with_diagnostics(source.as_bytes(), at, &diagnostics)
+            (
+                self.standard
+                    .find_span_at_with_diagnostics(source.as_bytes(), at, &diagnostics),
+                SearchStatus::Complete,
+            )
         };
         if diagnostics.structural_verification_incomplete() {
             return None;
@@ -243,34 +290,15 @@ impl SearchProgram {
         if raw && matched && !advanced {
             return Some(RawPrefixProgress::Match);
         }
-        // Reserve the full possible match to the right of the committed starts.
-        // A Raw gap counts Unicode scalars. Each can use four UTF-8 bytes.
-        let gap_bytes = plan
-            .phrase_policy
-            .max_gap
-            .checked_mul(atoms - 1)?
-            .checked_mul(4)?;
-        let width = halo.checked_mul(atoms)?.checked_add(gap_bytes)?;
-        let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
-        // The projection visitor can enumerate discarded starts in the retained
-        // left context. Keep its entire selection reach before the first new
-        // start, so a hit at a synthetic edge cannot cover an eligible hit.
-        let overlap = if raw && !advanced {
-            halo
-        } else {
-            halo.checked_add(width)?
-        };
-        let discard = source.floor_char_boundary(next_start.checked_sub(overlap)?);
-        if discard == 0
-            || next_start <= at
-            || (!matched && first.is_some_and(|matched| matched.start < next_start))
-        {
+        let (discard, next_start) = frontier()?;
+        if !matched && first.is_some_and(|matched| matched.start < next_start) {
             return None;
         }
         Some(RawPrefixProgress::Advance {
             discard,
             next_start,
             matched,
+            verification,
         })
     }
 
