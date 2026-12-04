@@ -37,6 +37,8 @@ The native CLI emits verified matches and reports the file path and incomplete v
 
 When local Markdown searches may leave presentation across regions unresolved, the CLI reports `presentation-limit` on standard error and returns exit status 2. Auto emits verified physical and presentation matches. Text emits verified presentation matches.
 
+The native CLI's `--count` and `--quiet` search plain-text segments as they arrive when matches and morphological context stay within segment boundaries. `--count` counts a matching source line once across segments. Line and context output preserves the requested source ranges.
+
 ## npm CLI [#npm]
 
 On Node.js 20 or later, `@kfind/kfind` installs the `kfind` command. It supports `--exact`, `--broad`, `--derived`, `--literal`, `--max-gap`, and `--json`. Use a query tag such as `v:걷다` to specify a part of speech.

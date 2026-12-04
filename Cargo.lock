@@ -784,11 +784,14 @@ name = "kfind-search"
 version = "2.0.0"
 dependencies = [
  "crossbeam-channel",
+ "encoding_rs",
+ "encoding_rs_io",
  "grep-matcher",
  "grep-searcher",
  "ignore",
  "kfind-matcher",
  "kfind-query",
+ "memchr",
 ]
 
 [[package]]

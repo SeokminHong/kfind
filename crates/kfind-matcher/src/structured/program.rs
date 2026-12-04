@@ -386,6 +386,73 @@ impl SearchProgram {
         )
     }
 
+    /// Returns a boundary inside a physical line when a neutral run separates
+    /// candidate verification on both sides. The returned prefix is searchable
+    /// in isolation and the caller can keep the suffix for the next read.
+    #[must_use]
+    pub fn independent_summary_boundary(&self, line: &str, view: InputView) -> Option<usize> {
+        let plan = self.standard.plan();
+        if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
+            || !view.is_plain_line(line, plan.explicit_literal)
+        {
+            return None;
+        }
+        // The guard must also survive presentation whitespace normalization.
+        // A run of unchanged ASCII letters preserves the scalar gap and can
+        // contain neither a canonical decomposition nor a fused Hangul ending.
+        let context = self.standard.source_boundary_halo();
+        let gap = if plan.atoms.len() > 1 {
+            plan.phrase_policy.max_gap
+        } else {
+            0
+        };
+        let required = context.checked_mul(2)?.checked_add(gap)?.checked_add(1)?;
+        let bytes = line.as_bytes();
+        // Count letters so collapsing runs of spaces cannot shrink the gap.
+        let mut letters = 0;
+        let mut end = bytes.len();
+        for (index, &byte) in bytes.iter().enumerate().rev() {
+            if byte.is_ascii_alphabetic() {
+                letters += 1;
+            } else if byte != b' ' {
+                letters = 0;
+                end = index;
+            }
+            if letters == required {
+                let guard = &bytes[index..end];
+                if self.summary_guard_is_clear(guard) {
+                    return guard
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, byte)| byte.is_ascii_alphabetic())
+                        .nth(required / 2)
+                        .map(|(midpoint, _)| index + midpoint);
+                }
+                letters = 0;
+                end = index;
+            }
+        }
+        None
+    }
+
+    fn summary_guard_is_clear(&self, guard: &[u8]) -> bool {
+        let canonical = self
+            .standard
+            .anchor_engine()
+            .hits(guard, 0)
+            .next()
+            .is_some();
+        #[cfg(feature = "robust")]
+        if self
+            .advanced
+            .as_ref()
+            .is_some_and(|advanced| advanced.has_recovery_anchor(guard))
+        {
+            return false;
+        }
+        !canonical
+    }
+
     #[must_use]
     pub fn independent_comment_prefix(&self, source: &str, view: InputView) -> usize {
         if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {

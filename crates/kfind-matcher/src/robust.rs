@@ -178,6 +178,15 @@ impl RecoveryPlanState {
 }
 
 impl RobustMatcher {
+    pub(crate) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
+        if let RecoveryPlanState::Ready(plan) = &self.recovery
+            && let Some(anchors) = &plan.anchors
+        {
+            return anchors.hits(source, 0).next().is_some();
+        }
+        false
+    }
+
     pub fn new(
         matcher: impl Into<Arc<MorphMatcher>>,
         policy: RobustnessPolicy,

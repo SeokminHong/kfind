@@ -27,6 +27,13 @@ enum AdvancedMatcher {
 }
 
 impl AdvancedSearch {
+    pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
+        match &self.matcher {
+            AdvancedMatcher::Single(matcher) => matcher.has_recovery_anchor(source),
+            AdvancedMatcher::Compound(matcher) => matcher.has_recovery_anchor(source),
+        }
+    }
+
     pub fn new(
         matcher: Arc<MorphMatcher>,
         component: Option<Arc<ComponentResource>>,
