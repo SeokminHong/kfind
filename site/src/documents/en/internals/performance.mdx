@@ -92,7 +92,7 @@ With recovery off, Precise verifies standard candidates as they arrive. Compound
 
 Fuzzy and Precise searches in Raw and plain identity regions advance by verified candidate starts and recovery anchors. Once both sides have the verifier's full analysis reach, the search retains its count and diagnostics while the decoder releases earlier source bytes. If a NUL byte invalidates the open line, the search discards its provisional data.
 
-Verification can also batch at logical line breaks established by presentation processing. Results and evidence from each batch use absolute source offsets and source fragments. [Recovery and precision measurements on formatted input](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-projected-verification-batches.md)
+Verification can also batch at logical line breaks established by presentation processing. Results and evidence from each batch use absolute source offsets and source fragments. On long single lines, Auto Fuzzy and Precise use the Raw verification frontier to prepare physical matches in batches and merge them as presentation results arrive. [Recovery and precision measurements on formatted input](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-projected-verification-batches.md)
 
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 

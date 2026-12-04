@@ -497,6 +497,26 @@ impl SearchProgram {
         details: ProjectionDetails,
         emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
+        #[cfg(feature = "robust")]
+        if self.is_advanced()
+            && self.standard.line_terminator() == Some(LineTerminator::byte(b'\n'))
+            && source.len() > raw_windows::READ_BYTES
+            && !source.strip_suffix('\n').unwrap_or(source).contains('\n')
+        {
+            return raw_windows::merge(self, source, raw, regions, diagnostics, details, emit);
+        }
+        self.merge_formatted_regions(source, raw, regions, diagnostics, details, emit)
+    }
+
+    fn merge_formatted_regions<'source>(
+        &self,
+        source: &'source str,
+        raw: InputView,
+        regions: &mut dyn Iterator<Item = (&'source str, InputView)>,
+        diagnostics: &SearchDiagnostics,
+        details: ProjectionDetails,
+        emit: &mut dyn FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus) {
         let mut formatted_status = self.initial_status();
         let mut formatted = regions
             .flat_map(|(region, presentation)| {
@@ -716,6 +736,9 @@ impl SearchProgram {
 fn guard_letter(character: char) -> bool {
     character.is_alphabetic() && !matches!(character, '\u{1100}'..='\u{11ff}')
 }
+
+#[cfg(feature = "robust")]
+mod raw_windows;
 
 fn raw_char_boundary(source: &[u8], position: usize) -> usize {
     let mut boundary = position;

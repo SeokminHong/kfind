@@ -53,6 +53,15 @@ impl SearchDiagnostics {
     }
 
     #[cfg(feature = "robust")]
+    pub(crate) fn for_verification_starts(&self, mut starts: Range<usize>) -> Self {
+        if let Some(outer) = &self.verification_starts {
+            starts.start = starts.start.max(outer.start);
+            starts.end = starts.end.min(outer.end);
+        }
+        Self::with_verification_starts(starts)
+    }
+
+    #[cfg(feature = "robust")]
     pub(crate) fn observes_verification_start(&self, at: impl FnOnce() -> usize) -> bool {
         self.verification_starts
             .as_ref()
