@@ -66,16 +66,21 @@ pub(super) struct QueuedBytes {
 
 impl QueuedBytes {
     fn reserve(used: &Arc<AtomicUsize>, bytes: usize) -> Option<Self> {
-        used.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-            current
+        let mut current = used.load(Ordering::Relaxed);
+        loop {
+            let next = current
                 .checked_add(bytes)
-                .filter(|&total| total <= QUEUED_SOURCE_BYTES)
-        })
-        .ok()?;
-        Some(Self {
-            used: Arc::clone(used),
-            bytes,
-        })
+                .filter(|&total| total <= QUEUED_SOURCE_BYTES)?;
+            match used.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => {
+                    return Some(Self {
+                        used: Arc::clone(used),
+                        bytes,
+                    });
+                }
+                Err(observed) => current = observed,
+            }
+        }
     }
 }
 
