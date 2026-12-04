@@ -197,7 +197,7 @@ impl InputView {
                     } else {
                         let end =
                             markdown::independent_local_prefix(source, self.preserve_plain_lines);
-                        if comments::can_restart_markdown(&source[..end]) {
+                        if comments::can_restart_markdown(&source[..end], None) {
                             end
                         } else {
                             0
@@ -242,6 +242,19 @@ impl InputView {
                 && markdown::is_independent_line(text)
     }
 
+    pub(super) fn independent_plain_sentence(self, source: &str, literal: bool) -> Option<usize> {
+        if !literal && (self.auto || self.format == InputFormat::Markdown) {
+            let end = markdown::independent_plain_prefix(source);
+            if end != 0
+                && (!self.auto
+                    || comments::can_restart_markdown(&source[..end], self.auto_comment_hint()))
+            {
+                return Some(end);
+            }
+        }
+        None
+    }
+
     pub(super) fn fits_parser_budget(self, source: &str) -> bool {
         self.format != InputFormat::Markdown
             || markdown::fits_parser_budget(source, self.line_local)
@@ -271,10 +284,7 @@ impl InputView {
         self,
         source: &str,
     ) -> impl Iterator<Item = (Range<usize>, Self)> + '_ {
-        let hint = match self.format {
-            InputFormat::Raw | InputFormat::Markdown => None,
-            format => Some(format),
-        };
+        let hint = self.auto_comment_hint();
         let scan_comments = hint.is_some() || source.as_bytes().contains(&b'/');
         let plain = (!scan_comments).then_some((0..source.len(), InputFormat::Markdown));
         let sections = scan_comments.then(|| comments::auto_sections(source, hint));
@@ -304,6 +314,13 @@ impl InputView {
                     },
                 )
             })
+    }
+
+    fn auto_comment_hint(self) -> Option<InputFormat> {
+        match self.format {
+            InputFormat::Raw | InputFormat::Markdown => None,
+            format => Some(format),
+        }
     }
 
     pub fn visit<B>(

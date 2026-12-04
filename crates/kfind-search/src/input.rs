@@ -948,6 +948,79 @@ mod tests {
     }
 
     #[test]
+    fn presentation_summaries_stream_plain_sentences_and_keep_later_wrapped_matches() {
+        let program = matcher("n:사용자 v:검증하다");
+        let padding = "기록이다.”\u{a0} ".repeat(8_000);
+        let source = format!(
+            "사용자 검증했다. {padding}사용자.\t검증했다. {padding}본문이다.\r\n\r\n**사용자**\r\n*검증*했다."
+        );
+        for scope in [InputScope::Auto, InputScope::Text] {
+            let options = InputOptions {
+                format: InputFormatSelection::Scope(scope),
+                ..InputOptions::default()
+            };
+            let path = PathBuf::from("<stdin>");
+            let expected =
+                search_reader(&program, path.clone(), source.as_bytes(), options).unwrap();
+            assert_eq!(expected.matching_lines, 2);
+            assert_eq!(expected.progress.enumeration, SearchEnumeration::Complete);
+            assert!(!expected.progress.presentation_limited);
+            let summary = search_reader(
+                &program,
+                path,
+                source.as_bytes(),
+                InputOptions {
+                    capture_records: false,
+                    ..options
+                },
+            )
+            .unwrap();
+            assert_eq!(summary.matching_lines, expected.matching_lines);
+            assert_eq!(summary.progress, expected.progress);
+        }
+    }
+
+    #[test]
+    fn auto_keeps_unsettled_raw_candidates_and_open_presentation_at_sentence_cuts() {
+        let program = matcher("n:사용자 v:검증하다");
+        let prose = "다른 사용자. ".repeat(11_000);
+        let source = format!("{prose}검증했다.");
+        let auto = InputScope::Auto.for_extension("rs");
+        let text = InputScope::Text.for_extension("md");
+        assert_eq!(
+            program.independent_summary_boundary(&source, auto, false),
+            None
+        );
+        assert!(
+            program
+                .independent_summary_boundary(&source, text, false)
+                .is_some()
+        );
+        let summary = search_reader(
+            &program,
+            PathBuf::from("source.rs"),
+            source.as_bytes(),
+            InputOptions {
+                format: InputFormatSelection::Scope(InputScope::Auto),
+                capture_records: false,
+                ..InputOptions::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(summary.matching_lines, 1);
+        assert_eq!(summary.progress.enumeration, SearchEnumeration::Complete);
+
+        for opening in ["본문에 r\"", "본문에 /* "] {
+            let source = format!("{opening}{prose}");
+            assert_eq!(
+                program.independent_summary_boundary(&source, auto, true),
+                None,
+                "{opening}",
+            );
+        }
+    }
+
+    #[test]
     fn summaries_keep_compound_gaps_and_morphology_inside_long_unicode_lines() {
         let token = "본문".repeat(35_000);
         let actual = "사용자가 입력을 검증했다.";
@@ -977,8 +1050,8 @@ mod tests {
         let raw = InputScope::Raw.for_extension("");
         let auto = InputScope::Auto.for_extension("");
         assert_eq!(
-            quoted.independent_summary_boundary(&candidates, raw),
-            quoted.independent_summary_boundary(&candidates, auto),
+            quoted.independent_summary_boundary(&candidates, raw, false),
+            quoted.independent_summary_boundary(&candidates, auto, false),
         );
         let text = format!("{candidates}사용자.");
         let result = search_reader(

@@ -20,6 +20,35 @@ pub(super) fn is_sentence_word(ch: char) -> bool {
 }
 
 impl SentenceText {
+    /// Finds the last restart within a top-level plain sentence sequence.
+    pub(super) fn independent_plain_prefix(source: &str, max: usize) -> usize {
+        if !source.starts_with(is_sentence_word) {
+            return 0;
+        }
+        let mut sentence = Self::default();
+        let mut after_sentence_space = false;
+        let mut boundary = 0;
+        for (offset, ch) in source.char_indices() {
+            if offset > max || matches!(ch, '\r' | '\n') {
+                break;
+            }
+            if ch.is_whitespace() {
+                after_sentence_space |= sentence.after_stop;
+            } else {
+                if after_sentence_space && is_sentence_word(ch) {
+                    boundary = offset;
+                }
+                after_sentence_space = false;
+                // An opening delimiter can change the projection to its right.
+                if matches!(ch, '*' | '_' | '~' | '[' | '`' | '<' | '&' | '\\' | '|') {
+                    break;
+                }
+            }
+            sentence.observe(ch);
+        }
+        boundary
+    }
+
     pub(super) fn source(&mut self, region: &mut RegionBuilder<'_>, range: Range<usize>) {
         let text = region.slice(range.clone());
         let mut start = range.start;

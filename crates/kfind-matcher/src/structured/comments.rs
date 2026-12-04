@@ -97,10 +97,13 @@ pub(super) fn auto_sections(
     })
 }
 
-pub(super) fn can_restart_markdown(source: &str) -> bool {
-    let mut lexer = Comments::for_auto(source, None);
+pub(super) fn can_restart_markdown(source: &str, hint: Option<InputFormat>) -> bool {
+    let mut lexer = Comments::for_auto(source, hint);
     while let Some(comment) = lexer.next() {
-        if comment.is_unhinted_auto_comment(source) || !comment.ends_before_unknown_input(&lexer) {
+        if hint.is_some()
+            || comment.is_unhinted_auto_comment(source)
+            || !comment.ends_before_unknown_input(&lexer)
+        {
             return false;
         }
     }
@@ -641,9 +644,9 @@ impl<'a> Comments<'a> {
 
     fn skip_delimited(&mut self, open: usize, close: &str) {
         let from = self.at + open;
-        self.at = self.source[from..]
-            .find(close)
-            .map_or(self.source.len(), |index| from + index + close.len());
+        let end = self.source[from..].find(close);
+        self.pending_delimiter = end.is_none();
+        self.at = end.map_or(self.source.len(), |index| from + index + close.len());
     }
 
     fn line(&mut self, marker: &str) -> Comment<'a> {

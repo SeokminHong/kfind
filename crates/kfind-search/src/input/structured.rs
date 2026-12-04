@@ -83,13 +83,25 @@ pub(super) fn search(
         let independent = independent.or_else(|| {
             if summary && line_end == 0 && !raw_bytes {
                 matcher
-                    .independent_summary_boundary(source, format)
+                    .independent_summary_boundary(
+                        source,
+                        format,
+                        state.position.tail_line != OpenLine::Unmatched,
+                    )
                     .map(|end| (end, format))
             } else {
                 None
             }
         });
         if let Some((consumed, search_view)) = independent {
+            if line_end == 0
+                && state.position.tail_line == OpenLine::Counted
+                && !matcher.is_advanced()
+            {
+                // All matches in this independent prefix stay on the line
+                // whose count is already settled.
+                return PrefixAction::Discard(consumed);
+            }
             let batch = &source[..consumed];
             if !search_decoded(
                 matcher,
