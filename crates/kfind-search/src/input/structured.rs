@@ -71,6 +71,16 @@ pub(super) fn search(
     let raw_bytes = stream_raw && !matcher.is_advanced();
     let summary = !options.capture_records && (stream_raw || stream_presentation);
     let mut probe = |source: &str, line_end: usize| {
+        if summary
+            && options.stop_after_first_match
+            && line_end == 0
+            && matcher.confirmed_raw_match_in_prefix(source, format)
+        {
+            result.progress.enumeration = SearchEnumeration::Limited;
+            result.matching_lines = 1;
+            stopped = true;
+            return PrefixAction::Stop;
+        }
         let lines = &source[..line_end];
         let independent = if stream_raw && line_end > 0 {
             Some((line_end, format))

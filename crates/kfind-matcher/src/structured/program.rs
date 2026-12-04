@@ -144,6 +144,31 @@ impl SearchProgram {
         None
     }
 
+    /// Confirms a physical match whose verification cannot depend on unseen bytes.
+    #[must_use]
+    pub fn confirmed_raw_match_in_prefix(&self, source: &str, view: InputView) -> bool {
+        if !view.includes_raw_matches(self.standard.plan().explicit_literal)
+            || self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
+        {
+            return false;
+        }
+        let Some(confirmed_end) = source
+            .len()
+            .checked_sub(self.standard.source_boundary_halo())
+        else {
+            return false;
+        };
+        let diagnostics = SearchDiagnostics::default();
+        let mut confirmed = false;
+        let (_, status) = self.visit_spans(source, view.raw_pass(), &diagnostics, |span| {
+            confirmed = span.end <= confirmed_end;
+            false
+        });
+        confirmed
+            && status == SearchStatus::Complete
+            && !diagnostics.structural_verification_incomplete()
+    }
+
     pub fn visit_matches(
         &self,
         source: &str,

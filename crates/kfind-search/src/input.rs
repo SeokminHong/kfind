@@ -1012,6 +1012,51 @@ mod tests {
     }
 
     #[test]
+    fn quiet_confirms_dense_early_matches_and_waits_at_a_cut_token() {
+        let input = "길을 걸었다. ".repeat(12_000);
+        for scope in [InputScope::Auto, InputScope::Raw] {
+            let options = InputOptions {
+                encoding: InputEncoding::Utf8,
+                format: InputFormatSelection::Scope(scope),
+                capture_records: false,
+                stop_after_first_match: true,
+                ..InputOptions::default()
+            };
+            let mut reader = io::Cursor::new(input.as_bytes());
+            let result = search_reader(
+                &matcher("v:걷다"),
+                PathBuf::from("<stdin>"),
+                &mut reader,
+                options,
+            )
+            .unwrap();
+            assert_eq!(result.matching_lines, 1, "{scope:?}");
+            assert_eq!(result.progress.enumeration, SearchEnumeration::Limited);
+            assert!(
+                reader.position() < (input.len() / 2) as u64,
+                "{scope:?} read {} bytes",
+                reader.position()
+            );
+
+            let token = "사용자";
+            let source = format!(
+                "{} {token}문서 {}",
+                "z".repeat(65_535 - token.len()),
+                "z".repeat(80_000)
+            );
+            let result = search_reader(
+                &matcher("n:사용자"),
+                PathBuf::from("<stdin>"),
+                source.as_bytes(),
+                options,
+            )
+            .unwrap();
+            assert_eq!(result.matching_lines, 0, "{scope:?}");
+            assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
+        }
+    }
+
+    #[test]
     fn raw_reader_preserves_alternate_routes_with_details() {
         let matcher = matcher("(n:길 v:걷다) | (lit:길을 v:걷다)");
         let search = |capture_details| {

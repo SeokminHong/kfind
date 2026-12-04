@@ -7,9 +7,9 @@ use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
-pub(super) use chunks::independent_prefix;
 pub(super) use chunks::{LocalSyntax, changes_whitespace, local_batches};
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
+pub(super) use chunks::{fenced_block_end, independent_prefix};
 
 const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)

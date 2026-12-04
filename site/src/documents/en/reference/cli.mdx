@@ -37,8 +37,10 @@ The native CLI emits verified matches and reports the file path and incomplete v
 
 When local Markdown searches may leave presentation across regions unresolved, the CLI reports `presentation-limit` on standard error and returns exit status 2. Auto emits verified physical and presentation matches. Text emits verified presentation matches.
 A local search reports completion when presentation boundaries and references can be verified within regions split by blank lines.
+With no format hint, Auto uses blank lines to bound inline presentation and preserves a root code fence through its closing delimiter.
 
 The native CLI's `--count` and `--quiet` search plain-text segments as they arrive when matches and morphological context stay within segment boundaries. `--count` counts a matching source line once across segments. Line and context output preserves the requested source ranges.
+In scopes that include physical matches, `--quiet` and `--files-with-matches` can stop before the line ends once the following context verifies a match.
 
 ## npm CLI [#npm]
 

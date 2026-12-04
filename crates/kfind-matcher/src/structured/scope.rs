@@ -230,6 +230,10 @@ impl InputView {
         (literal && !self.restrict_to_comments) || (!self.auto && self.format == InputFormat::Raw)
     }
 
+    pub(super) fn includes_raw_matches(self, literal: bool) -> bool {
+        self.auto || self.uses_raw_source(literal)
+    }
+
     pub(super) fn is_plain_line(self, source: &str, literal: bool) -> bool {
         let text = source.trim_start_matches(' ');
         self.uses_raw_source(literal)

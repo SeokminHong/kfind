@@ -120,6 +120,35 @@ impl Fence {
     }
 }
 
+pub(in super::super) fn fenced_block_end(source: &str, marker: usize) -> Option<(usize, bool)> {
+    let margin_start = marker.saturating_sub(4);
+    let margin = &source.as_bytes()[margin_start..marker];
+    let line_start = margin
+        .iter()
+        .rposition(|&byte| byte == b'\n')
+        .map(|offset| margin_start + offset + 1)
+        .or_else(|| (margin_start == 0).then_some(0))?;
+    if !source.as_bytes()[line_start..marker]
+        .iter()
+        .all(|&byte| byte == b' ')
+    {
+        return None;
+    }
+    let mut lines = source[line_start..].split_inclusive('\n');
+    let opening = lines.next()?;
+    let block @ Block::Code(_) = Block::open(opening.trim_end_matches(['\r', '\n']))? else {
+        return None;
+    };
+    let mut end = line_start + opening.len();
+    for line in lines {
+        end += line.len();
+        if block.closes(line) {
+            return Some((end, true));
+        }
+    }
+    Some((source.len(), false))
+}
+
 /// Retains root block state across parser windows.
 pub(in super::super) fn local_batches(
     source: &str,
