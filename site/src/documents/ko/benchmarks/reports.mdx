@@ -93,6 +93,10 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
 
 64 MiB 희소 Markdown에서 앞뒤 네 줄을 포함한 JSON Lines 29개가 두 빌드에서 바이트 단위로 일치했습니다. 최초 출력 시간은 1,197.67 ms에서 53.64 ms, 최대 RSS는 136.09 MiB에서 65.81 MiB로 줄었습니다. 같은 보고서에 구두점 없는 256 MiB 한글 단일 행의 요약 검색도 포함됩니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-input-context.md)
 
+## 밀집 단일 행의 조기 종료 [#dense-first-match]
+
+32 MiB의 밀집 단일 행에서 Auto quiet가 첫 일치를 확인하기까지 읽은 입력은 33,554,412바이트에서 73,728바이트로 줄었습니다. 같은 입력의 Raw count는 한 줄을 반환했고 최대 RSS는 101.09 MiB에서 63.47 MiB로 줄었습니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-local-delimiters.md)
+
 ## 원시 관측의 범위 [#retention]
 
 원본 보고서에는 집계에 사용한 원시 관측과 실행별 분산이 포함됩니다. 서로 다른 입력이나 환경에서 얻은 수치는 각각의 보고서 안에서 해석합니다.

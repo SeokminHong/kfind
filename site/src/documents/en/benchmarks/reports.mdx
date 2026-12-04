@@ -93,6 +93,10 @@ Both builds counted one matching line at each sparse single-line input size of 1
 
 Both builds emitted the same 29 JSON Lines records from sparse 64 MiB Markdown with four lines of context on each side. Time to first output fell from 1,197.67 ms to 53.64 ms, and peak RSS fell from 136.09 MiB to 65.81 MiB. The report also covers summary searches on a 256 MiB Hangul line with no punctuation. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-input-context.md)
 
+## Early termination on dense single lines [#dense-first-match]
+
+On a dense 32 MiB single line, Auto quiet read 73,728 bytes before confirming the first match, down from 33,554,412 bytes. Raw count returned one line from the same input, and its peak RSS fell from 101.09 MiB to 63.47 MiB. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-local-delimiters.md)
+
 ## Raw observations [#retention]
 
 The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.

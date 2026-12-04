@@ -1,0 +1,270 @@
+{
+  "bytes": 33554412,
+  "sha256": "03b4574481d29e8eff7e12901cf8cee827630b5ce27221606904f11961bd875e",
+  "observations": {
+    "raw_quiet": {
+      "baseline": [
+        {
+          "ms": 1236.459708,
+          "rss": 105955328,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1254.114959,
+          "rss": 105938944,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1256.7105,
+          "rss": 106004480,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1236.504791,
+          "rss": 105922560,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1236.012458,
+          "rss": 105889792,
+          "input_bytes_read": 33554412,
+          "status": 0
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 53.069542,
+          "rss": 66404352,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 54.424625,
+          "rss": 66437120,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 53.742666,
+          "rss": 66469888,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 52.349792,
+          "rss": 66469888,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 52.126875,
+          "rss": 66420736,
+          "input_bytes_read": 73728,
+          "status": 0
+        }
+      ]
+    },
+    "auto_quiet": {
+      "baseline": [
+        {
+          "ms": 1356.825125,
+          "rss": 105971712,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1358.027667,
+          "rss": 105922560,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1361.7675,
+          "rss": 105873408,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1359.304667,
+          "rss": 105840640,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 1365.687166,
+          "rss": 105889792,
+          "input_bytes_read": 33554412,
+          "status": 0
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 51.932583,
+          "rss": 66486272,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 52.131,
+          "rss": 66502656,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 51.982792,
+          "rss": 66404352,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 54.423458,
+          "rss": 66486272,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 54.359084,
+          "rss": 66486272,
+          "input_bytes_read": 73728,
+          "status": 0
+        }
+      ]
+    },
+    "text_quiet": {
+      "baseline": [
+        {
+          "ms": 220.599375,
+          "rss": 106184704,
+          "input_bytes_read": 33554412,
+          "status": 2
+        },
+        {
+          "ms": 217.894625,
+          "rss": 106135552,
+          "input_bytes_read": 33554412,
+          "status": 2
+        },
+        {
+          "ms": 226.249709,
+          "rss": 106168320,
+          "input_bytes_read": 33554412,
+          "status": 2
+        },
+        {
+          "ms": 226.281167,
+          "rss": 106119168,
+          "input_bytes_read": 33554412,
+          "status": 2
+        },
+        {
+          "ms": 224.307917,
+          "rss": 106102784,
+          "input_bytes_read": 33554412,
+          "status": 2
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 52.637625,
+          "rss": 67125248,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 52.673125,
+          "rss": 67125248,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 54.834167,
+          "rss": 67026944,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 55.789541,
+          "rss": 67141632,
+          "input_bytes_read": 73728,
+          "status": 0
+        },
+        {
+          "ms": 54.596292,
+          "rss": 67141632,
+          "input_bytes_read": 73728,
+          "status": 0
+        }
+      ]
+    },
+    "raw_count": {
+      "baseline": [
+        {
+          "ms": 5531.56825,
+          "rss": 105988096,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 5442.572791,
+          "rss": 106004480,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 5409.186625,
+          "rss": 106020864,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 5432.364167,
+          "rss": 106004480,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 5458.483917,
+          "rss": 106102784,
+          "input_bytes_read": 33554412,
+          "status": 0
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 57.264375,
+          "rss": 66617344,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 55.290792,
+          "rss": 66519040,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 54.885625,
+          "rss": 66551808,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 55.646458,
+          "rss": 66666496,
+          "input_bytes_read": 33554412,
+          "status": 0
+        },
+        {
+          "ms": 55.145417,
+          "rss": 66535424,
+          "input_bytes_read": 33554412,
+          "status": 0
+        }
+      ]
+    }
+  }
+}
