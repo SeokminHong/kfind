@@ -65,6 +65,7 @@ Auto and Comments begin the next segment of a line-comment run at the end of an 
 `--count` counts physical lines from match ranges. `--quiet` and `--files-with-matches` stop reading once a verified
 match in an independent region satisfies the request. These modes work directly with ranges.
 For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.
+In Text scope, the reader tracks the closing line of an HTML comment that starts an independent top-level Markdown region across input chunks. It reads comment lines from the source-range store when context output includes them.
 Across independent regions, it retains the requested leading lines and tracks the trailing context still due.
 The CLI flushes the first result record to the output stream immediately.
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,

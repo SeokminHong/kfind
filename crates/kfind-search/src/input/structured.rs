@@ -74,6 +74,11 @@ pub(super) fn search(
     let capture_raw = raw_bytes && options.capture_records;
     let capture_advanced_raw = stream_raw && matcher.is_advanced() && options.capture_records;
     let summary = !options.capture_records && (stream_raw || stream_presentation);
+    let mut html_comment = RootHtmlComment::default();
+    let stream_root_comments = options.format == InputFormatSelection::Scope(InputScope::Text)
+        && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'))
+        && !stream_raw;
+    let mut markdown_root = stream_root_comments;
     let mut probe = |bytes: &[u8],
                      line_end: usize,
                      offset: usize,
@@ -167,6 +172,30 @@ pub(super) fn search(
             }
         };
         let lines = &source[..line_end];
+        if let Some(consumed) = html_comment.hidden_prefix(source, markdown_root, true) {
+            let batch = &source[..consumed];
+            markdown_root = !html_comment.is_open();
+            if !search_decoded(
+                matcher,
+                InputBatch {
+                    source: batch,
+                    view: None,
+                    more: true,
+                },
+                options,
+                &mut state,
+                store.as_deref(),
+                &mut emit,
+                &mut result,
+            ) {
+                stopped = true;
+                return PrefixAction::Stop;
+            }
+            if let Err(error) = state.advance_capture(batch, store) {
+                return PrefixAction::Error(error.into());
+            }
+            return PrefixAction::Discard(consumed);
+        }
         if options.capture_records
             && line_end == 0
             && (capture_advanced_raw || format.permits_identity_progress(source))
@@ -238,6 +267,7 @@ pub(super) fn search(
                             state.position.tail_line = OpenLine::Counted;
                         }
                         state.position.raw_start = offset + next_start;
+                        markdown_root = false;
                         return PrefixAction::Discard(discard);
                     }
                 }
@@ -266,6 +296,7 @@ pub(super) fn search(
         });
         if let Some((consumed, search_view)) = independent {
             state.position.prefix_probe_deferred = false;
+            markdown_root = stream_root_comments && source[..consumed].ends_with('\n');
             if line_end == 0
                 && state.position.tail_line == OpenLine::Counted
                 && !matcher.is_advanced()
@@ -279,7 +310,7 @@ pub(super) fn search(
                 matcher,
                 InputBatch {
                     source: batch,
-                    view: search_view,
+                    view: Some(search_view),
                     more: true,
                 },
                 options,
@@ -291,17 +322,8 @@ pub(super) fn search(
                 stopped = true;
                 return PrefixAction::Stop;
             }
-            if options.capture_records {
-                state.position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
-                if let Some(end) = batch.rfind('\n') {
-                    state.position.line_start = offset + end + 1;
-                    if let Err(error) = store
-                        .expect("record capture retains decoded source")
-                        .release_before(state.position.line_start)
-                    {
-                        return PrefixAction::Error(error.into());
-                    }
-                }
+            if let Err(error) = state.advance_capture(batch, store) {
+                return PrefixAction::Error(error.into());
             }
             return PrefixAction::Discard(consumed);
         }
@@ -381,7 +403,7 @@ pub(super) fn search(
         );
         return Ok(result);
     }
-    let source = match std::str::from_utf8(&bytes) {
+    let mut source = match std::str::from_utf8(&bytes) {
         Ok(source) => source,
         Err(_) if raw_bytes => {
             raw::summarize_bytes(matcher, &bytes, &mut state.position, options, &mut result);
@@ -389,11 +411,33 @@ pub(super) fn search(
         }
         Err(error) => return Err(InputSearchError::Encoding(error.to_string())),
     };
+    if let Some(consumed) = html_comment.hidden_prefix(source, markdown_root, false) {
+        let (hidden, visible) = source.split_at(consumed);
+        if !search_decoded(
+            matcher,
+            InputBatch {
+                source: hidden,
+                view: None,
+                more: !visible.is_empty(),
+            },
+            options,
+            &mut state,
+            store.as_ref(),
+            &mut emit,
+            &mut result,
+        ) || visible.is_empty()
+        {
+            return Ok(result);
+        }
+        state.advance_capture(hidden, store.as_mut())?;
+        state.position.bytes += consumed;
+        source = visible;
+    }
     search_decoded(
         matcher,
         InputBatch {
             source,
-            view: format,
+            view: Some(format),
             more: false,
         },
         options,
@@ -410,6 +454,81 @@ struct BatchState {
     position: BatchPosition,
     context: ContextBuffer,
     pending: Option<Pending>,
+}
+
+impl BatchState {
+    fn advance_capture(
+        &mut self,
+        batch: &str,
+        store: Option<&mut SourceStore>,
+    ) -> std::io::Result<()> {
+        if let Some(store) = store {
+            self.position.lines += memchr::memchr_iter(b'\n', batch.as_bytes()).count();
+            if let Some(end) = batch.rfind('\n') {
+                self.position.line_start = self.position.bytes + end + 1;
+                store.release_before(self.position.line_start)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+enum RootHtmlComment {
+    #[default]
+    Outside,
+    Body,
+    ClosingLine,
+}
+
+impl RootHtmlComment {
+    fn is_open(&self) -> bool {
+        !matches!(self, Self::Outside)
+    }
+
+    fn hidden_prefix(&mut self, source: &str, at_root: bool, more: bool) -> Option<usize> {
+        let scan_from = if matches!(self, Self::Outside) {
+            if !at_root {
+                return None;
+            }
+            let opener = source.trim_start_matches([' ', '\t', '\r', '\n']);
+            let start = source.len() - opener.len();
+            let indent = source[..start].rsplit('\n').next().unwrap_or_default();
+            if indent.len() > 3 || indent.contains(['\t', '\r']) || !opener.starts_with("<!--") {
+                return None;
+            }
+            *self = Self::Body;
+            start
+        } else {
+            0
+        };
+        let after_close = if matches!(self, Self::ClosingLine) {
+            Some(0)
+        } else {
+            source[scan_from..].find("-->").map(|at| scan_from + at + 3)
+        };
+        if let Some(at) = after_close {
+            if let Some(end) = source[at..].find('\n') {
+                *self = Self::Outside;
+                return Some(at + end + 1);
+            }
+            *self = Self::ClosingLine;
+            return Some(source.len());
+        }
+        if more {
+            // A partial end marker can straddle decoded input chunks.
+            let suffix = source
+                .as_bytes()
+                .iter()
+                .rev()
+                .take(2)
+                .take_while(|&&byte| byte == b'-')
+                .count();
+            Some(source.len() - suffix)
+        } else {
+            Some(source.len())
+        }
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -440,7 +559,7 @@ enum OpenLine {
 
 struct InputBatch<'source> {
     source: &'source str,
-    view: InputView,
+    view: Option<InputView>,
     more: bool,
 }
 
@@ -455,9 +574,10 @@ fn search_decoded(
 ) -> bool {
     let InputBatch { source, view, more } = batch;
     let position = &mut state.position;
-    let format = view
-        .at(position.bytes)
-        .with_raw_match_start(position.raw_start);
+    let format = view.map(|view| {
+        view.at(position.bytes)
+            .with_raw_match_start(position.raw_start)
+    });
     let diagnostics = if position.raw_start > position.bytes {
         SearchDiagnostics::with_verification_starts(position.raw_start..usize::MAX)
     } else {
@@ -492,20 +612,24 @@ fn search_decoded(
             }
             true
         };
-        let (finished, status) = if position.raw_start > position.bytes
-            && format.uses_raw_source(matcher.standard().plan().explicit_literal)
-            && !matcher.is_advanced()
-        {
-            let mut observe = observe;
-            let finished = matcher.visit_standard_raw_spans_from(
-                source.as_bytes(),
-                position.raw_start - position.bytes,
-                &diagnostics,
-                |span| observe(position.bytes + span.start..position.bytes + span.end),
-            );
-            (finished, matcher.initial_status())
+        let (finished, status) = if let Some(format) = format {
+            if position.raw_start > position.bytes
+                && format.uses_raw_source(matcher.standard().plan().explicit_literal)
+                && !matcher.is_advanced()
+            {
+                let mut observe = observe;
+                let finished = matcher.visit_standard_raw_spans_from(
+                    source.as_bytes(),
+                    position.raw_start - position.bytes,
+                    &diagnostics,
+                    |span| observe(position.bytes + span.start..position.bytes + span.end),
+                );
+                (finished, matcher.initial_status())
+            } else {
+                matcher.visit_spans(source, format, &diagnostics, observe)
+            }
         } else {
-            matcher.visit_spans(source, format, &diagnostics, observe)
+            (true, SearchStatus::Complete)
         };
         position.tail_line =
             if source.is_empty() || source.ends_with('\n') || matched_line_end != source.len() {
@@ -535,6 +659,9 @@ fn search_decoded(
     }
     .matches(source.as_bytes(), more, &diagnostics, |records| {
         let emit = |matched| records.push(matched);
+        let Some(format) = format else {
+            return (true, SearchStatus::Complete);
+        };
         if options.capture_details {
             matcher.visit_source_matches(source, format, &diagnostics, true, emit)
         } else {
