@@ -1070,6 +1070,20 @@ mod tests {
                 assert_eq!(summary.matching_lines, records.matching_lines);
                 assert_eq!(summary.progress, records.progress);
             }
+            let binary = format!("관리자가 입력을 확인했다 {padding}\0");
+            let result = search_reader(
+                &program,
+                PathBuf::from("input.md"),
+                binary.as_bytes(),
+                InputOptions {
+                    capture_records: false,
+                    ..options
+                },
+            )
+            .unwrap();
+            assert_eq!(result.matching_lines, 0, "{scope:?}");
+            assert_eq!(result.binary_byte_offset, Some((binary.len() - 1) as u64));
+            assert_eq!(result.progress.enumeration, SearchEnumeration::Stopped);
         }
     }
 
