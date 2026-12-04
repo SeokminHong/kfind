@@ -95,6 +95,18 @@ count 89.44 MiB였습니다. 상세는 561,082,868바이트를 출력했고
 검증 상태, 직접 전달 슬롯까지 포함한 공통 예산과 임시 I/O의 실측은 P1의 잔여 검증입니다.
 최종 main의 단일 산출물에서 전체 행렬을 다시 측정해야 합니다.
 
+## 희소 일치의 첫 순회 전달
+
+기준 `813e25c1`, 후보 `3297d0cf`를 대조했습니다. Raw와 Auto의 희소 단일 행에서
+후보는 줄바꿈을 읽기 전에 첫 일치 묶음을 순회 소비자에 전달합니다. 기준에서는
+첫 레코드가 닫힌 전체 줄이었습니다. 재현은
+`cargo test --locked -p kfind-search visitor_receives_a_sparse_match_before_the_physical_line_closes`를 사용합니다.
+
+256 MiB 전체 출력에서 두 빌드의 텍스트와 JSON Lines 출력 해시 및 종료 상태가
+일치했습니다. 예열 후 단회 측정한 텍스트 첫 출력은 Raw 315 → 310 ms와 Auto
+654 → 650 ms였습니다. 빌드별 한 번 예열하고 교대로 다섯 번 측정한 Raw JSON Lines의
+전체 시간 중앙값은 686.23 → 685.34 ms, 최대 RSS는 64.39 → 64.42 MiB였습니다.
+
 ## 재현
 
 `BASELINE`과 `CANDIDATE`는 각 revision의 실행 파일, `RESOURCE_DIR`은 같은
