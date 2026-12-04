@@ -799,13 +799,14 @@ impl Records<'_> {
 
     fn finish(&mut self, more: bool) -> bool {
         let end = self.position.lines + self.closed_lines;
-        if self
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.lines.end <= self.closed_lines)
-            && !self.flush()
-        {
-            return false;
+        if let Some(pending) = self.pending.as_ref() {
+            if pending.lines.end <= self.closed_lines {
+                if !self.flush() {
+                    return false;
+                }
+            } else if !pending.matches.is_empty() && !self.send_match_batch() {
+                return false;
+            }
         }
         if !self.after_context(end) {
             return false;

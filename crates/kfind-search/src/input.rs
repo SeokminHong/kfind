@@ -1258,6 +1258,42 @@ mod tests {
     }
 
     #[test]
+    fn visitor_receives_a_sparse_match_before_the_physical_line_closes() {
+        let program = matcher("v:검증하다");
+        let hit = "검증했다";
+        let mut source = format!("{hit} ");
+        source.push_str(&"padding ".repeat(64 * 1024));
+        let newline = source.len();
+        source.push('\n');
+
+        for scope in [InputScope::Raw, InputScope::Auto] {
+            let options = InputOptions {
+                format: InputFormatSelection::Scope(scope),
+                capture_details: true,
+                ..InputOptions::default()
+            };
+            let mut reader = io::Cursor::new(source.as_bytes());
+            let mut searcher = InputSearcher::new(options).unwrap();
+            let mut batch = None;
+            let result = searcher
+                .search_reader_stream(&program, PathBuf::from("-"), &mut reader, |record| {
+                    batch = Some(record);
+                    false
+                })
+                .unwrap();
+            let Some(SearchRecord::MatchBatch(batch)) = batch else {
+                panic!("expected a confirmed match before the line ends: {scope:?}");
+            };
+            assert!(reader.position() < newline as u64, "{scope:?}");
+            assert_eq!(batch.line_number, Some(1));
+            assert_eq!(batch.absolute_byte_offset, 0);
+            assert_eq!(batch.matches.len(), 1);
+            assert_eq!(batch.matches[0].span, 0..hit.len());
+            assert_eq!(result.progress.enumeration, SearchEnumeration::Stopped);
+        }
+    }
+
+    #[test]
     fn raw_open_line_keeps_exact_compound_hits_after_each_retained_prefix() {
         let hit = "사용자가 입력을 검증했다";
         let nfd = "사용자가 입력을 검증했다";
