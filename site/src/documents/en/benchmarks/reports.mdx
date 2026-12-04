@@ -3,6 +3,7 @@ import sentenceRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-en.svg';
 import wideRecordRss from '../../../../../docs/benchmarks/assets/2026-12-04-output-handoff/wide-record-rss.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency-en.svg';
+import progressiveLineRss from '../../../../../docs/benchmarks/assets/progressive-line-rss.svg';
 import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-precision-rss.svg';
 
 <Eyebrow>BENCHMARKS · RECORDS</Eyebrow>
@@ -156,6 +157,15 @@ On the dense 8 MiB compound Raw Precise input, median peak RSS was 83.95 MiB for
 <img
   src={wideRecordRss}
   alt="Median peak RSS for large JSON Lines records by number of workers"
+/>
+
+## Full output for large single lines [#progressive-line-output]
+
+For a 256 MiB single line, peak RSS went from 475.98 to 64.38 MiB for Raw text, 326.27 to 64.97 MiB for Auto text, and 476.20 to 64.58 MiB for Raw JSON Lines. Both text modes and Raw JSON Lines returned the baseline content. Dense Precise JSON Lines on 8 MiB returned 233,016 atom spans and used 85.42 MiB peak RSS. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-progressive-line-output.md)
+
+<img
+  src={progressiveLineRss}
+  alt="Peak RSS for Raw JSON Lines and the pager on 1–256 MiB single lines"
 />
 
 ## Raw observations [#retention]

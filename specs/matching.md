@@ -2775,6 +2775,8 @@ CLI는 첫 결과 레코드를 출력 버퍼에서 즉시 전달한다.
 ```mermaid
 flowchart LR
   Source["파일 또는 stdin"] --> Decode["점진적 UTF-8 디코딩"]
+  Decode --> SourceStore["원문 범위 저장소"]
+  SourceStore -->|인라인 예산 초과| Spill["임시 저장"]
   Decode --> Boundary["표현과 질의의 독립 경계 확인"]
   Boundary --> Verify["형태 검증과 원문 좌표 투영"]
   Boundary --> Pending["보류 구간과 다음 입력"]
@@ -2782,11 +2784,13 @@ flowchart LR
   Verify --> Frontier["검증 상태 집계와 후보 진행점 확정"]
   Frontier --> Decode
   Frontier --> Summary["원문 줄 집계 또는 읽기 중단"]
-  Verify --> Records["일치·문맥 레코드"]
+  Verify --> Records["확정 일치 묶음과 문맥 레코드"]
   Records --> Queue["메모리 예산 내 대기열"]
   Records --> Direct["작업자가 보유한 직접 전달 레코드"]
   Queue --> Output["순서대로 출력"]
   Direct --> Output
+  SourceStore --> Output
+  Spill -->|요청 범위 읽기| Output
 ```
 Auto와 Text의 Markdown 입력에서 독립 배치를 마련할 수 없고 파서에 전달할
 입력이 4 MiB를 초과하면, 빈 줄과 확인된 문장 끝을 우선해 작은 영역으로 나누고

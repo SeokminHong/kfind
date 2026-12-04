@@ -57,7 +57,7 @@ Resource bytes must pass schema, release version, source SHA-256, section digest
 
 ## Scan path [#scan-path]
 
-Native structured input and Raw summary searches decode source incrementally. A summary search can split a
+Native structured input and line-local Raw searches decode source incrementally. Search can advance within a
 plain line where the query's anchors, compound gap, and morphological context establish an independent
 boundary. Plain prefixes can use Raw search when physical and presentation-aware whitespace distances agree.
 The decoder retains unresolved segments for a later boundary check.
@@ -87,13 +87,13 @@ independent segment after the search processes it.
 | Normalization                                | Direct NFC anchor search   | Canonical mapping or suffix consumption |
 | [Phrase](/reference/glossary#phrase)         | Combine the atom spans     | Every atom has candidates               |
 
-With recovery off, Precise verifies single-atom candidates as they arrive. For compound queries without detailed evidence, the same verifier feeds accepted candidates to the phrase selector in source order. Candidate verification can finish with a diagnostic even when enumeration has returned matches.
+With recovery off, Precise verifies standard candidates as they arrive. Compound searches feed accepted candidates to the phrase selector in source order and build detailed evidence for selected results. Search reports candidate verification status alongside returned matches.
 
-Fuzzy or Precise count in Raw and plain identity regions tracks verification by candidate start and recovery anchor. Once both sides have the verifier's full analysis reach, the diagnostic can be retained with the line count while the decoder releases earlier source bytes. If a NUL byte invalidates the open line, the search discards its provisional count and diagnostics.
+Fuzzy and Precise searches in Raw and plain identity regions advance by verified candidate starts and recovery anchors. Once both sides have the verifier's full analysis reach, the search retains its count and diagnostics while the decoder releases earlier source bytes. If a NUL byte invalidates the open line, the search discards its provisional data.
 
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 
-The JSON Lines writer borrows source text and evidence from the record. It converts and emits match spans and alternate analyses one entry at a time. Median peak RSS for detailed JSON Lines on the dense 8 MiB Precise input fell from 1,270.75 MiB to 1,233.45 MiB. [Measurements and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-json-metadata-stream.md)
+The JSON Lines writer serializes confirmed spans and detailed evidence in batches. When the physical line closes, it reads the retained source and the arrays of primary and alternate analyses to finish the record. [Large-line measurements and reproduction](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-progressive-line-output.md)
 
 ## Performance-metric boundaries [#metric-boundaries]
 
