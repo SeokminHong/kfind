@@ -54,6 +54,82 @@ pub(super) fn independent_blocks(source: &str) -> Option<impl Iterator<Item = Ra
     )
 }
 
+/// Finds local comment regions for Auto, in source order.
+pub(super) fn auto_sections(
+    source: &str,
+    hint: Option<InputFormat>,
+) -> impl Iterator<Item = (Range<usize>, InputFormat)> + '_ {
+    let format = hint.unwrap_or(InputFormat::GenericComments);
+    let mut lexer = Comments {
+        source,
+        format,
+        at: 0,
+    };
+    let mut comments = std::iter::from_fn(move || {
+        while let Some(comment) = lexer.next() {
+            if hint.is_some()
+                || source[comment.start..].starts_with("/*") && starts_line(source, comment.start)
+                || comment.full_line && source[comment.start..].starts_with("//")
+            {
+                return Some((comment, lexer.at));
+            }
+        }
+        None
+    })
+    .peekable();
+    let mut offset = 0;
+    std::iter::from_fn(move || {
+        let Some((comment, _)) = comments.peek() else {
+            let tail = offset..source.len();
+            offset = source.len();
+            return (!tail.is_empty()).then_some((tail, InputFormat::Markdown));
+        };
+        if offset < comment.start {
+            let body = offset..comment.start;
+            offset = body.end;
+            return Some((body, InputFormat::Markdown));
+        }
+        let (mut comment, mut end) = comments.next().expect("comment was inspected");
+        while comments.peek().is_some_and(|(next, _)| {
+            comment.full_line
+                && comment.line_marker.is_some_and(|marker| {
+                    continues_line_comment(source, comment.body.end, marker, next).is_some()
+                })
+        }) {
+            (comment, end) = comments.next().expect("continuation was inspected");
+        }
+        let body = offset..end;
+        offset = end;
+        Some((body, format))
+    })
+}
+
+fn starts_line(source: &str, offset: usize) -> bool {
+    let prefix = &source[..offset];
+    prefix
+        .rsplit_once('\n')
+        .map_or(prefix, |(_, line)| line)
+        .bytes()
+        .all(|byte| matches!(byte, b' ' | b'\t'))
+}
+
+fn continues_line_comment(
+    source: &str,
+    end: usize,
+    marker: &str,
+    comment: &Comment<'_>,
+) -> Option<usize> {
+    if comment.line_marker != Some(marker) || !comment.full_line {
+        return None;
+    }
+    let between = &source[end..comment.start];
+    let newline = if between.starts_with("\r\n") { 2 } else { 1 };
+    (between.starts_with('\n') || newline == 2)
+        .then(|| &between[newline..])
+        .filter(|margin| margin.bytes().all(|byte| matches!(byte, b' ' | b'\t')))
+        .map(|_| end + newline)
+}
+
 pub(super) fn visit_physical<B>(
     source: &str,
     format: InputFormat,
@@ -129,24 +205,12 @@ fn visit_regions<B>(
         at: 0,
     };
     while let Some(comment) = lexer.next() {
-        let continues = previous.take().is_some_and(|(end, marker)| {
-            if comment.line_marker != Some(marker) || !comment.full_line {
-                return false;
-            }
-            let between = &source[end..comment.start];
-            let newline = if between.starts_with("\r\n") { 2 } else { 1 };
-            if between.starts_with(['\r', '\n'])
-                && between[newline..]
-                    .bytes()
-                    .all(|byte| matches!(byte, b' ' | b'\t'))
-            {
-                region.push(end..end + newline);
-                true
-            } else {
-                false
-            }
+        let continues = previous.take().and_then(|(end, marker)| {
+            continues_line_comment(source, end, marker, &comment).map(|next| end..next)
         });
-        if !continues {
+        if let Some(newline) = continues {
+            region.push(newline);
+        } else {
             region.flush(&mut visit)?;
         }
         if !complete_source && !comment.ends_before_unknown_input(&lexer) {
@@ -323,7 +387,7 @@ impl<'a> CommentRegion<'a> {
                 self.builder.verbatim(range.end - text.len()..range.end);
             }
             self.builder.flush(&mut |body| {
-                markdown::visit_regions(body.text(), self.line_local, &mut |region| {
+                markdown::visit_regions(body.text(), self.line_local, false, &mut |region| {
                     visit(body.compose(region))
                 })
             })
@@ -555,14 +619,11 @@ impl<'a> Comments<'a> {
                 .unwrap_or(self.source.len() - body_start);
         self.at = end;
         let end = end - usize::from(self.source[body_start..end].ends_with('\r'));
-        let leading = self.source[..start]
-            .rsplit_once('\n')
-            .map_or(&self.source[..start], |(_, line)| line);
         Comment {
             start,
             body: body_start..end,
             line_marker: Some(&self.source[start..body_start]),
-            full_line: leading.bytes().all(|byte| matches!(byte, b' ' | b'\t')),
+            full_line: starts_line(self.source, start),
             nested: false,
         }
     }

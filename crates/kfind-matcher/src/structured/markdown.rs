@@ -39,6 +39,7 @@ pub(super) fn fits_parser_budget(source: &str, line_local: bool) -> bool {
 pub(super) fn visit_regions<B>(
     source: &str,
     line_local: bool,
+    preserve_plain_lines: bool,
     emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     if line_local {
@@ -47,6 +48,7 @@ pub(super) fn visit_regions<B>(
                 visit(
                     &source[range.clone()],
                     References::Document,
+                    preserve_plain_lines,
                     &mut |mut region| {
                         region.shift_source(range.start);
                         emit(region)
@@ -63,6 +65,7 @@ pub(super) fn visit_regions<B>(
                     visit(
                         &source[range.clone()],
                         References::Shared(definitions),
+                        preserve_plain_lines,
                         &mut |mut region| {
                             region.shift_source(range.start);
                             emit(region)
@@ -73,12 +76,13 @@ pub(super) fn visit_regions<B>(
             }
         }
     }
-    visit(source, References::Document, emit)
+    visit(source, References::Document, preserve_plain_lines, emit)
 }
 
 fn visit<'source, B>(
     source: &'source str,
     references: References<'_, 'source>,
+    preserve_plain_lines: bool,
     visit: &mut dyn FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let parser = Parser::new_with_broken_link_callback(
@@ -100,16 +104,17 @@ fn visit<'source, B>(
         }),
     )
     .into_offset_iter();
-    visit_events(source, parser, visit)
+    visit_events(source, parser, preserve_plain_lines, visit)
 }
 
 pub(super) fn visit_local<B>(
     source: &str,
     syntax: LocalSyntax,
+    preserve_plain_lines: bool,
     mut emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     match syntax {
-        LocalSyntax::Markdown => visit(source, References::DisplayText, emit),
+        LocalSyntax::Markdown => visit(source, References::DisplayText, preserve_plain_lines, emit),
         LocalSyntax::Code { indentation } => {
             let mut region = RegionBuilder::new(source);
             visit_code_lines(&mut region, 0..source.len(), indentation, &mut emit)?;
@@ -145,13 +150,26 @@ fn visit_code_lines<'source, B>(
 fn visit_events<'source, B>(
     source: &'source str,
     events: impl IntoIterator<Item = (Event<'source>, Range<usize>)>,
+    preserve_plain_lines: bool,
     mut visit: impl FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut region = RegionBuilder::new(source);
     let mut sentence = SentenceText::default();
     let mut code_block = false;
+    let mut join_line_breaks = true;
     for (event, range) in events {
         match event {
+            Event::Start(Tag::Paragraph) => {
+                region.flush(&mut visit)?;
+                sentence = SentenceText::default();
+                join_line_breaks = !preserve_plain_lines
+                    || source[range].contains(['*', '_', '~', '[', '`', '&', '<', '\\']);
+            }
+            Event::End(TagEnd::Paragraph) => {
+                region.flush(&mut visit)?;
+                sentence = SentenceText::default();
+                join_line_breaks = true;
+            }
             Event::Start(Tag::CodeBlock(_)) => {
                 region.flush(&mut visit)?;
                 sentence = SentenceText::default();
@@ -204,7 +222,7 @@ fn visit_events<'source, B>(
                 }
                 region.source(body);
             }
-            Event::SoftBreak | Event::HardBreak => {
+            Event::SoftBreak | Event::HardBreak if join_line_breaks => {
                 sentence.line_break(&mut region, range);
             }
             Event::InlineHtml(html) if html.starts_with("<!--") => {

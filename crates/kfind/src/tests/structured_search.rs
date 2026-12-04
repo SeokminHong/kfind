@@ -933,6 +933,64 @@ fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
 }
 
 #[test]
+fn auto_regions_keep_their_search_meaning_in_mixed_input() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let policies = [
+        SearchQueryOptions {
+            max_gap: Some(1),
+            ..SearchQueryOptions::default()
+        },
+        SearchQueryOptions {
+            max_gap: Some(1),
+            fuzzy: cfg!(feature = "robust"),
+            precise: cfg!(all(feature = "robust", feature = "contextual-evidence")),
+            ..SearchQueryOptions::default()
+        },
+    ];
+    for policy in policies {
+        for query in ["n:사용자 v:검증하다", "(n:사용자 | n:권한) v:검증하다"] {
+            let matcher = engine.compile(query, policy).unwrap();
+            for source in [
+                "사용자        검증했다.\r\n",
+                "사용자\t\t검증했다.\r\n",
+                "사용자\u{a0}\u{a0}검증했다.\r\n",
+                "**사용자** 검증**했다**.\r\n",
+                "/// **사용자**\r\n/// 검증**했다**.\r\n",
+            ] {
+                let nfd = source
+                    .replace("사용자", "사용자")
+                    .replace("검증", "검증")
+                    .replace("했다", "했다");
+                for normalization in [source, &nfd] {
+                    let source = &normalization;
+                    let alone = matcher.search(source, SourceOptions::default());
+                    assert_eq!(alone.matches.len(), 1, "{source:?}");
+                    let own = &alone.matches[0];
+                    for (prefix, suffix) in [
+                        ("", "\r\n**별도 문단**\r\n"),
+                        ("별도 평문.\r\n\r\n", "\r\n/// 별도 주석.\r\n"),
+                    ] {
+                        let full = format!("{prefix}{source}{suffix}");
+                        let mixed = matcher.search(&full, SourceOptions::default());
+                        let [hit] = mixed.matches.as_slice() else {
+                            panic!("{full:?}: {mixed:?}")
+                        };
+                        let expected = own.routed.matched.span.start + prefix.len()
+                            ..own.routed.matched.span.end + prefix.len();
+                        assert_eq!(hit.routed.matched.span, expected, "{full:?}");
+                        assert_eq!(
+                            surfaces(&full, &hit.routed.matched.span, &hit.fragments),
+                            surfaces(source, &own.routed.matched.span, &own.fragments),
+                        );
+                        assert_eq!(mixed.progress, alone.progress, "{full:?}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn detailed_search_retains_completed_query_routes_with_one_physical_cover() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let source = "🙂 길을 걸었다.\n길도 걸었다.";

@@ -10,7 +10,7 @@ pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
             break;
         };
         let body = line.strip_suffix('\r').unwrap_or(line);
-        if !is_independent_line(body) {
+        if body.starts_with("//") || body.starts_with("/*") || !is_independent_line(body) {
             break;
         }
         if plain {
@@ -19,9 +19,7 @@ pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
             let sentence = body
                 .trim_end()
                 .trim_end_matches(super::super::sentence::STOPS);
-            if body.starts_with("//")
-                || body.starts_with("/*")
-                || body.contains('*')
+            if body.contains('*')
                 || changes_whitespace(body)
                 || sentence.contains(super::super::sentence::STOPS)
                 || !sentence.is_empty() && !ends_independent_sentence(body)

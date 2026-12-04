@@ -185,75 +185,72 @@ impl SearchProgram {
         emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
-        let Some(presentation) = view.presentation(source, self.standard.plan().explicit_literal)
-        else {
-            let view = view.raw_pass();
-            if view.uses_raw_source(self.standard.plan().explicit_literal)
-                || view.fits_parser_budget(source)
-            {
-                return self.visit_projected(source, view, diagnostics, details, emit);
-            }
-            diagnostics.record_presentation_limit();
-            let mut status = self.initial_status();
-            let finished = markdown::local_batches(source).all(|(range, syntax)| {
-                let (finished, batch_status) = self.visit_projected(
-                    &source[range.clone()],
-                    view.local_markdown(syntax).at(range.start),
+        if view.has_presentation(self.standard.plan().explicit_literal) {
+            let mut regions =
+                view.presentation_sections(source)
+                    .flat_map(|(range, view)| {
+                        let section = &source[range.clone()];
+                        let view = view.at(range.start);
+                        let local = (!view.fits_parser_budget(section)).then(|| {
+                            diagnostics.record_presentation_limit();
+                            markdown::local_batches(section).map(move |(range, syntax)| {
+                                (
+                                    &section[range.clone()],
+                                    view.local_markdown(syntax).at(range.start),
+                                )
+                            })
+                        });
+                        let independent = local
+                            .is_none()
+                            .then(|| view.independent_batches(section))
+                            .flatten();
+                        let whole =
+                            (local.is_none() && independent.is_none()).then_some((section, view));
+                        local
+                            .into_iter()
+                            .flatten()
+                            .chain(
+                                independent.into_iter().flatten().map(move |range| {
+                                    (&section[range.clone()], view.at(range.start))
+                                }),
+                            )
+                            .chain(whole)
+                    });
+            let first = regions.next();
+            let raw = view.raw_pass();
+            return if let Some(first) = first {
+                self.visit_presentation(
+                    source,
+                    raw,
+                    &mut std::iter::once(first).chain(regions),
                     diagnostics,
                     details,
-                    &mut *emit,
-                );
-                status = status.max(batch_status);
-                finished
-            });
-            return (finished, status);
-        };
-
-        let raw = view.raw_pass();
-        if !presentation.fits_parser_budget(source) {
-            diagnostics.record_presentation_limit();
-            return self.visit_presentation(
-                source,
-                raw,
-                &mut markdown::local_batches(source).map(|(range, syntax)| {
-                    (
-                        &source[range.clone()],
-                        presentation.local_markdown(syntax).at(range.start),
-                    )
-                }),
-                diagnostics,
-                details,
-                emit,
-            );
+                    emit,
+                )
+            } else {
+                self.visit_projected(source, raw, diagnostics, details, emit)
+            };
         }
+        let view = view.raw_pass();
+        if view.uses_raw_source(self.standard.plan().explicit_literal)
+            || view.fits_parser_budget(source)
+        {
+            return self.visit_projected(source, view, diagnostics, details, emit);
+        }
+        diagnostics.record_presentation_limit();
         let mut status = self.initial_status();
-        let finished = presentation.visit_independent_batches(source, |range| {
-            let (finished, batch_status) = self.visit_presentation(
+        let finished = markdown::local_batches(source).all(|(range, syntax)| {
+            let (finished, batch_status) = self.visit_projected(
                 &source[range.clone()],
-                raw.at(range.start),
-                &mut std::iter::once((&source[range.clone()], presentation.at(range.start))),
+                view.local_markdown(syntax).at(range.start),
                 diagnostics,
                 details,
-                emit,
+                &mut *emit,
             );
             status = status.max(batch_status);
-            if finished {
-                std::ops::ControlFlow::Continue(())
-            } else {
-                std::ops::ControlFlow::Break(())
-            }
+            finished
         });
-        match finished {
-            Some(finished) => (finished.is_continue(), status),
-            None => self.visit_presentation(
-                source,
-                raw,
-                &mut std::iter::once((source, presentation)),
-                diagnostics,
-                details,
-                emit,
-            ),
-        }
+        (finished, status)
     }
 
     fn visit_presentation<'source>(
@@ -358,7 +355,7 @@ impl SearchProgram {
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
         let literal = self.standard.plan().explicit_literal;
-        if view.presentation(source, literal).is_some()
+        if view.has_presentation(literal)
             || (!view.uses_raw_source(literal) && !view.fits_parser_budget(source))
         {
             return self.visit_in_scope(

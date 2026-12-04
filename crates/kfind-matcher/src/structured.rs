@@ -129,7 +129,7 @@ impl InputFormat {
     ) -> ControlFlow<B> {
         match self {
             Self::Raw => visit(LogicalRegion::identity(source, 0)),
-            Self::Markdown => markdown::visit_regions(source, line_local, &mut visit),
+            Self::Markdown => markdown::visit_regions(source, line_local, false, &mut visit),
             Self::Prose => {
                 let mut region = RegionBuilder::new(source);
                 let mut offset = 0;
