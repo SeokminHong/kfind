@@ -334,12 +334,14 @@ fn write_indexed(
             if width == 0 {
                 return Ok(());
             }
-            let end = width - 1;
-            writer.write_all(slice_columns(prefix, 0, end).as_bytes())?;
-            if prefix_width <= end {
-                line.visit_display(0..end - prefix_width, |character, _| {
-                    write_character(&mut writer, character)
-                })?;
+            if width > 1 {
+                let end = width - 1;
+                writer.write_all(slice_columns(prefix, 0, end).as_bytes())?;
+                if prefix_width <= end {
+                    line.visit_display(0..end - prefix_width, |character, _| {
+                        write_character(&mut writer, character)
+                    })?;
+                }
             }
             writer.write_all(ELLIPSIS.as_bytes())?;
         } else {
