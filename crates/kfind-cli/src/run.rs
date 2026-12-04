@@ -202,7 +202,7 @@ where
         return Err(CliError::Output(error));
     }
 
-    let config = search_config(args, paths, terminal_pager);
+    let config = search_config(args, paths);
     let mut record_limited = false;
     let mut first_output_flushed = false;
     let summary = execute_search_with_stdin(matcher, config, stdin, |event| {
@@ -723,7 +723,7 @@ fn user_lexicon_path(args: &Args) -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
-fn search_config(args: &Args, paths: Vec<PathBuf>, terminal_pager: bool) -> SearchConfig {
+fn search_config(args: &Args, paths: Vec<PathBuf>) -> SearchConfig {
     let context = args.context.unwrap_or(0);
     let summary_mode = args.count || args.files_with_matches || args.quiet;
     SearchConfig {
@@ -744,7 +744,7 @@ fn search_config(args: &Args, paths: Vec<PathBuf>, terminal_pager: bool) -> Sear
             after_context: args.after_context.unwrap_or(context),
             capture_records: !summary_mode,
             capture_details: args.json,
-            stream_matches: !terminal_pager,
+            stream_matches: !summary_mode,
             stop_after_first_match: args.files_with_matches || args.quiet,
         },
         execution: ExecutionOptions {

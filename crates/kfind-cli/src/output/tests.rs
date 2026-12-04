@@ -519,17 +519,14 @@ fn spilled_source_keeps_utf8_base64_columns_and_highlights_across_reads() {
             );
         }
         let mut text = Vec::new();
-        super::text::write_standard(
+        let mut output = OutputWriter::new(
             &mut text,
-            &file,
-            &plan,
             OutputOptions {
                 color: ResolvedColor::Enabled,
                 ..OutputOptions::default()
             },
-            false,
-        )
-        .unwrap();
+        );
+        output.write_file(&file, &plan).unwrap();
         let text = std::str::from_utf8(&text).unwrap();
         assert!(text.contains(&format!(" \x1b[1;31m{hit}\x1b[0m \\t")));
         assert!(text.ends_with(if valid { "한\n" } else { "한\\xFF\\x80\n" }));

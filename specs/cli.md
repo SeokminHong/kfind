@@ -501,10 +501,11 @@ prefix와 content window를 다시 계산한다. 축소되어 source line이 잘
 확대되어 전체 line이 들어오면 다시 한 행으로 합친다. `--no-pager`, 명시적 stdin path `-`, non-TTY
 stdin/stdout과 구조화·요약 출력은 pager를 거치지 않으며 원문 line을 생략하거나 match별로 복제하지 않는다.
 
-pager의 임시 파일은 출력 bytes를 보존하고, 메모리에는 완성된 source line의 파일 위치와 현재
-layout row key를 각각 연속 벡터로 보존한다. index 메모리는 두 벡터의 capacity에 비례하며 terminal
-resize 때 layout 벡터를 다시 만든다. 자동 상한은 두지 않고 `--no-pager`가 bounded stdout stream
-경로를 제공한다. 대규모 측정은 0.3절의 TUI index benchmark 계약을 따른다.
+pager의 임시 파일은 디코딩된 원문과 일치 범위, 강조 범위를 보존한다. 물리적 줄별 파일
+위치와 배치로 계산한 화면 열의 위치, 화면에서 시작하는 행 번호 및 펼쳐지는 일치 건수를
+인덱스에 둔다. 화면 이동은 원문 위치와 일치 인덱스를 사용해 필요한 표시 범위를 읽는다.
+터미널 크기가 바뀌면 행 번호와 표시 범위를 다시 계산한다. 대규모 측정은 0.3절의
+TUI index benchmark 계약을 따른다.
 
 ### 15.2 쿼리 설명
 

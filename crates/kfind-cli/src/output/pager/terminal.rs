@@ -165,9 +165,9 @@ fn run_tui(
             dirty = true;
         }
 
-        if done && !layout.truncated && layout.rows.len() <= usize::from(height) {
+        if done && !layout.truncated && layout.len() <= usize::from(height) {
             return Ok(FinalView {
-                output_height: layout.rows.len(),
+                output_height: layout.len(),
                 layout,
                 offset: 0,
             });
@@ -288,7 +288,7 @@ fn extend_with_new_sources(document: &mut Document, layout: &mut Layout) -> io::
 }
 
 fn row_key(layout: &Layout, offset: usize) -> Option<RowKey> {
-    layout.rows.get(offset).copied()
+    layout.row(offset)
 }
 
 fn set_offset(
@@ -309,7 +309,7 @@ fn set_offset(
 }
 
 fn max_offset(layout: &Layout, height: u16) -> usize {
-    layout.rows.len().saturating_sub(content_height(height))
+    layout.len().saturating_sub(content_height(height))
 }
 
 fn write_full(document: &mut Document) -> io::Result<()> {
@@ -327,8 +327,9 @@ fn write_layout(
     limit: usize,
 ) -> io::Result<()> {
     let mut output = io::stdout().lock();
-    for row in layout.rows.iter().skip(offset).take(limit) {
-        writeln!(output, "{}", document.render_row(*row, layout.width)?)?;
+    for index in offset..offset.saturating_add(limit).min(layout.len()) {
+        let row = layout.row(index).expect("row index is within layout");
+        writeln!(output, "{}", document.render_row(row, layout.width)?)?;
     }
     Ok(())
 }
@@ -358,16 +359,11 @@ mod tests {
     use super::*;
 
     fn layout(rows: usize) -> Layout {
-        Layout {
-            rows: (0..rows)
-                .map(|source| RowKey {
-                    source,
-                    target: None,
-                })
-                .collect(),
-            truncated: false,
-            width: 80,
+        let mut layout = Layout::new(80);
+        for _ in 0..rows {
+            layout.append(0, false);
         }
+        layout
     }
 
     #[test]

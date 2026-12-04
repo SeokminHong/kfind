@@ -1,12 +1,13 @@
 use std::error::Error;
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, Seek, Write};
 use std::time::Instant;
 
+use kfind_search::{SearchLine, SearchLineKind};
 use serde::Serialize;
 use tempfile::tempfile;
 
-use super::protocol::{ColumnRange, MatchLine, PagerMatch, write_match_line};
+use super::source_frame::MatchBatches;
 use super::viewport::Document;
 
 #[derive(Serialize)]
@@ -29,6 +30,7 @@ struct Timing {
 pub struct PagerMemoryReport {
     profile: &'static str,
     source_lines: usize,
+    display_rows: usize,
     matches_per_line: usize,
     terminal_width: usize,
     file_bytes: u64,
@@ -70,12 +72,8 @@ pub fn run_pager_memory_benchmark(
             .checked_mul(matches_per_line)
             .ok_or("row count overflow")?
     };
-    if layout_index.length != expected_rows {
-        return Err(format!(
-            "expected {expected_rows} layout rows, got {}",
-            layout_index.length
-        )
-        .into());
+    if layout.len() != expected_rows {
+        return Err(format!("expected {expected_rows} layout rows, got {}", layout.len()).into());
     }
 
     Ok(PagerMemoryReport {
@@ -85,6 +83,7 @@ pub fn run_pager_memory_benchmark(
             "expanded-match"
         },
         source_lines,
+        display_rows: layout.len(),
         matches_per_line,
         terminal_width,
         file_bytes,
@@ -111,35 +110,50 @@ fn generate_input(source_lines: usize, matches_per_line: usize) -> Result<File, 
             writer.write_all(b"sample result\n")?;
         }
     } else {
-        let line = expanded_match_line(matches_per_line);
+        let mut frame = tempfile()?;
+        write_expanded_match_line(&mut frame, matches_per_line)?;
         for _ in 0..source_lines {
-            write_match_line(&mut writer, &line)?;
+            frame.rewind()?;
+            std::io::copy(&mut frame, &mut writer)?;
         }
     }
     writer.flush()?;
     Ok(writer.into_inner()?)
 }
 
-fn expanded_match_line(matches_per_line: usize) -> MatchLine {
+fn write_expanded_match_line(
+    writer: &mut impl Write,
+    matches_per_line: usize,
+) -> std::io::Result<()> {
     const SLOT_WIDTH: usize = 16;
     const MATCH_START: usize = 4;
     const MATCH_WIDTH: usize = 5;
 
-    MatchLine {
-        content: "x".repeat(matches_per_line.saturating_mul(SLOT_WIDTH)),
-        prefixes: vec!["sample.txt:1: ".to_owned(); matches_per_line],
-        matches: (0..matches_per_line)
-            .map(|index| {
-                let start = index.saturating_mul(SLOT_WIDTH).saturating_add(MATCH_START);
-                let span = ColumnRange::new(start, start.saturating_add(MATCH_WIDTH));
-                PagerMatch {
-                    span,
-                    tokens: vec![span],
-                }
-            })
-            .collect(),
-        color: false,
+    let source_bytes = matches_per_line.saturating_mul(SLOT_WIDTH);
+    let mut batch = MatchBatches::default();
+    for index in 0..matches_per_line {
+        let start = index.saturating_mul(SLOT_WIDTH).saturating_add(MATCH_START);
+        let span = start..start.saturating_add(MATCH_WIDTH);
+        batch.append(span.clone(), vec![span])?;
     }
+    let line = SearchLine {
+        kind: SearchLineKind::Match,
+        line_number: Some(1),
+        absolute_byte_offset: 0,
+        source: vec![b'x'; source_bytes].into(),
+        matches: Vec::new(),
+        query_atom_indices: Vec::new(),
+        atom_fragments: Vec::new(),
+        evidence: Vec::new(),
+    };
+    batch.finish(
+        writer,
+        &line,
+        0..source_bytes,
+        "sample.txt:1: ".to_owned(),
+        false,
+        false,
+    )
 }
 
 fn index_stats((length, capacity, entry_bytes): (usize, usize, usize)) -> IndexStats {
@@ -161,9 +175,11 @@ mod tests {
         let plain = run_pager_memory_benchmark(3, 0, 32).unwrap();
         assert_eq!(plain.source_index.length, 3);
         assert_eq!(plain.layout_index.length, 3);
+        assert_eq!(plain.display_rows, 3);
 
         let expanded = run_pager_memory_benchmark(3, 4, 32).unwrap();
         assert_eq!(expanded.source_index.length, 3);
-        assert_eq!(expanded.layout_index.length, 12);
+        assert_eq!(expanded.layout_index.length, 3);
+        assert_eq!(expanded.display_rows, 12);
     }
 }

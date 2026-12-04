@@ -49,7 +49,7 @@ impl Renderer {
         let visible = content_height(height);
         let current = FrameState {
             offset,
-            rows: layout.rows.len(),
+            rows: layout.len(),
             width,
             height,
         };
@@ -81,12 +81,8 @@ impl Renderer {
         }
 
         if height > 1 {
-            let current_row = if layout.rows.is_empty() {
-                0
-            } else {
-                offset + 1
-            };
-            let status = status_text(language, done, current_row, layout.rows.len());
+            let current_row = if layout.len() == 0 { 0 } else { offset + 1 };
+            let status = status_text(language, done, current_row, layout.len());
             let (status, _) = truncate_end(&status, usize::from(width));
             queue!(
                 output,
@@ -165,8 +161,8 @@ fn draw_rows(
 ) -> io::Result<()> {
     for screen_row in start..end {
         queue!(output, MoveTo(0, screen_row as u16))?;
-        if let Some(row) = layout.rows.get(offset + screen_row) {
-            let text = document.render_row(*row, usize::from(width))?;
+        if let Some(row) = layout.row(offset + screen_row) {
+            let text = document.render_row(row, usize::from(width))?;
             queue!(output, Print(text), Clear(ClearType::UntilNewLine))?;
         } else {
             queue!(output, Clear(ClearType::CurrentLine))?;

@@ -66,7 +66,7 @@ impl MatchBatches {
         self.flush_colors_before(usize::MAX)?;
         write_prefix(writer, path, line, options, b':', self.first_start)?;
         let mut cursor = content.start;
-        if let Some(spool) = self.colors {
+        if let Some(spool) = self.colors.take() {
             let mut spool = BufReader::new(rewind(spool)?);
             while let Some(range) = read_range(&mut spool)? {
                 write_safe_source(writer, &line.source, cursor..range.start)?;
@@ -78,6 +78,10 @@ impl MatchBatches {
         }
         write_safe_source(writer, &line.source, cursor..content.end)?;
         writer.write_all(b"\n")?;
+        self.write_explanations(writer)
+    }
+
+    pub(crate) fn write_explanations(self, writer: &mut impl Write) -> io::Result<()> {
         if let Some(spool) = self.explanations {
             io::copy(&mut rewind(spool)?, writer)?;
         }

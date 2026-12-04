@@ -239,8 +239,9 @@ python3 tools/tui-scroll-benchmark/benchmark.py \
 
 ## TUI pager index 메모리
 
-내장 pager가 임시 파일과 별도로 유지하는 source-line index와 layout-row index의 메모리·시간을
-plain 결과와 match별 전개 결과에서 측정한다.
+내장 pager가 임시 파일과 별도로 유지하는 원문 줄 인덱스와 레이아웃 인덱스의 메모리·시간을
+일반 결과와 일치별 전개 결과에서 측정한다. `display_rows`는 화면 행의 개수이며, 인덱스 항목
+수는 각 구조가 메모리에 보유한 항목의 개수다.
 
 ```console
 cargo run --release --locked -p kfind-cli \

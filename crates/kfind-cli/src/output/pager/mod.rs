@@ -2,6 +2,7 @@
 mod benchmark;
 mod protocol;
 mod render;
+mod source_frame;
 mod terminal;
 mod viewport;
 
@@ -17,7 +18,8 @@ use crate::Args;
 
 use super::OutputMode;
 
-pub(super) use protocol::{ColumnRange, MatchLine, PagerMatch, write_match_line};
+pub(super) use protocol::ColumnRange;
+pub(super) use source_frame::MatchBatches;
 
 #[cfg(feature = "pager-memory-benchmark")]
 pub use benchmark::{PagerMemoryReport, run_pager_memory_benchmark};

@@ -120,6 +120,28 @@ impl SourceStore {
     }
 }
 
+/// Shared backing file for independently readable record ranges.
+#[derive(Clone, Debug)]
+pub struct RecordFile(Arc<Mutex<File>>);
+
+impl From<File> for RecordFile {
+    fn from(file: File) -> Self {
+        Self(Arc::new(Mutex::new(file)))
+    }
+}
+
+impl RecordFile {
+    /// References a range already written to this file.
+    #[must_use]
+    pub fn range(&self, start: u64, len: usize) -> RecordSource {
+        RecordSource(Storage::Temporary {
+            file: Arc::clone(&self.0),
+            start,
+            len,
+        })
+    }
+}
+
 impl RecordSource {
     #[must_use]
     pub fn len(&self) -> usize {

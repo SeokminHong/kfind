@@ -18,8 +18,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use self::line_matcher::LineMatcher;
-pub use self::source::RecordSource;
 use self::source::SourceStore;
+pub use self::source::{RecordFile, RecordSource};
 
 mod line_matcher;
 mod source;
