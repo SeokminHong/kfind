@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::ops::{ControlFlow, Range};
 
 use pulldown_cmark::{BrokenLink, Event, LinkType, Options, Parser, RefDefs, Tag, TagEnd};
@@ -39,6 +40,7 @@ pub(super) fn fits_parser_budget(source: &str, line_local: bool) -> bool {
 pub(super) fn visit_regions<B>(
     source: &str,
     line_local: bool,
+    preserve_plain_lines: bool,
     emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     if line_local {
@@ -47,6 +49,7 @@ pub(super) fn visit_regions<B>(
                 visit(
                     &source[range.clone()],
                     References::Document,
+                    preserve_plain_lines,
                     &mut |mut region| {
                         region.shift_source(range.start);
                         emit(region)
@@ -63,6 +66,7 @@ pub(super) fn visit_regions<B>(
                     visit(
                         &source[range.clone()],
                         References::Shared(definitions),
+                        preserve_plain_lines,
                         &mut |mut region| {
                             region.shift_source(range.start);
                             emit(region)
@@ -73,12 +77,13 @@ pub(super) fn visit_regions<B>(
             }
         }
     }
-    visit(source, References::Document, emit)
+    visit(source, References::Document, preserve_plain_lines, emit)
 }
 
 fn visit<'source, B>(
     source: &'source str,
     references: References<'_, 'source>,
+    preserve_plain_lines: bool,
     visit: &mut dyn FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let parser = Parser::new_with_broken_link_callback(
@@ -100,22 +105,104 @@ fn visit<'source, B>(
         }),
     )
     .into_offset_iter();
-    visit_events(source, parser, visit)
+    visit_events(source, parser, preserve_plain_lines, visit)
 }
 
 pub(super) fn visit_local<B>(
     source: &str,
     syntax: LocalSyntax,
+    preserve_plain_lines: bool,
     mut emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     match syntax {
-        LocalSyntax::Markdown => visit(source, References::DisplayText, emit),
+        LocalSyntax::Markdown => visit(source, References::DisplayText, preserve_plain_lines, emit),
         LocalSyntax::Code { indentation } => {
             let mut region = RegionBuilder::new(source);
             visit_code_lines(&mut region, 0..source.len(), indentation, &mut emit)?;
             region.flush(&mut emit)
         }
         LocalSyntax::Hidden => ControlFlow::Continue(()),
+    }
+}
+
+/// Checks whether a locally parsed region has everything it needs for search.
+/// A blank line at a root restart point closes the visible paragraph, and
+/// reference destinations affect display only when a reference fails to resolve.
+pub(super) fn local_search_is_complete(
+    source: &str,
+    range: &Range<usize>,
+    syntax: LocalSyntax,
+    preserve_plain_lines: bool,
+) -> bool {
+    if !matches!(syntax, LocalSyntax::Markdown) {
+        return false;
+    }
+    let body = &source[range.clone()];
+    let rest = &source[range.end..];
+    // A root definition at the checkpoint must remain visible to the parser.
+    // An open code or HTML block can consume it despite the physical blank line.
+    const LABEL: &str = "kfind-region-checkpoint";
+    let checkpoint = if rest.is_empty() {
+        None
+    } else {
+        if !body.ends_with('\n')
+            || !body
+                .lines()
+                .next_back()
+                .is_some_and(|line| line.trim_matches([' ', '\t']).is_empty())
+            || rest.starts_with([' ', '\t'])
+            || body
+                .as_bytes()
+                .windows(LABEL.len())
+                .any(|window| window.eq_ignore_ascii_case(LABEL.as_bytes()))
+        {
+            return false;
+        }
+        Some(format!("{body}[{LABEL}]: /\n"))
+    };
+    let missing_link = Cell::new(false);
+    let mut parser = Parser::new_with_broken_link_callback(
+        checkpoint.as_deref().unwrap_or(body),
+        OPTIONS,
+        Some(|_: BrokenLink<'_>| {
+            missing_link.set(true);
+            None
+        }),
+    );
+    if checkpoint.is_some()
+        && !parser
+            .reference_definitions()
+            .get(LABEL)
+            .is_some_and(|definition| definition.span.start == body.len())
+    {
+        return false;
+    }
+    if parser.any(|event| {
+        // List continuation can change tight paragraphs into explicit
+        // paragraphs. Preserve the unhinted plain-line policy if that happens.
+        preserve_plain_lines
+            && checkpoint.is_some()
+            && matches!(event, Event::SoftBreak | Event::HardBreak)
+    }) {
+        return false;
+    }
+    !missing_link.get()
+}
+
+pub(super) fn independent_local_prefix(source: &str, preserve_plain_lines: bool) -> usize {
+    let end = chunks::local_batch_len(source);
+    if end > 0
+        && end < source.len()
+        && local_search_is_complete(
+            source,
+            &(0..end),
+            LocalSyntax::Markdown,
+            preserve_plain_lines,
+        )
+    {
+        end
+    } else {
+        0
     }
 }
 
@@ -145,13 +232,26 @@ fn visit_code_lines<'source, B>(
 fn visit_events<'source, B>(
     source: &'source str,
     events: impl IntoIterator<Item = (Event<'source>, Range<usize>)>,
+    preserve_plain_lines: bool,
     mut visit: impl FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let mut region = RegionBuilder::new(source);
     let mut sentence = SentenceText::default();
     let mut code_block = false;
+    let mut join_line_breaks = true;
     for (event, range) in events {
         match event {
+            Event::Start(Tag::Paragraph) => {
+                region.flush(&mut visit)?;
+                sentence = SentenceText::default();
+                join_line_breaks = !preserve_plain_lines
+                    || source[range].contains(['*', '_', '~', '[', '`', '&', '<', '\\']);
+            }
+            Event::End(TagEnd::Paragraph) => {
+                region.flush(&mut visit)?;
+                sentence = SentenceText::default();
+                join_line_breaks = true;
+            }
             Event::Start(Tag::CodeBlock(_)) => {
                 region.flush(&mut visit)?;
                 sentence = SentenceText::default();
@@ -204,7 +304,7 @@ fn visit_events<'source, B>(
                 }
                 region.source(body);
             }
-            Event::SoftBreak | Event::HardBreak => {
+            Event::SoftBreak | Event::HardBreak if join_line_breaks => {
                 sentence.line_break(&mut region, range);
             }
             Event::InlineHtml(html) if html.starts_with("<!--") => {
@@ -238,4 +338,29 @@ fn visit_events<'source, B>(
         }
     }
     region.flush(&mut visit)
+}
+
+#[cfg(test)]
+mod completion_tests {
+    use super::{LocalSyntax, local_search_is_complete};
+
+    #[test]
+    fn blank_lines_require_a_root_restart_and_resolved_links() {
+        let body = "- [ ] **사용자** [문서][entry]\n> `본문`\n\n[entry]: /guide\n\n";
+        let rest = "- 다음 항목\n";
+        for (body, rest, expected) in [
+            (body, rest, true),
+            ("[문서][entry]\n\n", "[entry]: /guide\n", false),
+            ("```md\n[문서][entry]\n\n", "```\n", false),
+            ("<!--\n본문\n\n", "-->\n", false),
+            (body, "  이전 항목의 문단\n", false),
+        ] {
+            let source = format!("{body}{rest}");
+            assert_eq!(
+                local_search_is_complete(&source, &(0..body.len()), LocalSyntax::Markdown, true),
+                expected,
+                "{source}"
+            );
+        }
+    }
 }

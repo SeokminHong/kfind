@@ -43,6 +43,7 @@ impl InputScope {
             restrict_to_comments: self == Self::Comments,
             complete_source: true,
             local_markdown: None,
+            preserve_plain_lines: false,
             line_local: false,
             offset: 0,
         }
@@ -57,6 +58,7 @@ pub struct InputView {
     restrict_to_comments: bool,
     complete_source: bool,
     local_markdown: Option<markdown::LocalSyntax>,
+    preserve_plain_lines: bool,
     line_local: bool,
     offset: usize,
 }
@@ -69,6 +71,7 @@ impl From<InputFormat> for InputView {
             restrict_to_comments: false,
             complete_source: true,
             local_markdown: None,
+            preserve_plain_lines: false,
             line_local: false,
             offset: 0,
         }
@@ -116,23 +119,29 @@ impl InputView {
         ControlFlow::Continue(())
     }
 
-    pub(super) fn visit_independent_batches<B>(
+    pub(super) fn independent_batches<'a>(
         self,
-        source: &str,
-        visit: impl FnMut(Range<usize>) -> ControlFlow<B>,
-    ) -> Option<ControlFlow<B>> {
+        source: &'a str,
+    ) -> Option<impl Iterator<Item = Range<usize>> + 'a> {
         if !self.line_local || !self.complete_source {
             return None;
         }
-        match self.format {
-            InputFormat::Markdown => {
-                Some(markdown::independent_blocks(source)?.try_for_each(visit))
-            }
+        let markdown = match self.format {
+            InputFormat::Markdown => markdown::independent_blocks(source),
+            _ => None,
+        };
+        let comments = match self.format {
             InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments => {
-                Some(comments::independent_blocks(source)?.try_for_each(visit))
+                comments::independent_blocks(source)
             }
             _ => None,
-        }
+        };
+        (markdown.is_some() || comments.is_some()).then(|| {
+            markdown
+                .into_iter()
+                .flatten()
+                .chain(comments.into_iter().flatten())
+        })
     }
     /// Auto always includes the same physical search as an explicit Raw scope.
     pub(super) fn raw_pass(self) -> Self {
@@ -147,7 +156,7 @@ impl InputView {
         }
     }
 
-    pub(super) fn independent_comment_prefix(self, source: &str) -> usize {
+    pub(super) fn independent_prefix(self, source: &str) -> Option<(usize, Self)> {
         if self.restrict_to_comments
             && self.complete_source
             && matches!(
@@ -155,21 +164,22 @@ impl InputView {
                 InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments
             )
         {
-            comments::independent_prefix(source)
-        } else {
-            0
+            let end = comments::independent_prefix(source);
+            return (end > 0).then_some((end, self));
         }
-    }
-
-    pub(super) fn independent_auto_prefix(self, source: &str) -> Option<(usize, Self)> {
         if !self.auto {
-            return None;
+            let end = if self.format == InputFormat::Markdown {
+                markdown::independent_local_prefix(source, false)
+            } else {
+                0
+            };
+            return (end > 0).then_some((end, self));
         }
         let (bytes, view) = match self.format {
             InputFormat::RustComments | InputFormat::CComments | InputFormat::GenericComments => {
                 (comments::independent_prefix(source), self)
             }
-            InputFormat::Raw
+            InputFormat::Raw | InputFormat::Markdown
                 if source
                     .trim_start_matches([' ', '\t', '\r', '\n'])
                     .starts_with("//") =>
@@ -178,10 +188,24 @@ impl InputView {
             }
             InputFormat::Raw | InputFormat::Markdown => {
                 let plain = markdown::independent_prefix(source, true);
-                if plain > 0 || self.format == InputFormat::Raw {
+                if plain > 0 {
                     (plain, self.raw_pass())
                 } else {
-                    (markdown::independent_prefix(source, false), self)
+                    let formatted = markdown::independent_prefix(source, false);
+                    let end = if formatted > 0 {
+                        formatted
+                    } else {
+                        let end = markdown::independent_local_prefix(
+                            source,
+                            self.format == InputFormat::Raw,
+                        );
+                        if comments::can_restart_markdown(&source[..end]) {
+                            end
+                        } else {
+                            0
+                        }
+                    };
+                    (end, self)
                 }
             }
             _ => return None,
@@ -206,6 +230,16 @@ impl InputView {
         (literal && !self.restrict_to_comments) || (!self.auto && self.format == InputFormat::Raw)
     }
 
+    pub(super) fn is_plain_line(self, source: &str, literal: bool) -> bool {
+        let text = source.trim_start_matches(' ');
+        self.uses_raw_source(literal)
+            || self.auto
+                && matches!(self.format, InputFormat::Raw | InputFormat::Markdown)
+                && source.len() - text.len() <= 3
+                && !text.contains(['*', '/', '_', '~', '[', ']', '`', '<', '&', '\\', '|'])
+                && markdown::is_independent_line(text)
+    }
+
     pub(super) fn fits_parser_budget(self, source: &str) -> bool {
         self.format != InputFormat::Markdown
             || markdown::fits_parser_budget(source, self.line_local)
@@ -218,45 +252,57 @@ impl InputView {
         }
     }
 
-    pub(super) fn presentation(self, source: &str, literal: bool) -> Option<Self> {
-        if !self.auto || literal {
-            return None;
-        }
-        let has_markup = source
-            .bytes()
-            .any(|byte| matches!(byte, b'*' | b'_' | b'~' | b'[' | b'&' | b'\\'));
-        let format = match self.format {
-            InputFormat::Raw
-                if source.lines().any(|line| {
-                    let start = line.trim_start_matches([' ', '\t']);
-                    start.starts_with("//") || start.starts_with("/*")
-                }) =>
-            {
-                InputFormat::GenericComments
-            }
-            InputFormat::Raw if has_markup => InputFormat::Markdown,
-            InputFormat::Raw => return None,
-            InputFormat::Markdown
-                if self.line_local
-                    && markdown::independent_prefix(source, true) == source.len() =>
-            {
-                return None;
-            }
-            InputFormat::Markdown
-                if !has_markup
-                    && !source.contains('\n')
-                    && !markdown::changes_whitespace(source)
-                    && markdown::is_independent_line(source) =>
-            {
-                return None;
-            }
-            format => format,
+    pub(super) fn local_search_is_complete(
+        self,
+        source: &str,
+        range: &Range<usize>,
+        syntax: markdown::LocalSyntax,
+    ) -> bool {
+        markdown::local_search_is_complete(source, range, syntax, self.preserve_plain_lines)
+    }
+
+    pub(super) fn has_presentation(self, literal: bool) -> bool {
+        self.auto && !literal
+    }
+
+    pub(super) fn presentation_sections(
+        self,
+        source: &str,
+    ) -> impl Iterator<Item = (Range<usize>, Self)> + '_ {
+        let hint = match self.format {
+            InputFormat::Raw | InputFormat::Markdown => None,
+            format => Some(format),
         };
-        Some(Self {
-            auto: false,
-            format,
-            ..self
-        })
+        let scan_comments = hint.is_some() || source.as_bytes().contains(&b'/');
+        let plain = (!scan_comments).then_some((0..source.len(), InputFormat::Markdown));
+        let sections = scan_comments.then(|| comments::auto_sections(source, hint));
+        plain
+            .into_iter()
+            .chain(sections.into_iter().flatten())
+            .filter(move |(range, format)| {
+                if *format != InputFormat::Markdown {
+                    return true;
+                }
+                let section = &source[range.clone()];
+                if self.line_local && markdown::independent_prefix(section, true) == section.len() {
+                    return false;
+                }
+                section.contains('\n')
+                    || section.contains('*')
+                    || markdown::changes_whitespace(section)
+                    || !markdown::is_independent_line(section)
+            })
+            .map(move |(range, format)| {
+                (
+                    range,
+                    Self {
+                        auto: false,
+                        format,
+                        preserve_plain_lines: self.format == InputFormat::Raw,
+                        ..self
+                    },
+                )
+            })
     }
 
     pub fn visit<B>(
@@ -276,7 +322,14 @@ impl InputView {
         } else if !self.complete_source {
             comments::visit(source, self.format, false, self.line_local, visit)
         } else if let Some(syntax) = self.local_markdown {
-            markdown::visit_local(source, syntax, &mut visit)
+            markdown::visit_local(source, syntax, self.preserve_plain_lines, &mut visit)
+        } else if self.format == InputFormat::Markdown {
+            markdown::visit_regions(
+                source,
+                self.line_local,
+                self.preserve_plain_lines,
+                &mut visit,
+            )
         } else {
             self.format.visit_regions(source, self.line_local, visit)
         }

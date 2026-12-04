@@ -205,6 +205,12 @@ impl MorphMatcher {
         &self.anchor_engine
     }
 
+    pub(crate) fn source_boundary_halo(&self) -> usize {
+        self.max_anchor_end_from_token_start
+            + MAX_CONSUMPTION_BYTES
+            + 2 * crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.max_raw_bytes
+    }
+
     #[cfg(feature = "robust")]
     pub(crate) fn has_attested_competing_surface(
         &self,

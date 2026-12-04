@@ -1,3 +1,4 @@
+import inputRegionRss from '../../../../../docs/benchmarks/assets/2026-12-04-input-regions/single-line-rss-en.svg';
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-en.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency-en.svg';
 
@@ -58,7 +59,7 @@ In 33 controlled native CLI cases, exact source-token fragment matches rose from
 | Markdown 16 MiB      |           71.84 → 260.23 |        43.83 → 118.42 |       0 → 7,640 |
 | Rust comments 16 MiB |           47.83 → 171.49 |         43.78 → 82.86 |       0 → 5,889 |
 
-Both versions received the same bytes on stdin. The baseline used raw search and the candidate used the input mode shown. Structured modes keep a decoded file in memory. [Measurements and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-structured-search.md)
+Both versions received the same bytes on stdin. This measurement compared the raw and structured modes used at the time. The structured modes kept a decoded file in memory. [Measurements and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-structured-search.md)
 
 ## Markdown in comments [#comment-markdown]
 
@@ -74,6 +75,18 @@ A 6.54 MB document of tasks, quotes, and reference links returned one physical m
   height="254"
   style={{ width: '100%', maxWidth: 744, height: 'auto' }}
   alt="Median peak resident memory for mixed Markdown and concurrent long lines"
+/>
+
+## Summary search on local input regions [#input-regions]
+
+Both builds counted one matching line at each sparse single-line input size of 1, 4, 16, 64, and 256 MiB. Peak RSS is the median of five runs. File and stdin searches returned the same 46,001 source ranges in a 6.54 MB Markdown document. The search verified the region boundaries and references and reported complete presentation for both inputs. [Measurement environment and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-input-regions.md)
+
+<img
+  src={inputRegionRss}
+  width="680"
+  height="320"
+  style={{ width: '100%', maxWidth: 680, height: 'auto' }}
+  alt="Peak resident memory of Auto count across sparse single-line input sizes"
 />
 
 ## Raw observations [#retention]

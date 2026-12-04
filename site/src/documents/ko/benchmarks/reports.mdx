@@ -1,3 +1,4 @@
+import inputRegionRss from '../../../../../docs/benchmarks/assets/2026-12-04-input-regions/single-line-rss-ko.svg';
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-ko.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency.svg';
 
@@ -58,7 +59,7 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
 | Markdown 16 MiB  |        71.84 → 260.23 |        43.83 → 118.42 |       0 → 7,640 |
 | Rust 주석 16 MiB |        47.83 → 171.49 |         43.78 → 82.86 |       0 → 5,889 |
 
-같은 바이트를 stdin으로 전달해 기준선의 원문 모드와 후보의 해당 입력 모드를 비교했습니다. 구조화 모드는 디코딩된 파일에 메모리를 사용합니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-structured-search.md)
+같은 바이트를 stdin으로 전달해 당시 원문 모드와 구조화 입력 모드를 비교했습니다. 이 측정에서 구조화 모드는 디코딩된 파일을 메모리에 보관했습니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-structured-search.md)
 
 ## 주석 내부 Markdown 검색 [#comment-markdown]
 
@@ -74,6 +75,18 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
   height="254"
   style={{ width: '100%', maxWidth: 744, height: 'auto' }}
   alt="복합 Markdown과 긴 단일 행 병렬 작업의 최대 상주 메모리 중앙값"
+/>
+
+## 지역 입력의 요약 검색 [#input-regions]
+
+1·4·16·64·256 MiB의 희소 단일 행에서 두 빌드가 각각 일치한 줄 하나를 집계했습니다. 최대 RSS는 다섯 실행의 중앙값입니다. 6.54 MB의 복합 Markdown은 파일과 stdin에서 같은 46,001개 원문 범위를 반환했습니다. 지역 경계와 참조를 확인해 두 입력 모두 표현 검색을 완료했습니다. [측정 환경과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-input-regions.md)
+
+<img
+  src={inputRegionRss}
+  width="680"
+  height="320"
+  style={{ width: '100%', maxWidth: 680, height: 'auto' }}
+  alt="입력 크기별 희소 단일 행 Auto count의 최대 상주 메모리"
 />
 
 ## 원시 관측의 범위 [#retention]

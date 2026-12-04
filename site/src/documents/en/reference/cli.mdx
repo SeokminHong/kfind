@@ -36,6 +36,9 @@ With `--precise --json`, `spans[].precision` contains the verification status an
 The native CLI emits verified matches and reports the file path and incomplete verification status (`partial`, `missing-resource`, `verification-limit`, or another status) on standard error. `--quiet` limits enumeration once a match is found.
 
 When local Markdown searches may leave presentation across regions unresolved, the CLI reports `presentation-limit` on standard error and returns exit status 2. Auto emits verified physical and presentation matches. Text emits verified presentation matches.
+A local search reports completion when presentation boundaries and references can be verified within regions split by blank lines.
+
+The native CLI's `--count` and `--quiet` search plain-text segments as they arrive when matches and morphological context stay within segment boundaries. `--count` counts a matching source line once across segments. Line and context output preserves the requested source ranges.
 
 ## npm CLI [#npm]
 
@@ -55,6 +58,8 @@ npx @kfind/kfind 'v:걷다|n:사용자' src
 ## Input formats [#input-formats]
 
 Default search combines matches from the entire source, including code, link destinations, and markup, with matches from logical Markdown and comment regions. `--raw` searches the source text as written. `--text` searches Markdown text and `--comments` searches comment regions. File extensions select comment delimiters for Rust, C/C++, JavaScript/TypeScript, Python, and HTML. The comment scope recognizes `//`, `/* … */`, `#`, and `<!-- … -->` without a known extension.
+
+Auto counts runs of spaces, tabs, and nonbreaking spaces as one space in local presentation search. A plain paragraph with neither a format hint nor Markdown formatting keeps its line boundaries. Adding a separate paragraph or comment preserves the matches in existing regions.
 
 Emphasis and links can occur inside a word. The visible characters remain adjacent, so `v:검증하다` finds `검증**했다**`. Line breaks and indentation count as one space within a paragraph or a run of standalone line comments. Paragraphs, list items, table cells, independent comments, and individual code block lines form separate search regions. Phrase matching stops at sentence punctuation followed by whitespace, including punctuation inside closing quotes or parentheses.
 

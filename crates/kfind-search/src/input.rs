@@ -17,7 +17,6 @@ use std::path::{Path, PathBuf};
 use self::line_matcher::LineMatcher;
 
 mod line_matcher;
-mod raw_count;
 mod structured;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -188,14 +187,6 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(path);
-        if self.raw_count(matcher, format) {
-            return raw_count::search(
-                self.options.encoding,
-                matcher,
-                path.to_path_buf(),
-                std::fs::File::open(path)?,
-            );
-        }
         if self.requires_buffering(matcher, format) {
             return structured::search(
                 matcher,
@@ -223,9 +214,6 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
-        if self.raw_count(matcher, format) {
-            return raw_count::search(self.options.encoding, matcher, display_path, reader);
-        }
         if self.requires_buffering(matcher, format) {
             return structured::search(matcher, display_path, reader, format, self.options, emit);
         }
@@ -238,19 +226,9 @@ impl InputSearcher {
 
     fn requires_buffering(&self, matcher: &SearchProgram, format: InputView) -> bool {
         !format.uses_raw_source(matcher.standard().plan().explicit_literal)
+            || !self.options.capture_records
+                && Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
             || matcher.is_advanced()
-                && (self.options.capture_records
-                    || !self.options.stop_after_first_match
-                    || Matcher::line_terminator(matcher.standard())
-                        != Some(LineTerminator::byte(b'\n')))
-    }
-
-    fn raw_count(&self, matcher: &SearchProgram, format: InputView) -> bool {
-        matcher.is_advanced()
-            && !self.options.capture_records
-            && !self.options.stop_after_first_match
-            && format.uses_raw_source(matcher.standard().plan().explicit_literal)
-            && Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
     }
 }
 
@@ -834,6 +812,82 @@ mod tests {
         assert_eq!(records.matching_lines, 2);
         assert_eq!(count.matching_lines, records.matching_lines);
         assert_eq!(count.progress, records.progress);
+    }
+
+    #[test]
+    fn summaries_search_inside_a_physical_line_and_count_it_once() {
+        let filler = "independent words ".repeat(9_000);
+        let long_token = "z".repeat(140_000);
+        let hit = "답이 아니다면 고친다. 길을 걸었다.";
+        let text = format!("{filler}{hit} {long_token} {hit} {filler}\r\n{hit}\n");
+        let mut utf16 = vec![0xff, 0xfe];
+        utf16.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        for program in [matcher("v:걷다"), recovery_matcher()] {
+            for scope in [InputScope::Auto, InputScope::Raw] {
+                for bytes in [text.as_bytes(), utf16.as_slice()] {
+                    let options = InputOptions {
+                        format: InputFormatSelection::Scope(scope),
+                        ..InputOptions::default()
+                    };
+                    let path = PathBuf::from("<stdin>");
+                    let records = search_reader(&program, path.clone(), bytes, options).unwrap();
+                    let summary = search_reader(
+                        &program,
+                        path.clone(),
+                        bytes,
+                        InputOptions {
+                            capture_records: false,
+                            ..options
+                        },
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        records.matching_lines,
+                        2,
+                        "{scope:?}, {}",
+                        program.standard().plan().raw_query
+                    );
+                    assert_eq!(summary.matching_lines, records.matching_lines);
+                    assert_eq!(summary.progress, records.progress);
+
+                    let mut input = io::Cursor::new(bytes);
+                    let early = search_reader(
+                        &program,
+                        path,
+                        &mut input,
+                        InputOptions {
+                            capture_records: false,
+                            stop_after_first_match: true,
+                            ..options
+                        },
+                    )
+                    .unwrap();
+                    assert_eq!(early.matching_lines, 1);
+                    assert_eq!(early.progress.enumeration, SearchEnumeration::Limited);
+                    assert!(input.position() < (bytes.len() / 2) as u64);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn raw_byte_summaries_keep_valid_matches_and_discard_a_binary_line() {
+        let program = matcher("걷다");
+        let options = InputOptions {
+            capture_records: false,
+            ..InputOptions::default()
+        };
+        let path = PathBuf::from("<stdin>");
+        let mut invalid = b"\xff ".to_vec();
+        invalid.extend("걸었다.\n".bytes());
+        let result = search_reader(&program, path.clone(), invalid.as_slice(), options).unwrap();
+        assert_eq!(result.matching_lines, 1);
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
+
+        let input = format!("걸었다. {}\0\n", "words ".repeat(30_000));
+        let result = search_reader(&program, path, input.as_bytes(), options).unwrap();
+        assert_eq!(result.matching_lines, 0);
+        assert_eq!(result.binary_byte_offset, Some((input.len() - 2) as u64));
     }
 
     #[test]

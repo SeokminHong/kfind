@@ -185,75 +185,76 @@ impl SearchProgram {
         emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
-        let Some(presentation) = view.presentation(source, self.standard.plan().explicit_literal)
-        else {
-            let view = view.raw_pass();
-            if view.uses_raw_source(self.standard.plan().explicit_literal)
-                || view.fits_parser_budget(source)
-            {
-                return self.visit_projected(source, view, diagnostics, details, emit);
-            }
-            diagnostics.record_presentation_limit();
-            let mut status = self.initial_status();
-            let finished = markdown::local_batches(source).all(|(range, syntax)| {
-                let (finished, batch_status) = self.visit_projected(
-                    &source[range.clone()],
-                    view.local_markdown(syntax).at(range.start),
+        if view.has_presentation(self.standard.plan().explicit_literal) {
+            let mut regions =
+                view.presentation_sections(source)
+                    .flat_map(|(range, view)| {
+                        let section = &source[range.clone()];
+                        let view = view.at(range.start);
+                        let local = (!view.fits_parser_budget(section)).then(|| {
+                            markdown::local_batches(section).map(move |(range, syntax)| {
+                                if !view.local_search_is_complete(section, &range, syntax) {
+                                    diagnostics.record_presentation_limit();
+                                }
+                                (
+                                    &section[range.clone()],
+                                    view.local_markdown(syntax).at(range.start),
+                                )
+                            })
+                        });
+                        let independent = local
+                            .is_none()
+                            .then(|| view.independent_batches(section))
+                            .flatten();
+                        let whole =
+                            (local.is_none() && independent.is_none()).then_some((section, view));
+                        local
+                            .into_iter()
+                            .flatten()
+                            .chain(
+                                independent.into_iter().flatten().map(move |range| {
+                                    (&section[range.clone()], view.at(range.start))
+                                }),
+                            )
+                            .chain(whole)
+                    });
+            let first = regions.next();
+            let raw = view.raw_pass();
+            return if let Some(first) = first {
+                self.visit_presentation(
+                    source,
+                    raw,
+                    &mut std::iter::once(first).chain(regions),
                     diagnostics,
                     details,
-                    &mut *emit,
-                );
-                status = status.max(batch_status);
-                finished
-            });
-            return (finished, status);
-        };
-
-        let raw = view.raw_pass();
-        if !presentation.fits_parser_budget(source) {
-            diagnostics.record_presentation_limit();
-            return self.visit_presentation(
-                source,
-                raw,
-                &mut markdown::local_batches(source).map(|(range, syntax)| {
-                    (
-                        &source[range.clone()],
-                        presentation.local_markdown(syntax).at(range.start),
-                    )
-                }),
-                diagnostics,
-                details,
-                emit,
-            );
+                    emit,
+                )
+            } else {
+                self.visit_projected(source, raw, diagnostics, details, emit)
+            };
+        }
+        let view = view.raw_pass();
+        if view.uses_raw_source(self.standard.plan().explicit_literal)
+            || view.fits_parser_budget(source)
+        {
+            return self.visit_projected(source, view, diagnostics, details, emit);
         }
         let mut status = self.initial_status();
-        let finished = presentation.visit_independent_batches(source, |range| {
-            let (finished, batch_status) = self.visit_presentation(
+        let finished = markdown::local_batches(source).all(|(range, syntax)| {
+            if !view.local_search_is_complete(source, &range, syntax) {
+                diagnostics.record_presentation_limit();
+            }
+            let (finished, batch_status) = self.visit_projected(
                 &source[range.clone()],
-                raw.at(range.start),
-                &mut std::iter::once((&source[range.clone()], presentation.at(range.start))),
+                view.local_markdown(syntax).at(range.start),
                 diagnostics,
                 details,
-                emit,
+                &mut *emit,
             );
             status = status.max(batch_status);
-            if finished {
-                std::ops::ControlFlow::Continue(())
-            } else {
-                std::ops::ControlFlow::Break(())
-            }
+            finished
         });
-        match finished {
-            Some(finished) => (finished.is_continue(), status),
-            None => self.visit_presentation(
-                source,
-                raw,
-                &mut std::iter::once((source, presentation)),
-                diagnostics,
-                details,
-                emit,
-            ),
-        }
+        (finished, status)
     }
 
     fn visit_presentation<'source>(
@@ -358,7 +359,7 @@ impl SearchProgram {
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
         let literal = self.standard.plan().explicit_literal;
-        if view.presentation(source, literal).is_some()
+        if view.has_presentation(literal)
             || (!view.uses_raw_source(literal) && !view.fits_parser_budget(source))
         {
             return self.visit_in_scope(
@@ -389,24 +390,82 @@ impl SearchProgram {
         )
     }
 
+    /// Returns a boundary inside a physical line when a neutral run separates
+    /// candidate verification on both sides. The returned prefix is searchable
+    /// in isolation and the caller can keep the suffix for the next read.
     #[must_use]
-    pub fn independent_comment_prefix(&self, source: &str, view: InputView) -> usize {
-        if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
-            view.independent_comment_prefix(source)
+    pub fn independent_summary_boundary(&self, line: &str, view: InputView) -> Option<usize> {
+        let plan = self.standard.plan();
+        if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
+            || !view.is_plain_line(line, plan.explicit_literal)
+        {
+            return None;
+        }
+        // The guard must also survive presentation whitespace normalization.
+        // A run of unchanged ASCII letters preserves the scalar gap and can
+        // contain neither a canonical decomposition nor a fused Hangul ending.
+        let context = self.standard.source_boundary_halo();
+        let gap = if plan.atoms.len() > 1 {
+            plan.phrase_policy.max_gap
         } else {
             0
+        };
+        let required = context.checked_mul(2)?.checked_add(gap)?.checked_add(1)?;
+        let bytes = line.as_bytes();
+        // Count letters so collapsing runs of spaces cannot shrink the gap.
+        let mut letters = 0;
+        let mut end = bytes.len();
+        for (index, &byte) in bytes.iter().enumerate().rev() {
+            if byte.is_ascii_alphabetic() {
+                letters += 1;
+            } else if byte != b' ' {
+                letters = 0;
+                end = index;
+            }
+            if letters == required {
+                let guard = &bytes[index..end];
+                if self.summary_guard_is_clear(guard) {
+                    return guard
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, byte)| byte.is_ascii_alphabetic())
+                        .nth(required / 2)
+                        .map(|(midpoint, _)| index + midpoint);
+                }
+                letters = 0;
+                end = index;
+            }
         }
+        None
     }
 
-    /// Finds a complete Auto prefix whose matches cannot depend on later source.
+    fn summary_guard_is_clear(&self, guard: &[u8]) -> bool {
+        let canonical = self
+            .standard
+            .anchor_engine()
+            .hits(guard, 0)
+            .next()
+            .is_some();
+        #[cfg(feature = "robust")]
+        if self
+            .advanced
+            .as_ref()
+            .is_some_and(|advanced| advanced.has_recovery_anchor(guard))
+        {
+            return false;
+        }
+        !canonical
+    }
+
+    /// Finds a complete presentation region whose matches cannot depend on later source.
     #[must_use]
-    pub fn independent_auto_prefix(
+    pub fn independent_presentation_prefix(
         &self,
         source: &str,
         view: InputView,
     ) -> Option<(usize, InputView)> {
         if self.standard.line_terminator() == Some(LineTerminator::byte(b'\n')) {
-            view.independent_auto_prefix(source)
+            view.independent_prefix(source)
         } else {
             None
         }

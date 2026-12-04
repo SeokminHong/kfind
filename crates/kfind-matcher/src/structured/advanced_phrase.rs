@@ -39,6 +39,13 @@ pub(super) enum Verification<'a> {
 }
 
 impl CompoundSearch {
+    pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
+        self.atoms.iter().any(|atom| match atom {
+            AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher.has_recovery_anchor(source),
+            _ => false,
+        })
+    }
+
     pub(super) fn new(
         matcher: Arc<MorphMatcher>,
         component: Option<Arc<ComponentResource>>,
