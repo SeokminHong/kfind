@@ -140,6 +140,8 @@ import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-p
 
 같은 8 MiB 입력에서 Fuzzy를 켰을 때도 두 빌드는 일치 1줄과 검증 한도 진단을 반환했습니다. 최대 RSS 중앙값은 520.70 MiB에서 88.69 MiB로 줄었습니다. 후보를 256 MiB에서 한 번 실행했을 때 같은 집계와 진단을 반환했고 최대 RSS는 89.92 MiB였습니다. [복구와 정밀 검증 측정](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-recovery.md)
 
+긴 어절의 Fuzzy count는 두 빌드에서 일치 0줄과 검증 한도 진단을 반환했습니다. 256 MiB Raw 단회 측정의 최대 RSS는 326.77 MiB에서 65.97 MiB로 줄었고, 16 MiB Auto의 다섯 실행 중앙값은 86.88 MiB에서 65.92 MiB로 줄었습니다. [긴 어절 복구 측정](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-fuzzy.md)
+
 ## 원시 관측의 범위 [#retention]
 
 원본 보고서에는 집계에 사용한 원시 관측과 실행별 분산이 포함됩니다. 서로 다른 입력이나 환경에서 얻은 수치는 각각의 보고서 안에서 해석합니다.

@@ -127,6 +127,8 @@ impl CompoundSearch {
         let literal = self.matcher.plan().explicit_literal;
         let complete = view.visit_advanced_batches(source, literal, |region| {
             let text = region.text();
+            let observe_status =
+                |at| diagnostics.observes_verification_start(|| region.cover(at..at).start);
             #[cfg(feature = "contextual-evidence")]
             if !details
                 && let Verification::Precise(frames) = verification
@@ -214,14 +216,15 @@ impl CompoundSearch {
                         frames,
                         Some(canonical),
                         observations.as_mut(),
-                        &|at| {
-                            diagnostics.observes_verification_start(|| region.cover(at..at).start)
-                        },
+                        &observe_status,
                     ),
-                    Verification::Morphology => Ok(matcher.search_atom_candidates(text, canonical)),
+                    Verification::Morphology => {
+                        Ok(matcher.search_atom_candidates(text, canonical, &observe_status))
+                    }
                 };
                 #[cfg(not(feature = "contextual-evidence"))]
-                let evaluated = Ok::<_, ()>(matcher.search_atom_candidates(text, canonical));
+                let evaluated =
+                    Ok::<_, ()>(matcher.search_atom_candidates(text, canonical, &observe_status));
                 let Ok((matches, report)) = evaluated else {
                     status = status.max(SearchStatus::Unsupported);
                     return ControlFlow::Continue(());

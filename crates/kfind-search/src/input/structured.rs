@@ -314,10 +314,7 @@ fn search_decoded(
     let InputBatch { source, view, more } = batch;
     let position = &mut state.position;
     let format = view.at(position.bytes);
-    let diagnostics = if !options.capture_records
-        && position.raw_start > position.bytes
-        && format.uses_raw_source(matcher.standard().plan().explicit_literal)
-    {
+    let diagnostics = if !options.capture_records && position.raw_start > position.bytes {
         SearchDiagnostics::with_verification_starts(position.raw_start..usize::MAX)
     } else {
         SearchDiagnostics::default()

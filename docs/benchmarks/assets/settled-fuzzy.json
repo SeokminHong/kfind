@@ -1,0 +1,226 @@
+[
+  {
+    "mib": 4,
+    "scope": "--raw",
+    "query": "adj:아니다",
+    "fuzzy": true,
+    "sourceBytes": 4193970,
+    "sourceSha256": "9b6626b5858ee606e98e36d2417c6e44365b5f718393cbe91fad575f57d79de3",
+    "runs": {
+      "baseline": [
+        {
+          "ms": 383.68429200000014,
+          "rss": 70352896,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 383.71795799999995,
+          "rss": 70041600,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 388.42662500000006,
+          "rss": 70287360,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 387.9842920000001,
+          "rss": 70352896,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 384.0312920000006,
+          "rss": 70369280,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 251.05608399999983,
+          "rss": 68796416,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 250.0444590000002,
+          "rss": 68927488,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 247.8756669999998,
+          "rss": 68878336,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 249.87012500000037,
+          "rss": 68747264,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 250.13954200000035,
+          "rss": 69025792,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ]
+    }
+  },
+  {
+    "mib": 16,
+    "scope": "--raw",
+    "query": "adj:아니다",
+    "fuzzy": true,
+    "sourceBytes": 16776661,
+    "sourceSha256": "2842efd6097b7b11a9aa493d52fe1dbe432ad1419f837357226198dcad31ec7b",
+    "runs": {
+      "baseline": [
+        {
+          "ms": 1397.0914999999995,
+          "rss": 91242496,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 1395.9295839999995,
+          "rss": 91062272,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 1398.3348330000008,
+          "rss": 90898432,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 1417.692833000001,
+          "rss": 90996736,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 1420.9904999999999,
+          "rss": 91029504,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 845.0965840000008,
+          "rss": 69287936,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 825.6224170000005,
+          "rss": 69353472,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 826.7114160000001,
+          "rss": 68927488,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 840.9568749999999,
+          "rss": 69222400,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        },
+        {
+          "ms": 844.653542,
+          "rss": 69337088,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ]
+    }
+  },
+  {
+    "mib": 64,
+    "scope": "--raw",
+    "query": "adj:아니다",
+    "fuzzy": true,
+    "sourceBytes": 67108206,
+    "sourceSha256": "10b303ddb393fd945feea60a7225e2b1e73806e748fe0657387fda05031e8b33",
+    "runs": {
+      "baseline": [
+        {
+          "ms": 5458.708792000001,
+          "rss": 141230080,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 3162.845959000002,
+          "rss": 69156864,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ]
+    }
+  },
+  {
+    "mib": 256,
+    "scope": "--raw",
+    "query": "adj:아니다",
+    "fuzzy": true,
+    "sourceBytes": 268435167,
+    "sourceSha256": "a7744636081ce2eebdd8d6ff15843bc78669e122b16a7b888b7c7e5b39a70d04",
+    "runs": {
+      "baseline": [
+        {
+          "ms": 21471.997541999997,
+          "rss": 342638592,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 13040.069042,
+          "rss": 69173248,
+          "status": 2,
+          "count": 0,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ]
+    }
+  }
+]
