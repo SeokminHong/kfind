@@ -154,6 +154,22 @@ export const englishTranslation: Readonly<
   'pipeline.core': 'Core span',
   'pipeline.emit': 'Source matches: {{count}}',
   'pipeline.empty': 'No ranges were returned.',
+  'pipeline.generation.dictionary':
+    'The dictionary marks the verb as ㄷ-irregular. Strip the dictionary-form ending 다.',
+  'pipeline.generation.alternation':
+    'Keep 걷- before 다. Change final ㄷ to ㄹ before 어 and 으.',
+  'pipeline.generation.branches':
+    'Example anchors and what the verifier checks',
+  'pipeline.generation.stem':
+    'Find the stem first, then check for an ending such as -고.',
+  'pipeline.generation.final':
+    'Include the final ending -다 in the anchor and check the word boundary in the source.',
+  'pipeline.generation.vowel':
+    'Include -어 in the anchor and check possible following text such as 요 or 서.',
+  'pipeline.generation.past':
+    'Add final ㅆ to the last syllable of 걸어 to build the start of the past form. In 걸었다, the verifier checks the remaining 다 in the source.',
+  'pipeline.generation.eu':
+    'Find 걸으, the shared prefix of 걸으면 and 걸으니, then check 면 or 니 in the source.',
   'pipeline.incomplete': 'Verification status',
   'pipeline.matches': 'Source match ranges',
   'pipeline.mode': 'Search mode',

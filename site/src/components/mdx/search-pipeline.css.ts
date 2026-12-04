@@ -202,4 +202,34 @@ export const origin = style({
   color: frame.muted,
 });
 
+export const generation = style({
+  display: 'grid',
+  gap: vars.space.small,
+  fontSize: '0.875rem',
+});
+
+export const branches = style({
+  margin: 0,
+});
+
+export const branch = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(10rem, auto) 1fr',
+  alignItems: 'start',
+  gap: vars.space.small,
+  paddingBlock: vars.space.small,
+  borderBlockStart: `1px solid ${frame.edge}`,
+  '@media': {
+    '(max-width: 36rem)': {
+      gridTemplateColumns: '1fr',
+      gap: vars.space.xsmall,
+    },
+  },
+});
+
+export const branchDescription = style({
+  margin: 0,
+  color: frame.muted,
+});
+
 export const summary = style([focusRing, { cursor: 'pointer' }]);
