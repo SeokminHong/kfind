@@ -45,6 +45,18 @@ Raw count는 이미 집계한 물리적 줄에서도 뒤 입력을 읽어 줄 �
 Text와 Auto의 밀집 count에서 독립 경계를 확인할 수 없는 구간은 보류됩니다.
 [입력 해시와 실행별 관측](assets/2026-12-04-local-delimiters/dense-quiet.json)
 
+형태 검증에서 탈락하는 앵커가 반복되는 Raw count는 기준 코드
+`269991d2103d93aa6ca4f9bc5fe2ae799316cca1`과 후보 코드
+`a76703ee96b1ee2128ef2ef087437c8b75035dc4`를 비교했습니다. 두 빌드 모두 입력 전체를 읽었고, 일치 0건과
+종료 코드 1을 반환했습니다.
+
+| 실제 읽기 (바이트) | 전체 시간 (ms) | 최대 RSS (MiB) |
+| ---: | ---: | ---: |
+| 16,777,215 | 2,355.80 → 1,802.59 | 84.36 → 63.00 |
+| 33,554,430 | 4,737.39 → 3,590.53 | 100.41 → 62.97 |
+
+[음성 입력 해시와 실행별 관측](assets/2026-12-04-local-delimiters/rejected-anchors.json)
+
 ## 입력 경로와 회귀
 
 [복합 Markdown](2026-12-04-input-regions.md)의 46,001개 핵심·어절·조각 범위를
@@ -62,5 +74,6 @@ Native 파일, Native stdin, Node.js WASM 문자열에서 비교했습니다. No
 ```sh
 node docs/benchmarks/assets/2026-12-04-local-delimiters/measure.mjs BASELINE CANDIDATE RESOURCES
 python3 docs/benchmarks/assets/2026-12-04-local-delimiters/dense_quiet.py BASELINE CANDIDATE RESOURCES
+python3 docs/benchmarks/assets/2026-12-04-local-delimiters/rejected_anchors.py BASELINE CANDIDATE RESOURCES
 node docs/benchmarks/assets/2026-12-04-input-regions/reference-regions.mjs P1506_MAIN CANDIDATE RESOURCES PACKAGE
 ```
