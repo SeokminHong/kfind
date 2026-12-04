@@ -1,0 +1,46 @@
+{
+  "bytes": 268435456,
+  "sha256": "092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672",
+  "observations": [
+    {
+      "scope": "Raw",
+      "build": "baseline",
+      "status": 0,
+      "diagnostic": null,
+      "outputBytes": 268435456,
+      "firstMs": 204.98362500000002,
+      "ms": 2072.790333,
+      "rss": 767721472
+    },
+    {
+      "scope": "Raw",
+      "build": "candidate",
+      "status": 0,
+      "diagnostic": null,
+      "outputBytes": 268435456,
+      "firstMs": 178.17666699999972,
+      "ms": 1988.557917,
+      "rss": 768081920
+    },
+    {
+      "scope": "Auto",
+      "build": "baseline",
+      "status": 2,
+      "diagnostic": "kfind: source.txt: presentation-limit",
+      "outputBytes": 268435456,
+      "firstMs": 4933.646917000001,
+      "ms": 6749.001625,
+      "rss": 610680832
+    },
+    {
+      "scope": "Auto",
+      "build": "candidate",
+      "status": 2,
+      "diagnostic": "kfind: source.txt: presentation-limit",
+      "outputBytes": 268435456,
+      "firstMs": 4949.374291,
+      "ms": 6747.625916000001,
+      "rss": 611254272
+    }
+  ]
+}

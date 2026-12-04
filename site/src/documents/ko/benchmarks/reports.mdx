@@ -129,6 +129,10 @@ import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-p
 
 100열 × 25행 터미널의 16 MiB 단일 행에서 두 빌드 모두 일치를 표시했습니다. 최대 RSS 중앙값은 278.69 MiB에서 150.58 MiB, 첫 일치 표시 중앙값은 683.65 ms에서 667.70 ms로 줄었습니다. [재현 방법과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-pager-source-columns.md)
 
+## 출력 취소와 입력 읽기 [#cancel-stream-input]
+
+출력 파이프가 닫힌 256 MiB stdin 검색에서 부모 프로세스가 쓰기를 마친 양의 중앙값은 Raw에서 268,435,478바이트에서 65,558바이트, Auto에서 196,630바이트로 줄었습니다. 두 빌드 모두 코드 0으로 종료했습니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-cancel-stream-input.md)
+
 ## 검증 한도에서의 원문 해제 [#settled-precision]
 
 8·16·64·256 MiB에서 두 빌드는 일치 1줄과 검증 한도 진단을 반환했습니다. 원문을 해제하는 실행의 최대 RSS는 83.80–83.91 MiB였습니다. 파란색은 후보를 한 건씩 검증하는 기준, 주황색은 검증 뒤 원문을 해제하는 실행입니다. 8·16 MiB는 다섯 실행의 중앙값이고, 64·256 MiB는 단회 관측입니다. [입력과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-precision.md)
