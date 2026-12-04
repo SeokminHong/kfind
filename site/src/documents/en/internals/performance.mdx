@@ -65,7 +65,6 @@ Auto and Comments begin the next segment of a line-comment run at the end of an 
 `--count` counts physical lines from match ranges. `--quiet` and `--files-with-matches` stop reading once a verified
 match in an independent region satisfies the request. These modes work directly with ranges.
 For match and context output, the CLI samples physical line offsets and resolves individual lines within the required blocks.
-The parallel file-output queues retain up to 4 MiB of source record bytes per run. Workers hand records directly to the writer when the queue budget is full. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
@@ -89,5 +88,7 @@ independent segment after the search processes it.
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 
 ## Performance-metric boundaries [#metric-boundaries]
+
+The parallel file-output queues retain up to 4 MiB of source record bytes per run. Workers hand records directly to the writer when the queue budget is full. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
 
 Startup, lexicon load, query compile, filesystem walk, scan, verification, and output are separate workloads. Fixture [cases/s](/reference/glossary#throughput) is not corpus throughput. A 1 GiB literal scan does not measure morphology quality or component initialization. Latency, throughput, RSS, and program count retain their own units.
