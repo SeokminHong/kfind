@@ -176,6 +176,7 @@ fn local_batch_len(tail: &str) -> usize {
     let window = &tail[..tail.floor_char_boundary(TARGET_BLOCK_BYTES)];
     let mut line_end = 0;
     let mut paragraph_end = None;
+    let mut sentence_end = None;
     for line in window
         .split_inclusive('\n')
         .filter(|line| line.ends_with('\n'))
@@ -183,17 +184,35 @@ fn local_batch_len(tail: &str) -> usize {
         line_end += line.len();
         if line.trim_matches([' ', '\t', '\r', '\n']).is_empty() {
             paragraph_end = Some(line_end);
+        } else if local_sentence_end(line) {
+            sentence_end = Some(line_end);
         }
     }
-    paragraph_end
-        .or_else(|| (line_end > 0).then_some(line_end))
-        .or_else(|| {
-            window
-                .char_indices()
-                .rev()
-                .find_map(|(offset, ch)| ch.is_whitespace().then_some(offset + ch.len_utf8()))
-        })
+    if let Some(boundary) = paragraph_end.or(sentence_end) {
+        return boundary;
+    }
+    if line_end > 0 {
+        // Inspect the following line before cutting a wrapped sentence.
+        let lookahead_end =
+            tail.floor_char_boundary((line_end + TARGET_BLOCK_BYTES).min(tail.len()));
+        let lookahead = &tail[line_end..lookahead_end];
+        if let Some(line) = lookahead.split_inclusive('\n').next()
+            && (line.ends_with('\n') || line_end + line.len() == tail.len())
+            && local_sentence_end(line)
+        {
+            return line_end + line.len();
+        }
+        return line_end;
+    }
+    window
+        .char_indices()
+        .rev()
+        .find_map(|(offset, ch)| ch.is_whitespace().then_some(offset + ch.len_utf8()))
         .unwrap_or(window.len())
+}
+
+fn local_sentence_end(line: &str) -> bool {
+    ends_independent_sentence(line) && is_independent_line(line.trim_end_matches(['\r', '\n']))
 }
 
 /// Batches paragraphs without reference links, block markup, or delimited content spanning lines.

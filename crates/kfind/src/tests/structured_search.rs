@@ -210,6 +210,33 @@ fn local_markdown_batches_keep_code_and_html_comment_boundaries() {
 }
 
 #[test]
+fn local_markdown_uses_sentence_end_after_a_soft_line_break() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
+        .unwrap();
+    let first = "**사용자**의 입력을\n";
+    let second = "검증**했다**.";
+    let padding = "아직 문장 끝에 도달하지 않았다면\n".repeat(110_000);
+    let width = 64 * 1024 - first.len() - 1;
+    let source = format!("{}\n{first}{second}\n{padding}", "a".repeat(width));
+    let result = matcher.search(
+        &source,
+        SourceOptions {
+            scope: InputScope::Text,
+            ..SourceOptions::default()
+        },
+    );
+    let [hit] = result.matches.as_slice() else {
+        panic!("expected the single wrapped match: {:?}", result.matches);
+    };
+    assert_eq!(
+        hit.routed.matched.span,
+        width + 3..64 * 1024 + second.len() - 3
+    );
+}
+
+#[test]
 fn long_markdown_blocks_keep_the_same_physical_matches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let query = "n:사용자 v:검증하다";

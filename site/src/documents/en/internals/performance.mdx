@@ -68,7 +68,7 @@ A contiguous region uses a slice of the source. For transformed or discontinuous
 the builder records source coordinates while assembling the logical text.
 
 Auto and Text bound input to one Markdown parser invocation. An oversized region that cannot be split into
-independent batches is divided at blank lines or physical line endings when possible. Auto holds the
+independent batches is divided at blank lines or confirmed sentence endings when possible. Auto holds the
 presentation matches for one local region at a time and merges them with matches from the full physical
 source. The result records a presentation limit when constructs or references across regions may require
 further interpretation. The parser budget is separate from decoded source and results collected by the caller.

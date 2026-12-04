@@ -5,17 +5,17 @@
     <text x="16" y="29" font-size="19" font-weight="700">Markdown 검색 최대 RSS (MiB)</text>
     <text x="16" y="57" font-weight="600">복합 Markdown · 전체 46,001개 일치</text>
 <text x="16" y="84">완전 파서</text>
-      <rect x="306" y="69" width="120.83" height="20" rx="3" fill="#66778e"/>
-      <text x="436.83" y="84">188.8</text>
+      <rect x="306" y="69" width="120.73" height="20" rx="3" fill="#66778e"/>
+      <text x="436.73" y="84">188.6</text>
 <text x="16" y="114">후보</text>
-      <rect x="306" y="99" width="46.37" height="20" rx="3" fill="#1b716e"/>
-      <text x="362.37" y="114">72.5</text>
+      <rect x="306" y="99" width="46.52" height="20" rx="3" fill="#1b716e"/>
+      <text x="362.52" y="114">72.7</text>
 <text x="16" y="162" font-weight="600">8.2 MB 단일 행 4개 · 동시 검색</text>
 <text x="16" y="189">main · 원문 일치</text>
-      <rect x="306" y="174" width="353.44" height="20" rx="3" fill="#66778e"/>
-      <text x="669.44" y="189">552.3</text>
+      <rect x="306" y="174" width="353.21" height="20" rx="3" fill="#66778e"/>
+      <text x="669.21" y="189">551.9</text>
 <text x="16" y="219">후보 · 원문 및 표현 일치</text>
-      <rect x="306" y="204" width="125.08" height="20" rx="3" fill="#1b716e"/>
-      <text x="441.08" y="219">195.4</text>
+      <rect x="306" y="204" width="125.61" height="20" rx="3" fill="#1b716e"/>
+      <text x="441.61" y="219">196.3</text>
   </g>
 </svg>
