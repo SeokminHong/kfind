@@ -1,0 +1,78 @@
+{
+  "baseline": [
+    {
+      "combining_mib": 4,
+      "rss": 73793536,
+      "output_bytes": 8389933
+    },
+    {
+      "combining_mib": 16,
+      "rss": 144326656,
+      "output_bytes": 33555757
+    },
+    {
+      "combining_mib": 64,
+      "rss": 345817088,
+      "output_bytes": 134219115
+    }
+  ],
+  "candidate": [
+    {
+      "combining_mib": 4,
+      "rss": 67665920,
+      "output_bytes": 8389933
+    },
+    {
+      "combining_mib": 16,
+      "rss": 67731456,
+      "output_bytes": 33555757
+    },
+    {
+      "combining_mib": 64,
+      "rss": 67633152,
+      "output_bytes": 134219115
+    },
+    {
+      "combining_mib": 256,
+      "rss": 68059136,
+      "output_bytes": 536872299
+    }
+  ],
+  "navigation": [
+    {
+      "mib": 1,
+      "sha256": "60e3fa9b7ad8a79d0816c9842216f777e4f20b04466cd872d77b52e166c8c6bd",
+      "first_ms": 64.29724954068661,
+      "second_ms": 82.56329037249088,
+      "rss": 67715072
+    },
+    {
+      "mib": 4,
+      "sha256": "034947ec4053533f4bcfe61075a0901dbe8b3021d41b4dbf8ec1020d581fe0fd",
+      "first_ms": 73.29424936324358,
+      "second_ms": 91.50516707450151,
+      "rss": 67584000
+    },
+    {
+      "mib": 16,
+      "sha256": "8bacb4539386299bef06b5fa501c8f7fe096250b22a4be5be05a1e72cc4f3401",
+      "first_ms": 122.68366664648056,
+      "second_ms": 140.94737451523542,
+      "rss": 67485696
+    },
+    {
+      "mib": 64,
+      "sha256": "f58a0ee8327c4916dda134c2a1143fe72a2cbdc6315e20e0861cf8bdf342334d",
+      "first_ms": 325.0842494890094,
+      "second_ms": 343.3828745037317,
+      "rss": 67518464
+    },
+    {
+      "mib": 256,
+      "sha256": "c6cf0b225ae77b7d48b95b211ecdebe4d86b6f5bc40f6cf5f656150c2ea23058",
+      "first_ms": 1114.5534589886665,
+      "second_ms": 1132.8381253406405,
+      "rss": 68091904
+    }
+  ]
+}
