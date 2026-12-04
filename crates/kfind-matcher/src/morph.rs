@@ -441,8 +441,21 @@ impl MorphMatcher {
         preserve_routes: bool,
         emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
     ) -> bool {
-        self.visit_matches_with_routes(
+        self.visit_raw_matches_from(haystack, 0, diagnostics, preserve_routes, emit)
+    }
+
+    /// Visits physical matches starting from a settled byte position.
+    pub fn visit_raw_matches_from(
+        &self,
+        haystack: &[u8],
+        at: usize,
+        diagnostics: &SearchDiagnostics,
+        preserve_routes: bool,
+        emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
+    ) -> bool {
+        self.visit_matches_from(
             haystack,
+            at,
             MatchMetadata::Provenance,
             diagnostics,
             preserve_routes,
@@ -468,6 +481,18 @@ impl MorphMatcher {
         metadata: MatchMetadata,
         diagnostics: &SearchDiagnostics,
         preserve_routes: bool,
+        emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
+    ) -> bool {
+        self.visit_matches_from(haystack, 0, metadata, diagnostics, preserve_routes, emit)
+    }
+
+    fn visit_matches_from(
+        &self,
+        haystack: &[u8],
+        mut at: usize,
+        metadata: MatchMetadata,
+        diagnostics: &SearchDiagnostics,
+        preserve_routes: bool,
         mut emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
     ) -> bool {
         if self.plan.atoms.len() > 1
@@ -477,14 +502,13 @@ impl MorphMatcher {
             return streaming_phrase::select_each_with_routes(
                 self,
                 haystack,
-                0,
+                at,
                 metadata,
                 Some(diagnostics),
                 preserve_routes,
                 emit,
             );
         }
-        let mut at = 0;
         let mut structural_cache = StructuralCache::new(Some(diagnostics));
         loop {
             structural_cache.clear_windows();

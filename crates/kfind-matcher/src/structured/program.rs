@@ -210,7 +210,6 @@ impl SearchProgram {
         if !raw && !view.has_identity_summary_prefix(source) {
             return None;
         }
-        let atoms = plan.atoms.len();
         if advanced {
             // Recovery and precision can follow a repaired token into a
             // sentence window in either direction.
@@ -220,12 +219,7 @@ impl SearchProgram {
         // Reserve the maximum phrase width beyond a committed start. A Raw
         // gap counts Unicode scalars, each of which can occupy four bytes.
         let frontier = || {
-            let gap_bytes = plan
-                .phrase_policy
-                .max_gap
-                .checked_mul(atoms - 1)?
-                .checked_mul(4)?;
-            let width = halo.checked_mul(atoms)?.checked_add(gap_bytes)?;
+            let width = self.raw_phrase_width(halo)?;
             let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
             // The selector can enumerate starts in the retained left context.
             // Preserve its selection reach before the first eligible start.
@@ -290,6 +284,28 @@ impl SearchProgram {
             matched,
             verification,
         })
+    }
+
+    fn raw_phrase_width(&self, halo: usize) -> Option<usize> {
+        let plan = self.standard.plan();
+        let atoms = plan.atoms.len();
+        let gap = plan
+            .phrase_policy
+            .max_gap
+            .checked_mul(atoms - 1)?
+            .checked_mul(4)?;
+        halo.checked_mul(atoms)?.checked_add(gap)
+    }
+
+    /// Returns the retained left context and first start awaiting more input.
+    /// Raw input can contain invalid UTF-8 outside of matched tokens.
+    #[must_use]
+    pub fn standard_raw_frontier(&self, source: &[u8], at: usize) -> Option<Range<usize>> {
+        let halo = self.standard.source_boundary_halo();
+        let width = self.raw_phrase_width(halo)?;
+        let next_start = raw_char_boundary(source, source.len().checked_sub(width)?);
+        let discard = raw_char_boundary(source, next_start.checked_sub(halo)?);
+        (discard > 0 && next_start > at).then_some(discard..next_start)
     }
 
     /// Visits standard Raw spans after a previously checked source prefix.
@@ -652,4 +668,16 @@ impl SearchProgram {
 
 fn guard_letter(character: char) -> bool {
     character.is_alphabetic() && !matches!(character, '\u{1100}'..='\u{11ff}')
+}
+
+fn raw_char_boundary(source: &[u8], position: usize) -> usize {
+    let mut boundary = position;
+    while boundary > position.saturating_sub(3)
+        && source
+            .get(boundary)
+            .is_some_and(|byte| byte & 0b1100_0000 == 0b1000_0000)
+    {
+        boundary -= 1;
+    }
+    boundary
 }
