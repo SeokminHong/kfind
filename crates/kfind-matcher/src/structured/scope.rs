@@ -43,7 +43,7 @@ impl InputScope {
             restrict_to_comments: self == Self::Comments,
             complete_source: true,
             local_markdown: None,
-            preserve_plain_lines: false,
+            preserve_plain_lines: self == Self::Auto,
             line_local: false,
             offset: 0,
         }
@@ -195,10 +195,8 @@ impl InputView {
                     let end = if formatted > 0 {
                         formatted
                     } else {
-                        let end = markdown::independent_local_prefix(
-                            source,
-                            self.format == InputFormat::Raw,
-                        );
+                        let end =
+                            markdown::independent_local_prefix(source, self.preserve_plain_lines);
                         if comments::can_restart_markdown(&source[..end]) {
                             end
                         } else {
@@ -230,11 +228,15 @@ impl InputView {
         (literal && !self.restrict_to_comments) || (!self.auto && self.format == InputFormat::Raw)
     }
 
+    pub(super) fn includes_raw_matches(self, literal: bool) -> bool {
+        self.auto || self.uses_raw_source(literal)
+    }
+
     pub(super) fn is_plain_line(self, source: &str, literal: bool) -> bool {
         let text = source.trim_start_matches(' ');
         self.uses_raw_source(literal)
-            || self.auto
-                && matches!(self.format, InputFormat::Raw | InputFormat::Markdown)
+            || (self.format == InputFormat::Markdown
+                || self.auto && self.format == InputFormat::Raw)
                 && source.len() - text.len() <= 3
                 && !text.contains(['*', '/', '_', '~', '[', ']', '`', '<', '&', '\\', '|'])
                 && markdown::is_independent_line(text)
@@ -298,7 +300,6 @@ impl InputView {
                     Self {
                         auto: false,
                         format,
-                        preserve_plain_lines: self.format == InputFormat::Raw,
                         ..self
                     },
                 )

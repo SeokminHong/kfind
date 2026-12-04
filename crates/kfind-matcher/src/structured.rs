@@ -18,7 +18,7 @@ use std::ops::{ControlFlow, Range};
 use std::str::FromStr;
 
 pub use self::policy::{ComponentRequirement, SearchFeatures, SearchPolicyError};
-pub use self::program::{PrecisionProfile, SearchProgram};
+pub use self::program::{PrecisionProfile, RawPrefixProgress, SearchProgram};
 pub use self::progress::{SearchEnumeration, SearchProgress};
 #[cfg(feature = "contextual-evidence")]
 pub use self::projection::ProjectedConstruction;

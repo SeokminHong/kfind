@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use grep_matcher::{LineTerminator, Matcher as _};
 use kfind_matcher::SearchDiagnostics;
 use kfind_matcher::structured::{
-    InputFormat, InputScope, InputView, ProjectedMatch, SearchEnumeration, SearchProgram,
-    SearchProgress,
+    InputFormat, InputScope, InputView, ProjectedMatch, RawPrefixProgress, SearchEnumeration,
+    SearchProgram, SearchProgress,
 };
 
 use super::{
@@ -70,7 +70,8 @@ pub(super) fn search(
         && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'));
     let raw_bytes = stream_raw && !matcher.is_advanced();
     let summary = !options.capture_records && (stream_raw || stream_presentation);
-    let mut probe = |source: &str, line_end: usize| {
+    let mut probe = |source: &str, line_end: usize, offset: usize| {
+        state.position.bytes = offset;
         let lines = &source[..line_end];
         let independent = if stream_raw && line_end > 0 {
             Some((line_end, format))
@@ -80,7 +81,7 @@ pub(super) fn search(
             None
         };
         let independent = independent.or_else(|| {
-            if summary && line_end == 0 {
+            if summary && line_end == 0 && !raw_bytes {
                 matcher
                     .independent_summary_boundary(source, format)
                     .map(|end| (end, format))
@@ -105,11 +106,40 @@ pub(super) fn search(
                 stopped = true;
                 return PrefixAction::Stop;
             }
-            state.position.bytes += consumed;
             if options.capture_records {
                 state.position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
             }
             return PrefixAction::Discard(consumed);
+        }
+        let mut confirmed = false;
+        if summary && line_end == 0 {
+            if raw_bytes && state.position.tail_line == OpenLine::Unmatched {
+                let at = state.position.raw_start.saturating_sub(offset);
+                match matcher.raw_prefix_progress(source, at) {
+                    Some(RawPrefixProgress::Match) => confirmed = true,
+                    Some(RawPrefixProgress::NoMatchBefore {
+                        discard,
+                        next_start,
+                    }) => {
+                        state.position.raw_start = offset + next_start;
+                        return PrefixAction::Discard(discard);
+                    }
+                    None => {}
+                }
+            } else if options.stop_after_first_match {
+                confirmed = matcher.confirmed_match_in_prefix(source, format);
+            }
+        }
+        if confirmed {
+            if options.stop_after_first_match {
+                result.progress.enumeration = SearchEnumeration::Limited;
+                result.matching_lines = 1;
+                stopped = true;
+                return PrefixAction::Stop;
+            }
+            result.matching_lines += 1;
+            state.position.tail_line = OpenLine::Counted;
+            return PrefixAction::SkipLine;
         }
         let Some(comment_prefix) = prefix else {
             return PrefixAction::Keep;
@@ -130,6 +160,7 @@ pub(super) fn search(
     let decoder::Tail {
         bytes,
         binary_offset,
+        offset,
     } = decoder::search(
         options.encoding,
         reader,
@@ -141,6 +172,7 @@ pub(super) fn search(
     if stopped {
         return Ok(result);
     }
+    state.position.bytes = offset;
     result.binary_byte_offset = binary_offset;
     if binary_offset.is_some() {
         result.progress.enumeration = SearchEnumeration::Stopped;
@@ -153,10 +185,15 @@ pub(super) fn search(
         Err(_) if raw_bytes => {
             let diagnostics = SearchDiagnostics::default();
             for (index, line) in bytes.split_inclusive(|&byte| byte == b'\n').enumerate() {
+                let at = if index == 0 {
+                    state.position.raw_start.saturating_sub(offset)
+                } else {
+                    0
+                };
                 if (index > 0 || state.position.tail_line == OpenLine::Unmatched)
                     && matcher
                         .standard()
-                        .find_span_at_with_diagnostics(line, 0, &diagnostics)
+                        .find_span_at_with_diagnostics(line, at, &diagnostics)
                         .is_some()
                 {
                     result.matching_lines += 1;
@@ -199,6 +236,7 @@ struct BatchPosition {
     bytes: usize,
     lines: usize,
     tail_line: OpenLine,
+    raw_start: usize,
 }
 
 #[derive(Default)]
@@ -260,7 +298,18 @@ fn search_decoded(
             }
             true
         };
-        let (finished, status) = matcher.visit_spans(source, format, &diagnostics, observe);
+        let (finished, status) = if position.raw_start > position.bytes {
+            let mut observe = observe;
+            let finished = matcher.visit_standard_raw_spans_from(
+                source.as_bytes(),
+                position.raw_start - position.bytes,
+                &diagnostics,
+                |span| observe(position.bytes + span.start..position.bytes + span.end),
+            );
+            (finished, matcher.initial_status())
+        } else {
+            matcher.visit_spans(source, format, &diagnostics, observe)
+        };
         position.tail_line =
             if source.is_empty() || source.ends_with('\n') || matched_line_end != source.len() {
                 OpenLine::Unmatched
@@ -326,6 +375,7 @@ fn search_decoded(
 enum PrefixAction {
     Stop,
     Discard(usize),
+    SkipLine,
     Keep,
 }
 

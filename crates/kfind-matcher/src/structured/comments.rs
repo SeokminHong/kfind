@@ -60,7 +60,7 @@ pub(super) fn auto_sections(
     hint: Option<InputFormat>,
 ) -> impl Iterator<Item = (Range<usize>, InputFormat)> + '_ {
     let format = hint.unwrap_or(InputFormat::GenericComments);
-    let mut lexer = Comments::new(source, format);
+    let mut lexer = Comments::for_auto(source, hint);
     let mut comments = std::iter::from_fn(move || {
         while let Some(comment) = lexer.next() {
             if hint.is_some() || comment.is_unhinted_auto_comment(source) {
@@ -98,13 +98,13 @@ pub(super) fn auto_sections(
 }
 
 pub(super) fn can_restart_markdown(source: &str) -> bool {
-    let mut lexer = Comments::new(source, InputFormat::GenericComments);
+    let mut lexer = Comments::for_auto(source, None);
     while let Some(comment) = lexer.next() {
         if comment.is_unhinted_auto_comment(source) || !comment.ends_before_unknown_input(&lexer) {
             return false;
         }
     }
-    !lexer.pending_quote
+    !lexer.pending_delimiter
 }
 
 fn starts_line(source: &str, offset: usize) -> bool {
@@ -425,7 +425,8 @@ struct Comments<'a> {
     source: &'a str,
     format: InputFormat,
     at: usize,
-    pending_quote: bool,
+    pending_delimiter: bool,
+    markdown_source: bool,
 }
 
 impl<'a> Comments<'a> {
@@ -434,7 +435,15 @@ impl<'a> Comments<'a> {
             source,
             format,
             at: 0,
-            pending_quote: false,
+            pending_delimiter: false,
+            markdown_source: false,
+        }
+    }
+
+    fn for_auto(source: &'a str, hint: Option<InputFormat>) -> Self {
+        Self {
+            markdown_source: hint.is_none(),
+            ..Self::new(source, hint.unwrap_or(InputFormat::GenericComments))
         }
     }
 
@@ -453,7 +462,17 @@ impl<'a> Comments<'a> {
         };
         while self.at < self.source.len() {
             let tail = &self.source[self.at..];
-            match tail.as_bytes()[0] {
+            let first = tail.as_bytes()[0];
+            if self.markdown_source
+                && matches!(first, b'`' | b'~')
+                && tail.as_bytes().get(..3) == Some(&[first; 3])
+                && let Some((end, closed)) = markdown::fenced_block_end(self.source, self.at)
+            {
+                self.at = end;
+                self.pending_delimiter = !closed;
+                continue;
+            }
+            match first {
                 b'/' | b'-' | b'#' | b';' if tail.starts_with(line) => {
                     return Some(self.line(line));
                 }
@@ -590,6 +609,17 @@ impl<'a> Comments<'a> {
                     }
                 }
                 b'\n'
+                    if self.markdown_source
+                        && quote == b'`'
+                        && tail[index + 1..]
+                            .lines()
+                            .next()
+                            .is_none_or(|line| line.trim_matches([' ', '\t', '\r']).is_empty()) =>
+                {
+                    closed = true;
+                    break;
+                }
+                b'\n'
                     if !triple
                         && quote != b'`'
                         && matches!(
@@ -606,7 +636,7 @@ impl<'a> Comments<'a> {
             }
         }
         self.at += index;
-        self.pending_quote = !closed;
+        self.pending_delimiter = !closed;
     }
 
     fn skip_delimited(&mut self, open: usize, close: &str) {

@@ -4,9 +4,10 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const [baseline, candidate, resources] = process.argv.slice(2).map((path) => resolve(path));
-assert(baseline && candidate && resources, "usage: node reference-regions.mjs BASELINE CANDIDATE RESOURCE_DIR");
+const [baseline, candidate, resources, memoryPackage] = process.argv.slice(2).map((path) => resolve(path));
+assert(baseline && candidate && resources, "usage: node reference-regions.mjs BASELINE CANDIDATE RESOURCE_DIR [MEMORY_PACKAGE]");
 const source = Array.from({ length: 46_000 }, (_, index) =>
   `- [ ] **사용자**가 입력을 검증**했다**. [문서][ref-${index}]\n> \`본문\`과 ~~검사~~\n\n[ref-${index}]: https://example.org/guide-${index}\n\n`,
 ).join("") + "사용자가 입력을 검증했다.";
@@ -53,6 +54,38 @@ try {
     report.transports[transport] = { ranges: coordinates[1].length, coordinatesSha256: digest(coordinates[1].map((entry) => JSON.stringify(entry)).join("\n")), samples };
   }
   assert.equal(report.transports.file.coordinatesSha256, report.transports.stdin.coordinatesSha256);
+  if (memoryPackage) {
+    const { createKfind } = await import(pathToFileURL(join(memoryPackage, "node.js")));
+    const engine = await createKfind();
+    try {
+      const offsets = new Uint32Array(source.length + 1);
+      let chars = 0;
+      let bytes = 0;
+      for (const scalar of source) {
+        offsets[chars] = bytes;
+        chars += scalar.length;
+        bytes += Buffer.byteLength(scalar);
+      }
+      offsets[chars] = bytes;
+      const absolute = ({ start, end }) => [offsets[start], offsets[end]];
+      report.memory = {};
+      for (const extension of ["md", ""]) {
+        const result = await engine.search(source, query, { extension, details: true });
+        assert.equal(result.progress.enumeration, "complete");
+        assert.equal(result.progress.presentationLimited, false);
+        assert.equal(result.matches.length, 46_001);
+        const coordinates = result.matches.map(({ atoms, queryAtomIndices }) => atoms.map((atom, index) => [
+          queryAtomIndices?.[index] ?? index, absolute(atom.core), absolute(atom.token),
+          (atom.coreFragments ?? [atom.core]).map(absolute), (atom.tokenFragments ?? [atom.token]).map(absolute),
+        ]));
+        const coordinatesSha256 = digest(coordinates.map((entry) => JSON.stringify(entry)).join("\n"));
+        assert.equal(coordinatesSha256, report.transports.file.coordinatesSha256);
+        report.memory[extension || "unhinted"] = { ranges: result.matches.length, coordinatesSha256 };
+      }
+    } finally {
+      engine.free();
+    }
+  }
 } finally {
   rmSync(directory, { force: true, recursive: true });
 }

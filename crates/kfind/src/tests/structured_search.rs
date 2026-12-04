@@ -933,6 +933,66 @@ fn auto_finds_formatted_expressions_and_preserves_physical_searches() {
 }
 
 #[test]
+fn unhinted_inline_markdown_does_not_hide_the_next_comment_region() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile(
+            "n:사용자 v:검증하다",
+            SearchQueryOptions {
+                max_gap: Some(1),
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    let comment = "/// 사용자\n/// 검증했다.";
+    let baseline = matcher.search(comment, SourceOptions::default());
+    assert_eq!(baseline.matches.len(), 1);
+    for prefix in [
+        "`닫히지 않은 인라인 구문\n\n",
+        "``닫히지 않은 코드 구문\r\n\r\n",
+        "```rust\n/// 사용자\n/// 검증했다.\n```\n\n",
+        "~~~rust\n/// 사용자\n/// 검증했다.\n~~~\n\n",
+    ] {
+        let source = format!("{prefix}{comment}");
+        let result = matcher.search(&source, SourceOptions::default());
+        assert_eq!(result.matches.len(), 1, "{prefix}");
+        let original = &baseline.matches[0].routed.matched.span;
+        assert_eq!(
+            result.matches[0].routed.matched.span,
+            prefix.len() + original.start..prefix.len() + original.end
+        );
+        assert_eq!(result.progress, baseline.progress);
+    }
+}
+
+#[test]
+fn auto_preserves_plain_lines_with_or_without_a_markdown_hint() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile(
+            "n:사용자 v:검증하다",
+            SearchQueryOptions {
+                max_gap: Some(1),
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    for (source, count) in [("사용자\n검증했다.", 0), ("**사용자**\n검증**했다**.", 1)]
+    {
+        for extension in ["", "txt", "md", "rs"] {
+            let result = matcher.search(
+                source,
+                SourceOptions {
+                    extension,
+                    ..SourceOptions::default()
+                },
+            );
+            assert_eq!(result.matches.len(), count, "{source:?} in {extension}");
+        }
+    }
+}
+
+#[test]
 fn auto_regions_keep_their_search_meaning_in_mixed_input() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let policies = [
