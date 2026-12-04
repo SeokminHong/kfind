@@ -19,6 +19,7 @@ pub(super) fn search(
     source: impl Read,
     incremental: bool,
     intra_line: bool,
+    probe_bytes: usize,
     mut store: Option<&mut SourceStore>,
     mut visit: impl FnMut(&[u8], usize, usize, Option<&mut SourceStore>) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
@@ -38,7 +39,7 @@ pub(super) fn search(
     let mut buffer = [0; SOURCE_CHUNK_BYTES];
     let mut position = 0;
     let mut complete_line_end = 0;
-    let mut probe_at = SOURCE_CHUNK_BYTES;
+    let mut probe_at = probe_bytes;
     let mut skip_line = false;
     let binary_offset = loop {
         let start = bytes.len();
@@ -100,12 +101,12 @@ pub(super) fn search(
                     bytes.drain(..consumed);
                     position += consumed;
                     complete_line_end = complete_line_end.saturating_sub(consumed);
-                    probe_at = SOURCE_CHUNK_BYTES;
+                    probe_at = probe_bytes;
                 }
                 PrefixAction::SkipLine => {
                     position += bytes.len();
                     bytes.clear();
-                    probe_at = SOURCE_CHUNK_BYTES;
+                    probe_at = probe_bytes;
                     skip_line = true;
                 }
                 PrefixAction::Keep => {

@@ -3,23 +3,36 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 
+use super::memory::WorkAllocation;
 use super::{FileMessage, SearchRecord};
 
 use crate::record_memory;
 
-const QUEUED_RECORD_BYTES: usize = 4 * 1024 * 1024;
-
 pub(super) struct FileChannels {
     slots: usize,
-    used_bytes: Arc<AtomicUsize>,
+    parser_bytes: usize,
+    pool: Arc<QueuePool>,
+}
+
+struct QueuePool {
+    limit: usize,
+    used: AtomicUsize,
 }
 
 impl FileChannels {
-    pub(super) fn new(slots: usize) -> Self {
+    pub(super) fn new(slots: usize, allocation: WorkAllocation) -> Self {
         Self {
             slots,
-            used_bytes: Arc::new(AtomicUsize::new(0)),
+            parser_bytes: allocation.parser_bytes,
+            pool: Arc::new(QueuePool {
+                limit: allocation.queued_bytes,
+                used: AtomicUsize::new(0),
+            }),
         }
+    }
+
+    pub(super) fn parser_bytes(&self) -> usize {
+        self.parser_bytes
     }
 
     pub(super) fn file(&self) -> (FileSender, Receiver<FileMessage>) {
@@ -27,7 +40,7 @@ impl FileChannels {
         (
             FileSender {
                 sender,
-                used_bytes: Arc::clone(&self.used_bytes),
+                pool: Arc::clone(&self.pool),
             },
             receiver,
         )
@@ -36,7 +49,7 @@ impl FileChannels {
 
 pub(super) struct FileSender {
     sender: Sender<FileMessage>,
-    used_bytes: Arc<AtomicUsize>,
+    pool: Arc<QueuePool>,
 }
 
 impl FileSender {
@@ -46,7 +59,7 @@ impl FileSender {
 
     pub(super) fn record(&self, cancelled: &AtomicBool, record: SearchRecord) -> bool {
         let bytes = record_memory::retained_bytes(&record);
-        if let Some(credit) = QueuedBytes::reserve(&self.used_bytes, bytes) {
+        if let Some(credit) = QueuedBytes::reserve(&self.pool, bytes) {
             return self.send(cancelled, FileMessage::Record(record, credit));
         }
 
@@ -59,21 +72,26 @@ impl FileSender {
 }
 
 pub(super) struct QueuedBytes {
-    used: Arc<AtomicUsize>,
+    pool: Arc<QueuePool>,
     bytes: usize,
 }
 
 impl QueuedBytes {
-    fn reserve(used: &Arc<AtomicUsize>, bytes: usize) -> Option<Self> {
-        let mut current = used.load(Ordering::Relaxed);
+    fn reserve(pool: &Arc<QueuePool>, bytes: usize) -> Option<Self> {
+        let mut current = pool.used.load(Ordering::Relaxed);
         loop {
             let next = current
                 .checked_add(bytes)
-                .filter(|&total| total <= QUEUED_RECORD_BYTES)?;
-            match used.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
+                .filter(|&total| total <= pool.limit)?;
+            match pool.used.compare_exchange_weak(
+                current,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
                 Ok(_) => {
                     return Some(Self {
-                        used: Arc::clone(used),
+                        pool: Arc::clone(pool),
                         bytes,
                     });
                 }
@@ -85,18 +103,20 @@ impl QueuedBytes {
 
 impl Drop for QueuedBytes {
     fn drop(&mut self) {
-        self.used.fetch_sub(self.bytes, Ordering::Relaxed);
+        self.pool.used.fetch_sub(self.bytes, Ordering::Relaxed);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::executor::memory::{DEFAULT_WORK_BYTES, MAX_QUEUED_BYTES};
     use crate::{SearchLine, SearchLineKind};
 
     #[test]
     fn a_record_with_large_match_storage_waits_for_direct_delivery() {
-        let channels = FileChannels::new(2);
+        let allocation = WorkAllocation::new(DEFAULT_WORK_BYTES, 2, false, true).unwrap();
+        let channels = FileChannels::new(2, allocation);
         let cancelled = AtomicBool::new(false);
         let (worker, output) = channels.file();
         let record = SearchRecord::Line(SearchLine {
@@ -105,7 +125,7 @@ mod tests {
             absolute_byte_offset: 0,
             source: vec![b'a'].into(),
             matches: Vec::with_capacity(
-                QUEUED_RECORD_BYTES / size_of::<kfind_query::PhraseMatch>() + 1,
+                MAX_QUEUED_BYTES / size_of::<kfind_query::PhraseMatch>() + 1,
             ),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
@@ -118,12 +138,13 @@ mod tests {
             };
             assert!(receiver.recv().is_ok());
         });
-        assert_eq!(channels.used_bytes.load(Ordering::Relaxed), 0);
+        assert_eq!(channels.pool.used.load(Ordering::Relaxed), 0);
     }
 
     #[test]
     fn a_full_later_queue_can_yield_directly_to_the_active_file() {
-        let channels = FileChannels::new(2);
+        let allocation = WorkAllocation::new(2 * 1024 * 1024, 2, false, true).unwrap();
+        let channels = FileChannels::new(2, allocation);
         let cancelled = AtomicBool::new(false);
         let (active, active_receiver) = channels.file();
         let (later, later_receiver) = channels.file();
@@ -139,11 +160,12 @@ mod tests {
                 evidence: Vec::new(),
             })
         };
-        let source_bytes = QUEUED_RECORD_BYTES - size_of::<SearchRecord>() - size_of::<Vec<u8>>();
+        let source_bytes =
+            allocation.queued_bytes - size_of::<SearchRecord>() - size_of::<Vec<u8>>();
         assert!(later.record(&cancelled, record(source_bytes)));
         assert_eq!(
-            channels.used_bytes.load(Ordering::Relaxed),
-            QUEUED_RECORD_BYTES
+            channels.pool.used.load(Ordering::Relaxed),
+            allocation.queued_bytes
         );
 
         std::thread::scope(|scope| {
@@ -155,6 +177,6 @@ mod tests {
         });
         drop(later);
         drop(later_receiver);
-        assert_eq!(channels.used_bytes.load(Ordering::Relaxed), 0);
+        assert_eq!(channels.pool.used.load(Ordering::Relaxed), 0);
     }
 }

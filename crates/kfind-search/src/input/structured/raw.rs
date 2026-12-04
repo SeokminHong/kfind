@@ -1,8 +1,99 @@
-use kfind_matcher::structured::{InputView, ProjectedMatch, SearchEnumeration, SearchProgram};
+use kfind_matcher::structured::{
+    InputFormat, InputView, ProjectedMatch, RawPrefixProgress, SearchEnumeration, SearchProgram,
+};
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 use kfind_query::RoutedMatch;
 
-use super::{BatchPosition, Capture, FileSearchResult, InputOptions, OpenLine};
+use super::{BatchPosition, Capture, FileSearchResult, InputOptions, OpenLine, PrefixAction};
+
+pub(super) fn capture_hidden_prefix(
+    matcher: &SearchProgram,
+    source: &str,
+    at: usize,
+    records: Capture<'_>,
+) -> PrefixAction {
+    let advanced = matcher.is_advanced();
+    let bounds = if advanced {
+        matcher.advanced_raw_frontier(source, at)
+    } else {
+        matcher.standard_raw_frontier(source.as_bytes(), at)
+    };
+    let Some(bounds) = bounds else {
+        return PrefixAction::Keep;
+    };
+    let Capture {
+        state,
+        options,
+        store,
+        emit,
+        result,
+    } = records;
+    let offset = state.position.bytes;
+    let batch = Capture {
+        state: &mut *state,
+        options,
+        store,
+        emit: &mut *emit,
+        result: &mut *result,
+    };
+    let starts = at..bounds.end;
+    let (finished, next) = if advanced {
+        capture_advanced_prefix(matcher, source, InputFormat::Raw.into(), starts, batch)
+    } else {
+        capture(matcher, source.as_bytes(), starts, true, batch)
+    };
+    if !finished {
+        return PrefixAction::Stop;
+    }
+    state.position.raw_start = offset + next;
+    PrefixAction::Discard(bounds.start)
+}
+
+pub(super) fn summarize_hidden_prefix(
+    matcher: &SearchProgram,
+    source: &str,
+    at: usize,
+    options: InputOptions,
+    position: &mut BatchPosition,
+    result: &mut FileSearchResult,
+) -> PrefixAction {
+    let progress = matcher.raw_prefix_progress(
+        source,
+        at,
+        InputFormat::Raw.into(),
+        position.tail_line == OpenLine::Counted,
+        options.stop_after_first_match,
+    );
+    let (matched, bounds) = match progress {
+        Some(RawPrefixProgress::Advance {
+            discard,
+            next_start,
+            matched,
+            verification,
+        }) => {
+            position.pending_verification = position.pending_verification.max(verification);
+            (matched, Some(discard..next_start))
+        }
+        Some(RawPrefixProgress::Match) => {
+            (true, matcher.standard_raw_frontier(source.as_bytes(), at))
+        }
+        _ => return PrefixAction::Keep,
+    };
+    if matched && position.tail_line == OpenLine::Unmatched {
+        result.matching_lines += 1;
+        position.tail_line = OpenLine::Counted;
+        if options.stop_after_first_match {
+            result.progress.enumeration = SearchEnumeration::Limited;
+            return PrefixAction::Stop;
+        }
+    }
+    if let Some(bounds) = bounds {
+        position.raw_start = position.bytes + bounds.end;
+        PrefixAction::Discard(bounds.start)
+    } else {
+        PrefixAction::Keep
+    }
+}
 
 pub(super) fn summarize_bytes(
     matcher: &SearchProgram,
@@ -144,7 +235,7 @@ pub(super) fn capture(
     (finished, next)
 }
 
-fn shifted(mut route: RoutedMatch, offset: usize) -> RoutedMatch {
+pub(super) fn shifted(mut route: RoutedMatch, offset: usize) -> RoutedMatch {
     route.matched.span.start += offset;
     route.matched.span.end += offset;
     for atom in &mut route.matched.atoms {

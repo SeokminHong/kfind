@@ -151,6 +151,7 @@ pub struct InputSearcher {
     searcher: Option<Searcher>,
     options: InputOptions,
     cancelled: Option<Arc<AtomicBool>>,
+    parser_bytes: Option<usize>,
 }
 
 impl InputSearcher {
@@ -159,15 +160,18 @@ impl InputSearcher {
             searcher: None,
             options,
             cancelled: None,
+            parser_bytes: None,
         })
     }
 
     pub(crate) fn cancellable(
         options: InputOptions,
         cancelled: Arc<AtomicBool>,
+        parser_bytes: usize,
     ) -> Result<Self, InputSearchError> {
         let mut searcher = Self::new(options)?;
         searcher.cancelled = Some(cancelled);
+        searcher.parser_bytes = Some(parser_bytes);
         Ok(searcher)
     }
 
@@ -230,6 +234,9 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
+        let format = self
+            .parser_bytes
+            .map_or(format, |bytes| format.with_parser_workspace(bytes));
         let reader = CancelledReader {
             reader,
             cancelled: self.cancelled.as_deref(),
@@ -251,6 +258,7 @@ impl InputSearcher {
         !format.uses_raw_source(matcher.standard().plan().explicit_literal)
             || Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
             || matcher.is_advanced()
+            || structured::multiline_literal(matcher, format).is_some()
     }
 }
 
@@ -582,6 +590,7 @@ mod tests {
                     ..InputOptions::default()
                 },
                 Arc::clone(&cancelled),
+                8 * 1024 * 1024,
             )
             .unwrap();
             let tail_bytes = 256 * 1024 * 1024;
@@ -1481,6 +1490,99 @@ mod tests {
     }
 
     #[test]
+    fn auto_commits_raw_hits_in_an_open_root_comment() {
+        let program = matcher("n:사용자");
+        let path = PathBuf::from("comment.md");
+        let opening = "<!-- 사용자가 검증했다. ";
+        let visible = "**사용자**가 검증했다.\n";
+        let hidden = format!("{opening}{} 사용자 -->\n", "a".repeat(3 * 65_536));
+        let source = format!("{hidden}{visible}");
+        let options = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Auto),
+            ..InputOptions::default()
+        };
+        let mut reader = io::Cursor::new(source.as_bytes());
+        let mut first = None;
+        let mut searcher = InputSearcher::new(options).unwrap();
+        let result = searcher
+            .search_reader_stream(&program, path.clone(), &mut reader, |record| {
+                first = Some(record);
+                false
+            })
+            .unwrap();
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Stopped);
+        assert!(reader.position() < hidden.len() as u64);
+        assert!(matches!(first, Some(SearchRecord::MatchBatch(line)) if line.matches.len() == 1));
+        let full = search_reader(&program, path, source.as_bytes(), options).unwrap();
+        assert_eq!(full.matching_lines, 2);
+        let mut expected = Vec::new();
+        program.visit_spans(
+            &source,
+            InputScope::Auto.for_extension("md"),
+            &kfind_matcher::SearchDiagnostics::default(),
+            |span| {
+                expected.push(span);
+                true
+            },
+        );
+        let actual = full.records.iter().flat_map(|record| match record {
+            SearchRecord::Line(line) => line.matches.iter().map(|hit| {
+                let offset = line.absolute_byte_offset as usize;
+                offset + hit.span.start..offset + hit.span.end
+            }),
+            _ => panic!("expected final matching lines"),
+        });
+        assert_eq!(actual.collect::<Vec<_>>(), expected);
+        assert!(!full.progress.presentation_limited);
+    }
+
+    #[test]
+    fn text_streams_root_fences_with_the_same_physical_results_as_memory() {
+        let program = matcher("n:사용자 v:검증하다");
+        let view = InputScope::Text.for_extension("md");
+        let body = "  사용자가 `입력`을 검증했다.\r\n";
+        let padding = "  검색 대상이 없는 일반 코드입니다.\r\n".repeat(2_000);
+        for ending in ["", "  ~~~~~ \r\n**사용자**가 검증했다.\r\n"] {
+            let source = format!("  ~~~~markdown\r\n{body}{padding}{body}{ending}");
+            let mut expected = Vec::new();
+            let (finished, status) = program.visit_matches(
+                &source,
+                view,
+                &kfind_matcher::SearchDiagnostics::default(),
+                |hit| {
+                    expected.push(hit.routed.matched.span);
+                    true
+                },
+            );
+            assert!(finished);
+            let result = search_reader(
+                &program,
+                PathBuf::from("fence.md"),
+                source.as_bytes(),
+                InputOptions {
+                    format: InputFormatSelection::Scope(InputScope::Text),
+                    ..InputOptions::default()
+                },
+            )
+            .unwrap();
+            let spans = result
+                .records
+                .iter()
+                .flat_map(|record| match record {
+                    SearchRecord::Line(line) => line.matches.iter().map(|hit| {
+                        let offset = line.absolute_byte_offset as usize;
+                        offset + hit.span.start..offset + hit.span.end
+                    }),
+                    _ => panic!("expected a final line record"),
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(spans, expected);
+            assert_eq!(result.progress.verification, status);
+            assert!(!result.progress.presentation_limited);
+        }
+    }
+
+    #[test]
     fn projected_prefixes_keep_one_physical_record_and_its_adjacent_context() {
         let program = matcher("n:사용자");
         let padding = "padding ".repeat(310_000);
@@ -1943,6 +2045,80 @@ mod tests {
                 .as_ref(),
             "권한\n검증".as_bytes()
         );
+    }
+
+    #[test]
+    fn multiline_literal_preserves_output_groups_across_decode_boundaries() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let plan = kfind_query::compile_literal_query("권한\r\n검증", &analyzer).unwrap();
+        let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
+        assert!(structured::multiline_literal(&program, InputFormat::Raw.into()).is_some());
+        let path = PathBuf::from("multiline.txt");
+        let options = InputOptions {
+            before_context: 2,
+            after_context: 2,
+            capture_details: true,
+            ..InputOptions::default()
+        };
+        let mut bytes = format!(
+            "멀리\n앞\n{}권한\r\n검증\n권한\r\n검증\n뒤\n둘\n셋\n넷\n권한\r\n검증\n끝\n",
+            "x".repeat(65_520),
+        )
+        .into_bytes();
+        bytes.splice(0..0, [0xff, b'\n']);
+        let line_matcher = LineMatcher::new(&program, options);
+        let mut collected = CollectedRecords::default();
+        let mut sink = MatchSink::new(path.clone(), &line_matcher, options, |record| {
+            collected.push(record)
+        });
+        multiline_searcher(&mut None, options)
+            .unwrap()
+            .search_reader(&line_matcher, bytes.as_slice(), &mut sink)
+            .unwrap();
+        let mut expected = sink.finish();
+        expected.records = collected.records;
+        struct LimitedRead<'a> {
+            bytes: &'a [u8],
+            read_size: usize,
+        }
+        impl Read for LimitedRead<'_> {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                let limit = buffer.len().min(self.read_size);
+                self.bytes.read(&mut buffer[..limit])
+            }
+        }
+        for read_size in [1, 137, 65_536] {
+            let reader = LimitedRead {
+                bytes: &bytes,
+                read_size,
+            };
+            let actual = search_reader(&program, path.clone(), reader, options).unwrap();
+            assert_eq!(actual, expected, "read size {read_size}");
+        }
+        let count = search_reader(
+            &program,
+            path.clone(),
+            bytes.as_slice(),
+            InputOptions {
+                capture_records: false,
+                ..InputOptions::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(count.matching_lines, expected.matching_lines);
+        let quiet = search_reader(
+            &program,
+            path,
+            TailReadError(std::io::Cursor::new(bytes)),
+            InputOptions {
+                capture_records: false,
+                stop_after_first_match: true,
+                ..InputOptions::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(quiet.matching_lines, 1);
+        assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
     }
 
     #[test]
