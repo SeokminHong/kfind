@@ -93,6 +93,8 @@ Fuzzy or Precise count in Raw and plain identity regions tracks verification by 
 
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 
+The JSON Lines writer borrows source text and evidence from the record. It converts and emits match spans and alternate analyses one entry at a time.
+
 ## Performance-metric boundaries [#metric-boundaries]
 
 Parallel file-output queues share a 4 MiB budget for records and their owned source bytes, match ranges, and evidence. When a record would exceed the available queue budget, the worker waits for the writer to receive it directly. Each worker can have one such transfer pending. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)

@@ -43,6 +43,44 @@ fn markdown_text_reports_source_fragments_and_keeps_raw_literal_queries() {
 }
 
 #[test]
+fn json_uses_the_alternate_route_atom_indices_and_omits_empty_alternatives() {
+    let resources = component_fixture();
+    let mut file = tempfile::NamedTempFile::new().unwrap();
+    file.write_all("🙂 길을 걸었다.\n길도 걸었다.".as_bytes())
+        .unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_kfind"))
+        .arg("--data-dir")
+        .arg(resources.path())
+        .args([
+            "--embedded",
+            "--raw",
+            "--json",
+            "(n:길 v:걷다) | (lit:길을 v:걷다)",
+        ])
+        .arg(file.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let records = serde_json::Deserializer::from_slice(&output.stdout)
+        .into_iter::<Value>()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(records.len(), 2);
+    let alternatives = records[0]["alternate_analyses"].as_array().unwrap();
+    let [alternative] = alternatives.as_slice() else {
+        panic!("expected one alternate route");
+    };
+    assert_eq!(alternative["range"], json!({"start": 5, "end": 21}));
+    assert_eq!(alternative["spans"][0]["atom"], 2);
+    assert_eq!(alternative["spans"][1]["atom"], 3);
+    assert!(records[1].get("alternate_analyses").is_none());
+}
+
+#[test]
 fn structured_summary_counts_physical_lines_and_stops_after_a_hit() {
     let mut file = tempfile::Builder::new().suffix(".md").tempfile().unwrap();
     file.write_all("검증**했다** 검증**하고**\r\n\r\n**검증했다**".as_bytes())

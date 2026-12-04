@@ -74,16 +74,16 @@ struct JsonLine<'a> {
     context_kind: Option<&'static str>,
     #[serde(flatten)]
     text: JsonText<'a>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    spans: Vec<JsonSpan<'a>>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    alternate_analyses: Vec<JsonAnalysis<'a>>,
+    #[serde(skip_serializing_if = "JsonSpans::is_empty")]
+    spans: JsonSpans<'a>,
+    #[serde(skip_serializing_if = "JsonAlternatives::is_empty")]
+    alternate_analyses: JsonAlternatives<'a>,
     offset_unit: &'static str,
     absolute_byte_offset: u64,
 }
 
 impl<'a> JsonLine<'a> {
-    fn new(path: &Path, line: &'a SearchLine, plan: &QueryPlan, include_column: bool) -> Self {
+    fn new(path: &Path, line: &'a SearchLine, plan: &'a QueryPlan, include_column: bool) -> Self {
         let is_match = line.kind == SearchLineKind::Match;
         let content = line_content(&line.bytes);
         let text = JsonText::new(content);
@@ -101,8 +101,8 @@ impl<'a> JsonLine<'a> {
                 .flatten(),
             context_kind: context_kind(line.kind),
             text,
-            spans: json_spans(line, plan),
-            alternate_analyses: json_alternatives(line, plan),
+            spans: JsonSpans { line, plan },
+            alternate_analyses: JsonAlternatives { line, plan },
             offset_unit,
             absolute_byte_offset: line.absolute_byte_offset,
         }
@@ -192,13 +192,13 @@ struct JsonSpan<'a> {
     surface_base64: Option<JsonBase64<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     surface_encoding: Option<&'static str>,
-    origins: Vec<JsonOrigin>,
+    origins: Vec<JsonOrigin<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     recovered: Option<bool>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    recoveries: Vec<JsonRecovery>,
+    recoveries: Vec<JsonRecovery<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    precision: Option<JsonPrecision>,
+    precision: Option<JsonPrecision<'a>>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -211,11 +211,11 @@ struct MatchEvidence<'a> {
 impl<'a> JsonSpan<'a> {
     fn new(
         atom_index: usize,
-        span: &VerifiedSpan,
+        span: &'a VerifiedSpan,
         fragments: Option<&AtomFragments>,
         bytes: &'a [u8],
-        plan: &QueryPlan,
-        evidence: MatchEvidence<'_>,
+        plan: &'a QueryPlan,
+        evidence: MatchEvidence<'a>,
     ) -> Self {
         let surface_bytes = bytes.get(span.token.clone()).unwrap_or_default();
         let (surface, surface_base64, surface_encoding) = match std::str::from_utf8(surface_bytes) {
@@ -234,14 +234,10 @@ impl<'a> JsonSpan<'a> {
                     analysis_index: origin.analysis_index,
                     lemma: analysis
                         .filter(|analysis| analysis.coarse_pos != CoarsePos::Literal)
-                        .map(|analysis| analysis.lemma.to_string()),
+                        .map(|analysis| analysis.lemma.as_ref()),
                     pos: analysis.map(|analysis| pos_label(analysis.coarse_pos)),
                     source: analysis.map(|analysis| analysis.source.as_str()),
-                    rules: origin
-                        .rule_path
-                        .iter()
-                        .map(|rule| rule.as_str().to_owned())
-                        .collect(),
+                    rules: origin.rule_path.iter().map(|rule| rule.as_str()).collect(),
                 }
             })
             .collect();
@@ -275,11 +271,31 @@ impl<'a> JsonSpan<'a> {
     }
 }
 
-fn json_spans<'a>(line: &'a SearchLine, plan: &QueryPlan) -> Vec<JsonSpan<'a>> {
+struct JsonSpans<'a> {
+    line: &'a SearchLine,
+    plan: &'a QueryPlan,
+}
+
+impl JsonSpans<'_> {
+    fn is_empty(&self) -> bool {
+        self.line
+            .matches
+            .iter()
+            .all(|matched| matched.atoms.is_empty())
+    }
+}
+
+impl Serialize for JsonSpans<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(json_spans(self.line, self.plan))
+    }
+}
+
+fn json_spans<'a>(line: &'a SearchLine, plan: &'a QueryPlan) -> impl Iterator<Item = JsonSpan<'a>> {
     line.matches
         .iter()
         .enumerate()
-        .flat_map(|(match_index, matched)| {
+        .flat_map(move |(match_index, matched)| {
             let evidence = line
                 .evidence
                 .binary_search_by_key(&match_index, |item| item.match_index)
@@ -309,10 +325,9 @@ fn json_spans<'a>(line: &'a SearchLine, plan: &QueryPlan) -> Vec<JsonSpan<'a>> {
                     )
                 })
         })
-        .map(|(atom_index, span, fragments, evidence)| {
+        .map(move |(atom_index, span, fragments, evidence)| {
             JsonSpan::new(atom_index, span, fragments, &line.bytes, plan, evidence)
         })
-        .collect()
 }
 
 #[derive(Serialize)]
@@ -323,11 +338,34 @@ struct JsonAnalysis<'a> {
     spans: Vec<JsonSpan<'a>>,
 }
 
-fn json_alternatives<'a>(line: &'a SearchLine, plan: &QueryPlan) -> Vec<JsonAnalysis<'a>> {
+struct JsonAlternatives<'a> {
+    line: &'a SearchLine,
+    plan: &'a QueryPlan,
+}
+
+impl JsonAlternatives<'_> {
+    fn is_empty(&self) -> bool {
+        self.line
+            .evidence
+            .iter()
+            .all(|item| item.alternatives.is_empty())
+    }
+}
+
+impl Serialize for JsonAlternatives<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(json_alternatives(self.line, self.plan))
+    }
+}
+
+fn json_alternatives<'a>(
+    line: &'a SearchLine,
+    plan: &'a QueryPlan,
+) -> impl Iterator<Item = JsonAnalysis<'a>> {
     line.evidence
         .iter()
         .flat_map(|evidence| &evidence.alternatives)
-        .map(|analysis| {
+        .map(move |analysis| {
             let evidence = MatchEvidence {
                 recovered: analysis.recovered,
                 edits: &analysis.recoveries,
@@ -366,19 +404,18 @@ fn json_alternatives<'a>(line: &'a SearchLine, plan: &QueryPlan) -> Vec<JsonAnal
                     .collect(),
             }
         })
-        .collect()
 }
 
 #[derive(Serialize)]
-struct JsonPrecision {
+struct JsonPrecision<'a> {
     verification: &'static str,
-    alternatives: Vec<JsonAlternative>,
+    alternatives: Vec<JsonAlternative<'a>>,
 }
 
 #[derive(Serialize)]
-struct JsonAlternative {
+struct JsonAlternative<'a> {
     role: &'static str,
-    predicate: Option<Box<str>>,
+    predicate: Option<&'a str>,
     predicate_pos: Option<&'static str>,
     supports_query_origin: Option<bool>,
     frame_support: &'static str,
@@ -386,8 +423,8 @@ struct JsonAlternative {
     absolute_objects: Vec<Vec<JsonRange>>,
 }
 
-impl From<&ProjectedPrecision> for JsonPrecision {
-    fn from(precision: &ProjectedPrecision) -> Self {
+impl<'a> From<&'a ProjectedPrecision> for JsonPrecision<'a> {
+    fn from(precision: &'a ProjectedPrecision) -> Self {
         let arguments = |ranges: &[Vec<Range<usize>>]| {
             ranges
                 .iter()
@@ -401,7 +438,7 @@ impl From<&ProjectedPrecision> for JsonPrecision {
                 .iter()
                 .map(|alternative| JsonAlternative {
                     role: alternative.role,
-                    predicate: alternative.predicate.clone(),
+                    predicate: alternative.predicate.as_deref(),
                     predicate_pos: alternative.predicate_pos,
                     supports_query_origin: alternative.supports_query_origin,
                     frame_support: alternative.frame_support,
@@ -414,12 +451,12 @@ impl From<&ProjectedPrecision> for JsonPrecision {
 }
 
 #[derive(Serialize)]
-struct JsonRecovery {
+struct JsonRecovery<'a> {
     rule: &'static str,
-    supporting_rules: Vec<&'static str>,
+    supporting_rules: &'a [&'static str],
     cost: u8,
-    observed: String,
-    corrected: String,
+    observed: &'a str,
+    corrected: &'a str,
     absolute_source_edits: Vec<JsonRange>,
     verification: &'static str,
     contextual_incomplete: bool,
@@ -439,15 +476,15 @@ struct JsonConstruction {
     absolute_analyzed: Vec<JsonRange>,
 }
 
-impl From<&ProjectedRecovery> for JsonRecovery {
-    fn from(recovery: &ProjectedRecovery) -> Self {
+impl<'a> From<&'a ProjectedRecovery> for JsonRecovery<'a> {
+    fn from(recovery: &'a ProjectedRecovery) -> Self {
         let spans = |ranges: &[Range<usize>]| ranges.iter().cloned().map(JsonRange::from).collect();
         Self {
             rule: recovery.rule,
-            supporting_rules: recovery.supporting_rules.clone(),
+            supporting_rules: &recovery.supporting_rules,
             cost: recovery.cost,
-            observed: recovery.observed.clone(),
-            corrected: recovery.corrected.clone(),
+            observed: &recovery.observed,
+            corrected: &recovery.corrected,
             absolute_source_edits: spans(&recovery.source_edits),
             verification: recovery.verification,
             contextual_incomplete: recovery.contextual_incomplete,
@@ -482,12 +519,12 @@ impl From<Range<usize>> for JsonRange {
 }
 
 #[derive(Serialize)]
-struct JsonOrigin {
+struct JsonOrigin<'a> {
     analysis_index: u16,
-    lemma: Option<String>,
+    lemma: Option<&'a str>,
     pos: Option<&'static str>,
     source: Option<&'static str>,
-    rules: Vec<String>,
+    rules: Vec<&'a str>,
 }
 
 const fn context_kind(kind: SearchLineKind) -> Option<&'static str> {
