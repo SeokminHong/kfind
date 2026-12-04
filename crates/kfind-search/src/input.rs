@@ -11,8 +11,11 @@ use kfind_matcher::structured::{
 use kfind_query::PhraseMatch;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
+use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use self::line_matcher::LineMatcher;
 
@@ -138,6 +141,7 @@ impl FileSearchResult {
 pub struct InputSearcher {
     searcher: Searcher,
     options: InputOptions,
+    cancelled: Option<Arc<AtomicBool>>,
 }
 
 impl InputSearcher {
@@ -145,7 +149,17 @@ impl InputSearcher {
         Ok(Self {
             searcher: build_searcher(options)?,
             options,
+            cancelled: None,
         })
+    }
+
+    pub(crate) fn cancellable(
+        options: InputOptions,
+        cancelled: Arc<AtomicBool>,
+    ) -> Result<Self, InputSearchError> {
+        let mut searcher = Self::new(options)?;
+        searcher.cancelled = Some(cancelled);
+        Ok(searcher)
     }
 
     pub fn search_path(
@@ -187,15 +201,8 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(path);
-        if self.requires_buffering(matcher, format) {
-            return structured::search(
-                matcher,
-                path.to_path_buf(),
-                std::fs::File::open(path)?,
-                format,
-                self.options,
-                emit,
-            );
+        if self.cancelled.is_some() || self.requires_buffering(matcher, format) {
+            return self.search_reader_stream(matcher, path.to_path_buf(), File::open(path)?, emit);
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(path.to_path_buf(), &line_matcher, self.options, emit);
@@ -214,6 +221,10 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
+        let reader = CancelledReader {
+            reader,
+            cancelled: self.cancelled.as_deref(),
+        };
         if self.requires_buffering(matcher, format) {
             return structured::search(matcher, display_path, reader, format, self.options, emit);
         }
@@ -229,6 +240,27 @@ impl InputSearcher {
             || !self.options.capture_records
                 && Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
             || matcher.is_advanced()
+    }
+}
+
+struct CancelledReader<'a, R> {
+    reader: R,
+    cancelled: Option<&'a AtomicBool>,
+}
+
+impl<R: Read> Read for CancelledReader<'_, R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self
+            .cancelled
+            .is_some_and(|cancelled| cancelled.load(Ordering::Acquire))
+        {
+            // Interrupted would cause the decoder to retry the read.
+            return Err(io::Error::new(
+                io::ErrorKind::ConnectionAborted,
+                "search cancelled",
+            ));
+        }
+        self.reader.read(buffer)
     }
 }
 
@@ -468,6 +500,60 @@ mod tests {
             let read = self.0.read(buffer)?;
             if read == 0 {
                 return Err(io::Error::other("unexpected read beyond the test prefix"));
+            }
+            Ok(read)
+        }
+    }
+
+    #[test]
+    fn cancellation_releases_in_progress_raw_and_structured_readers() {
+        let matcher = matcher("걷다");
+        let prefix = "새소리가 들렸다.\n".repeat(8_192);
+        for format in [
+            InputFormatSelection::Explicit(InputFormat::Raw),
+            InputFormatSelection::Scope(InputScope::Auto),
+        ] {
+            let cancelled = Arc::new(AtomicBool::new(false));
+            let mut searcher = InputSearcher::cancellable(
+                InputOptions {
+                    format,
+                    ..InputOptions::default()
+                },
+                Arc::clone(&cancelled),
+            )
+            .unwrap();
+            let tail_bytes = 256 * 1024 * 1024;
+            let mut reader = ReadThenCancel {
+                prefix: prefix.as_bytes(),
+                tail: io::repeat(b' ').take(tail_bytes),
+                cancelled: &cancelled,
+            };
+            let error = searcher
+                .search_reader_stream(&matcher, PathBuf::from("-"), &mut reader, |_| {
+                    panic!("the nonmatching prefix must produce no records")
+                })
+                .unwrap_err();
+            assert!(matches!(error, InputSearchError::Io(error)
+                if error.kind() == io::ErrorKind::ConnectionAborted));
+            assert!(reader.prefix.is_empty());
+            assert_eq!(reader.tail.limit(), tail_bytes);
+        }
+    }
+
+    struct ReadThenCancel<'a> {
+        prefix: &'a [u8],
+        tail: io::Take<io::Repeat>,
+        cancelled: &'a AtomicBool,
+    }
+
+    impl Read for ReadThenCancel<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            if self.prefix.is_empty() {
+                return self.tail.read(buffer);
+            }
+            let read = self.prefix.read(buffer)?;
+            if self.prefix.is_empty() {
+                self.cancelled.store(true, Ordering::Release);
             }
             Ok(read)
         }
