@@ -19,6 +19,10 @@
 
 Raw와 Auto 텍스트는 조건별로 한 번 측정했고 268,435,456바이트가 원문과
 일치했습니다. Auto의 진단은 `presentation-limit`에서 정상 완료로 바뀌었습니다.
+같은 Raw 원문을 `813e25c1`로 실행하며 최초 출력 시점의 할당을 추가로
+관측했습니다. 최대 RSS는 66.97 MiB였고 관측된 가장 큰 개별 할당은
+구성 요소 초기화의 37,322,752바이트였습니다. 이 스냅샷은 최초 출력 시점에
+상주하는 할당을 보여줍니다. [할당 스택과 가상 메모리 관측](assets/progressive-line-allocations.json)
 Raw JSON Lines와 Precise는 각 빌드를 예열한 뒤 순서를 번갈아 다섯 번 실행한
 중앙값입니다. Raw JSON Lines는 1·4·16·64·256 MiB와 16 MiB 비 UTF-8
 입력에서 전체 출력 해시가 일치했습니다. Pager는 크기별로 한 번 실행해
@@ -65,6 +69,8 @@ Raw와 Auto의 일반·상세·JSON Lines에서 65,535·65,536·65,537·100,000�
 | 지역 비교 5,040건 | 새 입력 조합에서 독립 지역의 UTF-8 범위와 조각 일치 |
 | 상세 검색 36건 | 감사 기준과 Fuzzy·Precise·Fuzzy + Precise의 전체 JSON Lines 및 종료 상태 일치 |
 
+[자료별 혼동 행렬, 지표와 반환 해시](assets/progressive-line-quality.json)
+
 복합 Markdown 파일의 SHA-256은
 `2557d9c02d9e1b77aa36c3c73859066b19deb7fbc8058486e262e035be03e232`입니다.
 네 진입점의 범위와 조각 해시는 모두
@@ -82,7 +88,10 @@ count 89.44 MiB였습니다. 상세는 561,082,868바이트를 출력했고
 
 이 비교에는 단계별 후보 빌드가 포함됩니다. 표현 경계를 아직 확정할 수 없는 디코더
 구간, 일부 복구 상세 검색의 논리 영역별 후보 집합, 여러 줄 Raw Literal의 줄 버퍼에는
-별도 메모리 증가 가능성이 남아 있습니다. 4 MiB는 출력 대기열의 예산입니다. 입력,
+메모리 증가 가능성이 남아 있습니다. `813e25c1`에서 `<!-- 사용자가 설정을 저장했다. `로
+시작하고 나머지를 `a`로 채운 단일 행을 `--text --count -- n:사용자 -`로
+검색하면 16 → 64 MiB 입력에서 최대 RSS가 84.20 → 132.39 MiB로 증가했습니다.
+두 실행은 일치 0줄과 `presentation-limit`를 반환했습니다. 4 MiB는 출력 대기열의 예산입니다. 입력,
 검증 상태, 직접 전달 슬롯까지 포함한 공통 예산과 임시 I/O의 실측은 P1의 잔여 검증입니다.
 최종 main의 단일 산출물에서 전체 행렬을 다시 측정해야 합니다.
 
@@ -94,6 +103,7 @@ count 89.44 MiB였습니다. 상세는 561,082,868바이트를 출력했고
 
 ```sh
 node docs/benchmarks/assets/plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR progress
+node docs/benchmarks/assets/plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR profile
 node docs/benchmarks/assets/2026-12-04-local-markdown/scale.mjs BASELINE CANDIDATE RESOURCE_DIR
 node docs/benchmarks/assets/json-record-stream.mjs BASELINE CANDIDATE RESOURCE_DIR
 node docs/benchmarks/assets/dense-precision-json.mjs BASELINE CANDIDATE RESOURCE_DIR enumerate
@@ -104,4 +114,17 @@ python3 docs/benchmarks/assets/pager-physical-line.py CANDIDATE RESOURCE_DIR 1 4
 node docs/benchmarks/assets/2026-12-04-input-regions/reference-regions.mjs BASELINE CANDIDATE RESOURCE_DIR packages/kfind 0
 node docs/benchmarks/assets/2026-12-04-input-regions/locality.mjs packages/kfind
 node docs/benchmarks/assets/fuzzy-detail.mjs BASELINE CANDIDATE RESOURCE_DIR
+```
+
+고정 검색은 양쪽 revision에서 빌드한 `search-workload`로 같은 자료를 실행합니다.
+말뭉치와 명령의 입력 형식은 [비교 도구 설명](../../tools/morph-compare/README.md)에
+정의되어 있습니다. 자연 교정은 `docs/benchmarks/assets/2026-12-04-natural-git-evaluation/run.mjs`에
+Node 패키지를 전달해 재현합니다.
+
+```sh
+python3 tools/morph-compare/workflows/run.py \
+  --backend native-inflection-smart --backend native-frame --backend native-frame-fuzzy \
+  --fixture canonical=CANONICAL --fixture query-matrix=QUERY_MATRIX --fixture robust=ROBUST \
+  --intent tools/morph-compare/real_corpus/intent-tasks.tsv --runs 1 \
+  --native SEARCH_WORKLOAD --output REPORT_DIRECTORY
 ```
