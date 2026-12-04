@@ -8,11 +8,11 @@ import time
 from pathlib import Path
 
 
-def measure(binary, resources, path, scope, operation, query="n:사용자 v:검증하다", count=1):
+def measure(binary, resources, path, scope, operation, query="n:사용자 v:검증하다", count=1, options=()):
     args = ["/usr/bin/time", "-l", binary, "--data-dir", resources, f"--{operation}"]
     if scope != "auto":
         args.append(f"--{scope}")
-    args += ["--", query, "-"]
+    args += [*options, "--", query, "-"]
     with path.open("rb", buffering=0) as source:
         start = time.monotonic_ns()
         run = subprocess.run(args, stdin=source, capture_output=True)

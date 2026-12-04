@@ -19,6 +19,15 @@ pub struct AnalysisWindowLimits {
     pub max_normalized_scalars: usize,
 }
 
+impl AnalysisWindowLimits {
+    pub(crate) fn raw_sentence_bytes(self) -> usize {
+        // Each modern Hangul syllable uses up to three UTF-8 jamo.
+        let max_jamo_bytes = '\u{1100}'.len_utf8() * 3;
+        self.max_raw_bytes
+            .max(self.max_normalized_scalars.saturating_mul(max_jamo_bytes))
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AnalysisWindow {
     raw_span: Range<usize>,

@@ -817,9 +817,7 @@ fn sentence_span(
                 matches!(lead, Some('\u{1100}'..='\u{1112}'))
                     && matches!(current, '\u{1161}'..='\u{1175}')
             }) {
-                // A modern Hangul syllable has at most three UTF-8 jamo.
-                let max_jamo_bytes = '\u{1100}'.len_utf8() * 3;
-                maximum = maximum.max(limits.max_normalized_scalars.saturating_mul(max_jamo_bytes));
+                maximum = limits.raw_sentence_bytes();
             }
         }
         if end - start > maximum {

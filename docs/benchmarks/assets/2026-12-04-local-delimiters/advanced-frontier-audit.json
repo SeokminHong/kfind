@@ -1,0 +1,224 @@
+{
+  "baseline256": {
+    "label": "negative-advanced",
+    "mib": 256,
+    "bytes": 268435440,
+    "sha256": "50697dd217674c499370bcea671e860edb03a5e952597977679cc2fd82fb05ba",
+    "query": "n:사용자",
+    "flags": [
+      "--raw",
+      "--fuzzy",
+      "--precise"
+    ],
+    "count": 0,
+    "status": 1,
+    "diagnostics": [],
+    "ms": 53490.421,
+    "rss": 355368960
+  },
+  "candidate256": {
+    "label": "negative-advanced",
+    "mib": 256,
+    "bytes": 268435440,
+    "sha256": "50697dd217674c499370bcea671e860edb03a5e952597977679cc2fd82fb05ba",
+    "query": "n:사용자",
+    "flags": [
+      "--raw",
+      "--fuzzy",
+      "--precise"
+    ],
+    "count": 0,
+    "status": 1,
+    "diagnostics": [],
+    "ms": 48949.485208,
+    "rss": 87212032
+  },
+  "boundary": [
+    {
+      "query": "n:사용자",
+      "normalization": "NFC",
+      "mode": [
+        "--fuzzy"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "n:사용자",
+      "normalization": "NFC",
+      "mode": [
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "n:사용자",
+      "normalization": "NFC",
+      "mode": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "n:사용자",
+      "normalization": "NFD",
+      "mode": [
+        "--fuzzy"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "n:사용자",
+      "normalization": "NFD",
+      "mode": [
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "n:사용자",
+      "normalization": "NFD",
+      "mode": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "adj:아니다",
+      "normalization": "NFC",
+      "mode": [
+        "--fuzzy"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "adj:아니다",
+      "normalization": "NFC",
+      "mode": [
+        "--precise"
+      ],
+      "count": 0,
+      "status": 1,
+      "records": 1
+    },
+    {
+      "query": "adj:아니다",
+      "normalization": "NFC",
+      "mode": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "adj:아니다",
+      "normalization": "NFD",
+      "mode": [
+        "--fuzzy"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "adj:아니다",
+      "normalization": "NFD",
+      "mode": [
+        "--precise"
+      ],
+      "count": 0,
+      "status": 1,
+      "records": 1
+    },
+    {
+      "query": "adj:아니다",
+      "normalization": "NFD",
+      "mode": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "(n:사용자 v:검증하다) | (n:관리자 v:확인하다)",
+      "normalization": "NFC",
+      "mode": [
+        "--fuzzy"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "(n:사용자 v:검증하다) | (n:관리자 v:확인하다)",
+      "normalization": "NFC",
+      "mode": [
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "(n:사용자 v:검증하다) | (n:관리자 v:확인하다)",
+      "normalization": "NFC",
+      "mode": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "(n:사용자 v:검증하다) | (n:관리자 v:확인하다)",
+      "normalization": "NFD",
+      "mode": [
+        "--fuzzy"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "(n:사용자 v:검증하다) | (n:관리자 v:확인하다)",
+      "normalization": "NFD",
+      "mode": [
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    },
+    {
+      "query": "(n:사용자 v:검증하다) | (n:관리자 v:확인하다)",
+      "normalization": "NFD",
+      "mode": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 4,
+      "status": 0,
+      "records": 4
+    }
+  ]
+}

@@ -114,6 +114,10 @@ Both builds counted one matching line in dense 16 and 32 MiB inputs. Text confir
 
 Auto count found zero matching lines in both builds on a negative 32 MiB input, and peak RSS fell from 100.33 MiB to 62.94 MiB. Text counted one line in a 32 MiB input with no punctuation and completed presentation search. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-plain-identity-frontier.md)
 
+## Candidate progress in Fuzzy and Precise summaries [#advanced-frontier]
+
+Raw Fuzzy + Precise count returned zero matching lines in both builds on a 256 MiB single line. Peak RSS fell from 338.91 MiB to 83.17 MiB in a single run per build. A dense 4 MiB positive input counted one line in both builds, with median peak RSS falling from 197.28 MiB to 85.00 MiB. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-advanced-input-frontier.md)
+
 ## Raw observations [#retention]
 
 The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.

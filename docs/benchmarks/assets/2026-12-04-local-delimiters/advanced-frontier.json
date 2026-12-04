@@ -1,0 +1,218 @@
+[
+  {
+    "bytes": 4194291,
+    "sha256": "ac5de392bb8a6ba939055cc911390e9054dff8791e19cd6a43bce80b612242c7",
+    "query": "n:\uc0ac\uc6a9\uc790",
+    "matching_lines": 0,
+    "observations": {
+      "baseline": [
+        {
+          "ms": 906.326208,
+          "rss": 89702400,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 899.17025,
+          "rss": 89522176,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 902.0205,
+          "rss": 89489408,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 901.762125,
+          "rss": 89718784,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 899.915083,
+          "rss": 89718784,
+          "input_bytes_read": 4194291,
+          "status": 1
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 832.873875,
+          "rss": 85819392,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 827.979375,
+          "rss": 85852160,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 823.173292,
+          "rss": 85934080,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 829.499417,
+          "rss": 85901312,
+          "input_bytes_read": 4194291,
+          "status": 1
+        },
+        {
+          "ms": 830.460375,
+          "rss": 85868544,
+          "input_bytes_read": 4194291,
+          "status": 1
+        }
+      ]
+    }
+  },
+  {
+    "bytes": 16777215,
+    "sha256": "4eb415d1199ae41b4b83369251f14f471068e3e07a1944114bfd74f4dfa0095a",
+    "query": "n:\uc0ac\uc6a9\uc790",
+    "matching_lines": 0,
+    "observations": {
+      "baseline": [
+        {
+          "ms": 3456.752583,
+          "rss": 102023168,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3378.625584,
+          "rss": 102203392,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3322.77,
+          "rss": 102318080,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3363.644292,
+          "rss": 102170624,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3331.948792,
+          "rss": 102318080,
+          "input_bytes_read": 16777215,
+          "status": 1
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 3113.524916,
+          "rss": 85999616,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3029.354542,
+          "rss": 85835776,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3039.097334,
+          "rss": 85786624,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3009.656333,
+          "rss": 85688320,
+          "input_bytes_read": 16777215,
+          "status": 1
+        },
+        {
+          "ms": 3050.059791,
+          "rss": 85786624,
+          "input_bytes_read": 16777215,
+          "status": 1
+        }
+      ]
+    }
+  },
+  {
+    "bytes": 4194300,
+    "sha256": "4e8589246324396e9d9685bed3c4f80c9f6ad6a6a7722dd2a8ad76b2a055f6d3",
+    "query": "adj:\uc544\ub2c8\ub2e4",
+    "matching_lines": 1,
+    "observations": {
+      "baseline": [
+        {
+          "ms": 1960.292875,
+          "rss": 206946304,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 1946.983208,
+          "rss": 206782464,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 2468.631792,
+          "rss": 206995456,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 1951.019,
+          "rss": 206864384,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 1945.856375,
+          "rss": 206831616,
+          "input_bytes_read": 4194300,
+          "status": 0
+        }
+      ],
+      "candidate": [
+        {
+          "ms": 1861.038916,
+          "rss": 87785472,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 1904.586583,
+          "rss": 89178112,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 1884.298333,
+          "rss": 89178112,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 1883.627166,
+          "rss": 89128960,
+          "input_bytes_read": 4194300,
+          "status": 0
+        },
+        {
+          "ms": 1873.591541,
+          "rss": 87965696,
+          "input_bytes_read": 4194300,
+          "status": 0
+        }
+      ]
+    }
+  }
+]
