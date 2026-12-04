@@ -110,6 +110,10 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
   alt="16·32 MiB 밀집 단일 행에서 Auto와 Text 집계의 최대 RSS 비교"
 />
 
+## 평문 접두부의 후보 진행점 [#plain-frontier]
+
+32 MiB 음성 Auto count는 같은 0건을 집계했고 최대 RSS는 100.33 MiB에서 62.94 MiB로 줄었습니다. 구두점 없는 32 MiB Text는 한 줄을 집계했고 표현 검색이 완료됐습니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-plain-identity-frontier.md)
+
 ## 원시 관측의 범위 [#retention]
 
 원본 보고서에는 집계에 사용한 원시 관측과 실행별 분산이 포함됩니다. 서로 다른 입력이나 환경에서 얻은 수치는 각각의 보고서 안에서 해석합니다.

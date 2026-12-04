@@ -255,6 +255,15 @@ impl InputView {
         None
     }
 
+    /// A flat sequence of words with identity projection within the line.
+    pub(super) fn has_identity_summary_prefix(self, source: &str) -> bool {
+        (self.auto || self.format == InputFormat::Markdown)
+            && source
+                .chars()
+                .all(|ch| ch.is_alphabetic() || ch.is_ascii_digit() || ch == ' ')
+            && !source.as_bytes().windows(2).any(|pair| pair == b"  ")
+    }
+
     pub(super) fn fits_parser_budget(self, source: &str) -> bool {
         self.format != InputFormat::Markdown
             || markdown::fits_parser_budget(source, self.line_local)
