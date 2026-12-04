@@ -73,7 +73,7 @@ Line-local Markdown searches group independent sentences into batches. When link
 
 An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer. File-scoped queues share a 4 MiB budget that includes in-memory source bytes, match spans, and evidence allocations. A worker retains a record that exceeds the available budget until the writer can receive it directly. Worker input buffers and direct handoffs add to the memory used by queued records.
 
-Output records reference ranges of the decoded source. Large ranges use temporary storage for each file or standard input search. Plain text outside the terminal pager and JSON Lines read the source in chunks.
+Output records reference ranges of the decoded source. Structured input stores source bytes during decoding and spills to a temporary file when inline storage fills. Output records keep their ranges readable after the search releases those ranges. Raw line search stores large output ranges in temporary files. Plain text and JSON Lines output read the required source in chunks.
 
 For line-local queries, Auto searches independent sentences in batches from files and standard input. Plain-text batches use the raw path where presentation leaves their searchable text unchanged. Counts use the same boundaries, and quiet or visitor-driven searches can stop reading after a confirmed match.
 

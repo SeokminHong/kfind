@@ -55,6 +55,7 @@ pub(super) fn search(
         ),
     };
     let mut state = BatchState::default();
+    let mut store = options.capture_records.then(SourceStore::default);
     let mut stopped = false;
     let prefix = if options.stop_after_first_match && !options.capture_records {
         format.complete_comments_in_prefix()
@@ -70,7 +71,7 @@ pub(super) fn search(
         && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'));
     let raw_bytes = stream_raw && !matcher.is_advanced();
     let summary = !options.capture_records && (stream_raw || stream_presentation);
-    let mut probe = |source: &str, line_end: usize, offset: usize| {
+    let mut probe = |source: &str, line_end: usize, offset: usize, store: Option<&SourceStore>| {
         state.position.bytes = offset;
         let at = state.position.raw_start.saturating_sub(offset);
         let lines = &source[..line_end];
@@ -154,6 +155,7 @@ pub(super) fn search(
                 },
                 options,
                 &mut state,
+                store,
                 &mut emit,
                 &mut result,
             ) {
@@ -209,6 +211,7 @@ pub(super) fn search(
         stream_raw || stream_presentation,
         summary,
         raw_bytes,
+        store.as_mut(),
         &mut probe,
     )?;
     if stopped {
@@ -264,6 +267,7 @@ pub(super) fn search(
         },
         options,
         &mut state,
+        store.as_ref(),
         &mut emit,
         &mut result,
     )?;
@@ -274,7 +278,6 @@ pub(super) fn search(
 struct BatchState {
     position: BatchPosition,
     context: ContextBuffer,
-    source: SourceStore,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -313,6 +316,7 @@ fn search_decoded(
     batch: InputBatch<'_>,
     options: InputOptions,
     state: &mut BatchState,
+    store: Option<&SourceStore>,
     emit: &mut dyn FnMut(SearchRecord) -> bool,
     result: &mut FileSearchResult,
 ) -> Result<bool, InputSearchError> {
@@ -394,14 +398,12 @@ fn search_decoded(
         offset += line.len();
     }
     let mut records = Records {
-        source: source.as_bytes(),
-        store: &mut state.source,
+        store: store.expect("record capture retains decoded source"),
         starts: LineOffsets::new(source.as_bytes(), starts),
         options,
         position: *position,
         emit,
         pending: None,
-        source_error: None,
         first_match_limit: false,
         context: &mut state.context,
         result,
@@ -413,9 +415,6 @@ fn search_decoded(
         matcher.visit_matches(source, format, &diagnostics, emit)
     };
     let finished = finished && records.finish(more);
-    if let Some(error) = records.source_error {
-        return Err(error.into());
-    }
     if !finished {
         records.result.progress.enumeration = if records.first_match_limit {
             SearchEnumeration::Limited
@@ -454,13 +453,11 @@ struct Pending {
 }
 
 struct Records<'a> {
-    source: &'a [u8],
-    store: &'a mut SourceStore,
+    store: &'a SourceStore,
     starts: LineOffsets<'a>,
     options: InputOptions,
     emit: &'a mut dyn FnMut(SearchRecord) -> bool,
     pending: Option<Pending>,
-    source_error: Option<std::io::Error>,
     first_match_limit: bool,
     context: &'a mut ContextBuffer,
     result: &'a mut FileSearchResult,
@@ -523,9 +520,7 @@ impl Records<'_> {
             return false;
         }
         let start = self.position.bytes + self.starts.offset(first);
-        let Some(mut record) = self.line(pending.lines.clone(), SearchLineKind::Match) else {
-            return false;
-        };
+        let mut record = self.line(pending.lines.clone(), SearchLineKind::Match);
         for mut matched in pending.matches {
             if matched.recovered
                 || !matched.precision.is_empty()
@@ -610,9 +605,7 @@ impl Records<'_> {
         }
         for line in keep_from.max(self.position.lines)..end {
             let offset = line - self.position.lines;
-            let Some(record) = self.line(offset..offset + 1, SearchLineKind::BeforeContext) else {
-                return false;
-            };
+            let record = self.line(offset..offset + 1, SearchLineKind::BeforeContext);
             self.context.before.push_back(record);
         }
         true
@@ -621,31 +614,24 @@ impl Records<'_> {
     fn context_lines(&mut self, lines: Range<usize>, kind: SearchLineKind) -> bool {
         let first = self.position.lines;
         lines.map(|line| line - first).all(|line| {
-            self.line(line..line + 1, kind)
-                .is_some_and(|record| (self.emit)(SearchRecord::Line(record)))
+            let record = self.line(line..line + 1, kind);
+            (self.emit)(SearchRecord::Line(record))
         })
     }
 
-    fn line(&mut self, lines: Range<usize>, kind: SearchLineKind) -> Option<SearchLine> {
-        let start = self.starts.offset(lines.start);
-        let end = self.starts.offset(lines.end);
-        let source = match self.store.capture(&self.source[start..end]) {
-            Ok(source) => source,
-            Err(error) => {
-                self.source_error = Some(error);
-                return None;
-            }
-        };
-        Some(SearchLine {
+    fn line(&mut self, lines: Range<usize>, kind: SearchLineKind) -> SearchLine {
+        let start = self.position.bytes + self.starts.offset(lines.start);
+        let end = self.position.bytes + self.starts.offset(lines.end);
+        SearchLine {
             kind,
             line_number: Some((self.position.lines + lines.start) as u64 + 1),
-            absolute_byte_offset: (self.position.bytes + start) as u64,
-            source,
+            absolute_byte_offset: start as u64,
+            source: self.store.range(start..end),
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
             evidence: Vec::new(),
-        })
+        }
     }
 }
 

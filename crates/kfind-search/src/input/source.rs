@@ -39,7 +39,10 @@ impl From<Vec<u8>> for RecordSource {
 #[derive(Default)]
 pub(super) struct SourceStore {
     file: Option<Arc<Mutex<File>>>,
-    end: u64,
+    inline: Vec<u8>,
+    file_start: usize,
+    start: usize,
+    end: usize,
 }
 
 impl SourceStore {
@@ -47,22 +50,63 @@ impl SourceStore {
         if bytes.len() <= INLINE_LIMIT {
             return Ok(bytes.to_vec().into());
         }
-        if self.file.is_none() {
-            self.file = Some(Arc::new(Mutex::new(tempfile::tempfile()?)));
-        }
-        let file = self.file.as_ref().expect("initialized source store");
         let start = self.end;
-        {
+        self.append(bytes)?;
+        let record = self.range(start..self.end);
+        self.start = self.end;
+        Ok(record)
+    }
+
+    pub(super) fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if self.file.is_none() && self.inline.len() + bytes.len() <= INLINE_LIMIT {
+            self.inline.extend_from_slice(bytes);
+        } else if let Some(file) = &self.file {
             let mut file = lock(file)?;
-            file.seek(SeekFrom::Start(start))?;
+            file.seek(SeekFrom::Start((self.end - self.file_start) as u64))?;
             file.write_all(bytes)?;
+        } else {
+            let mut file = tempfile::tempfile()?;
+            file.write_all(&self.inline)?;
+            file.write_all(bytes)?;
+            self.file_start = self.start;
+            self.file = Some(Arc::new(Mutex::new(file)));
+            self.inline.clear();
         }
-        self.end += bytes.len() as u64;
-        Ok(RecordSource(Storage::Temporary {
-            file: Arc::clone(file),
-            start,
-            len: bytes.len(),
-        }))
+        self.end += bytes.len();
+        Ok(())
+    }
+
+    pub(super) fn range(&self, range: Range<usize>) -> RecordSource {
+        assert!(range.start >= self.start && range.end <= self.end);
+        if let Some(file) = &self.file {
+            RecordSource(Storage::Temporary {
+                file: Arc::clone(file),
+                start: (range.start - self.file_start) as u64,
+                len: range.len(),
+            })
+        } else {
+            self.inline[range.start - self.start..range.end - self.start]
+                .to_vec()
+                .into()
+        }
+    }
+
+    pub(super) fn release_before(&mut self, position: usize) -> io::Result<()> {
+        assert!((self.start..=self.end).contains(&position));
+        if let Some(file) = &self.file {
+            let remaining = self.end - position;
+            if remaining < INLINE_LIMIT && position - self.file_start >= INLINE_LIMIT {
+                self.inline.resize(remaining, 0);
+                if remaining != 0 {
+                    read_at(file, (position - self.file_start) as u64, &mut self.inline)?;
+                }
+                self.file = None;
+            }
+        } else {
+            self.inline.drain(..position - self.start);
+        }
+        self.start = position;
+        Ok(())
     }
 }
 
@@ -141,4 +185,32 @@ fn read_at(file: &Mutex<File>, start: u64, buffer: &mut [u8]) -> io::Result<()> 
     let mut file = lock(file)?;
     file.seek(SeekFrom::Start(start))?;
     file.read_exact(buffer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decoded_ranges_survive_spill_and_release_while_the_reader_advances() {
+        let mut store = SourceStore::default();
+        let prefix = vec![b'a'; INLINE_LIMIT];
+        store.append(&prefix).unwrap();
+        let inline = store.range(INLINE_LIMIT - 1..INLINE_LIMIT);
+        store.append(b"bc").unwrap();
+        let spilled = store.range(INLINE_LIMIT - 1..INLINE_LIMIT + 1);
+        store.release_before(INLINE_LIMIT + 1).unwrap();
+        store.append(b"d").unwrap();
+
+        assert_eq!(inline.read(0..1).unwrap(), &b"a"[..]);
+        assert_eq!(spilled.read(0..2).unwrap(), &b"ab"[..]);
+        assert_eq!(
+            store
+                .range(INLINE_LIMIT + 1..INLINE_LIMIT + 3)
+                .read(0..2)
+                .unwrap(),
+            &b"cd"[..]
+        );
+        assert!(store.file.is_none());
+    }
 }

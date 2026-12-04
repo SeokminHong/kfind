@@ -4,7 +4,7 @@ use encoding_rs::Encoding;
 use encoding_rs_io::DecodeReaderBytesBuilder;
 use memchr::{memchr, memrchr};
 
-use super::{InputSearchError, PrefixAction};
+use super::{InputSearchError, PrefixAction, SourceStore};
 use crate::input::InputEncoding;
 
 const READ_BYTES: usize = 64 * 1024;
@@ -21,7 +21,8 @@ pub(super) fn search(
     incremental: bool,
     intra_line: bool,
     raw_bytes: bool,
-    mut visit: impl FnMut(&str, usize, usize) -> PrefixAction,
+    mut store: Option<&mut SourceStore>,
+    mut visit: impl FnMut(&str, usize, usize, Option<&SourceStore>) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
     let sniff_bom = encoding == InputEncoding::Auto;
     let mut reader = DecodeReaderBytesBuilder::new()
@@ -71,6 +72,9 @@ pub(super) fn search(
         if let Some(last) = memrchr(b'\n', added) {
             complete_line_end = start + last + 1;
         }
+        if let Some(store) = store.as_deref_mut() {
+            store.append(added)?;
+        }
         bytes.extend_from_slice(added);
         if nul.is_some() {
             let binary = position + start + added.len();
@@ -94,7 +98,7 @@ pub(super) fn search(
                 }
                 Err(error) => return Err(InputSearchError::Encoding(error.to_string())),
             };
-            match visit(prefix, complete_line_end, position) {
+            match visit(prefix, complete_line_end, position, store.as_deref()) {
                 PrefixAction::Error(error) => return Err(error),
                 PrefixAction::Stop => {
                     bytes.clear();
@@ -103,6 +107,9 @@ pub(super) fn search(
                 PrefixAction::Discard(consumed) => {
                     bytes.drain(..consumed);
                     position += consumed;
+                    if let Some(store) = store.as_deref_mut() {
+                        store.release_before(position)?;
+                    }
                     complete_line_end = complete_line_end.saturating_sub(consumed);
                     probe_at = READ_BYTES;
                 }
