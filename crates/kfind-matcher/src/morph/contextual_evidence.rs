@@ -253,6 +253,29 @@ impl MorphMatcher {
         })
     }
 
+    #[cfg(feature = "robust")]
+    pub(crate) fn contextual_candidate_observer<'a>(
+        &'a self,
+        text: &'a str,
+        resolver: Option<&'a kfind_morph::ConstraintResolver>,
+        frames: Option<&'a PredicateFrames>,
+    ) -> Result<
+        impl FnMut(&VerifiedSpan) -> crate::robust::PrecisionObservation + 'a,
+        ContextualQueryError,
+    > {
+        let mut observe =
+            self.contextual_verifier(text, resolver, frames, ContextualOutput::Projection)?;
+        Ok(move |candidate: &VerifiedSpan| {
+            let observation = observe(candidate, true);
+            let status = observation_status(&observation);
+            crate::robust::PrecisionObservation::project(
+                unpack_observation(observation).alternatives,
+                status,
+                Some,
+            )
+        })
+    }
+
     /// Returns detailed evidence together with the witness of a structural decision.
     pub fn find_all_with_contextual_construction(
         &self,

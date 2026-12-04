@@ -2874,6 +2874,9 @@ anchor를 다시 검색하지 않는다. `InputSearcher`가 한 줄의 metadata�
 reference·expert API의 전체 조합용 `join_phrase_spans`는 중간 partial을 65,536개까지만
 허용하고 초과하면 `PhraseJoinError::CandidateLimitExceeded`를 반환한다.
 
+복구가 비활성인 복합 Precise는 원문 순서로 표준 후보를 검증하고 구를 결합한다.
+상세 근거는 확정된 기본 경로와 대안 경로의 원자에 대해 투영한다.
+
 ### 12.5 병렬 출력
 
 각 worker는 독립된 `Searcher`, scratch buffer, matcher cursor를 가진다.
