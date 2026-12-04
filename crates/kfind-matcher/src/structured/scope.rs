@@ -235,8 +235,8 @@ impl InputView {
     pub(super) fn is_plain_line(self, source: &str, literal: bool) -> bool {
         let text = source.trim_start_matches(' ');
         self.uses_raw_source(literal)
-            || self.auto
-                && matches!(self.format, InputFormat::Raw | InputFormat::Markdown)
+            || (self.format == InputFormat::Markdown
+                || self.auto && self.format == InputFormat::Raw)
                 && source.len() - text.len() <= 3
                 && !text.contains(['*', '/', '_', '~', '[', ']', '`', '<', '&', '\\', '|'])
                 && markdown::is_independent_line(text)

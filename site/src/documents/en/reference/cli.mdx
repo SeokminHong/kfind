@@ -41,7 +41,7 @@ With no format hint, Auto uses blank lines to bound inline presentation and pres
 Plain text without presentation markers keeps its line boundaries regardless of file extension.
 
 The native CLI's `--count` and `--quiet` search plain-text segments as they arrive when matches and morphological context stay within segment boundaries. `--count` counts a matching source line once across segments. Line and context output preserves the requested source ranges.
-In scopes that include physical matches, `--quiet` and `--files-with-matches` can stop before the line ends once the following context verifies a match.
+`--quiet` and `--files-with-matches` can stop once unread input cannot change a match's presentation or morphological context.
 
 ## npm CLI [#npm]
 

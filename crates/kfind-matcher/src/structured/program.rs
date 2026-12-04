@@ -144,14 +144,20 @@ impl SearchProgram {
         None
     }
 
-    /// Confirms a physical match whose verification cannot depend on unseen bytes.
+    /// Confirms a match whose verification cannot depend on unseen bytes.
     #[must_use]
-    pub fn confirmed_raw_match_in_prefix(&self, source: &str, view: InputView) -> bool {
-        if !view.includes_raw_matches(self.standard.plan().explicit_literal)
-            || self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
-        {
+    pub fn confirmed_match_in_prefix(&self, source: &str, view: InputView) -> bool {
+        if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n')) {
             return false;
         }
+        let literal = self.standard.plan().explicit_literal;
+        let qualified = if view.includes_raw_matches(literal) {
+            view.raw_pass()
+        } else if view.is_plain_line(source, literal) {
+            view
+        } else {
+            return false;
+        };
         let Some(confirmed_end) = source
             .len()
             .checked_sub(self.standard.source_boundary_halo())
@@ -160,7 +166,7 @@ impl SearchProgram {
         };
         let diagnostics = SearchDiagnostics::default();
         let mut confirmed = false;
-        let (_, status) = self.visit_spans(source, view.raw_pass(), &diagnostics, |span| {
+        let (_, status) = self.visit_spans(source, qualified, &diagnostics, |span| {
             confirmed = span.end <= confirmed_end;
             false
         });

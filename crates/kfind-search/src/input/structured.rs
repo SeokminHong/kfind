@@ -74,7 +74,7 @@ pub(super) fn search(
         if summary
             && options.stop_after_first_match
             && line_end == 0
-            && matcher.confirmed_raw_match_in_prefix(source, format)
+            && matcher.confirmed_match_in_prefix(source, format)
         {
             result.progress.enumeration = SearchEnumeration::Limited;
             result.matching_lines = 1;

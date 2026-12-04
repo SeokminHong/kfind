@@ -1014,7 +1014,7 @@ mod tests {
     #[test]
     fn quiet_confirms_dense_early_matches_and_waits_at_a_cut_token() {
         let input = "길을 걸었다. ".repeat(12_000);
-        for scope in [InputScope::Auto, InputScope::Raw] {
+        for scope in [InputScope::Auto, InputScope::Raw, InputScope::Text] {
             let options = InputOptions {
                 encoding: InputEncoding::Utf8,
                 format: InputFormatSelection::Scope(scope),
