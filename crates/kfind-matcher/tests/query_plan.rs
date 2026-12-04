@@ -134,6 +134,35 @@ fn precise_raw_count_commits_candidates_with_settled_verification_limits() {
 }
 
 #[test]
+#[cfg(feature = "robust")]
+fn fuzzy_count_commits_window_limits_for_rejected_anchors_in_identity_prefixes() {
+    use kfind_matcher::SearchStatus;
+    use kfind_matcher::structured::{InputScope, RawPrefixProgress, SearchFeatures, SearchProgram};
+
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions::default();
+    let features =
+        SearchFeatures::validate(options.boundary, options.normalization, true, false).unwrap();
+    let plan = compile_query("adj:아니다", &options, &analyzer).unwrap();
+    let program =
+        SearchProgram::compile(Arc::new(plan), Some(component_resource()), features, None).unwrap();
+    let unit = format!("아니다면{} ", "가".repeat(256));
+    let source = unit.repeat(120);
+    for scope in [InputScope::Raw, InputScope::Auto, InputScope::Text] {
+        let Some(RawPrefixProgress::Advance {
+            discard,
+            next_start,
+            matched: false,
+            verification: SearchStatus::VerificationLimit,
+        }) = program.raw_prefix_progress(&source, 0, scope.for_extension(""), false, false)
+        else {
+            panic!("a settled recovery window limit should allow input progress");
+        };
+        assert!(discard > source.len() / 2 && discard < next_start);
+    }
+}
+
+#[test]
 fn smart_verb_keeps_an_adnominal_at_a_supported_word_boundary() {
     let matcher = compile_embedded_with_resource(
         "v:울다",

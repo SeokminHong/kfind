@@ -220,10 +220,11 @@ impl RobustMatcher {
         self.find_with_canonical::<true, true>(input, canonical, &(), &|_| true)
     }
 
-    pub fn find_all_with_structural_diagnostics(
+    pub(crate) fn find_all_with_structural_diagnostics(
         &self,
         input: &str,
         diagnostics: &crate::SearchDiagnostics,
+        observe_status: &impl Fn(usize) -> bool,
     ) -> (Vec<RobustMatch>, RecoverySearchReport) {
         let mut canonical = Vec::new();
         self.matcher.visit_matches(
@@ -235,7 +236,7 @@ impl RobustMatcher {
                 true
             },
         );
-        self.find_with_canonical::<true, true>(input, canonical, &(), &|_| true)
+        self.find_with_canonical::<true, true>(input, canonical, &(), observe_status)
     }
 
     /// Returns recovery availability before any source text is examined.
@@ -314,8 +315,9 @@ impl RobustMatcher {
         &self,
         input: &str,
         candidates: Vec<PhraseMatch>,
+        observe_status: &impl Fn(usize) -> bool,
     ) -> (Vec<RobustMatch>, RecoverySearchReport) {
-        self.find_with_canonical::<true, true>(input, candidates, &(), &|_| true)
+        self.find_with_canonical::<true, true>(input, candidates, &(), observe_status)
     }
 
     fn find_with_canonical<const CHECK_SOURCE: bool, const CHECK_LOCAL: bool>(

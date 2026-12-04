@@ -1,5 +1,5 @@
 use std::cell::Cell;
-#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[cfg(feature = "robust")]
 use std::ops::Range;
 
 /// Completion of the requested verification policy.
@@ -36,7 +36,7 @@ impl SearchStatus {
 pub struct SearchDiagnostics {
     structural_verification_incomplete: Cell<bool>,
     presentation_limited: Cell<bool>,
-    #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+    #[cfg(feature = "robust")]
     verification_starts: Option<Range<usize>>,
 }
 
@@ -44,7 +44,7 @@ impl SearchDiagnostics {
     /// Limits contextual diagnostic aggregation to committed source starts.
     /// The caller still supplies the surrounding input needed by the verifier.
     #[must_use]
-    #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+    #[cfg(feature = "robust")]
     pub fn with_verification_starts(starts: Range<usize>) -> Self {
         Self {
             verification_starts: Some(starts),
@@ -52,7 +52,7 @@ impl SearchDiagnostics {
         }
     }
 
-    #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+    #[cfg(feature = "robust")]
     pub(crate) fn observes_verification_start(&self, at: impl FnOnce() -> usize) -> bool {
         self.verification_starts
             .as_ref()

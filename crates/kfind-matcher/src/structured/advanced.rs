@@ -121,6 +121,8 @@ impl AdvancedSearch {
         let mut status = matcher.initial_recovery_status();
         let complete =
             view.visit_advanced_batches(source, matcher.plan().explicit_literal, |region| {
+                let observe_status =
+                    |at| diagnostics.observes_verification_start(|| region.cover(at..at).start);
                 #[cfg(feature = "contextual-evidence")]
                 if self.precise
                     && let Some(evaluated) = matcher.visit_canonical_precision(
@@ -165,17 +167,21 @@ impl AdvancedSearch {
                         self.frames.as_deref(),
                         None,
                         precision.as_mut(),
-                        &|at| {
-                            diagnostics.observes_verification_start(|| region.cover(at..at).start)
-                        },
+                        &observe_status,
                     )
                 } else {
-                    Ok(matcher.find_all_with_structural_diagnostics(region.text(), diagnostics))
+                    Ok(matcher.find_all_with_structural_diagnostics(
+                        region.text(),
+                        diagnostics,
+                        &observe_status,
+                    ))
                 };
                 #[cfg(not(feature = "contextual-evidence"))]
-                let evaluated = Ok::<_, ()>(
-                    matcher.find_all_with_structural_diagnostics(region.text(), diagnostics),
-                );
+                let evaluated = Ok::<_, ()>(matcher.find_all_with_structural_diagnostics(
+                    region.text(),
+                    diagnostics,
+                    &observe_status,
+                ));
 
                 let Ok((hits, report)) = evaluated else {
                     status = status.max(SearchStatus::Unsupported);

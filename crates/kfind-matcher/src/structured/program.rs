@@ -238,20 +238,15 @@ impl SearchProgram {
             (discard > 0 && next_start > at).then_some((discard, next_start))
         };
         let offset = view.source_offset();
-        #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
-        let scoped = raw && !first_match_only && self.precision_profile().is_some();
-        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
-        let scoped = false;
-        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
-        let _ = first_match_only;
-        #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+        let scoped = advanced && !first_match_only;
+        #[cfg(feature = "robust")]
         let diagnostics = if scoped {
             let (_, next_start) = frontier()?;
             SearchDiagnostics::with_verification_starts(offset + at..offset + next_start)
         } else {
             SearchDiagnostics::default()
         };
-        #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
+        #[cfg(not(feature = "robust"))]
         let diagnostics = SearchDiagnostics::default();
         let (first, verification) = if advanced {
             let mut first = None;
