@@ -212,7 +212,7 @@ where
                 output
                     .write_record(path, record, &plan)
                     .map_err(output_error_as_io)?;
-                true
+                !matches!(record, kfind_search::SearchRecord::MatchBatch(_))
             }
             SearchEvent::FileEnd(result) => {
                 use kfind_matcher::structured::SearchEnumeration;
@@ -239,6 +239,7 @@ where
                 args.count || (args.files_with_matches && result.has_match())
             }
             SearchEvent::Issue(issue) => {
+                output.discard_open_line();
                 write_issue(stderr, issue, language)?;
                 false
             }

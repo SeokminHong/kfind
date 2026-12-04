@@ -2,6 +2,7 @@
 
 mod executor;
 mod input;
+mod record_memory;
 mod walker;
 
 #[cfg(test)]
@@ -13,8 +14,8 @@ pub use executor::{
 };
 pub use input::{
     FileMatchEvidence, FileSearchResult, InputEncoding, InputFormatSelection, InputOptions,
-    InputSearchError, InputSearcher, RecordSource, SearchLine, SearchLineKind, SearchRecord,
-    search_path, search_reader,
+    InputSearchError, InputSearcher, RecordFile, RecordSource, SearchLine, SearchLineKind,
+    SearchRecord, search_path, search_reader,
 };
 pub use kfind_matcher::structured::{InputFormat, InputScope, SearchProgram};
 pub use walker::{WalkConfigError, WalkOptions, build_walker, resolve_search_paths};

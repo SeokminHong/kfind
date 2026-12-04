@@ -18,8 +18,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use self::line_matcher::LineMatcher;
-pub use self::source::RecordSource;
 use self::source::SourceStore;
+pub use self::source::{RecordFile, RecordSource};
 
 mod line_matcher;
 mod source;
@@ -119,6 +119,9 @@ pub struct FileMatchEvidence {
 #[cfg_attr(test, derive(Eq, PartialEq))]
 pub enum SearchRecord {
     Line(SearchLine),
+    /// Confirmed analyses with readable source coordinates in the open line.
+    /// The closing `Line` record carries the full physical range.
+    MatchBatch(SearchLine),
     ContextBreak,
 }
 
@@ -145,7 +148,7 @@ impl FileSearchResult {
 /// Create one value per traversal worker so that `grep-searcher` can reuse its
 /// scratch buffers without sharing mutable state between workers.
 pub struct InputSearcher {
-    searcher: Searcher,
+    searcher: Option<Searcher>,
     options: InputOptions,
     cancelled: Option<Arc<AtomicBool>>,
 }
@@ -153,7 +156,7 @@ pub struct InputSearcher {
 impl InputSearcher {
     pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
         Ok(Self {
-            searcher: build_searcher(options)?,
+            searcher: None,
             options,
             cancelled: None,
         })
@@ -173,12 +176,9 @@ impl InputSearcher {
         matcher: &SearchProgram,
         path: &Path,
     ) -> Result<FileSearchResult, InputSearchError> {
-        let mut records = Vec::new();
-        let mut result = self.search_path_stream(matcher, path, |record| {
-            records.push(record);
-            true
-        })?;
-        result.records = records;
+        let mut collected = CollectedRecords::default();
+        let mut result = self.search_path_stream(matcher, path, |record| collected.push(record))?;
+        result.records = collected.records;
         Ok(result)
     }
 
@@ -188,12 +188,11 @@ impl InputSearcher {
         display_path: PathBuf,
         reader: impl Read,
     ) -> Result<FileSearchResult, InputSearchError> {
-        let mut records = Vec::new();
+        let mut collected = CollectedRecords::default();
         let mut result = self.search_reader_stream(matcher, display_path, reader, |record| {
-            records.push(record);
-            true
+            collected.push(record)
         })?;
-        result.records = records;
+        result.records = collected.records;
         Ok(result)
     }
 
@@ -212,7 +211,11 @@ impl InputSearcher {
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(path.to_path_buf(), &line_matcher, self.options, emit);
-        self.searcher.search_path(&line_matcher, path, &mut sink)?;
+        multiline_searcher(&mut self.searcher, self.options)?.search_path(
+            &line_matcher,
+            path,
+            &mut sink,
+        )?;
         Ok(sink.finish())
     }
 
@@ -236,16 +239,59 @@ impl InputSearcher {
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
-        self.searcher
-            .search_reader(&line_matcher, reader, &mut sink)?;
+        multiline_searcher(&mut self.searcher, self.options)?.search_reader(
+            &line_matcher,
+            reader,
+            &mut sink,
+        )?;
         Ok(sink.finish())
     }
 
     fn requires_buffering(&self, matcher: &SearchProgram, format: InputView) -> bool {
         !format.uses_raw_source(matcher.standard().plan().explicit_literal)
-            || !self.options.capture_records
-                && Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
+            || Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
             || matcher.is_advanced()
+    }
+}
+
+#[derive(Default)]
+struct CollectedRecords {
+    records: Vec<SearchRecord>,
+    open_line: Option<SearchLine>,
+}
+
+impl CollectedRecords {
+    fn push(&mut self, record: SearchRecord) -> bool {
+        match record {
+            SearchRecord::MatchBatch(batch) => match &mut self.open_line {
+                Some(line) => Self::append(line, batch),
+                None => self.open_line = Some(batch),
+            },
+            SearchRecord::Line(line) if line.kind == SearchLineKind::Match => {
+                let line = if let Some(mut accumulated) = self.open_line.take() {
+                    Self::append(&mut accumulated, line);
+                    accumulated
+                } else {
+                    line
+                };
+                self.records.push(SearchRecord::Line(line));
+            }
+            other => self.records.push(other),
+        }
+        true
+    }
+
+    fn append(line: &mut SearchLine, next: SearchLine) {
+        let preceding = line.matches.len();
+        line.source = next.source;
+        line.matches.extend(next.matches);
+        line.query_atom_indices.extend(next.query_atom_indices);
+        line.atom_fragments.extend(next.atom_fragments);
+        line.evidence
+            .extend(next.evidence.into_iter().map(|mut evidence| {
+                evidence.match_index += preceding;
+                evidence
+            }));
     }
 }
 
@@ -287,7 +333,13 @@ pub fn search_reader(
     InputSearcher::new(options)?.search_reader(matcher, display_path, reader)
 }
 
-fn build_searcher(options: InputOptions) -> Result<Searcher, InputSearchError> {
+fn multiline_searcher(
+    slot: &mut Option<Searcher>,
+    options: InputOptions,
+) -> Result<&mut Searcher, InputSearchError> {
+    if let Some(searcher) = slot {
+        return Ok(searcher);
+    }
     let mut builder = decoding_searcher(options.encoding)?;
     builder
         .line_number(true)
@@ -295,7 +347,7 @@ fn build_searcher(options: InputOptions) -> Result<Searcher, InputSearchError> {
         .before_context(options.before_context)
         .after_context(options.after_context)
         .max_matches(options.stop_after_first_match.then_some(1));
-    Ok(builder.build())
+    Ok(slot.insert(builder.build()))
 }
 
 fn decoding_searcher(encoding: InputEncoding) -> Result<SearcherBuilder, InputSearchError> {
@@ -397,7 +449,7 @@ where
             self.result.progress.enumeration = SearchEnumeration::Limited;
         }
         if self.options.capture_records {
-            let evaluation = self.matcher.take_line_matches(matched.bytes())?;
+            let evaluation = self.matcher.evaluate(matched.bytes());
             if let Some(count) = &mut self.result.matched_spans {
                 *count += evaluation.matches.len() as u64;
             }
@@ -770,6 +822,9 @@ mod tests {
                         })
                         .collect::<Vec<_>>(),
                     SearchRecord::ContextBreak => Vec::new(),
+                    SearchRecord::MatchBatch(_) => {
+                        unreachable!("collected input returns complete records")
+                    }
                 })
                 .collect::<Vec<_>>();
             assert_eq!(read_spans, spans, "{path}");
@@ -861,6 +916,9 @@ mod tests {
                             })
                             .collect::<Vec<_>>(),
                         SearchRecord::ContextBreak => Vec::new(),
+                        SearchRecord::MatchBatch(_) => {
+                            unreachable!("collected input returns complete records")
+                        }
                     })
                     .collect::<Vec<_>>();
                 assert_eq!(actual, expected, "match {hit:?}, seed {boundary_seed}");
@@ -974,6 +1032,83 @@ mod tests {
         assert_eq!(records.matching_lines, 2);
         assert_eq!(count.matching_lines, records.matching_lines);
         assert_eq!(count.progress, records.progress);
+    }
+
+    #[test]
+    fn advanced_raw_windows_preserve_selected_ranges_and_recovery_evidence() {
+        let text = "답이 아니다면 고친다. 답이 아니라면 고친다. 아니라면 아니라면 아니라면 ";
+        let mut source = String::new();
+        for offset in [59_000, 64_510, 126_000, 198_000] {
+            source.extend(std::iter::repeat_n("filler ", (offset - source.len()) / 7));
+            source.push_str(text);
+        }
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let compile = CompileOptions::default();
+        for query in ["adj:아니다", "adj:아니다 v:고치다", "adj:아니다 adj:아니다"] {
+            for (fuzzy, precise) in [(true, false), (false, true), (true, true)] {
+                let plan = compile_query(query, &compile, &analyzer).unwrap();
+                let features = SearchFeatures::validate(
+                    compile.boundary,
+                    compile.normalization,
+                    fuzzy,
+                    precise,
+                )
+                .unwrap();
+                let program = SearchProgram::compile(Arc::new(plan), None, features, None).unwrap();
+                let diagnostics = kfind_matcher::SearchDiagnostics::default();
+                let mut expected = Vec::new();
+                let (finished, status) = program.visit_source_matches(
+                    &source,
+                    InputFormat::Raw.into(),
+                    &diagnostics,
+                    true,
+                    |hit| {
+                        expected.push(hit);
+                        true
+                    },
+                );
+                assert!(finished);
+                let result = search_reader(
+                    &program,
+                    PathBuf::from("sample.txt"),
+                    source.as_bytes(),
+                    InputOptions {
+                        capture_details: true,
+                        ..InputOptions::default()
+                    },
+                )
+                .unwrap();
+                assert_eq!(
+                    result.progress.verification, status,
+                    "{query} {fuzzy}/{precise}"
+                );
+                let [SearchRecord::Line(line)] = result.records.as_slice() else {
+                    panic!("expected the matched physical line for {query}");
+                };
+                assert_eq!(
+                    line.matches.len(),
+                    expected.len(),
+                    "{query} {fuzzy}/{precise}"
+                );
+                for (index, (actual, projected)) in line.matches.iter().zip(expected).enumerate() {
+                    assert_eq!(*actual, projected.routed.matched);
+                    if let Some(evidence) =
+                        line.evidence.iter().find(|item| item.match_index == index)
+                    {
+                        assert_eq!(evidence.recovered, projected.recovered);
+                        assert_eq!(evidence.edits, projected.recoveries);
+                        assert_eq!(evidence.precision, projected.precision);
+                        assert_eq!(evidence.alternatives, projected.alternatives);
+                    } else {
+                        assert!(
+                            !projected.recovered
+                                && projected.precision.is_empty()
+                                && projected.alternatives.is_empty()
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -1102,6 +1237,71 @@ mod tests {
         let result = search_reader(&program, path, input.as_bytes(), options).unwrap();
         assert_eq!(result.matching_lines, 0);
         assert_eq!(result.binary_byte_offset, Some((input.len() - 2) as u64));
+
+        let mut invalid = b"\xff ".to_vec();
+        invalid.extend("걸었다. ".bytes());
+        invalid.extend(std::iter::repeat_n(b'x', 256 * 1024));
+        let mut reader = io::Cursor::new(invalid.as_slice());
+        let quiet = search_reader(
+            &program,
+            PathBuf::from("<stdin>"),
+            &mut reader,
+            InputOptions {
+                stop_after_first_match: true,
+                ..options
+            },
+        )
+        .unwrap();
+        assert_eq!(quiet.matching_lines, 1);
+        assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
+        assert!(reader.position() < (invalid.len() / 2) as u64);
+    }
+
+    #[test]
+    fn raw_open_line_keeps_exact_compound_hits_after_each_retained_prefix() {
+        let hit = "사용자가 입력을 검증했다";
+        let nfd = "사용자가 입력을 검증했다";
+        let mut input = Vec::new();
+        let mut expected = Vec::new();
+        for (offset, text) in [(65_534, hit), (131_071, nfd), (262_143, hit)] {
+            input.resize(offset - 2, b'z');
+            input.extend_from_slice(b"\xff ");
+            input.extend_from_slice(text.as_bytes());
+            input.push(b' ');
+            expected.push(offset..offset + text.len());
+        }
+        input.push(b'\n');
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let compile = CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            boundary: BoundaryPolicy::Token,
+            ..CompileOptions::default()
+        };
+        let plan = compile_query("n:사용자 v:검증하다", &compile, &analyzer).unwrap();
+        let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
+        let result = search_reader(
+            &program,
+            PathBuf::from("<stdin>"),
+            input.as_slice(),
+            InputOptions {
+                capture_details: true,
+                ..InputOptions::default()
+            },
+        )
+        .unwrap();
+        let [SearchRecord::Line(record)] = result.records.as_slice() else {
+            panic!("expected the complete physical line");
+        };
+        assert_eq!(
+            record
+                .matches
+                .iter()
+                .map(|matched| matched.span.clone())
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert_eq!(record.source.read(0..record.source.len()).unwrap(), input);
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
     }
 
     #[test]
@@ -1135,6 +1335,76 @@ mod tests {
             assert_eq!(summary.matching_lines, expected.matching_lines);
             assert_eq!(summary.progress, expected.progress);
         }
+    }
+
+    #[test]
+    fn projected_prefixes_keep_one_physical_record_and_its_adjacent_context() {
+        let program = matcher("n:사용자");
+        let padding = "padding ".repeat(310_000);
+        let first = "앞줄입니다.\r\n";
+        let hit = "사용자";
+        let complete_line = format!("{padding}{hit} {padding}{hit}\r\n");
+        let source = format!("{first}{complete_line}뒤줄\n");
+        let options = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Auto),
+            before_context: 1,
+            after_context: 1,
+            ..InputOptions::default()
+        };
+        let search = |source: &str, options| {
+            search_reader(
+                &program,
+                PathBuf::from("input.txt"),
+                source.as_bytes(),
+                options,
+            )
+            .unwrap()
+        };
+        let records = search(&source, options);
+        let summary = search(
+            &source,
+            InputOptions {
+                capture_records: false,
+                ..options
+            },
+        );
+        assert_eq!(records.progress, summary.progress);
+        assert!(!records.progress.presentation_limited);
+        assert_eq!(records.matching_lines, 1);
+        assert_eq!(records.matched_spans, Some(2));
+        let [
+            SearchRecord::Line(before),
+            SearchRecord::Line(line),
+            SearchRecord::Line(after),
+        ] = records.records.as_slice()
+        else {
+            panic!("expected one physical record and two context lines");
+        };
+        assert_eq!(before.kind, SearchLineKind::BeforeContext);
+        assert_eq!(line.line_number, Some(2));
+        assert_eq!(line.absolute_byte_offset, first.len() as u64);
+        assert_eq!(
+            line.source.read(0..line.source.len()).unwrap(),
+            complete_line.as_bytes()
+        );
+        let expected = [padding.len(), padding.len() * 2 + hit.len() + 1];
+        assert_eq!(
+            line.matches
+                .iter()
+                .map(|hit| hit.span.start)
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert_eq!(after.kind, SearchLineKind::AfterContext);
+        assert_eq!(after.line_number, Some(3));
+
+        let binary = format!("{first}{padding}{hit} {padding}\0");
+        let records = search(&binary, options);
+        assert!(records.records.is_empty());
+        assert_eq!(
+            records.binary_byte_offset,
+            binary.find('\0').map(|offset| offset as u64)
+        );
     }
 
     #[test]
@@ -1609,50 +1879,31 @@ mod tests {
     #[test]
     fn dense_records_preserve_verified_matches_and_continue_searching() {
         let plan = matcher("권한");
-        let limit = line_matcher::MAX_MATCHES_PER_RECORD;
-        for scope in [InputScope::Raw, InputScope::Text] {
-            for (count, enumeration) in [
-                (limit, SearchEnumeration::Complete),
-                (limit + 1, SearchEnumeration::Limited),
-            ] {
-                let input = format!("{}권한.\n\n권한.\n", "권한 ".repeat(count - 1));
-                let result = search_reader(
-                    &plan,
-                    PathBuf::from("long.md"),
-                    input.as_bytes(),
-                    InputOptions {
-                        format: InputFormatSelection::Scope(scope),
-                        ..InputOptions::default()
-                    },
-                )
-                .unwrap();
-                assert_eq!(result.progress.enumeration, enumeration);
-                assert_eq!(result.progress.verification, SearchStatus::Complete);
-                assert_eq!(result.matched_spans, Some(limit as u64 + 1));
-                assert_eq!(result.matching_lines, 2);
+        let count = 65_537;
+        for scope in [InputScope::Raw, InputScope::Auto] {
+            let input = format!("{}권한.\n\n권한.\n", "권한 ".repeat(count - 1));
+            let result = search_reader(
+                &plan,
+                PathBuf::from("long.md"),
+                input.as_bytes(),
+                InputOptions {
+                    format: InputFormatSelection::Scope(scope),
+                    ..InputOptions::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
+            assert_eq!(result.progress.verification, SearchStatus::Complete);
+            assert_eq!(result.matched_spans, Some(count as u64 + 1));
+            assert_eq!(result.matching_lines, 2);
+            let SearchRecord::Line(line) = &result.records[0] else {
+                panic!("expected the dense line");
+            };
+            assert_eq!(line.matches.len(), count);
+            for (index, hit) in line.matches.iter().enumerate() {
+                let start = index * "권한 ".len();
+                assert_eq!(hit.span, start..start + "권한".len());
             }
         }
-    }
-
-    #[test]
-    fn line_match_metadata_handoff_is_one_shot_without_panicking() {
-        let matcher = matcher("권한");
-        let line_matcher = LineMatcher::new(&matcher, InputOptions::default());
-        let found = grep_matcher::Matcher::find_at(&line_matcher, "권한".as_bytes(), 0)
-            .expect("line evaluation must succeed");
-        assert_eq!(
-            found.map(|matched| matched.start()..matched.end()),
-            Some(0..6)
-        );
-
-        let matches = line_matcher
-            .take_line_matches("권한\n".as_bytes())
-            .expect("sink must consume the pending line evaluation");
-        assert_eq!(matches.matches.len(), 1);
-
-        let error = line_matcher
-            .take_line_matches("권한\n".as_bytes())
-            .unwrap_err();
-        assert!(matches!(error, InputSearchError::Io(_)));
     }
 }

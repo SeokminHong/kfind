@@ -3,29 +3,17 @@ use std::io::{self, Write};
 use std::ops::Range;
 use std::path::Path;
 
-use kfind_query::QueryPlan;
-use kfind_search::{FileSearchResult, RecordSource, SearchLine, SearchLineKind, SearchRecord};
-use unicode_width::UnicodeWidthStr;
-
-use super::pager::{ColumnRange, MatchLine, PagerMatch, write_match_line};
 use super::source::{content_range, visit_utf8};
 use super::{OutputOptions, ResolvedColor, explain};
+use kfind_query::QueryPlan;
+use kfind_search::{FileSearchResult, RecordSource, SearchLine, SearchLineKind, SearchRecord};
+
+mod batches;
+
+pub(super) use self::batches::MatchBatches;
 
 const MATCH_COLOR: &[u8] = b"\x1b[1;31m";
 const RESET_COLOR: &[u8] = b"\x1b[0m";
-
-pub(super) fn write_standard(
-    writer: &mut impl Write,
-    result: &FileSearchResult,
-    plan: &QueryPlan,
-    options: OutputOptions,
-    terminal_pager: bool,
-) -> io::Result<()> {
-    for record in &result.records {
-        write_record(writer, &result.path, record, plan, options, terminal_pager)?;
-    }
-    Ok(())
-}
 
 pub(super) fn write_record(
     writer: &mut impl Write,
@@ -33,17 +21,19 @@ pub(super) fn write_record(
     record: &SearchRecord,
     plan: &QueryPlan,
     options: OutputOptions,
-    terminal_pager: bool,
 ) -> io::Result<()> {
     match record {
         SearchRecord::ContextBreak => writer.write_all(b"--\n"),
         SearchRecord::Line(line) => {
-            write_line(writer, path, line, options, terminal_pager)?;
+            write_line(writer, path, line, options)?;
             if options.explain_match && line.kind == SearchLineKind::Match {
                 explain::write_match_explanations(writer, line, plan, options.language)?;
             }
             Ok(())
         }
+        SearchRecord::MatchBatch(_) => Err(io::Error::other(
+            "match batch requires an open record consumer",
+        )),
     }
 }
 
@@ -75,15 +65,8 @@ fn write_line(
     path: &Path,
     line: &SearchLine,
     options: OutputOptions,
-    terminal_pager: bool,
 ) -> io::Result<()> {
     let is_match = line.kind == SearchLineKind::Match;
-    if is_match
-        && terminal_pager
-        && let Some(match_line) = terminal_match_line(path, line, options)?
-    {
-        return write_match_line(writer, &match_line);
-    }
 
     let delimiter = if is_match { b':' } else { b'-' };
     write_prefix(
@@ -109,64 +92,6 @@ fn write_line(
         write_safe_source(writer, &line.source, content)?;
     }
     writer.write_all(b"\n")
-}
-
-fn terminal_match_line(
-    path: &Path,
-    line: &SearchLine,
-    options: OutputOptions,
-) -> io::Result<Option<MatchLine>> {
-    let content = line.source.read(content_range(&line.source)?)?;
-    let boundaries = line
-        .matches
-        .iter()
-        .enumerate()
-        .flat_map(|(index, matched)| {
-            std::iter::once(&matched.span).chain(matched.atoms.iter().enumerate().flat_map(
-                move |(position, atom)| source_tokens(line, index, position, &atom.token),
-            ))
-        });
-    let safe = SafeContent::new(
-        &content,
-        boundaries.flat_map(|range| [range.start, range.end]),
-    );
-    let mut prefixes = Vec::with_capacity(line.matches.len());
-    let mut matches = Vec::with_capacity(line.matches.len());
-
-    for (index, matched) in line.matches.iter().enumerate() {
-        let Some(span) = safe.range(&matched.span) else {
-            return Ok(None);
-        };
-        if span.start == span.end {
-            return Ok(None);
-        }
-        let mut prefix = Vec::new();
-        write_prefix(
-            &mut prefix,
-            path,
-            line,
-            options,
-            b':',
-            Some(matched.span.start),
-        )?;
-        prefixes.push(String::from_utf8(prefix).map_err(io::Error::other)?);
-        let tokens = matched
-            .atoms
-            .iter()
-            .enumerate()
-            .flat_map(|(position, atom)| source_tokens(line, index, position, &atom.token))
-            .filter_map(|token| safe.range(token))
-            .filter(|range| range.start < range.end)
-            .collect();
-        matches.push(PagerMatch { span, tokens });
-    }
-
-    Ok((!matches.is_empty()).then_some(MatchLine {
-        content: safe.text,
-        prefixes,
-        matches,
-        color: options.color == ResolvedColor::Enabled,
-    }))
 }
 
 fn write_prefix(
@@ -220,7 +145,7 @@ pub(super) fn first_scalar_column(line: &SearchLine) -> io::Result<Option<usize>
     }
 }
 
-fn scalar_column(line: &SearchLine, start: usize) -> io::Result<Option<usize>> {
+pub(super) fn scalar_column(line: &SearchLine, start: usize) -> io::Result<Option<usize>> {
     if start > line.source.len() {
         return Ok(None);
     }
@@ -234,98 +159,7 @@ fn scalar_column(line: &SearchLine, start: usize) -> io::Result<Option<usize>> {
     Ok(column)
 }
 
-struct SafeContent {
-    text: String,
-    columns: Vec<(usize, usize)>,
-}
-
-impl SafeContent {
-    fn new(bytes: &[u8], boundaries: impl IntoIterator<Item = usize>) -> Self {
-        let mut columns: Vec<_> = boundaries
-            .into_iter()
-            .filter(|&offset| offset <= bytes.len())
-            .map(|offset| (offset, 0))
-            .collect();
-        columns.sort_unstable();
-        columns.dedup();
-        let mut text = String::new();
-        let mut checkpoints = columns.iter_mut().peekable();
-        let mut offset = 0;
-        let mut column = 0;
-
-        while offset < bytes.len() {
-            match std::str::from_utf8(&bytes[offset..]) {
-                Ok(valid) => {
-                    append_valid(valid, offset, &mut text, &mut checkpoints, &mut column);
-                    offset = bytes.len();
-                }
-                Err(error) => {
-                    let valid_len = error.valid_up_to();
-                    if valid_len > 0 {
-                        let valid = std::str::from_utf8(&bytes[offset..offset + valid_len])
-                            .expect("valid_up_to always identifies valid UTF-8");
-                        append_valid(valid, offset, &mut text, &mut checkpoints, &mut column);
-                        offset += valid_len;
-                    }
-                    let invalid_len = error.error_len().unwrap_or(bytes.len() - offset);
-                    for byte in &bytes[offset..offset + invalid_len] {
-                        set_columns_before(&mut checkpoints, offset + 1, column);
-                        let escaped = format!("\\x{byte:02X}");
-                        text.push_str(&escaped);
-                        column += UnicodeWidthStr::width(escaped.as_str());
-                        offset += 1;
-                    }
-                }
-            }
-        }
-        for (_, position) in checkpoints {
-            *position = column;
-        }
-        Self { text, columns }
-    }
-
-    fn range(&self, range: &Range<usize>) -> Option<ColumnRange> {
-        let column = |offset| {
-            self.columns
-                .binary_search_by_key(&offset, |&(source, _)| source)
-                .ok()
-                .map(|index| self.columns[index].1)
-        };
-        let start = column(range.start)?;
-        let end = column(range.end)?;
-        (start <= end).then_some(ColumnRange::new(start, end))
-    }
-}
-
-fn set_columns_before<'a>(
-    checkpoints: &mut std::iter::Peekable<impl Iterator<Item = &'a mut (usize, usize)>>,
-    end: usize,
-    column: usize,
-) {
-    while checkpoints.peek().is_some_and(|(offset, _)| *offset < end) {
-        let (_, position) = checkpoints.next().expect("checkpoint was inspected");
-        *position = column;
-    }
-}
-
-fn append_valid<'a>(
-    valid: &str,
-    base: usize,
-    text: &mut String,
-    checkpoints: &mut std::iter::Peekable<impl Iterator<Item = &'a mut (usize, usize)>>,
-    column: &mut usize,
-) {
-    for (relative, character) in valid.char_indices() {
-        let start = base + relative;
-        let end = start + character.len_utf8();
-        set_columns_before(checkpoints, end, *column);
-        let escaped = safe_character(character);
-        text.push_str(&escaped);
-        *column += UnicodeWidthStr::width(escaped.as_str());
-    }
-}
-
-fn safe_character(character: char) -> String {
+pub(super) fn safe_character(character: char) -> String {
     match character {
         '\n' => "\\n".to_owned(),
         '\r' => "\\r".to_owned(),
@@ -333,6 +167,49 @@ fn safe_character(character: char) -> String {
         character if character.is_control() => format!("\\u{{{:04X}}}", character as u32),
         character => character.to_string(),
     }
+}
+
+pub(super) fn append_pager_matches(
+    batches: &mut super::pager::MatchBatches,
+    line: &SearchLine,
+) -> io::Result<()> {
+    for (index, matched) in line.matches.iter().enumerate() {
+        let tokens = matched
+            .atoms
+            .iter()
+            .enumerate()
+            .flat_map(|(position, atom)| source_tokens(line, index, position, &atom.token))
+            .cloned()
+            .collect();
+        batches.append(matched.span.clone(), tokens)?;
+    }
+    Ok(())
+}
+
+pub(super) fn finish_pager_line(
+    batches: super::pager::MatchBatches,
+    writer: &mut impl Write,
+    path: &Path,
+    line: &SearchLine,
+    options: OutputOptions,
+) -> io::Result<()> {
+    let mut prefix = Vec::new();
+    let is_match = line.kind == SearchLineKind::Match;
+    let delimiter = if is_match { b':' } else { b'-' };
+    let prefix_options = OutputOptions {
+        column: false,
+        line_number: options.line_number || options.column,
+        ..options
+    };
+    write_prefix(&mut prefix, path, line, prefix_options, delimiter, None)?;
+    batches.finish(
+        writer,
+        line,
+        content_range(&line.source)?,
+        String::from_utf8(prefix).map_err(io::Error::other)?,
+        is_match && options.column,
+        is_match && options.color == ResolvedColor::Enabled,
+    )
 }
 
 fn token_ranges(line: &SearchLine, content_len: usize) -> Vec<Range<usize>> {
@@ -442,77 +319,4 @@ pub(super) fn path_bytes(path: &Path) -> Cow<'_, [u8]> {
 #[cfg(not(unix))]
 pub(super) fn path_bytes(path: &Path) -> Cow<'_, [u8]> {
     Cow::Owned(path.to_string_lossy().into_owned().into_bytes())
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::PathBuf;
-
-    use kfind_query::{PhraseMatch, VerifiedSpan};
-
-    use super::*;
-    use crate::output::FilenameMode;
-
-    #[test]
-    fn safe_content_maps_source_bytes_to_display_columns() {
-        let safe = SafeContent::new("앞\t걸어".as_bytes(), [6, 10, 4, 4]);
-
-        assert_eq!(safe.text, "앞\\t걸어");
-        assert_eq!(safe.range(&(4..10)), Some(ColumnRange::new(4, 8)));
-        assert_eq!(safe.range(&(6..10)), Some(ColumnRange::new(4, 8)));
-        assert_eq!(safe.columns.len(), 3);
-
-        let invalid = SafeContent::new(b"\xFF\t", [0, 1, 2]);
-        assert_eq!(invalid.text, "\\xFF\\t");
-        assert_eq!(invalid.columns, vec![(0, 0), (1, 4), (2, 6)]);
-    }
-
-    #[test]
-    fn terminal_match_rows_keep_each_match_column_and_display_span() {
-        let bytes = "앞 걸어 중간 걸어 뒤\n".as_bytes().to_vec();
-        let spans = [
-            "앞 ".len().."앞 걸어".len(),
-            "앞 걸어 중간 ".len().."앞 걸어 중간 걸어".len(),
-        ];
-        let matches = spans
-            .iter()
-            .cloned()
-            .map(|span| PhraseMatch {
-                span: span.clone(),
-                atoms: vec![VerifiedSpan {
-                    core: span.clone(),
-                    token: span,
-                    origins: Vec::new(),
-                }],
-            })
-            .collect();
-        let line = SearchLine {
-            kind: SearchLineKind::Match,
-            line_number: Some(7),
-            absolute_byte_offset: 0,
-            source: bytes.into(),
-            matches,
-            query_atom_indices: Vec::new(),
-            atom_fragments: Vec::new(),
-            evidence: Vec::new(),
-        };
-        let options = OutputOptions {
-            filename: FilenameMode::Always,
-            line_number: true,
-            column: true,
-            color: ResolvedColor::Enabled,
-            ..OutputOptions::default()
-        };
-
-        let payload = terminal_match_line(&PathBuf::from("sample.txt"), &line, options)
-            .unwrap()
-            .unwrap();
-
-        assert_eq!(payload.content, "앞 걸어 중간 걸어 뒤");
-        assert_eq!(payload.prefixes, ["sample.txt:7:3: ", "sample.txt:7:9: "]);
-        assert_eq!(payload.matches[0].span, ColumnRange::new(3, 7));
-        assert_eq!(payload.matches[1].span, ColumnRange::new(13, 17));
-        assert_eq!(payload.matches[0].tokens, [ColumnRange::new(3, 7)]);
-        assert_eq!(payload.matches[1].tokens, [ColumnRange::new(13, 17)]);
-    }
 }

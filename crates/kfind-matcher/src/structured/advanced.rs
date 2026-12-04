@@ -135,6 +135,9 @@ impl AdvancedSearch {
                             })
                         },
                         |matched, evidence| {
+                            if region.cover(matched.span.clone()).start < view.match_start() {
+                                return true;
+                            }
                             let mut physical = region.project_match(RoutedMatch {
                                 query_atom_indices: (0..matched.atoms.len()).collect(),
                                 matched,
@@ -189,6 +192,9 @@ impl AdvancedSearch {
                 };
                 status = status.max(report.status);
                 for hit in hits {
+                    if region.cover(hit.matched.span.clone()).start < view.match_start() {
+                        continue;
+                    }
                     #[cfg(feature = "contextual-evidence")]
                     let decision = precision
                         .as_mut()

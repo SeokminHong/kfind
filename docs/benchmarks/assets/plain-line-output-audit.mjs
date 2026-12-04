@@ -9,6 +9,7 @@ const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => re
 assert(baseline && candidate && resources, "usage: node plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR");
 const profile = process.argv[5] === "profile";
 const summary = process.argv[5] === "count";
+const verifyProgress = process.argv[5] === "progress";
 const directory = mkdtempSync(join(tmpdir(), "kfind-line-audit-"));
 const observations = [];
 try {
@@ -90,8 +91,13 @@ try {
     }
     if (!profile) {
       const [baselineObservation, candidateObservation] = observations.slice(-2);
-      assert.equal(candidateObservation.status, baselineObservation.status);
-      assert.equal(candidateObservation.diagnostic, baselineObservation.diagnostic);
+      if (verifyProgress) {
+        assert.equal(candidateObservation.status, 0);
+        assert.equal(candidateObservation.diagnostic, null);
+      } else {
+        assert.equal(candidateObservation.status, baselineObservation.status);
+        assert.equal(candidateObservation.diagnostic, baselineObservation.diagnostic);
+      }
     }
   }
   console.log(JSON.stringify({ bytes, sha256, observations }, null, 2));

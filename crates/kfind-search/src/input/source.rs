@@ -4,7 +4,9 @@ use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::ops::Range;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-const INLINE_LIMIT: usize = 64 * 1024;
+pub(super) const SOURCE_CHUNK_BYTES: usize = 64 * 1024;
+// One decoded chunk can arrive while the previous chunk still has an open suffix.
+const STAGING_LIMIT: usize = 2 * SOURCE_CHUNK_BYTES;
 
 /// Decoded source bytes for one output record.
 #[derive(Clone, Debug)]
@@ -39,30 +41,104 @@ impl From<Vec<u8>> for RecordSource {
 #[derive(Default)]
 pub(super) struct SourceStore {
     file: Option<Arc<Mutex<File>>>,
-    end: u64,
+    inline: Vec<u8>,
+    file_start: usize,
+    start: usize,
+    end: usize,
 }
 
 impl SourceStore {
     pub(super) fn capture(&mut self, bytes: &[u8]) -> io::Result<RecordSource> {
-        if bytes.len() <= INLINE_LIMIT {
+        if bytes.len() <= SOURCE_CHUNK_BYTES {
             return Ok(bytes.to_vec().into());
         }
-        if self.file.is_none() {
-            self.file = Some(Arc::new(Mutex::new(tempfile::tempfile()?)));
-        }
-        let file = self.file.as_ref().expect("initialized source store");
         let start = self.end;
-        {
-            let mut file = lock(file)?;
-            file.seek(SeekFrom::Start(start))?;
-            file.write_all(bytes)?;
+        self.append_file(bytes)?;
+        let record = self.range(start..self.end);
+        self.start = self.end;
+        Ok(record)
+    }
+
+    pub(super) fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if self.file.is_none() && self.inline.len() + bytes.len() <= STAGING_LIMIT {
+            self.inline.extend_from_slice(bytes);
+            self.end += bytes.len();
+            Ok(())
+        } else {
+            self.append_file(bytes)
         }
-        self.end += bytes.len() as u64;
-        Ok(RecordSource(Storage::Temporary {
-            file: Arc::clone(file),
+    }
+
+    fn append_file(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if let Some(file) = &self.file {
+            let mut file = lock(file)?;
+            file.seek(SeekFrom::Start((self.end - self.file_start) as u64))?;
+            file.write_all(bytes)?;
+        } else {
+            let mut file = tempfile::tempfile()?;
+            file.write_all(&self.inline)?;
+            file.write_all(bytes)?;
+            self.file_start = self.start;
+            self.file = Some(Arc::new(Mutex::new(file)));
+            self.inline.clear();
+        }
+        self.end += bytes.len();
+        Ok(())
+    }
+
+    pub(super) fn range(&self, range: Range<usize>) -> RecordSource {
+        assert!(range.start >= self.start && range.end <= self.end);
+        if let Some(file) = &self.file {
+            RecordSource(Storage::Temporary {
+                file: Arc::clone(file),
+                start: (range.start - self.file_start) as u64,
+                len: range.len(),
+            })
+        } else {
+            self.inline[range.start - self.start..range.end - self.start]
+                .to_vec()
+                .into()
+        }
+    }
+
+    pub(super) fn release_before(&mut self, position: usize) -> io::Result<()> {
+        assert!((self.start..=self.end).contains(&position));
+        if let Some(file) = &self.file {
+            let remaining = self.end - position;
+            if remaining < SOURCE_CHUNK_BYTES && position - self.file_start >= STAGING_LIMIT {
+                self.inline.resize(remaining, 0);
+                if remaining != 0 {
+                    read_at(file, (position - self.file_start) as u64, &mut self.inline)?;
+                }
+                self.file = None;
+            }
+        } else {
+            self.inline.drain(..position - self.start);
+        }
+        self.start = position;
+        Ok(())
+    }
+}
+
+/// Shared backing file for independently readable record ranges.
+#[derive(Clone, Debug)]
+pub struct RecordFile(Arc<Mutex<File>>);
+
+impl From<File> for RecordFile {
+    fn from(file: File) -> Self {
+        Self(Arc::new(Mutex::new(file)))
+    }
+}
+
+impl RecordFile {
+    /// References a range already written to this file.
+    #[must_use]
+    pub fn range(&self, start: u64, len: usize) -> RecordSource {
+        RecordSource(Storage::Temporary {
+            file: Arc::clone(&self.0),
             start,
-            len: bytes.len(),
-        }))
+            len,
+        })
     }
 }
 
@@ -108,7 +184,7 @@ impl RecordSource {
         match &self.0 {
             Storage::Memory(bytes) => visit(&bytes[range]),
             Storage::Temporary { file, start, .. } => {
-                let mut buffer = [0; INLINE_LIMIT];
+                let mut buffer = [0; SOURCE_CHUNK_BYTES];
                 let mut position = range.start;
                 while position < range.end {
                     let count = (range.end - position).min(buffer.len());
@@ -141,4 +217,32 @@ fn read_at(file: &Mutex<File>, start: u64, buffer: &mut [u8]) -> io::Result<()> 
     let mut file = lock(file)?;
     file.seek(SeekFrom::Start(start))?;
     file.read_exact(buffer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decoded_ranges_survive_spill_and_release_while_the_reader_advances() {
+        let mut store = SourceStore::default();
+        let prefix = vec![b'a'; STAGING_LIMIT];
+        store.append(&prefix).unwrap();
+        let inline = store.range(STAGING_LIMIT - 1..STAGING_LIMIT);
+        store.append(b"bc").unwrap();
+        let spilled = store.range(STAGING_LIMIT - 1..STAGING_LIMIT + 1);
+        store.release_before(STAGING_LIMIT + 1).unwrap();
+        store.append(b"d").unwrap();
+
+        assert_eq!(inline.read(0..1).unwrap(), &b"a"[..]);
+        assert_eq!(spilled.read(0..2).unwrap(), &b"ab"[..]);
+        assert_eq!(
+            store
+                .range(STAGING_LIMIT + 1..STAGING_LIMIT + 3)
+                .read(0..2)
+                .unwrap(),
+            &b"cd"[..]
+        );
+        assert!(store.file.is_none());
+    }
 }

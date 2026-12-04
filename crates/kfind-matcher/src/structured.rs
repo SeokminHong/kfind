@@ -224,8 +224,9 @@ impl MorphMatcher {
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> bool {
         view.visit(source, self.plan().explicit_literal, |region| {
-            if self.visit_matches_with_routes(
+            if self.visit_matches_from(
                 region.text().as_bytes(),
+                region.logical_start_at_source(view.match_start()),
                 metadata,
                 diagnostics,
                 preserve_routes,

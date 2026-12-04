@@ -3,6 +3,7 @@ import sentenceRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-ko.svg';
 import wideRecordRss from '../../../../../docs/benchmarks/assets/2026-12-04-output-handoff/wide-record-rss.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency.svg';
+import progressiveLineRss from '../../../../../docs/benchmarks/assets/progressive-line-rss.svg';
 import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-precision-rss.svg';
 
 <Eyebrow>벤치마크 · 기록</Eyebrow>
@@ -156,6 +157,15 @@ import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-p
 <img
   src={wideRecordRss}
   alt="대형 JSON Lines의 병렬 작업자 수별 최대 RSS 중앙값"
+/>
+
+## 대형 단일 행의 전체 출력 [#progressive-line-output]
+
+256 MiB 단일 행에서 최대 RSS는 Raw 텍스트 475.98 → 64.38 MiB, Auto 텍스트 326.27 → 64.97 MiB, Raw JSON Lines 476.20 → 64.58 MiB였습니다. 두 텍스트 출력과 Raw JSON Lines는 기준과 같은 내용을 반환했습니다. 8 MiB 밀집 Precise JSON Lines는 atom 범위 233,016개를 반환했고 최대 RSS는 85.42 MiB였습니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-progressive-line-output.md)
+
+<img
+  src={progressiveLineRss}
+  alt="1–256 MiB 단일 행에서 Raw JSON Lines와 페이저의 최대 RSS 비교"
 />
 
 ## 원시 관측의 범위 [#retention]

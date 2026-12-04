@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="385" viewBox="0 0 660 385" role="img" aria-labelledby="title description">
+  <title id="title">입력 크기별 Raw JSON Lines 및 Pager의 최대 RSS</title>
+  <desc id="description">1, 4, 16, 64, 256 MiB 입력에서 기준 JSON Lines는 66에서 476 MiB, 기준 Pager는 67에서 1249 MiB로 증가합니다. 후보는 전 범위에서 65 MiB 이하입니다.</desc>
+  <rect width="660" height="385" fill="#fff"/>
+  <g fill="#18283b" font-family="system-ui,sans-serif" font-size="13">
+    <text x="70" y="23" font-weight="600">최대 RSS (MiB)</text>
+    <text x="58" y="311" text-anchor="end">0</text>
+    <text x="58" y="276" text-anchor="end">160</text>
+    <text x="58" y="200" text-anchor="end">500</text>
+    <text x="58" y="88" text-anchor="end">1,000</text>
+    <text x="58" y="32" text-anchor="end">1,250</text>
+    <g text-anchor="middle">
+      <text x="70" y="328">1</text><text x="202" y="328">4</text><text x="334" y="328">16</text><text x="466" y="328">64</text><text x="598" y="328">256 MiB</text>
+    </g>
+    <text x="94" y="349">기준 JSON Lines</text><text x="365" y="349">기준 Pager</text>
+    <text x="94" y="372">후보 JSON Lines · Pager</text><text x="365" y="372">RSS 160 MiB 목표</text>
+  </g>
+  <g fill="none">
+    <path stroke="#e0e7ec" d="M70 28h528M70 84h528M70 196h528"/>
+    <path stroke="#778591" d="M70 28v280h528"/>
+    <path stroke="#596776" stroke-dasharray="5 5" d="M70 272.16h528M337 367h20"/>
+    <path stroke="#245fa1" stroke-width="3" d="M70 293.17l132-1.13 132-9.08 132-20.39 132-61.24M70 344h17"/>
+    <path stroke="#a23f2e" stroke-width="3" d="M70 293.04l132-1.07 132-24.27 132-64.08 132-175.34M337 344h20"/>
+    <path stroke="#087849" stroke-width="3" d="M70 293.54h132l132 .01 132-.01 132-.01M70 367h17"/>
+    <path stroke="#102b1a" stroke-width="1" stroke-dasharray="4 4" d="M70 293.58l132-.01 132 .01 132-.01 132-.07"/>
+  </g>
+</svg>

@@ -4,21 +4,23 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use grep_matcher::{LineTerminator, Matcher as _};
-use kfind_matcher::SearchDiagnostics;
 use kfind_matcher::structured::{
     InputFormat, InputScope, InputView, ProjectedMatch, RawPrefixProgress, SearchEnumeration,
     SearchProgram, SearchProgress,
 };
+use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
 use super::{
     FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
-    SearchLineKind, SearchRecord, SourceStore, line_matcher::MAX_MATCHES_PER_RECORD,
+    SearchLineKind, SearchRecord, SourceStore,
 };
 
 mod decoder;
 mod lines;
+mod raw;
 
 use self::lines::{LineCheckpoints, LineOffsets};
+use crate::record_memory::projected_bytes;
 
 impl InputFormatSelection {
     pub(super) fn resolve(self, path: &Path) -> InputView {
@@ -55,6 +57,7 @@ pub(super) fn search(
         ),
     };
     let mut state = BatchState::default();
+    let mut store = options.capture_records.then(SourceStore::default);
     let mut stopped = false;
     let prefix = if options.stop_after_first_match && !options.capture_records {
         format.complete_comments_in_prefix()
@@ -65,15 +68,142 @@ pub(super) fn search(
         options.format,
         InputFormatSelection::Scope(InputScope::Auto | InputScope::Text | InputScope::Comments)
     );
-    let stream_raw = !options.capture_records
-        && format.uses_raw_source(matcher.standard().plan().explicit_literal)
+    let stream_raw = format.uses_raw_source(matcher.standard().plan().explicit_literal)
         && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'));
     let raw_bytes = stream_raw && !matcher.is_advanced();
+    let capture_raw = raw_bytes && options.capture_records;
+    let capture_advanced_raw = stream_raw && matcher.is_advanced() && options.capture_records;
     let summary = !options.capture_records && (stream_raw || stream_presentation);
-    let mut probe = |source: &str, line_end: usize, offset: usize| {
+    let mut probe = |bytes: &[u8],
+                     line_end: usize,
+                     offset: usize,
+                     store: Option<&mut SourceStore>| {
         state.position.bytes = offset;
         let at = state.position.raw_start.saturating_sub(offset);
+        if capture_raw {
+            let (batch, discard, frontier) = if line_end != 0 {
+                (&bytes[..line_end], line_end, line_end)
+            } else if let Some(boundary) = matcher.standard_raw_frontier(bytes, at) {
+                (bytes, boundary.start, boundary.end)
+            } else {
+                return PrefixAction::Keep;
+            };
+            let store = store.expect("record capture retains decoded source");
+            let (finished, next_start) = raw::capture(
+                matcher,
+                batch,
+                at..frontier,
+                true,
+                Capture {
+                    options,
+                    state: &mut state,
+                    store,
+                    emit: &mut emit,
+                    result: &mut result,
+                },
+            );
+            if !finished {
+                stopped = true;
+                return PrefixAction::Stop;
+            }
+            if line_end == 0 {
+                state.position.raw_start = offset + next_start;
+            } else {
+                state.position.lines += memchr::memchr_iter(b'\n', batch).count();
+                state.position.line_start = offset + discard;
+                if let Err(error) = store.release_before(state.position.line_start) {
+                    return PrefixAction::Error(error.into());
+                }
+            }
+            return PrefixAction::Discard(discard);
+        }
+        let source = match std::str::from_utf8(bytes) {
+            Ok(source) => source,
+            Err(error) if error.error_len().is_none() => {
+                std::str::from_utf8(&bytes[..error.valid_up_to()]).expect("valid UTF-8 prefix")
+            }
+            Err(_) if raw_bytes && line_end == 0 => {
+                return match matcher.standard_raw_byte_progress(bytes, at) {
+                    Some(RawPrefixProgress::Match) => {
+                        if state.position.tail_line == OpenLine::Unmatched {
+                            result.matching_lines += 1;
+                        }
+                        if options.stop_after_first_match {
+                            result.progress.enumeration = SearchEnumeration::Limited;
+                            stopped = true;
+                            PrefixAction::Stop
+                        } else {
+                            state.position.tail_line = OpenLine::Counted;
+                            PrefixAction::SkipLine
+                        }
+                    }
+                    Some(RawPrefixProgress::Advance {
+                        discard,
+                        next_start,
+                        ..
+                    }) => {
+                        state.position.raw_start = offset + next_start;
+                        PrefixAction::Discard(discard)
+                    }
+                    _ => PrefixAction::Keep,
+                };
+            }
+            Err(_) if raw_bytes => {
+                let stop = raw::summarize_bytes(
+                    matcher,
+                    &bytes[..line_end],
+                    &mut state.position,
+                    options,
+                    &mut result,
+                );
+                if stop {
+                    stopped = true;
+                    return PrefixAction::Stop;
+                }
+                return PrefixAction::Discard(line_end);
+            }
+            Err(error) => {
+                return PrefixAction::Error(InputSearchError::Encoding(error.to_string()));
+            }
+        };
         let lines = &source[..line_end];
+        if options.capture_records
+            && line_end == 0
+            && (capture_advanced_raw || format.permits_identity_progress(source))
+        {
+            let boundary = if matcher.is_advanced() {
+                matcher.advanced_raw_frontier(source, at)
+            } else {
+                matcher.standard_raw_frontier(source.as_bytes(), at)
+            };
+            if let Some(boundary) = boundary {
+                let capture = Capture {
+                    options,
+                    state: &mut state,
+                    store: store.expect("record capture retains decoded source"),
+                    emit: &mut emit,
+                    result: &mut result,
+                };
+                let starts = at..boundary.end;
+                let (finished, next_start) = if matcher.is_advanced() {
+                    raw::capture_advanced_prefix(
+                        matcher,
+                        source,
+                        InputFormat::Raw.into(),
+                        starts,
+                        capture,
+                    )
+                } else {
+                    raw::capture(matcher, source.as_bytes(), starts, true, capture)
+                };
+                if !finished {
+                    stopped = true;
+                    return PrefixAction::Stop;
+                }
+                state.position.raw_start = offset + next_start;
+                return PrefixAction::Discard(boundary.start);
+            }
+        }
         let mut confirmed = false;
         if summary
             && line_end == 0
@@ -121,7 +251,7 @@ pub(super) fn search(
             None
         };
         let independent = independent.or_else(|| {
-            if !confirmed && summary && line_end == 0 && !raw_bytes {
+            if !confirmed && (summary || stream_presentation) && line_end == 0 && !raw_bytes {
                 matcher
                     .independent_summary_boundary(
                         source,
@@ -145,7 +275,7 @@ pub(super) fn search(
                 return PrefixAction::Discard(consumed);
             }
             let batch = &source[..consumed];
-            match search_decoded(
+            if !search_decoded(
                 matcher,
                 InputBatch {
                     source: batch,
@@ -154,18 +284,24 @@ pub(super) fn search(
                 },
                 options,
                 &mut state,
+                store.as_deref(),
                 &mut emit,
                 &mut result,
             ) {
-                Ok(true) => {}
-                Ok(false) => {
-                    stopped = true;
-                    return PrefixAction::Stop;
-                }
-                Err(error) => return PrefixAction::Error(error),
+                stopped = true;
+                return PrefixAction::Stop;
             }
             if options.capture_records {
                 state.position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
+                if let Some(end) = batch.rfind('\n') {
+                    state.position.line_start = offset + end + 1;
+                    if let Err(error) = store
+                        .expect("record capture retains decoded source")
+                        .release_before(state.position.line_start)
+                    {
+                        return PrefixAction::Error(error.into());
+                    }
+                }
             }
             return PrefixAction::Discard(consumed);
         }
@@ -207,8 +343,8 @@ pub(super) fn search(
         options.encoding,
         reader,
         stream_raw || stream_presentation,
-        summary,
-        raw_bytes,
+        summary || stream_presentation || capture_raw || capture_advanced_raw,
+        store.as_mut(),
         &mut probe,
     )?;
     if stopped {
@@ -219,38 +355,36 @@ pub(super) fn search(
     if binary_offset.is_some() {
         result.progress.enumeration = SearchEnumeration::Stopped;
         if bytes.is_empty() {
+            state.pending = None;
+            state.position.line_start = offset;
             if state.position.tail_line == OpenLine::Counted {
                 result.matching_lines -= 1;
             }
             state.position.pending_verification = Default::default();
         }
     }
+    if capture_raw {
+        raw::capture(
+            matcher,
+            &bytes,
+            state.position.raw_start.saturating_sub(offset)..bytes.len(),
+            false,
+            Capture {
+                options,
+                state: &mut state,
+                store: store
+                    .as_ref()
+                    .expect("record capture retains decoded source"),
+                emit: &mut emit,
+                result: &mut result,
+            },
+        );
+        return Ok(result);
+    }
     let source = match std::str::from_utf8(&bytes) {
         Ok(source) => source,
         Err(_) if raw_bytes => {
-            let diagnostics = SearchDiagnostics::default();
-            for (index, line) in bytes.split_inclusive(|&byte| byte == b'\n').enumerate() {
-                let at = if index == 0 {
-                    state.position.raw_start.saturating_sub(offset)
-                } else {
-                    0
-                };
-                if (index > 0 || state.position.tail_line == OpenLine::Unmatched)
-                    && matcher
-                        .standard()
-                        .find_span_at_with_diagnostics(line, at, &diagnostics)
-                        .is_some()
-                {
-                    result.matching_lines += 1;
-                    if options.stop_after_first_match {
-                        result.progress.enumeration = SearchEnumeration::Limited;
-                        break;
-                    }
-                }
-            }
-            result
-                .progress
-                .observe_verification(matcher.initial_status(), &diagnostics);
+            raw::summarize_bytes(matcher, &bytes, &mut state.position, options, &mut result);
             return Ok(result);
         }
         Err(error) => return Err(InputSearchError::Encoding(error.to_string())),
@@ -264,9 +398,10 @@ pub(super) fn search(
         },
         options,
         &mut state,
+        store.as_ref(),
         &mut emit,
         &mut result,
-    )?;
+    );
     Ok(result)
 }
 
@@ -274,13 +409,14 @@ pub(super) fn search(
 struct BatchState {
     position: BatchPosition,
     context: ContextBuffer,
-    source: SourceStore,
+    pending: Option<Pending>,
 }
 
 #[derive(Clone, Copy, Default)]
 struct BatchPosition {
     bytes: usize,
     lines: usize,
+    line_start: usize,
     tail_line: OpenLine,
     raw_start: usize,
     prefix_probe_deferred: bool,
@@ -313,13 +449,16 @@ fn search_decoded(
     batch: InputBatch<'_>,
     options: InputOptions,
     state: &mut BatchState,
+    store: Option<&SourceStore>,
     emit: &mut dyn FnMut(SearchRecord) -> bool,
     result: &mut FileSearchResult,
-) -> Result<bool, InputSearchError> {
+) -> bool {
     let InputBatch { source, view, more } = batch;
     let position = &mut state.position;
-    let format = view.at(position.bytes);
-    let diagnostics = if !options.capture_records && position.raw_start > position.bytes {
+    let format = view
+        .at(position.bytes)
+        .with_raw_match_start(position.raw_start);
+    let diagnostics = if position.raw_start > position.bytes {
         SearchDiagnostics::with_verification_starts(position.raw_start..usize::MAX)
     } else {
         SearchDiagnostics::default()
@@ -385,59 +524,104 @@ fn search_decoded(
         if !finished {
             result.progress.enumeration = SearchEnumeration::Limited;
         }
-        return Ok(finished);
+        return finished;
     }
-    let mut starts = LineCheckpoints::default();
-    let mut offset = 0;
-    for line in source.split_inclusive('\n') {
-        starts.push(offset);
-        offset += line.len();
-    }
-    let mut records = Records {
-        source: source.as_bytes(),
-        store: &mut state.source,
-        starts: LineOffsets::new(source.as_bytes(), starts),
+    Capture {
         options,
-        position: *position,
+        state,
+        store: store.expect("record capture retains decoded source"),
         emit,
-        pending: None,
-        source_error: None,
-        first_match_limit: false,
-        context: &mut state.context,
         result,
-    };
-    let emit = |matched| records.push(matched);
-    let (finished, status) = if options.capture_details {
-        matcher.visit_source_matches(source, format, &diagnostics, true, emit)
-    } else {
-        matcher.visit_matches(source, format, &diagnostics, emit)
-    };
-    let finished = finished && records.finish(more);
-    if let Some(error) = records.source_error {
-        return Err(error.into());
     }
-    if !finished {
-        records.result.progress.enumeration = if records.first_match_limit {
-            SearchEnumeration::Limited
+    .matches(source.as_bytes(), more, &diagnostics, |records| {
+        let emit = |matched| records.push(matched);
+        if options.capture_details {
+            matcher.visit_source_matches(source, format, &diagnostics, true, emit)
         } else {
-            SearchEnumeration::Stopped
+            matcher.visit_matches(source, format, &diagnostics, emit)
+        }
+    })
+}
+
+struct Capture<'a> {
+    options: InputOptions,
+    state: &'a mut BatchState,
+    store: &'a SourceStore,
+    emit: &'a mut dyn FnMut(SearchRecord) -> bool,
+    result: &'a mut FileSearchResult,
+}
+
+impl Capture<'_> {
+    fn matches(
+        self,
+        source: &[u8],
+        more: bool,
+        diagnostics: &SearchDiagnostics,
+        visit: impl FnOnce(&mut Records<'_>) -> (bool, kfind_matcher::SearchStatus),
+    ) -> bool {
+        let Self {
+            options,
+            state,
+            store,
+            emit,
+            result,
+        } = self;
+        let position = &state.position;
+        let mut starts = LineCheckpoints::default();
+        let mut offset = 0;
+        for line in source.split_inclusive(|&byte| byte == b'\n') {
+            starts.push(offset);
+            offset += line.len();
+        }
+        if source.is_empty() && position.line_start < position.bytes {
+            starts.push(0);
+        }
+        let starts = LineOffsets::new(source, starts);
+        let open_line = more && !source.ends_with(b"\n");
+        let closed_lines = starts.len().saturating_sub(usize::from(open_line));
+        let mut records = Records {
+            store,
+            starts,
+            closed_lines,
+            options,
+            position: *position,
+            emit,
+            pending: &mut state.pending,
+            first_match_limit: false,
+            context: &mut state.context,
+            result,
         };
+        let (finished, status) = visit(&mut records);
+        let finished = finished && records.finish(more);
+        if !finished {
+            records.result.progress.enumeration = if records.first_match_limit {
+                SearchEnumeration::Limited
+            } else {
+                SearchEnumeration::Stopped
+            };
+        }
+        let status = if !more || closed_lines > 0 {
+            status.max(std::mem::take(&mut state.position.pending_verification))
+        } else {
+            state.position.pending_verification = state.position.pending_verification.max(status);
+            SearchStatus::Complete
+        };
+        records
+            .result
+            .progress
+            .observe_verification(status, diagnostics);
+        if finished
+            && more
+            && options.stop_after_first_match
+            && records.context.last_match_end.is_some_and(|end| {
+                end.saturating_add(options.after_context) <= records.context.next_line
+            })
+        {
+            records.result.progress.enumeration = SearchEnumeration::Limited;
+            return false;
+        }
+        finished
     }
-    records
-        .result
-        .progress
-        .observe_verification(status, &diagnostics);
-    if finished
-        && more
-        && options.stop_after_first_match
-        && records.context.last_match_end.is_some_and(|end| {
-            end.saturating_add(options.after_context) <= records.context.next_line
-        })
-    {
-        records.result.progress.enumeration = SearchEnumeration::Limited;
-        return Ok(false);
-    }
-    Ok(finished)
 }
 
 enum PrefixAction {
@@ -451,16 +635,19 @@ enum PrefixAction {
 struct Pending {
     lines: Range<usize>,
     matches: Vec<ProjectedMatch>,
+    total: usize,
+    retained: usize,
 }
 
+const MATCH_BATCH_BYTES: usize = 256 * 1024;
+
 struct Records<'a> {
-    source: &'a [u8],
-    store: &'a mut SourceStore,
+    store: &'a SourceStore,
     starts: LineOffsets<'a>,
+    closed_lines: usize,
     options: InputOptions,
     emit: &'a mut dyn FnMut(SearchRecord) -> bool,
-    pending: Option<Pending>,
-    source_error: Option<std::io::Error>,
+    pending: &'a mut Option<Pending>,
     first_match_limit: bool,
     context: &'a mut ContextBuffer,
     result: &'a mut FileSearchResult,
@@ -484,19 +671,36 @@ impl Records<'_> {
             self.first_match_limit = self.after_context(self.position.lines + first);
             return false;
         }
+        let bytes = projected_bytes(&matched);
+        if self.pending.as_ref().is_some_and(|pending| {
+            !pending.matches.is_empty() && pending.retained + bytes > MATCH_BATCH_BYTES
+        }) && !self.send_match_batch()
+        {
+            return false;
+        }
         let pending = self.pending.get_or_insert_with(|| Pending {
             lines: first..end,
             matches: Vec::new(),
+            total: 0,
+            retained: 0,
         });
         pending.lines.end = pending.lines.end.max(end);
-        if pending.matches.len() == MAX_MATCHES_PER_RECORD {
-            if self.result.progress.enumeration == SearchEnumeration::Complete {
-                self.result.progress.enumeration = SearchEnumeration::Limited;
-            }
-        } else {
-            pending.matches.push(matched);
-        }
-        true
+        pending.matches.push(matched);
+        pending.total += 1;
+        pending.retained += bytes;
+        pending.retained < MATCH_BATCH_BYTES || self.send_match_batch()
+    }
+
+    fn send_match_batch(&mut self) -> bool {
+        let pending = self
+            .pending
+            .as_mut()
+            .expect("match batch requires an open line");
+        let lines = pending.lines.clone();
+        let matches = std::mem::take(&mut pending.matches);
+        pending.retained = 0;
+        let batch = self.match_line(lines, matches);
+        (self.emit)(SearchRecord::MatchBatch(batch))
     }
 
     fn flush(&mut self) -> bool {
@@ -522,11 +726,19 @@ impl Records<'_> {
         if !self.before_context(before, first_line) {
             return false;
         }
-        let start = self.position.bytes + self.starts.offset(first);
-        let Some(mut record) = self.line(pending.lines.clone(), SearchLineKind::Match) else {
-            return false;
-        };
-        for mut matched in pending.matches {
+        let record = self.match_line(pending.lines.clone(), pending.matches);
+        if let Some(total) = &mut self.result.matched_spans {
+            *total += pending.total as u64;
+        }
+        self.context.next_line = self.position.lines + pending.lines.end;
+        self.context.last_match_end = Some(self.context.next_line);
+        (self.emit)(SearchRecord::Line(record))
+    }
+
+    fn match_line(&mut self, lines: Range<usize>, matches: Vec<ProjectedMatch>) -> SearchLine {
+        let mut record = self.line(lines, SearchLineKind::Match);
+        let start = record.absolute_byte_offset as usize;
+        for mut matched in matches {
             if matched.recovered
                 || !matched.precision.is_empty()
                 || !matched.alternatives.is_empty()
@@ -552,12 +764,7 @@ impl Records<'_> {
                 .push(matched.routed.query_atom_indices);
             record.atom_fragments.push(matched.atoms);
         }
-        if let Some(total) = &mut self.result.matched_spans {
-            *total += record.matches.len() as u64;
-        }
-        self.context.next_line = self.position.lines + pending.lines.end;
-        self.context.last_match_end = Some(self.context.next_line);
-        (self.emit)(SearchRecord::Line(record))
+        record
     }
 
     fn after_context(&mut self, until: usize) -> bool {
@@ -591,8 +798,16 @@ impl Records<'_> {
     }
 
     fn finish(&mut self, more: bool) -> bool {
-        let end = self.position.lines + self.starts.len();
-        if !self.flush() || !self.after_context(end) {
+        let end = self.position.lines + self.closed_lines;
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.lines.end <= self.closed_lines)
+            && !self.flush()
+        {
+            return false;
+        }
+        if !self.after_context(end) {
             return false;
         }
         if !more {
@@ -610,9 +825,7 @@ impl Records<'_> {
         }
         for line in keep_from.max(self.position.lines)..end {
             let offset = line - self.position.lines;
-            let Some(record) = self.line(offset..offset + 1, SearchLineKind::BeforeContext) else {
-                return false;
-            };
+            let record = self.line(offset..offset + 1, SearchLineKind::BeforeContext);
             self.context.before.push_back(record);
         }
         true
@@ -621,31 +834,32 @@ impl Records<'_> {
     fn context_lines(&mut self, lines: Range<usize>, kind: SearchLineKind) -> bool {
         let first = self.position.lines;
         lines.map(|line| line - first).all(|line| {
-            self.line(line..line + 1, kind)
-                .is_some_and(|record| (self.emit)(SearchRecord::Line(record)))
+            let record = self.line(line..line + 1, kind);
+            (self.emit)(SearchRecord::Line(record))
         })
     }
 
-    fn line(&mut self, lines: Range<usize>, kind: SearchLineKind) -> Option<SearchLine> {
-        let start = self.starts.offset(lines.start);
-        let end = self.starts.offset(lines.end);
-        let source = match self.store.capture(&self.source[start..end]) {
-            Ok(source) => source,
-            Err(error) => {
-                self.source_error = Some(error);
-                return None;
-            }
-        };
-        Some(SearchLine {
+    fn line(&mut self, lines: Range<usize>, kind: SearchLineKind) -> SearchLine {
+        let start = self.line_start(lines.start);
+        let end = self.position.bytes + self.starts.offset(lines.end);
+        SearchLine {
             kind,
             line_number: Some((self.position.lines + lines.start) as u64 + 1),
-            absolute_byte_offset: (self.position.bytes + start) as u64,
-            source,
+            absolute_byte_offset: start as u64,
+            source: self.store.range(start..end),
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
             evidence: Vec::new(),
-        })
+        }
+    }
+
+    fn line_start(&mut self, line: usize) -> usize {
+        if line == 0 {
+            self.position.line_start
+        } else {
+            self.position.bytes + self.starts.offset(line)
+        }
     }
 }
 

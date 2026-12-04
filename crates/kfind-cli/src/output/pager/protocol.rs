@@ -1,8 +1,11 @@
+#[cfg(test)]
 use std::io::{self, Write};
 
 use serde::{Deserialize, Serialize};
+#[cfg(test)]
 use unicode_width::UnicodeWidthStr;
 
+#[cfg(test)]
 const MATCH_LINE_PREFIX: &[u8] = b"\x1eKFIND_MATCH\t";
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -17,12 +20,14 @@ impl ColumnRange {
     }
 }
 
+#[cfg(test)]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub(crate) struct PagerMatch {
     pub span: ColumnRange,
     pub tokens: Vec<ColumnRange>,
 }
 
+#[cfg(test)]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub(crate) struct MatchLine {
     pub content: String,
@@ -31,6 +36,7 @@ pub(crate) struct MatchLine {
     pub color: bool,
 }
 
+#[cfg(test)]
 impl MatchLine {
     fn validate(&self) -> io::Result<()> {
         if self.matches.is_empty() || self.prefixes.len() != self.matches.len() {
@@ -47,6 +53,7 @@ impl MatchLine {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn write_match_line(writer: &mut impl Write, line: &MatchLine) -> io::Result<()> {
     line.validate()?;
     writer.write_all(MATCH_LINE_PREFIX)?;
@@ -54,6 +61,7 @@ pub(crate) fn write_match_line(writer: &mut impl Write, line: &MatchLine) -> io:
     writer.write_all(b"\n")
 }
 
+#[cfg(test)]
 pub(crate) fn decode_match_line(bytes: &[u8]) -> io::Result<Option<MatchLine>> {
     let Some(payload) = bytes.strip_prefix(MATCH_LINE_PREFIX) else {
         return Ok(None);
@@ -63,6 +71,7 @@ pub(crate) fn decode_match_line(bytes: &[u8]) -> io::Result<Option<MatchLine>> {
     Ok(Some(line))
 }
 
+#[cfg(test)]
 fn validate_range(range: ColumnRange, width: usize) -> io::Result<()> {
     if range.start <= range.end && range.end <= width {
         Ok(())
@@ -71,6 +80,7 @@ fn validate_range(range: ColumnRange, width: usize) -> io::Result<()> {
     }
 }
 
+#[cfg(test)]
 fn invalid_protocol(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }

@@ -1,9 +1,14 @@
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
+use std::sync::Arc;
 
+use kfind_search::RecordFile;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use super::protocol::{ColumnRange, MatchLine, decode_match_line};
+use super::protocol::ColumnRange;
+#[cfg(test)]
+use super::protocol::{MatchLine, decode_match_line};
+use super::source_frame::{Header, IndexedLine, MARKER};
 
 const HIGHLIGHT_START: &str = "\x1b[1;31m";
 const HIGHLIGHT_END: &str = "\x1b[0m";
@@ -17,43 +22,88 @@ pub(super) struct RowKey {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct Layout {
-    pub rows: Vec<RowKey>,
+    groups: Vec<RowGroup>,
+    row_count: usize,
     pub truncated: bool,
     pub width: usize,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct RowGroup {
+    first: usize,
+    matches: usize,
+}
+
 impl Layout {
+    pub(super) fn new(width: usize) -> Self {
+        Self {
+            groups: Vec::new(),
+            row_count: 0,
+            truncated: false,
+            width,
+        }
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.row_count
+    }
+
+    pub(super) fn row(&self, index: usize) -> Option<RowKey> {
+        if index >= self.row_count {
+            return None;
+        }
+        let source = self.groups.partition_point(|group| group.first <= index) - 1;
+        let group = self.groups[source];
+        let target = (group.matches != 0).then_some(index - group.first);
+        Some(RowKey { source, target })
+    }
+
     pub(super) fn locate(&self, key: RowKey) -> usize {
-        self.rows
-            .iter()
-            .position(|row| *row == key)
-            .or_else(|| self.rows.iter().position(|row| row.source == key.source))
-            .unwrap_or(0)
+        let Some(group) = self.groups.get(key.source) else {
+            return 0;
+        };
+        group.first
+            + key
+                .target
+                .filter(|&target| target < group.matches)
+                .unwrap_or(0)
+    }
+
+    pub(super) fn append(&mut self, matches: usize, truncated: bool) {
+        self.groups.push(RowGroup {
+            first: self.row_count,
+            matches,
+        });
+        self.row_count += matches.max(1);
+        self.truncated |= truncated;
     }
 
     #[cfg(feature = "pager-memory-benchmark")]
     pub(super) fn index_stats(&self) -> (usize, usize, usize) {
         (
-            self.rows.len(),
-            self.rows.capacity(),
-            std::mem::size_of::<RowKey>(),
+            self.groups.len(),
+            self.groups.capacity(),
+            std::mem::size_of::<RowGroup>(),
         )
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct SourceIndex {
     offset: u64,
     length: usize,
+    indexed: Option<Arc<IndexedLine>>,
 }
 
 enum SourceLine {
     Plain(String),
+    #[cfg(test)]
     Match(MatchLine),
+    Indexed(Arc<IndexedLine>),
 }
 
 pub(super) struct Document {
     file: File,
+    source_file: RecordFile,
     lines: Vec<SourceIndex>,
     indexed_end: u64,
 }
@@ -61,8 +111,10 @@ pub(super) struct Document {
 impl Document {
     pub(super) fn open(mut file: File) -> io::Result<Self> {
         file.seek(SeekFrom::Start(0))?;
+        let source_file = RecordFile::from(file.try_clone()?);
         let mut document = Self {
             file,
+            source_file,
             lines: Vec::new(),
             indexed_end: 0,
         };
@@ -88,14 +140,48 @@ impl Document {
         let mut reader = BufReader::new(self.file.try_clone()?);
         reader.seek(SeekFrom::Start(self.indexed_end))?;
         let mut offset = self.indexed_end;
-        let mut bytes = Vec::new();
         loop {
-            bytes.clear();
-            let length = reader.read_until(b'\n', &mut bytes)?;
-            if length == 0 || bytes.last() != Some(&b'\n') {
-                break;
+            if reader.fill_buf()?.first() == MARKER.first() {
+                let mut marker = [0; MARKER.len()];
+                if let Err(error) = reader.read_exact(&mut marker) {
+                    if error.kind() == io::ErrorKind::UnexpectedEof {
+                        break;
+                    }
+                    return Err(error);
+                }
+                if marker == MARKER {
+                    let mut bytes = Vec::new();
+                    reader.read_until(b'\n', &mut bytes)?;
+                    if bytes.last() != Some(&b'\n') {
+                        break;
+                    }
+                    let header: Header =
+                        serde_json::from_slice(&bytes).map_err(io::Error::other)?;
+                    let body = offset + MARKER.len() as u64 + bytes.len() as u64;
+                    let frame_end = body + header.payload_bytes() + 1;
+                    if frame_end > self.file.metadata()?.len() {
+                        break;
+                    }
+                    let line = IndexedLine::new(&self.source_file, header, body)?;
+                    self.lines.push(SourceIndex {
+                        offset,
+                        length: (frame_end - offset) as usize,
+                        indexed: Some(Arc::new(line)),
+                    });
+                    offset = frame_end;
+                    reader.seek(SeekFrom::Start(offset))?;
+                    continue;
+                }
+                reader.seek(SeekFrom::Start(offset))?;
             }
-            self.lines.push(SourceIndex { offset, length });
+            let Some(length) = complete_line_bytes(&mut reader)? else {
+                break;
+            };
+            self.lines.push(SourceIndex {
+                offset,
+                length,
+                indexed: None,
+            });
             offset = offset.saturating_add(length as u64);
         }
         self.indexed_end = offset;
@@ -103,29 +189,9 @@ impl Document {
     }
 
     pub(super) fn layout(&mut self, width: usize) -> io::Result<Layout> {
-        let mut rows = Vec::new();
-        let mut truncated = false;
-        for source in 0..self.lines.len() {
-            match self.read_source(source)? {
-                SourceLine::Plain(text) => {
-                    truncated |= display_width(&text) > width;
-                    rows.push(RowKey {
-                        source,
-                        target: None,
-                    });
-                }
-                SourceLine::Match(line) => {
-                    let line_layout = match_layout(&line, source, width);
-                    truncated |= line_layout.truncated;
-                    rows.extend(line_layout.rows);
-                }
-            }
-        }
-        Ok(Layout {
-            rows,
-            truncated,
-            width,
-        })
+        let mut layout = Layout::new(width);
+        self.extend_layout(&mut layout, 0..self.lines.len())?;
+        Ok(layout)
     }
 
     pub(super) fn extend_layout(
@@ -136,16 +202,27 @@ impl Document {
         for source in sources {
             match self.read_source(source)? {
                 SourceLine::Plain(text) => {
-                    layout.truncated |= display_width(&text) > layout.width;
-                    layout.rows.push(RowKey {
-                        source,
-                        target: None,
-                    });
+                    layout.append(0, display_width(&text) > layout.width);
                 }
+                #[cfg(test)]
                 SourceLine::Match(line) => {
-                    let line_layout = match_layout(&line, source, layout.width);
-                    layout.truncated |= line_layout.truncated;
-                    layout.rows.extend(line_layout.rows);
+                    append_match_layout(layout, &line);
+                }
+                SourceLine::Indexed(line) if line.count() == 0 => {
+                    layout.append(
+                        0,
+                        display_width(line.prefix()) + line.width() > layout.width,
+                    );
+                }
+                SourceLine::Indexed(line) => {
+                    let target = line.target(&mut self.file, 0)?;
+                    let (_, prefix_width, prefix_truncated) =
+                        fit_prefix(&target.prefix, layout.width);
+                    if line.width() <= layout.width.saturating_sub(prefix_width) {
+                        layout.append(0, prefix_truncated);
+                    } else {
+                        layout.append(line.count(), true);
+                    }
                 }
             }
         }
@@ -155,13 +232,18 @@ impl Document {
     pub(super) fn render_row(&mut self, key: RowKey, width: usize) -> io::Result<String> {
         match self.read_source(key.source)? {
             SourceLine::Plain(text) => Ok(truncate_end(&text, width).0),
+            #[cfg(test)]
             SourceLine::Match(line) => render_match_row(&line, key.target, width),
+            SourceLine::Indexed(line) => {
+                render_indexed(&mut self.file, &line, key.target, Some(width))
+            }
         }
     }
 
     pub(super) fn full_row(&mut self, source: usize) -> io::Result<String> {
         match self.read_source(source)? {
             SourceLine::Plain(text) => Ok(text),
+            #[cfg(test)]
             SourceLine::Match(line) => {
                 let mut rendered = line.prefixes[0].clone();
                 let highlights = if line.color {
@@ -178,14 +260,18 @@ impl Document {
                 );
                 Ok(rendered)
             }
+            SourceLine::Indexed(line) => render_indexed(&mut self.file, &line, None, None),
         }
     }
 
     fn read_source(&mut self, source: usize) -> io::Result<SourceLine> {
-        let index = *self
+        let index = self
             .lines
             .get(source)
             .ok_or_else(|| invalid_document("source line is outside the document"))?;
+        if let Some(line) = &index.indexed {
+            return Ok(SourceLine::Indexed(Arc::clone(line)));
+        }
         self.file.seek(SeekFrom::Start(index.offset))?;
         let mut bytes = vec![0; index.length];
         self.file.read_exact(&mut bytes)?;
@@ -195,42 +281,112 @@ impl Document {
         if bytes.last() == Some(&b'\r') {
             bytes.pop();
         }
+        #[cfg(test)]
         if let Some(line) = decode_match_line(&bytes)? {
-            Ok(SourceLine::Match(line))
-        } else {
-            String::from_utf8(bytes)
-                .map(SourceLine::Plain)
-                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.utf8_error()))
+            return Ok(SourceLine::Match(line));
+        }
+        String::from_utf8(bytes)
+            .map(SourceLine::Plain)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.utf8_error()))
+    }
+}
+
+fn render_indexed(
+    file: &mut File,
+    line: &IndexedLine,
+    target: Option<usize>,
+    width: Option<usize>,
+) -> io::Result<String> {
+    let total = line.width();
+    if line.count() == 0 {
+        let prefix = line.prefix();
+        let available = width.map_or(total, |width| width.saturating_sub(display_width(prefix)));
+        let (_, content) = line.display_slice(0..total.min(available))?;
+        let mut text = String::from(prefix);
+        text.push_str(&content);
+        return Ok(match width {
+            Some(width) => truncate_end(&text, width).0,
+            None => text,
+        });
+    }
+    let matched = line.target(file, target.unwrap_or(0))?;
+    let (mut text, prefix_width, _) = width.map_or_else(
+        || (matched.prefix.clone(), 0, false),
+        |width| fit_prefix(&matched.prefix, width),
+    );
+    let window = if let (Some(_), Some(width)) = (target, width) {
+        balanced_window(total, matched.span, width.saturating_sub(prefix_width))
+    } else {
+        Window {
+            start: 0,
+            end: total,
+            left_ellipsis: false,
+            right_ellipsis: false,
+        }
+    };
+    let (base, content) = line.display_slice(window.start..window.end)?;
+    let mut highlights = matched.tokens;
+    if target.is_none() && line.color() {
+        for index in 1..line.count() {
+            highlights.extend(line.target(file, index)?.tokens);
         }
     }
+    for token in &mut highlights {
+        token.start = token.start.saturating_sub(base);
+        token.end = token.end.saturating_sub(base);
+    }
+    if window.left_ellipsis {
+        text.push_str(ELLIPSIS);
+    }
+    render_slice(
+        &mut text,
+        &content,
+        window.start - base,
+        window.end - base,
+        &highlights,
+    );
+    if window.right_ellipsis {
+        text.push_str(ELLIPSIS);
+    }
+    Ok(text)
 }
 
-fn match_layout(line: &MatchLine, source: usize, width: usize) -> Layout {
-    let (_, prefix_width, prefix_truncated) = fit_prefix(&line.prefixes[0], width);
-    let content_width = width.saturating_sub(prefix_width);
+fn complete_line_bytes(reader: &mut impl BufRead) -> io::Result<Option<usize>> {
+    let mut length = 0;
+    loop {
+        let bytes = reader.fill_buf()?;
+        if bytes.is_empty() {
+            return Ok(None);
+        }
+        if let Some(end) = bytes.iter().position(|&byte| byte == b'\n') {
+            reader.consume(end + 1);
+            return Ok(Some(length + end + 1));
+        }
+        let consumed = bytes.len();
+        reader.consume(consumed);
+        length += consumed;
+    }
+}
+
+#[cfg(test)]
+fn append_match_layout(layout: &mut Layout, line: &MatchLine) {
+    let (_, prefix_width, prefix_truncated) = fit_prefix(&line.prefixes[0], layout.width);
+    let content_width = layout.width.saturating_sub(prefix_width);
     if display_width(&line.content) <= content_width {
-        return Layout {
-            rows: vec![RowKey {
-                source,
-                target: None,
-            }],
-            truncated: prefix_truncated,
-            width,
-        };
-    }
-
-    Layout {
-        rows: (0..line.matches.len())
-            .map(|target| RowKey {
-                source,
-                target: Some(target),
-            })
-            .collect(),
-        truncated: true,
-        width,
+        layout.append(0, prefix_truncated);
+    } else {
+        layout.append(line.matches.len(), true);
     }
 }
 
+#[cfg(test)]
+fn match_layout(line: &MatchLine, width: usize) -> Layout {
+    let mut layout = Layout::new(width);
+    append_match_layout(&mut layout, line);
+    layout
+}
+
+#[cfg(test)]
 fn render_match_row(line: &MatchLine, target: Option<usize>, width: usize) -> io::Result<String> {
     let total = display_width(&line.content);
     if let Some(target) = target {
@@ -275,6 +431,7 @@ fn render_match_row(line: &MatchLine, target: Option<usize>, width: usize) -> io
     Ok(text)
 }
 
+#[cfg(test)]
 fn all_tokens(line: &MatchLine) -> Vec<ColumnRange> {
     line.matches
         .iter()
@@ -469,6 +626,75 @@ mod tests {
     use super::super::protocol::{PagerMatch, write_match_line};
     use super::*;
 
+    #[test]
+    fn native_pager_reads_targets_from_batched_source_frames() {
+        use crate::output::{FilenameMode, OutputOptions, OutputWriter, ResolvedColor};
+        use kfind_query::{
+            CompileOptions, LexiconQueryAnalyzer, Lexicons, PhraseMatch, VerifiedSpan,
+            compile_query,
+        };
+        use kfind_search::{SearchLine, SearchLineKind, SearchRecord};
+        use std::path::Path;
+
+        let input = format!("앞\t걸어 {} 뒤 걸어 끝\n", "x".repeat(120_000));
+        let first = input.find("걸어").unwrap();
+        let second = input.rfind("걸어").unwrap();
+        let matched = |start| {
+            let span = start..start + "걸어".len();
+            PhraseMatch {
+                span: span.clone(),
+                atoms: vec![VerifiedSpan {
+                    core: span.clone(),
+                    token: span,
+                    origins: Vec::new(),
+                }],
+            }
+        };
+        let mut line = SearchLine {
+            kind: SearchLineKind::Match,
+            line_number: Some(7),
+            absolute_byte_offset: 0,
+            source: input.as_bytes().to_vec().into(),
+            matches: vec![matched(first)],
+            query_atom_indices: Vec::new(),
+            atom_fragments: Vec::new(),
+            evidence: Vec::new(),
+        };
+        let file = tempfile::tempfile().unwrap();
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let plan = compile_query("걷다", &CompileOptions::default(), &analyzer).unwrap();
+        let mut output = OutputWriter::new_terminal_pager(
+            file.try_clone().unwrap(),
+            OutputOptions {
+                column: true,
+                color: ResolvedColor::Enabled,
+                filename: FilenameMode::Never,
+                ..OutputOptions::default()
+            },
+        );
+        output
+            .write_record(
+                Path::new("input.txt"),
+                &SearchRecord::MatchBatch(line.clone()),
+                &plan,
+            )
+            .unwrap();
+        line.matches = vec![matched(second)];
+        output
+            .write_record(Path::new("input.txt"), &SearchRecord::Line(line), &plan)
+            .unwrap();
+        let mut document = Document::open(file).unwrap();
+        let rows = document.layout(44).unwrap();
+        assert_eq!(rows.len(), 2);
+        let first = document.render_row(rows.row(0).unwrap(), 44).unwrap();
+        let last = document.render_row(rows.row(1).unwrap(), 44).unwrap();
+        assert!(first.starts_with("7:3: 앞\\t"), "{first:?}");
+        assert!(first.contains("\x1b[1;31m걸어\x1b[0m"), "{first:?}");
+        let column = input[..second].chars().count() + 1;
+        assert!(last.starts_with(&format!("7:{column}: …")), "{last:?}");
+        assert!(last.contains("\x1b[1;31m걸어\x1b[0m 끝"), "{last:?}");
+    }
+
     fn match_line(content: &str, spans: &[(usize, usize)]) -> MatchLine {
         MatchLine {
             content: content.to_owned(),
@@ -540,19 +766,16 @@ mod tests {
             "aaaaaaaaaaFIRSTbbbbbbbbbbbbbbbbbbbbSECONDcccccccccc",
             &[(10, 15), (35, 41)],
         );
-        let layout = match_layout(&line, 0, 28);
+        let layout = match_layout(&line, 28);
+        let first = layout.row(0).unwrap();
+        let second = layout.row(1).unwrap();
 
         assert!(layout.truncated);
-        assert_eq!(layout.rows.len(), 2);
-        assert!(
-            visible(&render_match_row(&line, layout.rows[0].target, 28).unwrap()).contains("FIRST")
-        );
-        assert!(
-            visible(&render_match_row(&line, layout.rows[1].target, 28).unwrap())
-                .contains("SECOND")
-        );
-        assert_eq!(layout.rows[0].target, Some(0));
-        assert_eq!(layout.rows[1].target, Some(1));
+        assert_eq!(layout.len(), 2);
+        assert!(visible(&render_match_row(&line, first.target, 28).unwrap()).contains("FIRST"));
+        assert!(visible(&render_match_row(&line, second.target, 28).unwrap()).contains("SECOND"));
+        assert_eq!(first.target, Some(0));
+        assert_eq!(second.target, Some(1));
     }
 
     #[test]
@@ -568,18 +791,18 @@ mod tests {
         let narrow = document.layout(28).unwrap();
         let wide = document.layout(100).unwrap();
 
-        assert_eq!(narrow.rows.len(), 2);
-        assert_eq!(wide.rows.len(), 1);
+        assert_eq!(narrow.len(), 2);
+        assert_eq!(wide.len(), 1);
         assert!(!wide.truncated);
-        assert_eq!(wide.locate(narrow.rows[1]), 0);
+        assert_eq!(wide.locate(narrow.row(1).unwrap()), 0);
     }
 
     #[test]
     fn target_position_uses_ratio_with_a_twenty_percent_margin() {
         let content = format!("{}MATCH{}", "a".repeat(10), "b".repeat(90));
         let line = match_line(&content, &[(10, 15)]);
-        let layout = match_layout(&line, 0, 40);
-        let text = visible(&render_match_row(&line, layout.rows[0].target, 40).unwrap());
+        let layout = match_layout(&line, 40);
+        let text = visible(&render_match_row(&line, layout.row(0).unwrap().target, 40).unwrap());
         let content = text.split_once(": ").unwrap().1;
         let target_column = display_width(content.split("MATCH").next().unwrap());
 
@@ -593,8 +816,8 @@ mod tests {
     fn long_prefix_is_left_truncated_before_match_content() {
         let mut line = match_line("left MATCH right and more text", &[(5, 10)]);
         line.prefixes[0] = "/a/very/long/path/to/sample.txt:99:12: ".to_owned();
-        let layout = match_layout(&line, 0, 30);
-        let text = visible(&render_match_row(&line, layout.rows[0].target, 30).unwrap());
+        let layout = match_layout(&line, 30);
+        let text = visible(&render_match_row(&line, layout.row(0).unwrap().target, 30).unwrap());
 
         assert!(text.starts_with('…'));
         assert!(text.contains("MATCH"));
@@ -606,14 +829,17 @@ mod tests {
         let mut document = document(b"0123456789\n");
         let layout = document.layout(6).unwrap();
 
-        assert_eq!(document.render_row(layout.rows[0], 6).unwrap(), "01234…");
+        assert_eq!(
+            document.render_row(layout.row(0).unwrap(), 6).unwrap(),
+            "01234…"
+        );
     }
 
     #[test]
     fn column_slicing_counts_wide_korean_characters() {
         let line = match_line("앞앞MATCH뒤뒤뒤뒤뒤", &[(4, 9)]);
-        let layout = match_layout(&line, 0, 15);
-        let text = visible(&render_match_row(&line, layout.rows[0].target, 15).unwrap());
+        let layout = match_layout(&line, 15);
+        let text = visible(&render_match_row(&line, layout.row(0).unwrap().target, 15).unwrap());
 
         assert!(text.contains("MATCH"));
         assert!(display_width(&text) <= 15);

@@ -9,7 +9,7 @@ use kfind_morph::CoarsePos;
 use kfind_query::{AtomPlan, PhraseMatch, QueryComposition, QueryPlan, RoutedMatch};
 
 use super::{InputView, ProjectedAnalysis, ProjectedMatch};
-use crate::morph::streaming_phrase::{select_verified, verified_atoms};
+use crate::morph::streaming_phrase::{VerifiedSelection, select_verified, verified_atoms};
 use crate::robust::{RobustMatcher, RobustnessPolicy};
 use crate::{MorphMatcher, SearchDiagnostics, SearchStatus};
 
@@ -127,6 +127,11 @@ impl CompoundSearch {
         let literal = self.matcher.plan().explicit_literal;
         let complete = view.visit_advanced_batches(source, literal, |region| {
             let text = region.text();
+            let selection = VerifiedSelection {
+                representatives: &representatives,
+                start: region.logical_start_at_source(view.match_start()),
+                preserve_routes: details,
+            };
             let observe_status =
                 |at| diagnostics.observes_verification_start(|| region.cover(at..at).start);
             #[cfg(feature = "contextual-evidence")]
@@ -200,9 +205,8 @@ impl CompoundSearch {
                 let finished = crate::morph::streaming_phrase::select_with_candidate_verification(
                     &self.matcher,
                     text,
-                    &representatives,
+                    selection,
                     diagnostics,
-                    details,
                     |index, candidate| {
                         verifiers[index].as_mut().is_none_or(|verify| {
                             let (keep, verification) = verify(candidate);
@@ -359,8 +363,7 @@ impl CompoundSearch {
                 plan,
                 text,
                 &atoms,
-                &representatives,
-                details,
+                selection,
                 |matched, route, alternatives| {
                     let mut hit = project(matched, route);
                     hit.alternatives = alternatives
