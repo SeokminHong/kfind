@@ -59,6 +59,36 @@ const VCP_BOUNDARY_FIXTURES: [VcpBoundaryFixture; 7] = [
     },
 ];
 
+#[cfg(all(feature = "robust", feature = "contextual-evidence"))]
+#[test]
+fn advanced_source_prefix_can_discard_verified_negative_candidates() {
+    use kfind_matcher::structured::{InputScope, RawPrefixProgress, SearchFeatures, SearchProgram};
+
+    let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+    let options = CompileOptions::default();
+    let plan = compile_query("n:사용자", &options, &analyzer).unwrap();
+    let features =
+        SearchFeatures::validate(options.boundary, options.normalization, true, true).unwrap();
+    let program =
+        SearchProgram::compile(Arc::new(plan), Some(component_resource()), features, None).unwrap();
+    let padding = "x사용자문서 ".repeat(9_000);
+    let raw = InputScope::Raw.for_extension("");
+    let Some(RawPrefixProgress::Advance {
+        discard,
+        next_start,
+        matched: false,
+    }) = program.raw_prefix_progress(&padding, 0, raw, false)
+    else {
+        panic!("the fully verified negative prefix must advance");
+    };
+    assert!(discard > padding.len() / 2 && discard < next_start);
+    let with_match = format!("사용자가 입력을 검증했다. {padding}");
+    assert!(matches!(
+        program.raw_prefix_progress(&with_match, 0, raw, false),
+        Some(RawPrefixProgress::Advance { matched: true, .. }),
+    ));
+}
+
 #[test]
 fn smart_verb_keeps_an_adnominal_at_a_supported_word_boundary() {
     let matcher = compile_embedded_with_resource(

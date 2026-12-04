@@ -875,6 +875,52 @@ mod tests {
     }
 
     #[test]
+    fn recovery_summary_defers_a_prefix_when_verification_resources_are_missing() {
+        let program = recovery_matcher();
+        let padding = "x아니다문서 ".repeat(9_000);
+        let diagnostics = kfind_matcher::SearchDiagnostics::default();
+        let (_, status) = program.visit_spans(
+            &padding,
+            InputScope::Raw.for_extension(""),
+            &diagnostics,
+            |_| true,
+        );
+        assert_eq!(status, kfind_matcher::SearchStatus::MissingResource);
+        assert!(matches!(
+            program.raw_prefix_progress(&padding, 0, InputScope::Raw.for_extension(""), false),
+            Some(RawPrefixProgress::NeedsLaterBoundary),
+        ));
+        for (tail, expected) in [
+            ("", 0),
+            ("답이 아니라면 고친다.", 1),
+            ("답이 아니다면 고친다.\n답이 아니라면 고친다.", 2),
+        ] {
+            let source = format!("{padding}{tail}");
+            let path = PathBuf::from("<stdin>");
+            let records = search_reader(
+                &program,
+                path.clone(),
+                source.as_bytes(),
+                InputOptions::default(),
+            )
+            .unwrap();
+            assert_eq!(records.matching_lines, expected);
+            let count = search_reader(
+                &program,
+                path,
+                source.as_bytes(),
+                InputOptions {
+                    capture_records: false,
+                    ..InputOptions::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(count.matching_lines, records.matching_lines);
+            assert_eq!(count.progress, records.progress);
+        }
+    }
+
+    #[test]
     fn summaries_search_inside_a_physical_line_and_count_it_once() {
         let filler = "independent words ".repeat(9_000);
         let long_token = "z".repeat(140_000);

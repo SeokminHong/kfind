@@ -23,6 +23,7 @@ pub struct SearchProgram {
 /// Progress within a standard Raw region whose physical line may continue.
 pub enum RawPrefixProgress {
     Match,
+    NeedsLaterBoundary,
     Advance {
         discard: usize,
         next_start: usize,
@@ -197,12 +198,11 @@ impl SearchProgram {
         view: InputView,
         line_counted: bool,
     ) -> Option<RawPrefixProgress> {
-        if self.is_advanced()
-            || self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
-        {
+        if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n')) {
             return None;
         }
-        let halo = self.standard.source_boundary_halo();
+        let advanced = self.is_advanced();
+        let mut halo = self.standard.source_boundary_halo();
         let plan = self.standard.plan();
         let raw = view.uses_raw_source(plan.explicit_literal);
         if !raw && !view.has_identity_summary_prefix(source) {
@@ -210,7 +210,24 @@ impl SearchProgram {
         }
         let atoms = plan.atoms.len();
         let diagnostics = SearchDiagnostics::default();
-        let first = if line_counted {
+        let first = if advanced {
+            // Recovery and precision can follow a repaired token into a
+            // sentence window in either direction.
+            let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
+            halo = halo.checked_add(sentence.checked_mul(2)?)?;
+            let mut first = None;
+            let (_, status) = self.visit_spans(source, view.raw_pass(), &diagnostics, |span| {
+                if span.start < at {
+                    return true;
+                }
+                first = Some(span);
+                false
+            });
+            if status != SearchStatus::Complete {
+                return Some(RawPrefixProgress::NeedsLaterBoundary);
+            }
+            first
+        } else if line_counted {
             None
         } else {
             self.standard
@@ -223,7 +240,7 @@ impl SearchProgram {
             || first
                 .as_ref()
                 .is_some_and(|matched| matched.end.saturating_add(halo) <= source.len());
-        if raw && matched {
+        if raw && matched && !advanced {
             return Some(RawPrefixProgress::Match);
         }
         // Reserve the full possible match to the right of the committed starts.
@@ -238,7 +255,11 @@ impl SearchProgram {
         // The projection visitor can enumerate discarded starts in the retained
         // left context. Keep its entire selection reach before the first new
         // start, so a hit at a synthetic edge cannot cover an eligible hit.
-        let overlap = if raw { halo } else { halo.checked_add(width)? };
+        let overlap = if raw && !advanced {
+            halo
+        } else {
+            halo.checked_add(width)?
+        };
         let discard = source.floor_char_boundary(next_start.checked_sub(overlap)?);
         if discard == 0
             || next_start <= at

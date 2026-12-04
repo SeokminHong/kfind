@@ -78,6 +78,7 @@ pub(super) fn search(
         if summary
             && line_end == 0
             && state.position.tail_line != OpenLine::Covered
+            && !state.position.prefix_probe_deferred
             && let Some(progress) = matcher.raw_prefix_progress(
                 source,
                 at,
@@ -87,6 +88,9 @@ pub(super) fn search(
         {
             match progress {
                 RawPrefixProgress::Match => confirmed = true,
+                RawPrefixProgress::NeedsLaterBoundary => {
+                    state.position.prefix_probe_deferred = true;
+                }
                 RawPrefixProgress::Advance {
                     discard,
                     next_start,
@@ -127,6 +131,7 @@ pub(super) fn search(
             }
         });
         if let Some((consumed, search_view)) = independent {
+            state.position.prefix_probe_deferred = false;
             if line_end == 0
                 && state.position.tail_line == OpenLine::Counted
                 && !matcher.is_advanced()
@@ -266,6 +271,7 @@ struct BatchPosition {
     lines: usize,
     tail_line: OpenLine,
     raw_start: usize,
+    prefix_probe_deferred: bool,
 }
 
 #[derive(Default)]
@@ -332,6 +338,7 @@ fn search_decoded(
         };
         let (finished, status) = if position.raw_start > position.bytes
             && format.uses_raw_source(matcher.standard().plan().explicit_literal)
+            && !matcher.is_advanced()
         {
             let mut observe = observe;
             let finished = matcher.visit_standard_raw_spans_from(
