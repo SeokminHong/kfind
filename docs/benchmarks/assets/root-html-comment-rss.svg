@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img" aria-labelledby="title desc">
+  <title id="title">Text HTML 주석 JSON Lines의 최대 RSS</title>
+  <desc id="desc">256 MiB 입력의 최대 RSS 중앙값은 기준 326.33 MiB, 후보 64.67 MiB입니다.</desc>
+  <rect width="640" height="320" fill="#fff"/>
+  <g fill="none" stroke="#dce3eb">
+    <path d="M76 246h510M76 186h510M76 126h510M76 66h510"/>
+  </g>
+  <g fill="#24364b" font-family="system-ui, sans-serif" font-size="14">
+    <text x="76" y="28">최대 RSS (MiB)</text>
+    <g text-anchor="end">
+      <text x="64" y="251">0</text>
+      <text x="64" y="191">100</text>
+      <text x="64" y="131">200</text>
+      <text x="64" y="71">300</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="76" y="270">1</text>
+      <text x="203.5" y="270">4</text>
+      <text x="331" y="270">16</text>
+      <text x="458.5" y="270">64</text>
+      <text x="586" y="270">256</text>
+      <text x="331" y="299">입력 (MiB, 로그 척도)</text>
+    </g>
+    <text x="572" y="43" text-anchor="end" fill="#a84016">기준 326.33</text>
+    <text x="572" y="228" text-anchor="end" fill="#14665c">후보 64.67</text>
+  </g>
+  <polyline points="76,206.7 203.5,206.1 331,194.2 458.5,165.4 586,50.2" fill="none" stroke="#a84016" stroke-width="3"/>
+  <polyline points="76,207.2 203.5,207.3 331,207.2 458.5,207.2 586,207.2" fill="none" stroke="#14665c" stroke-width="3"/>
+</svg>
