@@ -486,7 +486,7 @@ impl MorphMatcher {
         self.visit_matches_from(haystack, 0, metadata, diagnostics, preserve_routes, emit)
     }
 
-    fn visit_matches_from(
+    pub(crate) fn visit_matches_from(
         &self,
         haystack: &[u8],
         mut at: usize,

@@ -15,8 +15,10 @@ use super::source::content_range;
 use super::text::{first_scalar_column, path_bytes};
 use super::{OutputError, OutputOptions};
 
+mod batches;
 mod source;
 
+pub(super) use self::batches::MatchBatches;
 use self::source::JsonSource;
 
 pub(super) fn write_file(
@@ -50,22 +52,29 @@ pub(super) fn write_record(
             };
             write_json_line(writer, &value)
         }
+        SearchRecord::MatchBatch(_) => Err(OutputError::Io(io::Error::other(
+            "match batch requires an open record consumer",
+        ))),
     }
 }
 
 fn write_json_line(writer: &mut impl Write, value: &impl Serialize) -> Result<(), OutputError> {
-    serde_json::to_writer(&mut *writer, value).map_err(|error| {
+    write_json_value(&mut *writer, value)?;
+    writer.write_all(b"\n").map_err(OutputError::Io)
+}
+
+fn write_json_value(writer: impl Write, value: &impl Serialize) -> Result<(), OutputError> {
+    serde_json::to_writer(writer, value).map_err(|error| {
         if let Some(kind) = error.io_error_kind() {
             OutputError::Io(io::Error::new(kind, error))
         } else {
             OutputError::Json(error)
         }
-    })?;
-    writer.write_all(b"\n").map_err(OutputError::Io)
+    })
 }
 
 #[derive(Serialize)]
-struct JsonLine<'a> {
+struct JsonLineHeader {
     #[serde(rename = "type")]
     record_type: &'static str,
     #[serde(flatten)]
@@ -76,6 +85,12 @@ struct JsonLine<'a> {
     column: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     context_kind: Option<&'static str>,
+}
+
+#[derive(Serialize)]
+struct JsonLine<'a> {
+    #[serde(flatten)]
+    header: JsonLineHeader,
     #[serde(flatten)]
     text: JsonText<'a>,
     #[serde(skip_serializing_if = "JsonSpans::is_empty")]
@@ -110,15 +125,17 @@ impl<'a> JsonLine<'a> {
             }
         };
         Ok(Self {
-            record_type: if is_match { "match" } else { "context" },
-            path: JsonPath::new(path),
-            line: line.line_number,
-            column: if include_column && is_match {
-                first_scalar_column(line)?
-            } else {
-                None
+            header: JsonLineHeader {
+                record_type: if is_match { "match" } else { "context" },
+                path: JsonPath::new(path),
+                line: line.line_number,
+                column: if include_column && is_match {
+                    first_scalar_column(line)?
+                } else {
+                    None
+                },
+                context_kind: context_kind(line.kind),
             },
-            context_kind: context_kind(line.kind),
             text,
             spans: JsonSpans { line, plan },
             alternate_analyses: JsonAlternatives { line, plan },

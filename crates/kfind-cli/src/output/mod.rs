@@ -4,7 +4,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use kfind_query::QueryPlan;
-use kfind_search::{FileSearchResult, SearchRecord};
+use kfind_search::{FileSearchResult, SearchLineKind, SearchRecord};
 
 use crate::args::ExplainArg;
 use crate::{Args, ColorArg, Language};
@@ -154,6 +154,8 @@ pub struct OutputWriter<W> {
     writer: W,
     options: OutputOptions,
     terminal_pager: bool,
+    json_batches: Option<json::MatchBatches>,
+    text_batches: Option<text::MatchBatches>,
 }
 
 impl<W: Write> OutputWriter<W> {
@@ -163,6 +165,8 @@ impl<W: Write> OutputWriter<W> {
             writer,
             options,
             terminal_pager: false,
+            json_batches: None,
+            text_batches: None,
         }
     }
 
@@ -171,6 +175,8 @@ impl<W: Write> OutputWriter<W> {
             writer,
             options,
             terminal_pager: true,
+            json_batches: None,
+            text_batches: None,
         }
     }
 
@@ -198,6 +204,7 @@ impl<W: Write> OutputWriter<W> {
         result: &FileSearchResult,
         plan: &QueryPlan,
     ) -> Result<(), OutputError> {
+        self.discard_open_line();
         match self.options.mode {
             OutputMode::Standard => text::write_standard(
                 &mut self.writer,
@@ -226,20 +233,54 @@ impl<W: Write> OutputWriter<W> {
         plan: &QueryPlan,
     ) -> Result<(), OutputError> {
         match self.options.mode {
-            OutputMode::Standard => text::write_record(
-                &mut self.writer,
-                path,
-                record,
-                plan,
-                self.options,
-                self.terminal_pager,
-            )
-            .map_err(OutputError::Io),
+            OutputMode::Standard => {
+                if let SearchRecord::MatchBatch(line) = record {
+                    return self
+                        .text_batches
+                        .get_or_insert_with(Default::default)
+                        .append(line, plan, self.options, line.source.len())
+                        .map_err(OutputError::Io);
+                }
+                if let SearchRecord::Line(line) = record
+                    && line.kind == SearchLineKind::Match
+                    && let Some(batches) = self.text_batches.take()
+                {
+                    return batches
+                        .finish(&mut self.writer, path, line, plan, self.options)
+                        .map_err(OutputError::Io);
+                }
+                text::write_record(
+                    &mut self.writer,
+                    path,
+                    record,
+                    plan,
+                    self.options,
+                    self.terminal_pager,
+                )
+                .map_err(OutputError::Io)
+            }
             OutputMode::JsonLines => {
+                if let SearchRecord::MatchBatch(line) = record {
+                    return self
+                        .json_batches
+                        .get_or_insert_with(Default::default)
+                        .append(line, plan);
+                }
+                if let SearchRecord::Line(line) = record
+                    && line.kind == SearchLineKind::Match
+                    && let Some(batches) = self.json_batches.take()
+                {
+                    return batches.finish(&mut self.writer, path, line, plan, self.options.column);
+                }
                 json::write_record(&mut self.writer, path, record, plan, self.options)
             }
             OutputMode::Count | OutputMode::FilesWithMatches | OutputMode::Quiet => Ok(()),
         }
+    }
+
+    pub(crate) fn discard_open_line(&mut self) {
+        self.json_batches = None;
+        self.text_batches = None;
     }
 
     pub fn flush(&mut self) -> Result<(), OutputError> {

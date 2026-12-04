@@ -121,6 +121,65 @@ fn color_highlights_token_spans_only() {
 }
 
 #[test]
+fn json_match_batches_preserve_record_bytes_and_drop_unfinished_input() {
+    let plan = query_plan();
+    let options = OutputOptions {
+        mode: OutputMode::JsonLines,
+        column: true,
+        ..OutputOptions::default()
+    };
+    let path = PathBuf::from("sample.txt");
+    let text = "🙂 걸어 걸어\r\n";
+    let mut full = match_line(2, text.as_bytes());
+    let last = text.rfind("걸어").unwrap();
+    full.matches.push(matched_span(last..last + "걸어".len()));
+    let mut reference = OutputWriter::new(Vec::new(), options);
+    reference
+        .write_record(&path, &SearchRecord::Line(full.clone()), &plan)
+        .unwrap();
+
+    let partial = SearchRecord::MatchBatch(match_line(2, &text.as_bytes()[..last]));
+    let mut streamed = OutputWriter::new(Vec::new(), options);
+    streamed.write_record(&path, &partial, &plan).unwrap();
+    streamed.discard_open_line();
+    streamed.write_record(&path, &partial, &plan).unwrap();
+    full.matches.remove(0);
+    streamed
+        .write_record(&path, &SearchRecord::Line(full), &plan)
+        .unwrap();
+    assert_eq!(streamed.into_inner(), reference.into_inner());
+}
+
+#[test]
+fn text_match_batches_merge_touching_colors_and_keep_explanation_indices() {
+    let plan = query_plan();
+    let path = PathBuf::from("sample.txt");
+    let options = OutputOptions {
+        color: ResolvedColor::Enabled,
+        column: true,
+        explain_match: true,
+        ..OutputOptions::default()
+    };
+    let text = "🙂 걸어걸어\n";
+    let mut full = match_line(2, text.as_bytes());
+    let last = text.rfind("걸어").unwrap();
+    full.matches.push(matched_span(last..last + "걸어".len()));
+    let mut reference = OutputWriter::new(Vec::new(), options);
+    reference
+        .write_record(&path, &SearchRecord::Line(full.clone()), &plan)
+        .unwrap();
+
+    let partial = SearchRecord::MatchBatch(match_line(2, &text.as_bytes()[..last]));
+    let mut streamed = OutputWriter::new(Vec::new(), options);
+    streamed.write_record(&path, &partial, &plan).unwrap();
+    full.matches.remove(0);
+    streamed
+        .write_record(&path, &SearchRecord::Line(full), &plan)
+        .unwrap();
+    assert_eq!(streamed.into_inner(), reference.into_inner());
+}
+
+#[test]
 fn count_means_matching_lines_and_files_mode_filters_non_matches() {
     let plan = query_plan();
     let count_options = OutputOptions {

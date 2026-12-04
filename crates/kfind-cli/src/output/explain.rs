@@ -159,11 +159,22 @@ pub(super) fn write_match_explanations(
     plan: &QueryPlan,
     language: Language,
 ) -> io::Result<()> {
+    write_numbered_match_explanations(writer, line, plan, language, 0)
+}
+
+pub(super) fn write_numbered_match_explanations(
+    writer: &mut impl Write,
+    line: &SearchLine,
+    plan: &QueryPlan,
+    language: Language,
+    preceding: usize,
+) -> io::Result<()> {
     for (match_index, matched) in line.matches.iter().enumerate() {
         writeln!(
             writer,
-            "  {}[{match_index}]:",
-            language.select("match", "일치")
+            "  {}[{}]:",
+            language.select("match", "일치"),
+            preceding + match_index
         )?;
         for (position, span) in matched.atoms.iter().enumerate() {
             let atom_index = line

@@ -202,7 +202,7 @@ where
         return Err(CliError::Output(error));
     }
 
-    let config = search_config(args, paths);
+    let config = search_config(args, paths, terminal_pager);
     let mut record_limited = false;
     let mut first_output_flushed = false;
     let summary = execute_search_with_stdin(matcher, config, stdin, |event| {
@@ -212,7 +212,7 @@ where
                 output
                     .write_record(path, record, &plan)
                     .map_err(output_error_as_io)?;
-                true
+                !matches!(record, kfind_search::SearchRecord::MatchBatch(_))
             }
             SearchEvent::FileEnd(result) => {
                 use kfind_matcher::structured::SearchEnumeration;
@@ -239,6 +239,7 @@ where
                 args.count || (args.files_with_matches && result.has_match())
             }
             SearchEvent::Issue(issue) => {
+                output.discard_open_line();
                 write_issue(stderr, issue, language)?;
                 false
             }
@@ -722,7 +723,7 @@ fn user_lexicon_path(args: &Args) -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
-fn search_config(args: &Args, paths: Vec<PathBuf>) -> SearchConfig {
+fn search_config(args: &Args, paths: Vec<PathBuf>, terminal_pager: bool) -> SearchConfig {
     let context = args.context.unwrap_or(0);
     let summary_mode = args.count || args.files_with_matches || args.quiet;
     SearchConfig {
@@ -743,6 +744,7 @@ fn search_config(args: &Args, paths: Vec<PathBuf>) -> SearchConfig {
             after_context: args.after_context.unwrap_or(context),
             capture_records: !summary_mode,
             capture_details: args.json,
+            stream_matches: !terminal_pager,
             stop_after_first_match: args.files_with_matches || args.quiet,
         },
         execution: ExecutionOptions {

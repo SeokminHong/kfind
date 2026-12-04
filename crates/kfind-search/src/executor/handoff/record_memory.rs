@@ -7,7 +7,7 @@ use crate::{FileMatchEvidence, SearchRecord};
 
 pub(super) fn retained_bytes(record: &SearchRecord) -> usize {
     let inline = size_of::<SearchRecord>();
-    let SearchRecord::Line(line) = record else {
+    let (SearchRecord::Line(line) | SearchRecord::MatchBatch(line)) = record else {
         return inline;
     };
     inline

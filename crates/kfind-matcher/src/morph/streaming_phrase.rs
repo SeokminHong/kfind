@@ -173,12 +173,16 @@ pub(crate) fn verified_atoms(
 pub(crate) fn select_with_candidate_verification(
     matcher: &MorphMatcher,
     text: &str,
-    representatives: &[usize],
+    selection: VerifiedSelection<'_>,
     diagnostics: &SearchDiagnostics,
-    preserve_routes: bool,
     mut verify: impl FnMut(usize, &VerifiedSpan) -> bool,
     emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
+    let VerifiedSelection {
+        representatives,
+        start,
+        preserve_routes,
+    } = selection;
     let mut candidates = CandidateStream::new(
         matcher,
         text.as_bytes(),
@@ -191,7 +195,7 @@ pub(crate) fn select_with_candidate_verification(
     let completed = select_groups(
         &matcher.plan,
         text,
-        0,
+        start,
         |group| {
             loop {
                 let start = candidates.next_group(&mut verified, include)?;
@@ -227,17 +231,32 @@ pub(crate) fn select_with_candidate_verification(
 }
 
 #[cfg(feature = "robust")]
+pub(crate) struct VerifiedSelection<'a> {
+    pub representatives: &'a [usize],
+    pub start: usize,
+    pub preserve_routes: bool,
+}
+
+#[cfg(feature = "robust")]
 pub(crate) fn select_verified(
     plan: &kfind_query::QueryPlan,
     text: &str,
     atoms: &[Vec<VerifiedSpan>],
-    representatives: &[usize],
-    preserve_routes: bool,
+    selection: VerifiedSelection<'_>,
     emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
+    let VerifiedSelection {
+        representatives,
+        start,
+        preserve_routes,
+    } = selection;
     let mut atoms: Vec<_> = representatives
         .iter()
-        .map(|&index| atoms[index].iter().enumerate().peekable())
+        .map(|&index| {
+            let spans = &atoms[index];
+            let index = spans.partition_point(|span| span.token.start < start);
+            spans.iter().enumerate().skip(index).peekable()
+        })
         .collect();
     let mut queue: BinaryHeap<_> = atoms
         .iter_mut()
@@ -251,7 +270,7 @@ pub(crate) fn select_verified(
     select_groups(
         plan,
         text,
-        0,
+        start,
         |group| {
             let Reverse((start, _)) = *queue.peek()?;
             while queue.peek().is_some_and(|next| next.0.0 == start) {

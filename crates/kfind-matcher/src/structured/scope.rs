@@ -46,6 +46,7 @@ impl InputScope {
             preserve_plain_lines: self == Self::Auto,
             line_local: false,
             offset: 0,
+            match_start: 0,
         }
     }
 }
@@ -61,6 +62,7 @@ pub struct InputView {
     preserve_plain_lines: bool,
     line_local: bool,
     offset: usize,
+    match_start: usize,
 }
 
 impl From<InputFormat> for InputView {
@@ -74,11 +76,30 @@ impl From<InputFormat> for InputView {
             preserve_plain_lines: false,
             line_local: false,
             offset: 0,
+            match_start: 0,
         }
     }
 }
 
 impl InputView {
+    /// Sets the first eligible decoded byte position for a retained Raw window.
+    pub fn with_raw_match_start(self, match_start: usize) -> Self {
+        Self {
+            match_start,
+            ..self
+        }
+    }
+
+    pub(super) fn match_start(self) -> usize {
+        self.match_start
+    }
+
+    /// Auto can commit Raw starts while its projected text is identical.
+    #[must_use]
+    pub fn permits_identity_progress(self, source: &str) -> bool {
+        self.auto && self.has_identity_summary_prefix(source)
+    }
+
     pub(super) fn source_offset(self) -> usize {
         self.offset
     }

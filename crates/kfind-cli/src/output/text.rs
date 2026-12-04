@@ -11,6 +11,10 @@ use super::pager::{ColumnRange, MatchLine, PagerMatch, write_match_line};
 use super::source::{content_range, visit_utf8};
 use super::{OutputOptions, ResolvedColor, explain};
 
+mod batches;
+
+pub(super) use self::batches::MatchBatches;
+
 const MATCH_COLOR: &[u8] = b"\x1b[1;31m";
 const RESET_COLOR: &[u8] = b"\x1b[0m";
 
@@ -44,6 +48,9 @@ pub(super) fn write_record(
             }
             Ok(())
         }
+        SearchRecord::MatchBatch(_) => Err(io::Error::other(
+            "match batch requires an open record consumer",
+        )),
     }
 }
 
@@ -220,7 +227,7 @@ pub(super) fn first_scalar_column(line: &SearchLine) -> io::Result<Option<usize>
     }
 }
 
-fn scalar_column(line: &SearchLine, start: usize) -> io::Result<Option<usize>> {
+pub(super) fn scalar_column(line: &SearchLine, start: usize) -> io::Result<Option<usize>> {
     if start > line.source.len() {
         return Ok(None);
     }

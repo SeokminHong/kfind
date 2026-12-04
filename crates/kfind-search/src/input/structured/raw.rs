@@ -1,8 +1,46 @@
-use kfind_matcher::structured::{ProjectedMatch, SearchProgram};
+use kfind_matcher::structured::{InputView, ProjectedMatch, SearchProgram};
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 use kfind_query::RoutedMatch;
 
 use super::Capture;
+
+pub(super) fn capture_advanced_prefix(
+    matcher: &SearchProgram,
+    bytes: &str,
+    format: InputView,
+    starts: Range<usize>,
+    capture: Capture<'_>,
+) -> (bool, usize) {
+    let offset = capture.state.position.bytes;
+    let frontier = offset + starts.end;
+    let lower = offset + starts.start;
+    let diagnostics = SearchDiagnostics::with_verification_starts(lower..frontier);
+    let details = capture.options.capture_details;
+    let plan = matcher.standard().plan();
+    let consumes_phrase = plan.atoms.len() > 1 || plan.graph.is_some();
+    let format = format.at(offset).with_raw_match_start(lower);
+    let mut next = frontier;
+    let finished = capture.matches(bytes.as_bytes(), true, &diagnostics, |records| {
+        let mut consumer_open = true;
+        let mut visit = |matched: ProjectedMatch| {
+            if matched.routed.matched.span.start >= frontier {
+                return false;
+            }
+            if consumes_phrase {
+                next = next.max(matched.routed.matched.span.end);
+            }
+            consumer_open = records.push(matched);
+            consumer_open
+        };
+        let (_, status) = if details {
+            matcher.visit_source_matches(bytes, format, &diagnostics, true, &mut visit)
+        } else {
+            matcher.visit_matches(bytes, format, &diagnostics, &mut visit)
+        };
+        (consumer_open, status)
+    });
+    (finished, next - offset)
+}
 
 pub(super) fn capture(
     matcher: &SearchProgram,

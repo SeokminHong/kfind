@@ -176,6 +176,25 @@ pub struct SourceMapping {
 }
 
 impl<'a> LogicalRegion<'a> {
+    pub(super) fn logical_start_at_source(&self, start: usize) -> usize {
+        if self.runs.is_empty() {
+            return start
+                .saturating_sub(self.identity_start)
+                .min(self.text.len());
+        }
+        let index = self.runs.partition_point(|run| run.source.end <= start);
+        let Some(run) = self.runs.get(index) else {
+            return self.text.len();
+        };
+        if start <= run.source.start {
+            run.logical.start
+        } else if run.verbatim {
+            run.logical.start + start - run.source.start
+        } else {
+            run.logical.end
+        }
+    }
+
     pub(super) fn identity(text: &'a str, start: usize) -> Self {
         Self {
             text: Cow::Borrowed(text),

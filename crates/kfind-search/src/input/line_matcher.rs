@@ -3,21 +3,16 @@ use std::fmt::{self, Display, Formatter};
 use std::io;
 
 use grep_matcher::{LineMatchKind, LineTerminator, Match, Matcher, NoCaptures};
-use kfind_matcher::structured::{
-    InputFormat, PrecisionProfile, SearchEnumeration, SearchProgram, SearchProgress,
-};
+use kfind_matcher::structured::{InputFormat, PrecisionProfile, SearchProgram, SearchProgress};
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 use kfind_query::PhraseMatch;
 
 use super::{FileMatchEvidence, InputOptions, InputSearchError};
 
-pub(super) const MAX_MATCHES_PER_RECORD: usize = 65_536;
-
 pub(super) struct LineMatcher<'a> {
     diagnostics: SearchDiagnostics,
     matcher: &'a SearchProgram,
     status: Cell<SearchStatus>,
-    record_limited: Cell<bool>,
     handoff_metadata: bool,
     capture_details: bool,
     pending: RefCell<Option<LineEvaluation>>,
@@ -44,7 +39,6 @@ impl<'a> LineMatcher<'a> {
             diagnostics: SearchDiagnostics::default(),
             matcher,
             status: Cell::new(matcher.initial_status()),
-            record_limited: Cell::new(false),
             handoff_metadata: options.capture_records
                 && Matcher::line_terminator(matcher.standard())
                     == Some(LineTerminator::byte(b'\n')),
@@ -59,9 +53,6 @@ impl<'a> LineMatcher<'a> {
 
     pub(super) fn finish_progress(&self, progress: &mut SearchProgress) {
         progress.observe_verification(self.status.get(), &self.diagnostics);
-        if self.record_limited.get() && progress.enumeration == SearchEnumeration::Complete {
-            progress.enumeration = SearchEnumeration::Limited;
-        }
     }
 
     pub(super) fn take_line_matches(
@@ -90,14 +81,11 @@ impl<'a> LineMatcher<'a> {
             evidence: Vec::new(),
         };
         let routed = self.matcher.standard().plan().graph.is_some();
-        let complete = self.matcher.standard().visit_with_provenance(
+        self.matcher.standard().visit_with_provenance(
             bytes,
             &self.diagnostics,
             self.capture_details,
             |matched, route, alternatives| {
-                if result.matches.len() == MAX_MATCHES_PER_RECORD {
-                    return false;
-                }
                 if !alternatives.is_empty() {
                     result.evidence.push(FileMatchEvidence {
                         match_index: result.matches.len(),
@@ -114,8 +102,6 @@ impl<'a> LineMatcher<'a> {
                 true
             },
         );
-        self.record_limited
-            .set(self.record_limited.get() || !complete);
         result
     }
 

@@ -308,6 +308,20 @@ impl SearchProgram {
         (discard > 0 && next_start > at).then_some(discard..next_start)
     }
 
+    /// Returns the retained left context and first undecided Raw start for advanced verification.
+    #[must_use]
+    pub fn advanced_raw_frontier(&self, source: &str, at: usize) -> Option<Range<usize>> {
+        let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
+        let halo = self
+            .standard
+            .source_boundary_halo()
+            .checked_add(sentence.checked_mul(2)?)?;
+        let width = self.raw_phrase_width(halo)?;
+        let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
+        let discard = source.floor_char_boundary(next_start.checked_sub(halo.checked_add(width)?)?);
+        (discard > 0 && next_start > at).then_some(discard..next_start)
+    }
+
     /// Visits standard Raw spans after a previously checked source prefix.
     pub fn visit_standard_raw_spans_from(
         &self,
