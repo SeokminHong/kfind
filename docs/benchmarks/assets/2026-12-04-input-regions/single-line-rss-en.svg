@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" role="img" aria-labelledby="title">
+<title id="title">Peak RSS for Auto count on a single line</title>
+<rect width="680" height="320" rx="12" fill="#f7fafc"/>
+<g fill="#183846" font-family="system-ui,sans-serif" font-size="13">
+<text x="32" y="25" font-size="17" font-weight="600">Peak RSS for Auto count on a single line</text>
+<text x="15" y="44">MiB</text>
+<path d="M77 257H645" stroke="#dbe6ea"/><text x="67" y="261" text-anchor="end">0</text><path d="M77 214H645" stroke="#dbe6ea"/><text x="67" y="218" text-anchor="end">100</text><path d="M77 171H645" stroke="#dbe6ea"/><text x="67" y="175" text-anchor="end">200</text><path d="M77 128H645" stroke="#dbe6ea"/><text x="67" y="132" text-anchor="end">300</text><path d="M77 85H645" stroke="#dbe6ea"/><text x="67" y="89" text-anchor="end">400</text><path d="M77 42H645" stroke="#dbe6ea"/><text x="67" y="46" text-anchor="end">500</text><text x="102" y="276" text-anchor="middle">1</text><text x="231" y="276" text-anchor="middle">4</text><text x="360" y="276" text-anchor="middle">16</text><text x="489" y="276" text-anchor="middle">64</text><text x="618" y="276" text-anchor="middle">256</text>
+<polyline fill="none" stroke="#287297" stroke-width="3.5" points="102,228.62 231,226.42 360,209.00 489,169.83 618,52.27"/><circle cx="102" cy="228.62" r="4" fill="#287297"/><circle cx="231" cy="226.41625" r="4" fill="#287297"/><circle cx="360" cy="209.00125" r="4" fill="#287297"/><circle cx="489" cy="169.8309375" r="4" fill="#287297"/><circle cx="618" cy="52.27296874999999" r="4" fill="#287297"/><polyline fill="none" stroke="#a24226" stroke-width="3.5" points="102,229.25 231,229.25 360,229.26 489,229.24 618,229.26"/><circle cx="102" cy="229.2515625" r="4" fill="#a24226"/><circle cx="231" cy="229.2515625" r="4" fill="#a24226"/><circle cx="360" cy="229.25828125" r="4" fill="#a24226"/><circle cx="489" cy="229.24484375" r="4" fill="#a24226"/><circle cx="618" cy="229.25828125" r="4" fill="#a24226"/>
+<circle cx="113" cy="66" r="4" fill="#287297"/><text x="124" y="71">Baseline main</text>
+<circle cx="113" cy="86" r="4" fill="#a24226"/><text x="124" y="91">Regional input</text>
+<text x="366" y="304" text-anchor="middle">Single-line input size (MiB)</text>
+</g>
+</svg>
