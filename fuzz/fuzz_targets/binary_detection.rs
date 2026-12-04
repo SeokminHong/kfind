@@ -92,7 +92,7 @@ fn assert_record_bounds(input: &[u8], records: &[SearchRecord]) {
         };
         for matched in &line.matches {
             assert!(matched.span.start <= matched.span.end);
-            assert!(matched.span.end <= line.bytes.len());
+            assert!(matched.span.end <= line.source.len());
             let absolute_end = line
                 .absolute_byte_offset
                 .saturating_add(matched.span.end as u64);
