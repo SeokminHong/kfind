@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
+use std::io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::sync::Arc;
 
 use kfind_search::RecordFile;
@@ -229,20 +229,31 @@ impl Document {
         Ok(())
     }
 
-    pub(super) fn render_row(&mut self, key: RowKey, width: usize) -> io::Result<String> {
+    pub(super) fn write_row(
+        &mut self,
+        writer: &mut impl Write,
+        key: RowKey,
+        width: usize,
+    ) -> io::Result<()> {
         match self.read_source(key.source)? {
-            SourceLine::Plain(text) => Ok(truncate_end(&text, width).0),
+            SourceLine::Plain(text) => writer.write_all(truncate_end(&text, width).0.as_bytes()),
             #[cfg(test)]
-            SourceLine::Match(line) => render_match_row(&line, key.target, width),
+            SourceLine::Match(line) => {
+                writer.write_all(render_match_row(&line, key.target, width)?.as_bytes())
+            }
             SourceLine::Indexed(line) => {
-                render_indexed(&mut self.file, &line, key.target, Some(width))
+                write_indexed(writer, &mut self.file, &line, key.target, Some(width))
             }
         }
     }
 
-    pub(super) fn full_row(&mut self, source: usize) -> io::Result<String> {
+    pub(super) fn write_full_row(
+        &mut self,
+        writer: &mut impl Write,
+        source: usize,
+    ) -> io::Result<()> {
         match self.read_source(source)? {
-            SourceLine::Plain(text) => Ok(text),
+            SourceLine::Plain(text) => writer.write_all(text.as_bytes()),
             #[cfg(test)]
             SourceLine::Match(line) => {
                 let mut rendered = line.prefixes[0].clone();
@@ -258,10 +269,24 @@ impl Document {
                     display_width(&line.content),
                     &highlights,
                 );
-                Ok(rendered)
+                writer.write_all(rendered.as_bytes())
             }
-            SourceLine::Indexed(line) => render_indexed(&mut self.file, &line, None, None),
+            SourceLine::Indexed(line) => write_indexed(writer, &mut self.file, &line, None, None),
         }
+    }
+
+    #[cfg(test)]
+    fn render_row(&mut self, key: RowKey, width: usize) -> io::Result<String> {
+        let mut output = Vec::new();
+        self.write_row(&mut output, key, width)?;
+        String::from_utf8(output).map_err(io::Error::other)
+    }
+
+    #[cfg(test)]
+    fn full_row(&mut self, source: usize) -> io::Result<String> {
+        let mut output = Vec::new();
+        self.write_full_row(&mut output, source)?;
+        String::from_utf8(output).map_err(io::Error::other)
     }
 
     fn read_source(&mut self, source: usize) -> io::Result<SourceLine> {
@@ -291,26 +316,45 @@ impl Document {
     }
 }
 
-fn render_indexed(
+fn write_indexed(
+    writer: &mut impl Write,
     file: &mut File,
     line: &IndexedLine,
     target: Option<usize>,
     width: Option<usize>,
-) -> io::Result<String> {
+) -> io::Result<()> {
     let total = line.width();
+    let mut writer = BufWriter::new(writer);
     if line.count() == 0 {
         let prefix = line.prefix();
-        let available = width.map_or(total, |width| width.saturating_sub(display_width(prefix)));
-        let (_, content) = line.display_slice(0..total.min(available))?;
-        let mut text = String::from(prefix);
-        text.push_str(&content);
-        return Ok(match width {
-            Some(width) => truncate_end(&text, width).0,
-            None => text,
-        });
+        let prefix_width = display_width(prefix);
+        if let Some(width) = width
+            && prefix_width + total > width
+        {
+            if width == 0 {
+                return Ok(());
+            }
+            let end = width - 1;
+            writer.write_all(slice_columns(prefix, 0, end).as_bytes())?;
+            if prefix_width <= end {
+                line.visit_display(0..end - prefix_width, |character, _| {
+                    write_character(&mut writer, character)
+                })?;
+            }
+            writer.write_all(ELLIPSIS.as_bytes())?;
+        } else {
+            writer.write_all(prefix.as_bytes())?;
+            line.visit_display(0..total, |character, _| {
+                write_character(&mut writer, character)
+            })?;
+        }
+        return writer
+            .into_inner()
+            .map(|_| ())
+            .map_err(|error| error.into_error());
     }
     let matched = line.target(file, target.unwrap_or(0))?;
-    let (mut text, prefix_width, _) = width.map_or_else(
+    let (prefix, prefix_width, _) = width.map_or_else(
         || (matched.prefix.clone(), 0, false),
         |width| fit_prefix(&matched.prefix, width),
     );
@@ -324,31 +368,68 @@ fn render_indexed(
             right_ellipsis: false,
         }
     };
-    let (base, content) = line.display_slice(window.start..window.end)?;
     let mut highlights = matched.tokens;
-    if target.is_none() && line.color() {
-        for index in 1..line.count() {
-            highlights.extend(line.target(file, index)?.tokens);
-        }
-    }
-    for token in &mut highlights {
-        token.start = token.start.saturating_sub(base);
-        token.end = token.end.saturating_sub(base);
-    }
+    let mut next_index = 1;
+    let indexed_colors = target.is_none() && line.color();
+    let mut upcoming = None;
+    let mut highlighted = false;
+    writer.write_all(prefix.as_bytes())?;
     if window.left_ellipsis {
-        text.push_str(ELLIPSIS);
+        writer.write_all(ELLIPSIS.as_bytes())?;
     }
-    render_slice(
-        &mut text,
-        &content,
-        window.start - base,
-        window.end - base,
-        &highlights,
-    );
+    line.visit_display(window.start..window.end, |character, columns| {
+        if indexed_colors {
+            highlights.retain(|token| token.end > columns.start);
+            loop {
+                if upcoming.is_none() && next_index < line.count() {
+                    upcoming = Some(line.target(file, next_index)?);
+                    next_index += 1;
+                }
+                let Some(found) = upcoming.take() else {
+                    break;
+                };
+                if found.span.start >= columns.end {
+                    upcoming = Some(found);
+                    break;
+                }
+                highlights.extend(
+                    found
+                        .tokens
+                        .into_iter()
+                        .filter(|token| token.start < token.end && token.end > columns.start),
+                );
+            }
+        }
+        let color = highlights
+            .iter()
+            .any(|token| token.start < columns.end && columns.start < token.end);
+        if color != highlighted {
+            writer.write_all(
+                if color {
+                    HIGHLIGHT_START
+                } else {
+                    HIGHLIGHT_END
+                }
+                .as_bytes(),
+            )?;
+            highlighted = color;
+        }
+        write_character(&mut writer, character)
+    })?;
+    if highlighted {
+        writer.write_all(HIGHLIGHT_END.as_bytes())?;
+    }
     if window.right_ellipsis {
-        text.push_str(ELLIPSIS);
+        writer.write_all(ELLIPSIS.as_bytes())?;
     }
-    Ok(text)
+    writer
+        .into_inner()
+        .map(|_| ())
+        .map_err(|error| error.into_error())
+}
+
+fn write_character(writer: &mut impl Write, character: char) -> io::Result<()> {
+    writer.write_all(character.encode_utf8(&mut [0; 4]).as_bytes())
 }
 
 fn complete_line_bytes(reader: &mut impl BufRead) -> io::Result<Option<usize>> {
@@ -693,6 +774,68 @@ mod tests {
         let column = input[..second].chars().count() + 1;
         assert!(last.starts_with(&format!("7:{column}: …")), "{last:?}");
         assert!(last.contains("\x1b[1;31m걸어\x1b[0m 끝"), "{last:?}");
+    }
+
+    #[test]
+    fn native_rows_stream_zero_width_runs_with_bounded_writes() {
+        use super::super::source_frame::MatchBatches;
+        use kfind_search::{SearchLine, SearchLineKind};
+
+        struct CheckedWriter<'a> {
+            remaining: &'a [u8],
+        }
+
+        impl Write for CheckedWriter<'_> {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                assert!(bytes.len() <= 16 * 1024, "pager should stream the row");
+                assert!(self.remaining.starts_with(bytes));
+                self.remaining = &self.remaining[bytes.len()..];
+                Ok(bytes.len())
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let marks = "\u{0301}".repeat(96 * 1024);
+        let source = format!("a{marks}b");
+        let first = 0..1;
+        let second = source.len() - 1..source.len();
+        let mut batches = MatchBatches::default();
+        batches.append(first.clone(), vec![first]).unwrap();
+        batches.append(second.clone(), vec![second]).unwrap();
+        let content = 0..source.len();
+        let mut file = tempfile().unwrap();
+        let line = SearchLine {
+            kind: SearchLineKind::Match,
+            line_number: Some(1),
+            absolute_byte_offset: 0,
+            source: source.into_bytes().into(),
+            matches: Vec::new(),
+            query_atom_indices: Vec::new(),
+            atom_fragments: Vec::new(),
+            evidence: Vec::new(),
+        };
+        batches
+            .finish(&mut file, &line, content, String::new(), false, true)
+            .unwrap();
+
+        let mut document = Document::open(file).unwrap();
+        let layout = document.layout(10).unwrap();
+        let row = layout.row(0).unwrap();
+        let expected =
+            format!("{HIGHLIGHT_START}a{HIGHLIGHT_END}{marks}{HIGHLIGHT_START}b{HIGHLIGHT_END}");
+        let mut viewport = CheckedWriter {
+            remaining: expected.as_bytes(),
+        };
+        document.write_row(&mut viewport, row, 10).unwrap();
+        assert!(viewport.remaining.is_empty());
+        let mut fallback = CheckedWriter {
+            remaining: expected.as_bytes(),
+        };
+        document.write_full_row(&mut fallback, 0).unwrap();
+        assert!(fallback.remaining.is_empty());
     }
 
     fn match_line(content: &str, spans: &[(usize, usize)]) -> MatchLine {
