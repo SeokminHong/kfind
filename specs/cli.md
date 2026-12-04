@@ -152,6 +152,7 @@
   source·target key를 메모리에 보존한다. 따라서 임시 파일과 별도로 source line 수와 전개된 row
   수에 비례한 index 메모리를 사용한다. 현재 자동 결과 상한이나 대용량 fallback은 없으며 대규모
   결과를 stream으로만 처리하려면 `--no-pager`를 사용한다.
+- TUI 출력 준비는 일치와 강조에 필요한 원문 경계의 표시 열만 기록한다.
 - TUI index benchmark는 plain source line과 한 source line이 여러 match row로 전개되는 입력을
   각각 측정한다. 입력 bytes, source·row 논리 개수, 각 `Vec`의 length·capacity와 entry 크기,
   length·capacity 기준 index bytes, 생성·index·layout 시간과 fresh process peak RSS를 함께 보고한다.

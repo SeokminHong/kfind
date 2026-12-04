@@ -17,6 +17,7 @@ npm CLI는 UTF-8 전용입니다. NUL을 포함하거나 strict UTF-8 decode에 
 ## 출력 형식 [#output]
 
 네이티브 CLI의 일반 출력에는 일치한 줄과 선택한 주변 문맥이 들어갑니다. POSIX 터미널과 Windows Terminal의 PowerShell에서는 조건에 따라 TUI 페이저를 사용합니다. `--no-pager`는 결과를 표준 출력에 바로 기록합니다.
+페이저에 전달하는 레코드는 일치와 강조의 경계에 해당하는 표시 열을 기록합니다.
 
 [JSON Lines](/reference/jsonl)는 일치 범위와 형태 근거를 담습니다. 레코드 형식과 좌표 단위는 CLI에 따라 다릅니다.
 

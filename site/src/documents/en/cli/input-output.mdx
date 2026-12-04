@@ -17,6 +17,7 @@ The npm CLI accepts UTF-8 only. It reports and skips files containing NUL or fai
 ## Output formats [#output]
 
 Native text output contains matching lines and any requested context. The native CLI can use a TUI pager on POSIX terminals and in PowerShell hosted by Windows Terminal. `--no-pager` sends output directly to stdout.
+Records sent to the pager include display columns for match and highlight boundaries.
 
 [JSON Lines](/reference/jsonl) carries source ranges and morphological evidence. The record schema and coordinate unit depend on the CLI.
 
