@@ -43,6 +43,7 @@ Plain text without presentation markers keeps its line boundaries regardless of 
 The native CLI's `--count` and `--quiet` search plain-text segments as they arrive when matches and morphological context stay within segment boundaries. `--count` counts a matching source line once across segments. Line and context output preserves the requested source ranges.
 `--quiet` and `--files-with-matches` can stop once unread input cannot change a match's presentation or morphological context.
 Basic Raw count counts a confirmed matching line and advances to the next line boundary.
+A Raw summary with no match advances as far as candidate context and compound ranges can be verified.
 
 ## npm CLI [#npm]
 

@@ -1092,6 +1092,54 @@ mod tests {
     }
 
     #[test]
+    fn raw_summaries_resume_after_dense_rejected_anchors() {
+        use kfind_matcher::structured::RawPrefixProgress;
+
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let compile = CompileOptions {
+            normalization: NormalizationMode::Canonical,
+            boundary: BoundaryPolicy::Token,
+            ..CompileOptions::default()
+        };
+        let plan = compile_query("n:사용자 v:검증하다", &compile, &analyzer).unwrap();
+        let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
+        let padding = "x사용자문서 ".repeat(9_001);
+        let Some(RawPrefixProgress::NoMatchBefore {
+            discard,
+            next_start,
+        }) = program.raw_prefix_progress(&padding, 0)
+        else {
+            panic!("rejected anchors must allow the checked prefix to advance");
+        };
+        assert!(discard > padding.len() / 2 && discard < next_start);
+        let path = PathBuf::from("<stdin>");
+        let options = InputOptions {
+            capture_records: false,
+            ..InputOptions::default()
+        };
+        let no_match = search_reader(&program, path.clone(), padding.as_bytes(), options).unwrap();
+        assert_eq!(no_match.matching_lines, 0);
+        assert_eq!(no_match.progress.enumeration, SearchEnumeration::Complete);
+
+        for hit in ["사용자가 입력을 검증했다.", "사용자가 입력을 검증했다."]
+        {
+            let source = format!("{padding}{hit}\n{hit}");
+            let records = search_reader(
+                &program,
+                path.clone(),
+                source.as_bytes(),
+                InputOptions::default(),
+            )
+            .unwrap();
+            let summary =
+                search_reader(&program, path.clone(), source.as_bytes(), options).unwrap();
+            assert_eq!(records.matching_lines, 2, "{hit}");
+            assert_eq!(summary.matching_lines, records.matching_lines);
+            assert_eq!(summary.progress, records.progress);
+        }
+    }
+
+    #[test]
     fn raw_reader_preserves_alternate_routes_with_details() {
         let matcher = matcher("(n:길 v:걷다) | (lit:길을 v:걷다)");
         let search = |capture_details| {

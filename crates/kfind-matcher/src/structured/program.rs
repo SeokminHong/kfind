@@ -20,6 +20,12 @@ pub struct SearchProgram {
     advanced: Option<Arc<AdvancedSearch>>,
 }
 
+/// Progress within a standard Raw region whose physical line may continue.
+pub enum RawPrefixProgress {
+    Match,
+    NoMatchBefore { discard: usize, next_start: usize },
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ProjectionDetails {
     Spans,
@@ -173,6 +179,72 @@ impl SearchProgram {
         confirmed
             && status == SearchStatus::Complete
             && !diagnostics.structural_verification_incomplete()
+    }
+
+    /// Confirms a standard Raw match or exhausts the starts with full right context.
+    #[must_use]
+    pub fn raw_prefix_progress(&self, source: &str, at: usize) -> Option<RawPrefixProgress> {
+        if self.is_advanced()
+            || self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
+        {
+            return None;
+        }
+        let halo = self.standard.source_boundary_halo();
+        let plan = self.standard.plan();
+        let atoms = plan.atoms.len();
+        let diagnostics = SearchDiagnostics::default();
+        let first =
+            self.standard
+                .find_span_at_with_diagnostics(source.as_bytes(), at, &diagnostics);
+        if diagnostics.structural_verification_incomplete() {
+            return None;
+        }
+        if first
+            .as_ref()
+            .is_some_and(|matched| matched.end.saturating_add(halo) <= source.len())
+        {
+            return Some(RawPrefixProgress::Match);
+        }
+        // Reserve the full possible match to the right of the committed starts.
+        // A Raw gap counts Unicode scalars. Each can use four UTF-8 bytes.
+        let gap_bytes = plan
+            .phrase_policy
+            .max_gap
+            .checked_mul(atoms - 1)?
+            .checked_mul(4)?;
+        let width = halo.checked_mul(atoms)?.checked_add(gap_bytes)?;
+        let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
+        let discard = source.floor_char_boundary(next_start.checked_sub(halo)?);
+        if discard == 0
+            || next_start <= at
+            || first.is_some_and(|matched| matched.start < next_start)
+        {
+            return None;
+        }
+        Some(RawPrefixProgress::NoMatchBefore {
+            discard,
+            next_start,
+        })
+    }
+
+    /// Visits standard Raw spans after a previously checked source prefix.
+    pub fn visit_standard_raw_spans_from(
+        &self,
+        source: &[u8],
+        mut at: usize,
+        diagnostics: &SearchDiagnostics,
+        mut emit: impl FnMut(Range<usize>) -> bool,
+    ) -> bool {
+        while let Some(span) = self
+            .standard
+            .find_span_at_with_diagnostics(source, at, diagnostics)
+        {
+            at = span.end;
+            if !emit(span) {
+                return false;
+            }
+        }
+        true
     }
 
     pub fn visit_matches(
