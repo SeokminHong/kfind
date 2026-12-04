@@ -70,17 +70,8 @@ pub(super) fn search(
         && matcher.standard().line_terminator() == Some(LineTerminator::byte(b'\n'));
     let raw_bytes = stream_raw && !matcher.is_advanced();
     let summary = !options.capture_records && (stream_raw || stream_presentation);
-    let mut probe = |source: &str, line_end: usize| {
-        if summary
-            && options.stop_after_first_match
-            && line_end == 0
-            && matcher.confirmed_match_in_prefix(source, format)
-        {
-            result.progress.enumeration = SearchEnumeration::Limited;
-            result.matching_lines = 1;
-            stopped = true;
-            return PrefixAction::Stop;
-        }
+    let mut probe = |source: &str, line_end: usize, offset: usize| {
+        state.position.bytes = offset;
         let lines = &source[..line_end];
         let independent = if stream_raw && line_end > 0 {
             Some((line_end, format))
@@ -115,11 +106,26 @@ pub(super) fn search(
                 stopped = true;
                 return PrefixAction::Stop;
             }
-            state.position.bytes += consumed;
             if options.capture_records {
                 state.position.lines += batch.bytes().filter(|&byte| byte == b'\n').count();
             }
             return PrefixAction::Discard(consumed);
+        }
+        let can_finish_raw_line = raw_bytes && state.position.tail_line == OpenLine::Unmatched;
+        if summary
+            && (options.stop_after_first_match || can_finish_raw_line)
+            && line_end == 0
+            && matcher.confirmed_match_in_prefix(source, format)
+        {
+            if options.stop_after_first_match {
+                result.progress.enumeration = SearchEnumeration::Limited;
+                result.matching_lines = 1;
+                stopped = true;
+                return PrefixAction::Stop;
+            }
+            result.matching_lines += 1;
+            state.position.tail_line = OpenLine::Counted;
+            return PrefixAction::SkipLine;
         }
         let Some(comment_prefix) = prefix else {
             return PrefixAction::Keep;
@@ -140,6 +146,7 @@ pub(super) fn search(
     let decoder::Tail {
         bytes,
         binary_offset,
+        offset,
     } = decoder::search(
         options.encoding,
         reader,
@@ -151,6 +158,7 @@ pub(super) fn search(
     if stopped {
         return Ok(result);
     }
+    state.position.bytes = offset;
     result.binary_byte_offset = binary_offset;
     if binary_offset.is_some() {
         result.progress.enumeration = SearchEnumeration::Stopped;
@@ -336,6 +344,7 @@ fn search_decoded(
 enum PrefixAction {
     Stop,
     Discard(usize),
+    SkipLine,
     Keep,
 }
 

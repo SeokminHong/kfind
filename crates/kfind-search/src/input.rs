@@ -1057,6 +1057,41 @@ mod tests {
     }
 
     #[test]
+    fn raw_count_skips_verified_dense_lines_until_a_newline_or_nul() {
+        let options = InputOptions {
+            capture_records: false,
+            ..InputOptions::default()
+        };
+        let first = "사용자가 입력을 검증했다. ".repeat(12_000);
+        let program = matcher("n:사용자 v:검증하다");
+        for (suffix, expected) in [
+            ("", 1),
+            ("\n사용자가 입력을 검증했다.\n", 2),
+            ("\0\n", 0),
+            ("\n\0", 1),
+        ] {
+            let input = format!("{first}{suffix}");
+            let result = search_reader(
+                &program,
+                PathBuf::from("<stdin>"),
+                input.as_bytes(),
+                options,
+            )
+            .unwrap();
+            assert_eq!(result.matching_lines, expected, "{suffix:?}");
+            if suffix.contains('\0') {
+                assert_eq!(
+                    result.binary_byte_offset,
+                    input.find('\0').map(|offset| offset as u64)
+                );
+                assert_eq!(result.progress.enumeration, SearchEnumeration::Stopped);
+            } else {
+                assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
+            }
+        }
+    }
+
+    #[test]
     fn raw_reader_preserves_alternate_routes_with_details() {
         let matcher = matcher("(n:길 v:걷다) | (lit:길을 v:걷다)");
         let search = |capture_details| {

@@ -12,6 +12,7 @@ const READ_BYTES: usize = 64 * 1024;
 pub(super) struct Tail {
     pub bytes: Vec<u8>,
     pub binary_offset: Option<u64>,
+    pub offset: usize,
 }
 
 pub(super) fn search(
@@ -20,7 +21,7 @@ pub(super) fn search(
     incremental: bool,
     intra_line: bool,
     raw_bytes: bool,
-    mut visit: impl FnMut(&str, usize) -> PrefixAction,
+    mut visit: impl FnMut(&str, usize, usize) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
     let sniff_bom = encoding == InputEncoding::Auto;
     let mut reader = DecodeReaderBytesBuilder::new()
@@ -39,6 +40,7 @@ pub(super) fn search(
     let mut position = 0;
     let mut complete_line_end = 0;
     let mut probe_at = READ_BYTES;
+    let mut skip_line = false;
     let binary_offset = loop {
         let start = bytes.len();
         let len = match reader.read(&mut buffer) {
@@ -51,14 +53,29 @@ pub(super) fn search(
         }
         let added = &buffer[..len];
         let nul = memchr(0, added);
-        let added = &added[..nul.unwrap_or(len)];
+        let mut added = &added[..nul.unwrap_or(len)];
+        if skip_line {
+            // Keep the terminator so the next batch can distinguish the
+            // counted line from lines that have not been searched yet.
+            let skip = memchr(b'\n', added).unwrap_or(added.len());
+            position += skip;
+            added = &added[skip..];
+            if added.is_empty() {
+                if nul.is_some() {
+                    break Some(position as u64);
+                }
+                continue;
+            }
+            skip_line = false;
+        }
         if let Some(last) = memrchr(b'\n', added) {
             complete_line_end = start + last + 1;
         }
         bytes.extend_from_slice(added);
-        if let Some(nul) = nul {
+        if nul.is_some() {
+            let binary = position + start + added.len();
             bytes.truncate(complete_line_end);
-            break Some((position + start + nul) as u64);
+            break Some(binary as u64);
         }
         let ready = if intra_line {
             bytes.len()
@@ -77,7 +94,7 @@ pub(super) fn search(
                 }
                 Err(error) => return Err(InputSearchError::Encoding(error.to_string())),
             };
-            match visit(prefix, complete_line_end) {
+            match visit(prefix, complete_line_end, position) {
                 PrefixAction::Stop => {
                     bytes.clear();
                     break None;
@@ -87,6 +104,12 @@ pub(super) fn search(
                     position += consumed;
                     complete_line_end = complete_line_end.saturating_sub(consumed);
                     probe_at = READ_BYTES;
+                }
+                PrefixAction::SkipLine => {
+                    position += bytes.len();
+                    bytes.clear();
+                    probe_at = READ_BYTES;
+                    skip_line = true;
                 }
                 PrefixAction::Keep => {
                     // Reconsider an unfinished region at geometrically spaced checkpoints.
@@ -98,5 +121,6 @@ pub(super) fn search(
     Ok(Tail {
         bytes,
         binary_offset,
+        offset: position,
     })
 }
