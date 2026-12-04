@@ -15,6 +15,7 @@ const unit = "**권핟**을 검증했다. ";
 const builds = [["baseline", baseline], ["candidate", candidate]];
 const observations = [];
 const densePrecise = process.env.KFIND_BENCH_DENSE_PRECISE === "1";
+const scope = process.env.KFIND_BENCH_AUTO === "1" ? [] : ["--text"];
 const compound = "n:권한 v:검증하다";
 const queries = densePrecise ? [compound] : [compound, `(${compound})|(n:권한 v:확인하다)`];
 const policies = densePrecise ? [["--fuzzy", "--precise"]] : [["--fuzzy"], ["--fuzzy", "--precise"]];
@@ -60,12 +61,12 @@ try {
         for (let round = 0; round <= rounds; round++) {
           const samples = {};
           for (const [name, binary] of round % 2 ? builds.toReversed() : builds) {
-            samples[name] = await run(binary, ["--text", ...policy], query, "--json");
+            samples[name] = await run(binary, [...scope, ...policy], query, "--json");
           }
           sameMatch(samples.baseline, samples.candidate, setup);
           if (round > 0) for (const [name, result] of Object.entries(samples)) runs[name].push(result);
         }
-        const summary = await run(candidate, ["--text", ...policy], query, "--count");
+        const summary = await run(candidate, [...scope, ...policy], query, "--count");
         assert.equal(summary.status, runs.candidate[0].status);
         assert.equal(summary.diagnostic, runs.candidate[0].diagnostic);
         assert.equal(summary.count, "1\n");
