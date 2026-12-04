@@ -138,7 +138,6 @@ impl FileSearchResult {
 /// scratch buffers without sharing mutable state between workers.
 pub struct InputSearcher {
     searcher: Searcher,
-    structured: Option<structured::StructuredSearcher>,
     options: InputOptions,
 }
 
@@ -146,7 +145,6 @@ impl InputSearcher {
     pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
         Ok(Self {
             searcher: build_searcher(options)?,
-            structured: None,
             options,
         })
     }
@@ -199,11 +197,12 @@ impl InputSearcher {
             );
         }
         if self.requires_buffering(matcher, format) {
-            return self.structured()?.search(
+            return structured::search(
                 matcher,
                 path.to_path_buf(),
                 std::fs::File::open(path)?,
                 format,
+                self.options,
                 emit,
             );
         }
@@ -228,9 +227,7 @@ impl InputSearcher {
             return raw_count::search(self.options.encoding, matcher, display_path, reader);
         }
         if self.requires_buffering(matcher, format) {
-            return self
-                .structured()?
-                .search(matcher, display_path, reader, format, emit);
+            return structured::search(matcher, display_path, reader, format, self.options, emit);
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
@@ -254,16 +251,6 @@ impl InputSearcher {
             && !self.options.stop_after_first_match
             && format.uses_raw_source(matcher.standard().plan().explicit_literal)
             && Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
-    }
-
-    fn structured(&mut self) -> Result<&mut structured::StructuredSearcher, InputSearchError> {
-        if self.structured.is_none() {
-            self.structured = Some(structured::StructuredSearcher::new(self.options)?);
-        }
-        Ok(self
-            .structured
-            .as_mut()
-            .expect("structured searcher is initialized"))
     }
 }
 
@@ -487,7 +474,8 @@ mod tests {
 
     use kfind_matcher::{MorphMatcher, structured::SearchFeatures};
     use kfind_query::{
-        BoundaryPolicy, CompileOptions, LexiconQueryAnalyzer, Lexicons, compile_query,
+        BoundaryPolicy, CompileOptions, LexiconQueryAnalyzer, Lexicons, NormalizationMode,
+        compile_query,
     };
 
     use super::*;
@@ -703,6 +691,123 @@ mod tests {
                 .collect::<Vec<_>>();
             assert_eq!(read_spans, spans, "{path}");
         }
+    }
+
+    #[test]
+    fn markdown_auto_reader_keeps_logical_gap_at_arbitrary_read_boundaries() {
+        struct SplitReads<'a> {
+            source: &'a [u8],
+            state: u32,
+        }
+
+        impl Read for SplitReads<'_> {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                self.state = self
+                    .state
+                    .wrapping_mul(1_664_525)
+                    .wrapping_add(1_013_904_223);
+                let len = buffer.len().min(1 + (self.state >> 22) as usize);
+                self.source.read(&mut buffer[..len])
+            }
+        }
+
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let mut options = CompileOptions {
+            boundary: BoundaryPolicy::Token,
+            normalization: NormalizationMode::Canonical,
+            ..CompileOptions::default()
+        };
+        options.phrase.max_gap = 1;
+        let plan = compile_query("n:사용자 v:검증하다", &options, &analyzer).unwrap();
+        let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
+        let path = PathBuf::from("source.md");
+        let input_options = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Auto),
+            capture_details: true,
+            ..InputOptions::default()
+        };
+        for (seed, hit) in [
+            "사용자        검증했다",
+            "사용자\t\t검증했다",
+            "사용자\u{00a0} 검증했다",
+            "사용자 검증했다",
+            "사용자        검증했다",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let source = format!(
+                "{hit}.\n{}{hit}.\r\n\n**별도 문단**\n",
+                "다른 문장이다.\n".repeat(5_000 + seed * 31),
+            );
+            let diagnostics = kfind_matcher::SearchDiagnostics::default();
+            let mut expected = Vec::new();
+            program.visit_source_matches(
+                &source,
+                InputScope::Auto.for_extension("md"),
+                &diagnostics,
+                true,
+                |projected| {
+                    expected.push(projected.routed.matched.span);
+                    true
+                },
+            );
+            let last = source.rfind(hit).unwrap();
+            assert_eq!(expected, [0..hit.len(), last..last + hit.len()]);
+            for boundary_seed in 1..=12 {
+                let result = search_reader(
+                    &program,
+                    path.clone(),
+                    SplitReads {
+                        source: source.as_bytes(),
+                        state: boundary_seed,
+                    },
+                    input_options,
+                )
+                .unwrap();
+                let actual = result
+                    .records
+                    .iter()
+                    .flat_map(|record| match record {
+                        SearchRecord::Line(line) => line
+                            .matches
+                            .iter()
+                            .map(move |hit| {
+                                let offset = line.absolute_byte_offset as usize;
+                                hit.span.start + offset..hit.span.end + offset
+                            })
+                            .collect::<Vec<_>>(),
+                        SearchRecord::ContextBreak => Vec::new(),
+                    })
+                    .collect::<Vec<_>>();
+                assert_eq!(actual, expected, "match {hit:?}, seed {boundary_seed}");
+                assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
+            }
+        }
+    }
+
+    #[test]
+    fn markdown_auto_reader_rechecks_the_prefix_when_a_sentence_ends_later() {
+        let unfinished = "아직 이어지는 문단의 일부\n".repeat(3_400);
+        let tail = "별개의 문장입니다.\n".repeat(15_000);
+        let source = format!("{unfinished}이 문장이 끝났다.\n다시 **걸**었다.\n{tail}");
+        let length = source.len() as u64;
+        let mut reader = TailReadError(std::io::Cursor::new(source.into_bytes()));
+        let result = search_reader(
+            &matcher("걷다"),
+            PathBuf::from("source.md"),
+            &mut reader,
+            InputOptions {
+                format: InputFormatSelection::Scope(InputScope::Auto),
+                capture_records: false,
+                stop_after_first_match: true,
+                ..InputOptions::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(result.matching_lines, 1);
+        assert_eq!(result.progress.enumeration, SearchEnumeration::Limited);
+        assert!(reader.0.position() < length);
     }
 
     #[test]

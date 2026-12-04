@@ -1,21 +1,27 @@
 use std::ops::{ControlFlow, Range};
 
-use pulldown_cmark::{BrokenLink, Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{BrokenLink, Event, LinkType, Options, Parser, RefDefs, Tag, TagEnd};
 
 use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
 pub(super) use chunks::independent_prefix;
+pub(super) use chunks::{LocalSyntax, changes_whitespace, local_batches};
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
 
 const OPTIONS: Options = Options::ENABLE_TABLES
     .union(Options::ENABLE_STRIKETHROUGH)
     .union(Options::ENABLE_TASKLISTS);
 
-/// Cap the input held by one Auto parser invocation. Independent source regions
-/// may each use the budget while the physical search continues over the source.
-pub(super) fn fits_auto_parser_budget(source: &str, line_local: bool) -> bool {
+enum References<'definitions, 'source> {
+    Document,
+    Shared(&'definitions RefDefs<'source>),
+    DisplayText,
+}
+
+/// Independent source regions may each use the parser's input budget.
+pub(super) fn fits_parser_budget(source: &str, line_local: bool) -> bool {
     const PARSER_INPUT_BYTES: usize = 4 * 1024 * 1024;
     if source.len() <= PARSER_INPUT_BYTES {
         return true;
@@ -38,10 +44,14 @@ pub(super) fn visit_regions<B>(
     if line_local {
         if let Some(chunks) = chunks::independent_blocks(source) {
             for range in chunks {
-                visit(&source[range.clone()], &mut |mut region| {
-                    region.shift_source(range.start);
-                    emit(region)
-                })?;
+                visit(
+                    &source[range.clone()],
+                    References::Document,
+                    &mut |mut region| {
+                        region.shift_source(range.start);
+                        emit(region)
+                    },
+                )?;
             }
             return ControlFlow::Continue(());
         }
@@ -50,40 +60,86 @@ pub(super) fn visit_regions<B>(
             if definitions.next().is_none() {
                 let definitions = definitions.reference_definitions();
                 for range in chunks {
-                    let block = &source[range.clone()];
-                    let parser = Parser::new_with_broken_link_callback(
-                        block,
-                        OPTIONS,
-                        Some(|link: BrokenLink<'_>| {
-                            definitions.get(&link.reference).map(|definition| {
-                                (
-                                    definition.dest.clone(),
-                                    definition.title.clone().unwrap_or_else(|| "".into()),
-                                )
-                            })
-                        }),
-                    );
-                    visit_events(block, parser.into_offset_iter(), |mut region| {
-                        region.shift_source(range.start);
-                        emit(region)
-                    })?;
+                    visit(
+                        &source[range.clone()],
+                        References::Shared(definitions),
+                        &mut |mut region| {
+                            region.shift_source(range.start);
+                            emit(region)
+                        },
+                    )?;
                 }
                 return ControlFlow::Continue(());
             }
         }
     }
-    visit(source, emit)
+    visit(source, References::Document, emit)
 }
 
-fn visit<B>(
-    source: &str,
-    visit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+fn visit<'source, B>(
+    source: &'source str,
+    references: References<'_, 'source>,
+    visit: &mut dyn FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    visit_events(
+    let parser = Parser::new_with_broken_link_callback(
         source,
-        Parser::new_ext(source, OPTIONS).into_offset_iter(),
-        visit,
+        OPTIONS,
+        Some(|link: BrokenLink<'source>| match references {
+            References::Document => None,
+            References::Shared(definitions) => definitions.get(&link.reference).map(|definition| {
+                (
+                    definition.dest.clone(),
+                    definition.title.clone().unwrap_or_else(|| "".into()),
+                )
+            }),
+            References::DisplayText => {
+                // The explicit label is sufficient to identify the display text.
+                matches!(link.link_type, LinkType::Reference | LinkType::Collapsed)
+                    .then(|| ("".into(), "".into()))
+            }
+        }),
     )
+    .into_offset_iter();
+    visit_events(source, parser, visit)
+}
+
+pub(super) fn visit_local<B>(
+    source: &str,
+    syntax: LocalSyntax,
+    mut emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    match syntax {
+        LocalSyntax::Markdown => visit(source, References::DisplayText, emit),
+        LocalSyntax::Code { indentation } => {
+            let mut region = RegionBuilder::new(source);
+            visit_code_lines(&mut region, 0..source.len(), indentation, &mut emit)?;
+            region.flush(&mut emit)
+        }
+        LocalSyntax::Hidden => ControlFlow::Continue(()),
+    }
+}
+
+fn visit_code_lines<'source, B>(
+    region: &mut RegionBuilder<'source>,
+    range: Range<usize>,
+    indentation: usize,
+    mut visit: impl FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let mut start = range.start;
+    for line in region.slice(range).split_inclusive('\n') {
+        let end = start + line.len();
+        let margin = line
+            .bytes()
+            .take(indentation)
+            .take_while(|byte| *byte == b' ')
+            .count();
+        region.source(start + margin..end);
+        if line.ends_with('\n') {
+            region.flush(&mut visit)?;
+        }
+        start = end;
+    }
+    ControlFlow::Continue(())
 }
 
 fn visit_events<'source, B>(
@@ -121,14 +177,7 @@ fn visit_events<'source, B>(
             )
             | Event::TaskListMarker(_) => {}
             Event::Text(_) if code_block => {
-                let mut start = range.start;
-                for line in source[range].split_inclusive('\n') {
-                    region.source(start..start + line.len());
-                    if line.ends_with('\n') {
-                        region.flush(&mut visit)?;
-                    }
-                    start += line.len();
-                }
+                visit_code_lines(&mut region, range, 0, &mut visit)?;
             }
             Event::Text(text) => {
                 let raw = &source[range.clone()];

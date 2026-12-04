@@ -27,7 +27,8 @@ pub(super) struct StructuralCache<'a> {
 
 #[derive(Default)]
 struct StructuralWindows<'a> {
-    windows: HashMap<(usize, usize, bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
+    token: Range<usize>,
+    windows: HashMap<(bool, bool), Option<PreparedStructuralContextAnalysis<'a>>>,
     prepared_contexts: PreparedStructuralContextCache,
 }
 
@@ -81,11 +82,13 @@ impl<'a> StructuralCache<'a> {
         let structural = self
             .structural
             .get_or_insert_with(StructuralWindows::default);
+        if structural.token != *window {
+            structural.windows.clear();
+            structural.token = window.clone();
+        }
         structural
             .windows
             .entry((
-                window.start,
-                window.end,
                 preparation.include_nominal_copula,
                 preparation.include_nominal_derivation_predicate,
             ))

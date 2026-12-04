@@ -29,7 +29,7 @@ pub struct SearchProgress {
     pub enumeration: SearchEnumeration,
     pub verification: SearchStatus,
     pub precision_profile: Option<PrecisionProfile>,
-    /// Whether an Auto presentation region exceeded the parser's working budget.
+    /// Whether bounded Markdown processing could leave cross-region presentation unresolved.
     pub presentation_limited: bool,
 }
 

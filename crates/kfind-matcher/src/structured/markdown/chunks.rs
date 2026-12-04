@@ -21,7 +21,8 @@ pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
                 .trim_end_matches(super::super::sentence::STOPS);
             if body.starts_with("//")
                 || body.starts_with("/*")
-                || body.contains(['*', '\t'])
+                || body.contains('*')
+                || changes_whitespace(body)
                 || sentence.contains(super::super::sentence::STOPS)
                 || !sentence.is_empty() && !ends_independent_sentence(body)
             {
@@ -34,6 +35,184 @@ pub(in super::super) fn independent_prefix(source: &str, plain: bool) -> usize {
         }
     }
     cut
+}
+
+pub(in super::super) fn changes_whitespace(line: &str) -> bool {
+    line.as_bytes().windows(2).any(|pair| pair == b"  ")
+        || line.chars().any(|ch| ch != ' ' && ch.is_whitespace())
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(in super::super) enum LocalSyntax {
+    Markdown,
+    Code { indentation: usize },
+    Hidden,
+}
+
+#[derive(Clone, Copy)]
+enum Block {
+    Code(Fence),
+    HtmlComment,
+}
+
+impl Block {
+    fn open(line: &str) -> Option<Self> {
+        if let Some((fence, rest)) = Fence::parse(line)
+            && (fence.marker == b'~' || !rest.contains('`'))
+        {
+            return Some(Self::Code(fence));
+        }
+        let trimmed = line.trim_start_matches(' ');
+        if line.len() - trimmed.len() <= 3
+            && let Some(rest) = trimmed.strip_prefix("<!--")
+            && !rest.contains("-->")
+        {
+            return Some(Self::HtmlComment);
+        }
+        None
+    }
+
+    fn closes(self, line: &str) -> bool {
+        match self {
+            Self::Code(open) => Fence::parse(line).is_some_and(|(close, rest)| {
+                open.marker == close.marker
+                    && open.width <= close.width
+                    && rest.trim_matches([' ', '\t', '\r', '\n']).is_empty()
+            }),
+            Self::HtmlComment => line.contains("-->"),
+        }
+    }
+
+    fn syntax(self) -> LocalSyntax {
+        match self {
+            Self::Code(fence) => LocalSyntax::Code {
+                indentation: fence.indentation,
+            },
+            Self::HtmlComment => LocalSyntax::Hidden,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Fence {
+    marker: u8,
+    width: usize,
+    indentation: usize,
+}
+
+impl Fence {
+    fn parse(line: &str) -> Option<(Self, &str)> {
+        let trimmed = line.trim_start_matches(' ');
+        let indentation = line.len() - trimmed.len();
+        let marker = *trimmed.as_bytes().first()?;
+        if indentation > 3 || !matches!(marker, b'`' | b'~') {
+            return None;
+        }
+        let width = trimmed.bytes().take_while(|&byte| byte == marker).count();
+        (width >= 3).then(|| {
+            (
+                Self {
+                    marker,
+                    width,
+                    indentation,
+                },
+                &trimmed[width..],
+            )
+        })
+    }
+}
+
+/// Retains root block state across parser windows.
+pub(in super::super) fn local_batches(
+    source: &str,
+) -> impl Iterator<Item = (Range<usize>, LocalSyntax)> + '_ {
+    let mut start = 0;
+    let mut block: Option<Block> = None;
+    std::iter::from_fn(move || {
+        loop {
+            if start == source.len() {
+                return None;
+            }
+            let tail = &source[start..];
+            let len = local_batch_len(tail);
+            let syntax = block.map_or(LocalSyntax::Markdown, Block::syntax);
+            let mut line_start = start;
+            let mut transition = None;
+            for line in source[start..start + len].split_inclusive('\n') {
+                let line_end = line_start + line.len();
+                let complete = line.ends_with('\n') || line_end == source.len();
+                if complete && (line_start == 0 || source.as_bytes()[line_start - 1] == b'\n') {
+                    let next = match block {
+                        Some(open) => open.closes(line).then_some(None),
+                        None => Block::open(line).map(Some),
+                    };
+                    if let Some(next) = next {
+                        transition = Some((line_start, line_end, next));
+                        break;
+                    }
+                }
+                line_start = line_end;
+            }
+            if let Some((end, resume, next_block)) = transition {
+                let range = start..end;
+                start = resume;
+                block = next_block;
+                if !range.is_empty() {
+                    return Some((range, syntax));
+                }
+            } else {
+                let range = start..start + len;
+                start = range.end;
+                return Some((range, syntax));
+            }
+        }
+    })
+}
+
+fn local_batch_len(tail: &str) -> usize {
+    if tail.len() <= TARGET_BLOCK_BYTES {
+        return tail.len();
+    }
+    let window = &tail[..tail.floor_char_boundary(TARGET_BLOCK_BYTES)];
+    let mut line_end = 0;
+    let mut paragraph_end = None;
+    let mut sentence_end = None;
+    for line in window
+        .split_inclusive('\n')
+        .filter(|line| line.ends_with('\n'))
+    {
+        line_end += line.len();
+        if line.trim_matches([' ', '\t', '\r', '\n']).is_empty() {
+            paragraph_end = Some(line_end);
+        } else if local_sentence_end(line) {
+            sentence_end = Some(line_end);
+        }
+    }
+    if let Some(boundary) = paragraph_end.or(sentence_end) {
+        return boundary;
+    }
+    if line_end > 0 {
+        // Inspect the following line before cutting a wrapped sentence.
+        let lookahead_end =
+            tail.floor_char_boundary((line_end + TARGET_BLOCK_BYTES).min(tail.len()));
+        let lookahead = &tail[line_end..lookahead_end];
+        if let Some(line) = lookahead.split_inclusive('\n').next()
+            && (line.ends_with('\n') || line_end + line.len() == tail.len())
+            && local_sentence_end(line)
+        {
+            return line_end + line.len();
+        }
+        return line_end;
+    }
+    window
+        .char_indices()
+        .rev()
+        .find_map(|(offset, ch)| ch.is_whitespace().then_some(offset + ch.len_utf8()))
+        .unwrap_or(window.len())
+}
+
+fn local_sentence_end(line: &str) -> bool {
+    ends_independent_sentence(line) && is_independent_line(line.trim_end_matches(['\r', '\n']))
 }
 
 /// Batches paragraphs without reference links, block markup, or delimited content spanning lines.

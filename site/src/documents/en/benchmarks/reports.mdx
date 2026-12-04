@@ -1,3 +1,4 @@
+import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-en.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency-en.svg';
 
 <Eyebrow>BENCHMARKS · RECORDS</Eyebrow>
@@ -62,6 +63,18 @@ Both versions received the same bytes on stdin. The baseline used raw search and
 ## Markdown in comments [#comment-markdown]
 
 With the same comment mode in both runs, exact source fragments rose from 1/6 to 6/6 across nine controlled cases and false positives fell from two to zero. Returned ranges stayed identical across 66 existing controlled and natural-source cases. Median runtime for 16 MiB of Rust comments rose from 169.38 ms to 175.04 ms. [Measurement conditions and full results](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-comment-markdown.md)
+
+## Local search in large Markdown [#local-markdown]
+
+A 6.54 MB document of tasks, quotes, and reference links returned one physical match and 46,000 presentation matches. All 46,001 matches had the same core ranges, token ranges, and source fragments as the full parser. The four concurrent 8.2 MB single-line files compare counts from the physical pass on main with counts from the candidate's physical and presentation passes. [Conditions and full results](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-local-markdown.md)
+
+<img
+  src={localMarkdownRss}
+  width="744"
+  height="254"
+  style={{ width: '100%', maxWidth: 744, height: 'auto' }}
+  alt="Median peak resident memory for mixed Markdown and concurrent long lines"
+/>
 
 ## Raw observations [#retention]
 

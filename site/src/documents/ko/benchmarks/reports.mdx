@@ -1,3 +1,4 @@
+import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-ko.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency.svg';
 
 <Eyebrow>벤치마크 · 기록</Eyebrow>
@@ -62,6 +63,18 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
 ## 주석 내부 Markdown 검색 [#comment-markdown]
 
 양쪽에서 같은 주석 모드를 실행한 통제 사례 9건에서 정확한 원문 조각 일치는 1/6에서 6/6으로 늘었고 오탐은 2건에서 0건으로 줄었습니다. 기존 통제·자연 원문 66건의 반환 범위는 같았습니다. 16 MiB Rust 주석의 실행 시간 중앙값은 169.38 ms에서 175.04 ms로 늘었습니다. [측정 조건과 전체 결과](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-comment-markdown.md)
+
+## 큰 Markdown의 지역 검색 [#local-markdown]
+
+6.54 MB의 할 일·인용·참조 링크 문서에서 원문 일치 한 개와 표현 일치 46,000개를 반환했습니다. 46,001개의 핵심·어절 범위와 원문 조각은 완전 파서 기준과 일치했습니다. 8.2 MB 단일 행 파일 네 개의 동시 검색은 main의 원문 범위 집계와 후보의 원문·표현 범위 집계를 비교합니다. [측정 조건과 전체 결과](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-local-markdown.md)
+
+<img
+  src={localMarkdownRss}
+  width="744"
+  height="254"
+  style={{ width: '100%', maxWidth: 744, height: 'auto' }}
+  alt="복합 Markdown과 긴 단일 행 병렬 작업의 최대 상주 메모리 중앙값"
+/>
 
 ## 원시 관측의 범위 [#retention]
 

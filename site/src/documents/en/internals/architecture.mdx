@@ -14,7 +14,7 @@ The query lane parses and normalizes the input, resolves [lexicon](/reference/gl
 
 The source API and file search use the same prepared search program. It owns the morphology matcher and any requested recovery and precision checks. File search reads input according to the program's boundary rules and consumes only match ranges for counts and quiet searches.
 
-For queries confined to a line, search can process long Markdown paragraphs and comment bodies in sections separated by blank lines or sentence endings. It projects matches back to the physical source. Reference links and multiline markup use the original document structure.
+For queries confined to a line, search can process long Markdown paragraphs and comment bodies in sections separated by blank lines or sentence endings. It projects matches back to the physical source.
 
 The search walks files in parallel and scans for byte anchors. At each anchor hit, the matcher checks UTF-8 boundaries, particles, endings, token boundaries, and any required component conditions.
 
@@ -63,7 +63,7 @@ Single-atom `|` alternatives compile into one logical atom; grouped and phrase a
 
 Fuzzy and Precise compound queries share the verified candidates for identical atom plans. Each query position retains its own joining state. Raw and the physical pass of Auto process line-local single and compound queries in batches ending at physical line boundaries. The result limit stops verification of further physical batches.
 
-For Markdown and line comments with confirmed independent sentence boundaries, Auto merges presentation and physical matches one batch at a time. Each source range is returned once. Inputs with document-wide presentation relationships use their full regions.
+For Markdown and line comments with confirmed independent sentence boundaries, Auto merges presentation and physical matches one batch at a time. For oversized Markdown without confirmed boundaries, it merges presentation matches from one local region at a time with matches from the full physical source. Explicit two-bracket reference links contribute their display text even when the destination is outside the region. [Parser budget and incomplete search](/internals/performance#scan-path)
 
 ## Parallel traversal and output [#parallel-output]
 

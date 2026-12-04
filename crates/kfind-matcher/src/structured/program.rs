@@ -7,7 +7,7 @@ use kfind_data::PredicateFrames;
 
 #[cfg(feature = "robust")]
 use super::advanced::AdvancedSearch;
-use super::{ComponentRequirement, InputView, ProjectedMatch, SearchFeatures};
+use super::{ComponentRequirement, InputView, ProjectedMatch, SearchFeatures, markdown};
 use crate::morph::MatchMetadata;
 use crate::{MorphMatcher, MorphMatcherBuildError, SearchDiagnostics, SearchStatus};
 use kfind_query::QueryPlan;
@@ -149,9 +149,15 @@ impl SearchProgram {
         source: &str,
         view: InputView,
         diagnostics: &SearchDiagnostics,
-        emit: impl FnMut(ProjectedMatch) -> bool,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
-        self.visit_in_scope(source, view, diagnostics, ProjectionDetails::Origins, emit)
+        self.visit_in_scope(
+            source,
+            view,
+            diagnostics,
+            ProjectionDetails::Origins,
+            &mut emit,
+        )
     }
 
     pub fn visit_source_matches(
@@ -160,14 +166,14 @@ impl SearchProgram {
         view: InputView,
         diagnostics: &SearchDiagnostics,
         details: bool,
-        emit: impl FnMut(ProjectedMatch) -> bool,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let details = if details {
             ProjectionDetails::All
         } else {
             ProjectionDetails::Spans
         };
-        self.visit_in_scope(source, view, diagnostics, details, emit)
+        self.visit_in_scope(source, view, diagnostics, details, &mut emit)
     }
 
     fn visit_in_scope(
@@ -176,28 +182,59 @@ impl SearchProgram {
         view: InputView,
         diagnostics: &SearchDiagnostics,
         details: ProjectionDetails,
-        mut emit: impl FnMut(ProjectedMatch) -> bool,
+        emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
         let Some(presentation) = view.presentation(source, self.standard.plan().explicit_literal)
         else {
-            return self.visit_projected(source, view.raw_pass(), diagnostics, details, emit);
+            let view = view.raw_pass();
+            if view.uses_raw_source(self.standard.plan().explicit_literal)
+                || view.fits_parser_budget(source)
+            {
+                return self.visit_projected(source, view, diagnostics, details, emit);
+            }
+            diagnostics.record_presentation_limit();
+            let mut status = self.initial_status();
+            let finished = markdown::local_batches(source).all(|(range, syntax)| {
+                let (finished, batch_status) = self.visit_projected(
+                    &source[range.clone()],
+                    view.local_markdown(syntax).at(range.start),
+                    diagnostics,
+                    details,
+                    &mut *emit,
+                );
+                status = status.max(batch_status);
+                finished
+            });
+            return (finished, status);
         };
 
         let raw = view.raw_pass();
-        if !presentation.fits_auto_parser_budget(source) {
+        if !presentation.fits_parser_budget(source) {
             diagnostics.record_presentation_limit();
-            return self.visit_projected(source, raw, diagnostics, details, emit);
+            return self.visit_presentation(
+                source,
+                raw,
+                &mut markdown::local_batches(source).map(|(range, syntax)| {
+                    (
+                        &source[range.clone()],
+                        presentation.local_markdown(syntax).at(range.start),
+                    )
+                }),
+                diagnostics,
+                details,
+                emit,
+            );
         }
         let mut status = self.initial_status();
         let finished = presentation.visit_independent_batches(source, |range| {
             let (finished, batch_status) = self.visit_presentation(
                 &source[range.clone()],
                 raw.at(range.start),
-                presentation.at(range.start),
+                &mut std::iter::once((&source[range.clone()], presentation.at(range.start))),
                 diagnostics,
                 details,
-                &mut emit,
+                emit,
             );
             status = status.max(batch_status);
             if finished {
@@ -208,26 +245,39 @@ impl SearchProgram {
         });
         match finished {
             Some(finished) => (finished.is_continue(), status),
-            None => self.visit_presentation(source, raw, presentation, diagnostics, details, emit),
+            None => self.visit_presentation(
+                source,
+                raw,
+                &mut std::iter::once((source, presentation)),
+                diagnostics,
+                details,
+                emit,
+            ),
         }
     }
 
-    fn visit_presentation(
+    fn visit_presentation<'source>(
         &self,
-        source: &str,
+        source: &'source str,
         raw: InputView,
-        presentation: InputView,
+        regions: &mut dyn Iterator<Item = (&'source str, InputView)>,
         diagnostics: &SearchDiagnostics,
         details: ProjectionDetails,
-        mut emit: impl FnMut(ProjectedMatch) -> bool,
+        emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
-        let mut formatted = Vec::new();
-        let (_, formatted_status) =
-            self.visit_projected(source, presentation, diagnostics, details, |hit| {
-                formatted.push(hit);
-                true
-            });
-        let mut formatted = formatted.into_iter().peekable();
+        let mut formatted_status = self.initial_status();
+        let mut formatted = regions
+            .flat_map(|(region, presentation)| {
+                let mut formatted = Vec::new();
+                let (_, status) =
+                    self.visit_projected(region, presentation, diagnostics, details, |hit| {
+                        formatted.push(hit);
+                        true
+                    });
+                formatted_status = formatted_status.max(status);
+                formatted
+            })
+            .peekable();
         let (finished, status) =
             self.visit_projected(source, raw, diagnostics, details, |mut hit| {
                 let span = hit.routed.matched.span.clone();
@@ -250,10 +300,8 @@ impl SearchProgram {
                 }
                 emit(hit)
             });
-        (
-            finished && formatted.all(emit),
-            status.max(formatted_status),
-        )
+        let finished = finished && formatted.all(emit);
+        (finished, status.max(formatted_status))
     }
 
     fn visit_projected(
@@ -309,16 +357,16 @@ impl SearchProgram {
         mut emit: impl FnMut(Range<usize>) -> bool,
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
-        if view
-            .presentation(source, self.standard.plan().explicit_literal)
-            .is_some()
+        let literal = self.standard.plan().explicit_literal;
+        if view.presentation(source, literal).is_some()
+            || (!view.uses_raw_source(literal) && !view.fits_parser_budget(source))
         {
             return self.visit_in_scope(
                 source,
                 view,
                 diagnostics,
                 ProjectionDetails::Spans,
-                |hit| emit(hit.routed.matched.span),
+                &mut |hit| emit(hit.routed.matched.span),
             );
         }
         let view = view.raw_pass();

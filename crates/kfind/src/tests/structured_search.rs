@@ -99,14 +99,18 @@ fn structured_phrases_join_wrapped_text_without_joining_separate_sentences() {
 }
 
 #[test]
-fn auto_parser_budget_keeps_raw_matches_and_reports_the_omitted_presentation() {
+fn parser_budget_keeps_local_presentation_and_auto_keeps_raw_matches() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let matcher = engine
         .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
         .unwrap();
     let physical = "사용자가 입력을 검증했다.";
     let formatted = "**사용자**가 입력을 검증**했다**.";
-    let source = format!("{physical}\n{formatted} {}", "text ".repeat(900_000));
+    let reference_link = "[사용자][entry]가 입력을 검증**했다**.";
+    let source = format!(
+        "{physical}\n{reference_link}\n{formatted} {}\n\n[entry]: /docs\n",
+        "text ".repeat(900_000)
+    );
     let options = SourceOptions {
         extension: "md",
         ..SourceOptions::default()
@@ -119,21 +123,117 @@ fn auto_parser_budget_keeps_raw_matches_and_reports_the_omitted_presentation() {
         },
     );
     let auto = matcher.search(&source, options);
-    assert_eq!(auto.matches, reference.matches);
+    assert_eq!(auto.matches.len(), 3);
+    assert_eq!(
+        auto.matches[0].routed.matched,
+        reference.matches[0].routed.matched
+    );
     assert_eq!(auto.progress.verification, reference.progress.verification);
     assert!(auto.progress.presentation_limited);
     assert!(!reference.progress.presentation_limited);
-    assert_eq!(auto.matches.len(), 1);
 
-    let short = format!("{physical}\n{formatted}");
+    let short = format!("{physical}\n{reference_link}\n{formatted}\n\n[entry]: /docs\n");
     let within_budget = matcher.search(&short, options);
-    assert_eq!(within_budget.matches.len(), 2);
+    assert_eq!(auto.matches, within_budget.matches);
     assert!(!within_budget.progress.presentation_limited);
+
+    let text = SourceOptions {
+        scope: InputScope::Text,
+        ..options
+    };
+    let text_large = matcher.search(&source, text);
+    let text_short = matcher.search(&short, text);
+    assert_eq!(text_large.matches, text_short.matches);
+    assert!(text_large.progress.presentation_limited);
+
+    let plain_line = format!("{} {physical}\n", "text ".repeat(900_000).trim_end());
+    let plain = matcher.search(&plain_line, options);
+    assert_eq!(plain.matches.len(), 1);
+    assert!(!plain.progress.presentation_limited);
 
     let independent = format!("{}\n{formatted}.\n", "한글을 검색한다.\n".repeat(260_000));
     let batched = matcher.search(&independent, options);
     assert_eq!(batched.matches.len(), 1);
     assert!(!batched.progress.presentation_limited);
+}
+
+#[test]
+fn local_markdown_batches_keep_code_and_html_comment_boundaries() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
+        .unwrap();
+    let styled = "**사용자**의 입력을 검증**했다**.";
+    let physical = "사용자가 입력을 검증했다.";
+    let padding = "unrelated code data without matches.\n".repeat(60_000);
+    for (opening, closing, physical_is_text) in [
+        ("````rust", Some("`````"), true),
+        ("  ~~~", Some("  ~~~"), true),
+        ("<!--", Some("-->"), false),
+        ("<!--", None, false),
+    ] {
+        let before = format!("{styled}\n\n{opening}\n{padding}{styled}\n");
+        let close = closing.map_or_else(String::new, |line| format!("{line}\n\n{styled}\n"));
+        let source = format!("{before}{physical}\n{padding}{close}");
+        let head = 2..styled.len() - 3;
+        let raw = before.len()..before.len() + physical.len() - 1;
+        let end = source.len() - styled.len() - 1;
+        let raw_is_text = physical_is_text.then(|| raw.clone());
+        let tail = closing.map(|_| end + 2..end + styled.len() - 3);
+        for (scope, inside) in [
+            (InputScope::Text, raw_is_text),
+            (InputScope::Auto, Some(raw)),
+        ] {
+            let output = matcher.search(
+                &source,
+                SourceOptions {
+                    scope,
+                    extension: "md",
+                    ..SourceOptions::default()
+                },
+            );
+            let spans = output
+                .matches
+                .iter()
+                .map(|hit| hit.routed.matched.span.clone());
+            let expected = std::iter::once(head.clone())
+                .chain(inside)
+                .chain(tail.clone());
+            assert_eq!(
+                spans.collect::<Vec<_>>(),
+                expected.collect::<Vec<_>>(),
+                "{opening} / {scope:?}"
+            );
+            assert!(output.progress.presentation_limited);
+        }
+    }
+}
+
+#[test]
+fn local_markdown_uses_sentence_end_after_a_soft_line_break() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile("n:사용자 v:검증하다", SearchQueryOptions::default())
+        .unwrap();
+    let first = "**사용자**의 입력을\n";
+    let second = "검증**했다**.";
+    let padding = "아직 문장 끝에 도달하지 않았다면\n".repeat(110_000);
+    let width = 64 * 1024 - first.len() - 1;
+    let source = format!("{}\n{first}{second}\n{padding}", "a".repeat(width));
+    let result = matcher.search(
+        &source,
+        SourceOptions {
+            scope: InputScope::Text,
+            ..SourceOptions::default()
+        },
+    );
+    let [hit] = result.matches.as_slice() else {
+        panic!("expected the single wrapped match: {:?}", result.matches);
+    };
+    assert_eq!(
+        hit.routed.matched.span,
+        width + 3..64 * 1024 + second.len() - 3
+    );
 }
 
 #[test]

@@ -107,7 +107,10 @@ try {
   const presentationLimited = execute(["--json", "v:검증하다", oversizedMarkdown]);
   assert.equal(presentationLimited.status, 2, presentationLimited.stderr);
   assert.match(presentationLimited.stderr, /oversized\.md: presentation-limit\r?\n$/);
-  assert.equal(JSON.parse(presentationLimited.stdout.trim()).surface, "검증했다");
+  assert.deepEqual(
+    presentationLimited.stdout.trim().split("\n").map((line) => JSON.parse(line).surface),
+    ["검증했다", "검증**했다"],
+  );
   const physicalComment = execute(["--comments", "--literal", "**했다**"], {
     input: "**했다**\n// **했다**\n",
   });
