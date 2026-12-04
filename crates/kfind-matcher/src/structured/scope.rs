@@ -119,29 +119,31 @@ impl InputView {
         literal: bool,
         mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
-        if !self.line_local || !self.uses_raw_source(literal) {
-            return self.visit(source, literal, visit);
-        }
         const TARGET_BYTES: usize = 64 * 1024;
-        let mut start = 0;
-        let mut end = 0;
-        for line in source.split_inclusive('\n') {
-            end += line.len();
-            if end - start >= TARGET_BYTES {
-                visit(LogicalRegion::identity(
-                    &source[start..end],
-                    self.offset + start,
-                ))?;
-                start = end;
+        self.visit(source, literal, |region| {
+            if self.line_local && region.text().is_empty() {
+                return ControlFlow::Continue(());
             }
-        }
-        if start < end {
-            visit(LogicalRegion::identity(
-                &source[start..end],
-                self.offset + start,
-            ))?;
-        }
-        ControlFlow::Continue(())
+            if !self.line_local || region.text().len() < TARGET_BYTES {
+                return visit(region);
+            }
+            let text = region.text();
+            let mut start = 0;
+            let mut end = 0;
+            for line in text.split_inclusive('\n') {
+                end += line.len();
+                if end - start >= TARGET_BYTES {
+                    // Logical newlines already separate phrase matching. Keep the
+                    // physical coordinates of every retained source fragment.
+                    visit(region.compose(LogicalRegion::identity(&text[start..end], start)))?;
+                    start = end;
+                }
+            }
+            if start < end {
+                visit(region.compose(LogicalRegion::identity(&text[start..end], start)))?;
+            }
+            ControlFlow::Continue(())
+        })
     }
 
     pub(super) fn independent_batches<'a>(
@@ -385,5 +387,42 @@ impl InputView {
         } else {
             self.format.visit_regions(source, self.line_local, visit)
         }
+    }
+}
+
+#[cfg(all(test, feature = "robust"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn advanced_projection_batches_keep_physical_fragments_across_sentences() {
+        let clause = "**권한**을 검증했다. ";
+        let word = "권한을";
+        let source = clause.repeat(4_000);
+        let view = InputScope::Text
+            .for_extension("md")
+            .with_line_local_search(true)
+            .at(29);
+        let mut batches = 0;
+        let mut found = Vec::new();
+        let status = view.visit_advanced_batches(&source, false, |region| {
+            batches += 1;
+            for (start, _) in region.text().match_indices(word) {
+                found.push(region.source_ranges(start..start + word.len()).unwrap());
+            }
+            ControlFlow::<()>::Continue(())
+        });
+        assert!(status.is_continue());
+        assert!(batches > 1);
+        let expected = source
+            .match_indices("**권한**을")
+            .map(|(offset, _)| {
+                let first = 29 + offset + "**".len();
+                let first_end = first + "권한".len();
+                let second = first_end + "**".len();
+                vec![first..first_end, second..second + "을".len()]
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(found, expected);
     }
 }

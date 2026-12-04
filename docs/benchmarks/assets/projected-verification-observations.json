@@ -1,0 +1,470 @@
+{
+  "singleRuns": [
+    {
+      "mib": 1,
+      "policy": [
+        "--fuzzy"
+      ],
+      "query": "n:권한 v:검증하다",
+      "inputBytes": 1048572,
+      "inputSha256": "6f47d9c6b89e2bc02dac0014804c132fe1630bb7504bc487313b1cbee168dd7c",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 511.2069999999999,
+            "ms": 555.4562080000001,
+            "bytes": 58576521,
+            "sha256": "a63267317ace5c74159d42fc5ff6631ef79dd32e211f06bb3efaaf8f301b5c03",
+            "rss": 220626944
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 465.7249589999999,
+            "ms": 510.25929199999996,
+            "bytes": 58576521,
+            "sha256": "a63267317ace5c74159d42fc5ff6631ef79dd32e211f06bb3efaaf8f301b5c03",
+            "rss": 103628800
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 329.7375000000002,
+        "ms": 334.1173749999998,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 101646336,
+        "count": "1\n"
+      }
+    },
+    {
+      "mib": 1,
+      "policy": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "query": "n:권한 v:검증하다",
+      "inputBytes": 1048572,
+      "inputSha256": "6f47d9c6b89e2bc02dac0014804c132fe1630bb7504bc487313b1cbee168dd7c",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1749.066999999999,
+            "ms": 1834.7892919999995,
+            "bytes": 114487878,
+            "sha256": "e2268b07a2491db827f17a81221bade8468cdb5445e5d0d0411c1309c065c255",
+            "rss": 332382208
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1644.3779169999998,
+            "ms": 1726.8404999999993,
+            "bytes": 114487878,
+            "sha256": "e2268b07a2491db827f17a81221bade8468cdb5445e5d0d0411c1309c065c255",
+            "rss": 127893504
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 1217.903124999999,
+        "ms": 1228.2294169999986,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 117194752,
+        "count": "1\n"
+      }
+    },
+    {
+      "mib": 1,
+      "policy": [
+        "--fuzzy"
+      ],
+      "query": "(n:권한 v:검증하다)|(n:권한 v:확인하다)",
+      "inputBytes": 1048572,
+      "inputSha256": "6f47d9c6b89e2bc02dac0014804c132fe1630bb7504bc487313b1cbee168dd7c",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 523.7778330000001,
+            "ms": 569.9254579999997,
+            "bytes": 58576521,
+            "sha256": "a63267317ace5c74159d42fc5ff6631ef79dd32e211f06bb3efaaf8f301b5c03",
+            "rss": 223510528
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 485.295583000001,
+            "ms": 526.6201660000006,
+            "bytes": 58576521,
+            "sha256": "a63267317ace5c74159d42fc5ff6631ef79dd32e211f06bb3efaaf8f301b5c03",
+            "rss": 106889216
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 347.505083,
+        "ms": 352.4955000000009,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 102694912,
+        "count": "1\n"
+      }
+    },
+    {
+      "mib": 1,
+      "policy": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "query": "(n:권한 v:검증하다)|(n:권한 v:확인하다)",
+      "inputBytes": 1048572,
+      "inputSha256": "6f47d9c6b89e2bc02dac0014804c132fe1630bb7504bc487313b1cbee168dd7c",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1753.6575830000002,
+            "ms": 1841.153083000001,
+            "bytes": 114487878,
+            "sha256": "e2268b07a2491db827f17a81221bade8468cdb5445e5d0d0411c1309c065c255",
+            "rss": 335216640
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1606.7207080000007,
+            "ms": 1691.6197500000017,
+            "bytes": 114487878,
+            "sha256": "e2268b07a2491db827f17a81221bade8468cdb5445e5d0d0411c1309c065c255",
+            "rss": 129286144
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 1232.6221669999977,
+        "ms": 1242.833749999998,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 119963648,
+        "count": "1\n"
+      }
+    },
+    {
+      "mib": 4,
+      "policy": [
+        "--fuzzy"
+      ],
+      "query": "n:권한 v:검증하다",
+      "inputBytes": 4194288,
+      "inputSha256": "14ec9bf10379dda7a5cee41d60fa746091160f7c1e168fff7b558bac5517a2d4",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1971.218041,
+            "ms": 2137.5173749999994,
+            "bytes": 235972434,
+            "sha256": "8d89fc3840f7042c20ef44c5a525cc292eb8eeb615433b7382a32dee7e84bd36",
+            "rss": 664223744
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1708.8390409999993,
+            "ms": 1869.176958,
+            "bytes": 235972434,
+            "sha256": "8d89fc3840f7042c20ef44c5a525cc292eb8eeb615433b7382a32dee7e84bd36",
+            "rss": 162807808
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 1160.968458000003,
+        "ms": 1165.752542000002,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 158646272,
+        "count": "1\n"
+      }
+    },
+    {
+      "mib": 4,
+      "policy": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "query": "n:권한 v:검증하다",
+      "inputBytes": 4194288,
+      "inputSha256": "14ec9bf10379dda7a5cee41d60fa746091160f7c1e168fff7b558bac5517a2d4",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6905.349500000004,
+            "ms": 7218.365875000003,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 1099530240
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6153.874292,
+            "ms": 6462.546792000001,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 191152128
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 4638.981124999998,
+        "ms": 4648.691791000005,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 180846592,
+        "count": "1\n"
+      }
+    },
+    {
+      "mib": 4,
+      "policy": [
+        "--fuzzy"
+      ],
+      "query": "(n:권한 v:검증하다)|(n:권한 v:확인하다)",
+      "inputBytes": 4194288,
+      "inputSha256": "14ec9bf10379dda7a5cee41d60fa746091160f7c1e168fff7b558bac5517a2d4",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1970.8057919999992,
+            "ms": 2134.6665829999984,
+            "bytes": 235972434,
+            "sha256": "8d89fc3840f7042c20ef44c5a525cc292eb8eeb615433b7382a32dee7e84bd36",
+            "rss": 665272320
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 1803.7310419999994,
+            "ms": 1960.1316669999942,
+            "bytes": 235972434,
+            "sha256": "8d89fc3840f7042c20ef44c5a525cc292eb8eeb615433b7382a32dee7e84bd36",
+            "rss": 163708928
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 1206.3947500000068,
+        "ms": 1211.0621249999967,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 158777344,
+        "count": "1\n"
+      }
+    },
+    {
+      "mib": 4,
+      "policy": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "query": "(n:권한 v:검증하다)|(n:권한 v:확인하다)",
+      "inputBytes": 4194288,
+      "inputSha256": "14ec9bf10379dda7a5cee41d60fa746091160f7c1e168fff7b558bac5517a2d4",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 7432.25295899999,
+            "ms": 7752.293959000002,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 1097990144
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6156.950291000001,
+            "ms": 6464.085833000005,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 192643072
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 4709.006083999993,
+        "ms": 4718.8816249999945,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 183533568,
+        "count": "1\n"
+      }
+    }
+  ],
+  "fiveRuns": [
+    {
+      "mib": 4,
+      "policy": [
+        "--fuzzy",
+        "--precise"
+      ],
+      "query": "n:권한 v:검증하다",
+      "inputBytes": 4194288,
+      "inputSha256": "14ec9bf10379dda7a5cee41d60fa746091160f7c1e168fff7b558bac5517a2d4",
+      "runs": {
+        "baseline": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 7469.723665999998,
+            "ms": 7784.240458,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 1094303744
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6786.983417000003,
+            "ms": 7090.980125000002,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 1092894720
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6895.506959000006,
+            "ms": 7209.400042000001,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 1093648384
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6869.0637910000005,
+            "ms": 7184.519125000006,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 1093959680
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6844.712249999997,
+            "ms": 7160.568167000005,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 1095335936
+          }
+        ],
+        "candidate": [
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6171.666040999999,
+            "ms": 6478.240541000001,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 190562304
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6204.183665999997,
+            "ms": 6512.864416000004,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 190693376
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6158.5664999999935,
+            "ms": 6466.746958999996,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 190316544
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6133.875749999999,
+            "ms": 6439.949207999998,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 191463424
+          },
+          {
+            "status": 0,
+            "diagnostic": null,
+            "first": 6182.319458000013,
+            "ms": 6490.794500000004,
+            "bytes": 459617862,
+            "sha256": "baded8b8a42b1155ba2b27fcb73a94f8e8eb80f8b39538bac12e22adf3e8958a",
+            "rss": 190644224
+          }
+        ]
+      },
+      "summary": {
+        "status": 0,
+        "diagnostic": null,
+        "first": 4652.81004099999,
+        "ms": 4661.559165999992,
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "rss": 181993472,
+        "count": "1\n"
+      }
+    }
+  ]
+}
