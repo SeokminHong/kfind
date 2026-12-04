@@ -2881,12 +2881,16 @@ reference·expert API의 전체 조합용 `join_phrase_spans`는 중간 partial�
 
 각 worker는 독립된 `Searcher`, scratch buffer, matcher cursor를 가진다.
 
-```text
-WalkParallel workers
-  → bounded per-file record stream
-  → bounded file-stream channel
-  → single writer thread
-  → BufWriter<StdoutLock>
+```mermaid
+flowchart LR
+  Walker["병렬 검색 작업자"] --> Records["파일별 레코드 스트림"]
+  Walker --> Source["디코딩된 원문 범위"]
+  Source -->|큰 범위| Temporary["입력별 임시 파일"]
+  Records --> Queue["파일 스트림 대기열"]
+  Queue --> Writer["출력 스레드"]
+  Source -->|작은 범위| Writer
+  Temporary -->|범위 읽기| Writer
+  Writer --> Stdout["버퍼를 사용하는 표준 출력"]
 ```
 
 기본 출력은 match와 context record를 검색 중에 bounded stream으로 전달한다. record callback은 파일 EOF와 검색 완료 이전에 시작할 수 있어야 하며, 출력 종료를 관찰하면 남은 입력을 더 읽지 않고 취소한다. writer는 빌린 레코드의 메타데이터를 직렬화하고 원문 범위를 읽는다. 선택한 file stream을 끝까지 비운 뒤 다음 stream을 처리하므로 한 파일의 결과는 연속 블록으로 출력한다. 대기 중인 worker는 bounded stream에 backpressure를 받는다. 한 줄에 형태 분석 metadata를 최대 65,536개까지 수집하며 초과를 검색 상태에 보고한다. 기본 출력 순서는 파일 시스템 순회 순서를 보장하지 않는다.
