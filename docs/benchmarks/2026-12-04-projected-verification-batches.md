@@ -31,3 +31,27 @@ node docs/benchmarks/assets/projected-verification.mjs BASELINE CANDIDATE RESOUR
 KFIND_BENCH_DENSE_PRECISE=1 node docs/benchmarks/assets/projected-verification.mjs BASELINE CANDIDATE RESOURCE_DIR 5 4
 cargo test --locked -p kfind-matcher --features robust advanced_projection_batches_keep_physical_fragments_across_sentences
 ```
+
+## Auto의 원문·표현 병합
+
+기준 `0d00dc4e`와 후보 `28d629c3`을 같은 환경과 고정 리소스로 빌드했습니다.
+위의 4 MiB Markdown을 Auto에서 `--fuzzy --precise --json`과 같은 복합 질의로
+검색했습니다. 각 빌드의 한 번 예열 후 다섯 번 측정한 중앙값 [최솟값, 최댓값]입니다.
+
+| 지표 | 기준 | 후보 |
+| --- | ---: | ---: |
+| 최대 RSS (MiB) | 1,499.13 [1,250.98, 1,522.56] | 190.48 [189.63, 191.86] |
+| 첫 출력 (ms) | 11,906.93 [11,297.52, 12,030.00] | 11,294.83 [10,911.37, 12,028.92] |
+| 전체 시간 (ms) | 12,424.82 [11,739.30, 12,547.83] | 11,765.05 [11,354.43, 12,525.17] |
+
+689,580,999바이트의 JSON Lines 출력과 종료 상태가 모두 일치했습니다. 후보의
+count는 1줄을 반환하고 정상 완료했습니다. 위치 회귀는 단일·반복·대안 질의의
+복구·정밀 정책별로 일치 순서, 원문 조각, 주 분석, 대안과 검증 상태를 대조합니다.
+표현 처리기는 아직 파싱한 영역의 논리 텍스트와 좌표 대응을 보유합니다.
+
+[입력과 출력의 SHA-256 및 실행별 관측](assets/auto-projected-verification-observations.json)
+
+```sh
+KFIND_BENCH_AUTO=1 KFIND_BENCH_DENSE_PRECISE=1 node docs/benchmarks/assets/projected-verification.mjs BASELINE CANDIDATE RESOURCE_DIR 5 4
+cargo test --locked -p kfind-matcher --features robust,contextual-evidence auto_merges_windows_with_the_same_ranges_routes_and_evidence
+```
