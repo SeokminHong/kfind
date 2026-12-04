@@ -8,18 +8,18 @@ import time
 from pathlib import Path
 
 
-def measure(binary, resources, path, scope, operation):
+def measure(binary, resources, path, scope, operation, query="n:사용자 v:검증하다", count=1):
     args = ["/usr/bin/time", "-l", binary, "--data-dir", resources, f"--{operation}"]
     if scope != "auto":
         args.append(f"--{scope}")
-    args += ["--", "n:사용자 v:검증하다", "-"]
+    args += ["--", query, "-"]
     with path.open("rb", buffering=0) as source:
         start = time.monotonic_ns()
         run = subprocess.run(args, stdin=source, capture_output=True)
         elapsed_ms = (time.monotonic_ns() - start) / 1_000_000
         consumed = source.tell()
-    assert run.stdout.strip() == (b"1" if operation == "count" else b"")
-    assert run.returncode == 0 or (
+    assert run.stdout.strip() == (str(count).encode() if operation == "count" else b"")
+    assert run.returncode == (0 if count else 1) or (
         scope == "text" and run.returncode == 2 and b": presentation-limit" in run.stderr
     ), run.stderr.decode()
     peak = re.search(rb"(\d+)\s+maximum resident set size", run.stderr)
