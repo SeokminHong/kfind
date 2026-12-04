@@ -68,8 +68,6 @@ pub struct InputOptions {
     pub after_context: usize,
     pub capture_records: bool,
     pub capture_details: bool,
-    /// Deliver batches of confirmed matches before the physical record ends.
-    pub stream_matches: bool,
     pub stop_after_first_match: bool,
 }
 
@@ -82,7 +80,6 @@ impl Default for InputOptions {
             after_context: 0,
             capture_records: true,
             capture_details: false,
-            stream_matches: false,
             stop_after_first_match: false,
         }
     }
@@ -1077,7 +1074,6 @@ mod tests {
                     source.as_bytes(),
                     InputOptions {
                         capture_details: true,
-                        stream_matches: true,
                         ..InputOptions::default()
                     },
                 )
@@ -1241,6 +1237,24 @@ mod tests {
         let result = search_reader(&program, path, input.as_bytes(), options).unwrap();
         assert_eq!(result.matching_lines, 0);
         assert_eq!(result.binary_byte_offset, Some((input.len() - 2) as u64));
+
+        let mut invalid = b"\xff ".to_vec();
+        invalid.extend("걸었다. ".bytes());
+        invalid.extend(std::iter::repeat_n(b'x', 256 * 1024));
+        let mut reader = io::Cursor::new(invalid.as_slice());
+        let quiet = search_reader(
+            &program,
+            PathBuf::from("<stdin>"),
+            &mut reader,
+            InputOptions {
+                stop_after_first_match: true,
+                ..options
+            },
+        )
+        .unwrap();
+        assert_eq!(quiet.matching_lines, 1);
+        assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
+        assert!(reader.position() < (invalid.len() / 2) as u64);
     }
 
     #[test]
@@ -1874,7 +1888,6 @@ mod tests {
                 input.as_bytes(),
                 InputOptions {
                     format: InputFormatSelection::Scope(scope),
-                    stream_matches: true,
                     ..InputOptions::default()
                 },
             )

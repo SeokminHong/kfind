@@ -1,8 +1,41 @@
-use kfind_matcher::structured::{InputView, ProjectedMatch, SearchProgram};
+use kfind_matcher::structured::{InputView, ProjectedMatch, SearchEnumeration, SearchProgram};
 use kfind_matcher::{SearchDiagnostics, SearchStatus};
 use kfind_query::RoutedMatch;
 
-use super::Capture;
+use super::{BatchPosition, Capture, FileSearchResult, InputOptions, OpenLine};
+
+pub(super) fn summarize_bytes(
+    matcher: &SearchProgram,
+    bytes: &[u8],
+    position: &mut BatchPosition,
+    options: InputOptions,
+    result: &mut FileSearchResult,
+) -> bool {
+    let diagnostics = SearchDiagnostics::default();
+    let at = position.raw_start.saturating_sub(position.bytes);
+    let mut stop = false;
+    for (index, line) in bytes.split_inclusive(|&byte| byte == b'\n').enumerate() {
+        let start = if index == 0 { at } else { 0 };
+        if (index > 0 || position.tail_line == OpenLine::Unmatched)
+            && matcher
+                .standard()
+                .find_span_at_with_diagnostics(line, start, &diagnostics)
+                .is_some()
+        {
+            result.matching_lines += 1;
+            if options.stop_after_first_match {
+                result.progress.enumeration = SearchEnumeration::Limited;
+                stop = true;
+                break;
+            }
+        }
+    }
+    position.tail_line = OpenLine::Unmatched;
+    result
+        .progress
+        .observe_verification(matcher.initial_status(), &diagnostics);
+    stop
+}
 
 pub(super) fn capture_advanced_prefix(
     matcher: &SearchProgram,

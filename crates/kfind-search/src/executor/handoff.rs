@@ -5,7 +5,7 @@ use crossbeam_channel::{Receiver, Sender, bounded};
 
 use super::{FileMessage, SearchRecord};
 
-mod record_memory;
+use crate::record_memory;
 
 const QUEUED_RECORD_BYTES: usize = 4 * 1024 * 1024;
 

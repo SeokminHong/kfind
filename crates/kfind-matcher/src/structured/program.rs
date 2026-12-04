@@ -308,6 +308,39 @@ impl SearchProgram {
         (discard > 0 && next_start > at).then_some(discard..next_start)
     }
 
+    /// Settles starts on an unfinished standard Raw line containing arbitrary bytes.
+    #[must_use]
+    pub fn standard_raw_byte_progress(
+        &self,
+        source: &[u8],
+        at: usize,
+    ) -> Option<RawPrefixProgress> {
+        let diagnostics = SearchDiagnostics::default();
+        let found = self
+            .standard
+            .find_span_at_with_diagnostics(source, at, &diagnostics);
+        if diagnostics.structural_verification_incomplete() {
+            return None;
+        }
+        let halo = self.standard.source_boundary_halo();
+        if found
+            .as_ref()
+            .is_some_and(|matched| matched.end.saturating_add(halo) <= source.len())
+        {
+            return Some(RawPrefixProgress::Match);
+        }
+        let boundary = self.standard_raw_frontier(source, at)?;
+        if found.is_some_and(|matched| matched.start < boundary.end) {
+            return None;
+        }
+        Some(RawPrefixProgress::Advance {
+            discard: boundary.start,
+            next_start: boundary.end,
+            matched: false,
+            verification: SearchStatus::Complete,
+        })
+    }
+
     /// Returns the retained left context and first undecided Raw start for advanced verification.
     #[must_use]
     pub fn advanced_raw_frontier(&self, source: &str, at: usize) -> Option<Range<usize>> {

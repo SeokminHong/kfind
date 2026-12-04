@@ -2,6 +2,7 @@
 
 mod executor;
 mod input;
+mod record_memory;
 mod walker;
 
 #[cfg(test)]

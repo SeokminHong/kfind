@@ -20,6 +20,7 @@ mod lines;
 mod raw;
 
 use self::lines::{LineCheckpoints, LineOffsets};
+use crate::record_memory::projected_bytes;
 
 impl InputFormatSelection {
     pub(super) fn resolve(self, path: &Path) -> InputView {
@@ -121,7 +122,46 @@ pub(super) fn search(
             Err(error) if error.error_len().is_none() => {
                 std::str::from_utf8(&bytes[..error.valid_up_to()]).expect("valid UTF-8 prefix")
             }
-            Err(_) if raw_bytes => return PrefixAction::Keep,
+            Err(_) if raw_bytes && line_end == 0 => {
+                return match matcher.standard_raw_byte_progress(bytes, at) {
+                    Some(RawPrefixProgress::Match) => {
+                        if state.position.tail_line == OpenLine::Unmatched {
+                            result.matching_lines += 1;
+                        }
+                        if options.stop_after_first_match {
+                            result.progress.enumeration = SearchEnumeration::Limited;
+                            stopped = true;
+                            PrefixAction::Stop
+                        } else {
+                            state.position.tail_line = OpenLine::Counted;
+                            PrefixAction::SkipLine
+                        }
+                    }
+                    Some(RawPrefixProgress::Advance {
+                        discard,
+                        next_start,
+                        ..
+                    }) => {
+                        state.position.raw_start = offset + next_start;
+                        PrefixAction::Discard(discard)
+                    }
+                    _ => PrefixAction::Keep,
+                };
+            }
+            Err(_) if raw_bytes => {
+                let stop = raw::summarize_bytes(
+                    matcher,
+                    &bytes[..line_end],
+                    &mut state.position,
+                    options,
+                    &mut result,
+                );
+                if stop {
+                    stopped = true;
+                    return PrefixAction::Stop;
+                }
+                return PrefixAction::Discard(line_end);
+            }
             Err(error) => {
                 return PrefixAction::Error(InputSearchError::Encoding(error.to_string()));
             }
@@ -344,29 +384,7 @@ pub(super) fn search(
     let source = match std::str::from_utf8(&bytes) {
         Ok(source) => source,
         Err(_) if raw_bytes => {
-            let diagnostics = SearchDiagnostics::default();
-            for (index, line) in bytes.split_inclusive(|&byte| byte == b'\n').enumerate() {
-                let at = if index == 0 {
-                    state.position.raw_start.saturating_sub(offset)
-                } else {
-                    0
-                };
-                if (index > 0 || state.position.tail_line == OpenLine::Unmatched)
-                    && matcher
-                        .standard()
-                        .find_span_at_with_diagnostics(line, at, &diagnostics)
-                        .is_some()
-                {
-                    result.matching_lines += 1;
-                    if options.stop_after_first_match {
-                        result.progress.enumeration = SearchEnumeration::Limited;
-                        break;
-                    }
-                }
-            }
-            result
-                .progress
-                .observe_verification(matcher.initial_status(), &diagnostics);
+            raw::summarize_bytes(matcher, &bytes, &mut state.position, options, &mut result);
             return Ok(result);
         }
         Err(error) => return Err(InputSearchError::Encoding(error.to_string())),
@@ -618,9 +636,10 @@ struct Pending {
     lines: Range<usize>,
     matches: Vec<ProjectedMatch>,
     total: usize,
+    retained: usize,
 }
 
-const MATCH_BATCH_ITEMS: usize = 256;
+const MATCH_BATCH_BYTES: usize = 256 * 1024;
 
 struct Records<'a> {
     store: &'a SourceStore,
@@ -652,21 +671,36 @@ impl Records<'_> {
             self.first_match_limit = self.after_context(self.position.lines + first);
             return false;
         }
+        let bytes = projected_bytes(&matched);
+        if self.pending.as_ref().is_some_and(|pending| {
+            !pending.matches.is_empty() && pending.retained + bytes > MATCH_BATCH_BYTES
+        }) && !self.send_match_batch()
+        {
+            return false;
+        }
         let pending = self.pending.get_or_insert_with(|| Pending {
             lines: first..end,
             matches: Vec::new(),
             total: 0,
+            retained: 0,
         });
         pending.lines.end = pending.lines.end.max(end);
         pending.matches.push(matched);
         pending.total += 1;
-        if self.options.stream_matches && pending.matches.len() == MATCH_BATCH_ITEMS {
-            let lines = pending.lines.clone();
-            let matches = std::mem::take(&mut pending.matches);
-            let batch = self.match_line(lines, matches);
-            return (self.emit)(SearchRecord::MatchBatch(batch));
-        }
-        true
+        pending.retained += bytes;
+        pending.retained < MATCH_BATCH_BYTES || self.send_match_batch()
+    }
+
+    fn send_match_batch(&mut self) -> bool {
+        let pending = self
+            .pending
+            .as_mut()
+            .expect("match batch requires an open line");
+        let lines = pending.lines.clone();
+        let matches = std::mem::take(&mut pending.matches);
+        pending.retained = 0;
+        let batch = self.match_line(lines, matches);
+        (self.emit)(SearchRecord::MatchBatch(batch))
     }
 
     fn flush(&mut self) -> bool {

@@ -744,7 +744,6 @@ fn search_config(args: &Args, paths: Vec<PathBuf>) -> SearchConfig {
             after_context: args.after_context.unwrap_or(context),
             capture_records: !summary_mode,
             capture_details: args.json,
-            stream_matches: !summary_mode,
             stop_after_first_match: args.files_with_matches || args.quiet,
         },
         execution: ExecutionOptions {

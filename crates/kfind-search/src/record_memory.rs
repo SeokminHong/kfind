@@ -1,5 +1,5 @@
 use kfind_matcher::structured::{
-    AtomFragments, ProjectedAnalysis, ProjectedPrecision, ProjectedRecovery,
+    AtomFragments, ProjectedAnalysis, ProjectedMatch, ProjectedPrecision, ProjectedRecovery,
 };
 use kfind_query::PhraseMatch;
 
@@ -18,6 +18,17 @@ pub(super) fn retained_bytes(record: &SearchRecord) -> usize {
             nested_bytes(atoms, fragment_bytes)
         })
         + nested_bytes(&line.evidence, evidence_bytes)
+}
+
+pub(super) fn projected_bytes(matched: &ProjectedMatch) -> usize {
+    size_of::<ProjectedMatch>()
+        + phrase_bytes(&matched.routed.matched)
+        + vector_bytes(&matched.routed.query_atom_indices)
+        + vector_bytes(&matched.fragments)
+        + nested_bytes(&matched.atoms, fragment_bytes)
+        + nested_bytes(&matched.recoveries, recovery_bytes)
+        + nested_bytes(&matched.precision, precision_bytes)
+        + nested_bytes(&matched.alternatives, alternate_bytes)
 }
 
 fn vector_bytes<T>(values: &Vec<T>) -> usize {
