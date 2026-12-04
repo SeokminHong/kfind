@@ -184,7 +184,9 @@ where
         input_options.capture_records = false;
     }
     let matcher = matcher.into();
-    let mut stdin_searcher = InputSearcher::new(input_options).map_err(SearchRunError::Input)?;
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let mut stdin_searcher = InputSearcher::cancellable(input_options, Arc::clone(&cancelled))
+        .map_err(SearchRunError::Input)?;
     let (file_paths, search_stdin) = split_paths(&config.paths);
     let walker = (!file_paths.is_empty())
         .then(|| build_walker(&file_paths, &config.walk))
@@ -202,6 +204,7 @@ where
                 walker,
                 search_stdin,
                 worker_threads,
+                cancelled,
             },
             callback,
         );
@@ -209,8 +212,6 @@ where
     let capacity = config.execution.channel_capacity.max(1);
     let streams = FileChannels::new(capacity);
     let (sender, receiver) = bounded::<WorkerEvent>(capacity);
-    let cancelled = Arc::new(AtomicBool::new(false));
-
     thread::scope(|scope| {
         let writer_cancelled = Arc::clone(&cancelled);
         let execution = config.execution;
@@ -326,23 +327,24 @@ fn run_walker(
             let sender = sender.clone();
             let cancelled = Arc::clone(&cancelled);
             let initialization_error_sent = Arc::clone(&initialization_error_sent);
-            let mut searcher = match InputSearcher::new(input_options) {
-                Ok(searcher) => Some(searcher),
-                Err(error) => {
-                    if !initialization_error_sent.swap(true, Ordering::AcqRel) {
-                        send_worker_event(
-                            &sender,
-                            &cancelled,
-                            WorkerEvent::Issue(SearchIssue {
-                                kind: SearchIssueKind::Input,
-                                path: None,
-                                message: error.to_string(),
-                            }),
-                        );
+            let mut searcher =
+                match InputSearcher::cancellable(input_options, Arc::clone(&cancelled)) {
+                    Ok(searcher) => Some(searcher),
+                    Err(error) => {
+                        if !initialization_error_sent.swap(true, Ordering::AcqRel) {
+                            send_worker_event(
+                                &sender,
+                                &cancelled,
+                                WorkerEvent::Issue(SearchIssue {
+                                    kind: SearchIssueKind::Input,
+                                    path: None,
+                                    message: error.to_string(),
+                                }),
+                            );
+                        }
+                        None
                     }
-                    None
-                }
-            };
+                };
             Box::new(move |entry| {
                 if cancelled.load(Ordering::Acquire) {
                     return WalkState::Quit;

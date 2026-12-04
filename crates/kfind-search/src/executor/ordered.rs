@@ -45,6 +45,7 @@ pub(super) struct OrderedExecution<R> {
     pub walker: Option<WalkParallel>,
     pub search_stdin: bool,
     pub worker_threads: usize,
+    pub cancelled: Arc<AtomicBool>,
 }
 
 pub(super) fn execute<R, F>(
@@ -64,14 +65,13 @@ where
         walker,
         search_stdin,
         worker_threads,
+        cancelled,
     } = execution;
     let sources = collect_sources(walker, search_stdin);
     let mut stdin = Some(stdin);
     let capacity = execution_options.channel_capacity.max(1);
     let streams = FileChannels::new(capacity);
     let (sender, receiver) = bounded::<WorkerEvent>(capacity);
-    let cancelled = Arc::new(AtomicBool::new(false));
-
     thread::scope(|scope| {
         let writer_cancelled = Arc::clone(&cancelled);
         execution_options.order = ResultOrder::Unspecified;
@@ -83,8 +83,7 @@ where
             let jobs = job_receiver.clone();
             let matcher = matcher.clone();
             let cancelled = Arc::clone(&cancelled);
-            workers
-                .push(scope.spawn(move || run_worker(jobs, &matcher, input_options, &cancelled)));
+            workers.push(scope.spawn(move || run_worker(jobs, &matcher, input_options, cancelled)));
         }
         drop(job_receiver);
 
@@ -206,9 +205,9 @@ fn run_worker(
     jobs: Receiver<FileJob>,
     matcher: &super::SearchProgram,
     input_options: InputOptions,
-    cancelled: &AtomicBool,
+    cancelled: Arc<AtomicBool>,
 ) {
-    let mut searcher = match InputSearcher::new(input_options) {
+    let mut searcher = match InputSearcher::cancellable(input_options, Arc::clone(&cancelled)) {
         Ok(searcher) => searcher,
         Err(error) => {
             for job in jobs {
@@ -217,7 +216,7 @@ fn run_worker(
                     path: Some(job.path),
                     message: error.to_string(),
                 };
-                job.sender.send(cancelled, FileMessage::Issue(issue));
+                job.sender.send(&cancelled, FileMessage::Issue(issue));
             }
             return;
         }
@@ -229,13 +228,13 @@ fn run_worker(
         }
         let FileJob { path, sender } = job;
         let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            searcher.search_path_stream(matcher, &path, |record| sender.record(cancelled, record))
+            searcher.search_path_stream(matcher, &path, |record| sender.record(&cancelled, record))
         }));
         let message = match result {
             Ok(Ok(result)) => FileMessage::Finished(result),
             Ok(Err(error)) => FileMessage::Issue(SearchIssue::input(path, &error)),
             Err(payload) => FileMessage::Issue(SearchIssue::worker_panic(Some(path), payload)),
         };
-        sender.send(cancelled, message);
+        sender.send(&cancelled, message);
     }
 }
