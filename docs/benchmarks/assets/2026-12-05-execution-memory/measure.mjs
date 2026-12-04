@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
+const [baseline, candidate, resources] = process.argv.slice(2, 5).map(path => resolve(path));
+const kind = process.argv[5] ?? 'detail';
+const rounds = Number(process.argv[6] ?? 6);
+const levels = (process.argv[7] ?? '4').split(',').map(Number);
+const directory = mkdtempSync(join(tmpdir(), 'kfind-execution-memory-'));
+const builds = [['baseline', baseline], ['candidate', candidate]];
+const digest = value => createHash('sha256').update(value).digest('hex');
+
+async function measure(binary, args, input, keepText) {
+  const start = performance.now();
+  const child = spawn('/usr/bin/time', ['-l', binary, ...args], {
+    cwd: directory,
+    stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+  });
+  const finished = once(child, 'close');
+  const hash = createHash('sha256');
+  let bytes = 0;
+  let firstMs;
+  let diagnostics = '';
+  let stdout = '';
+  child.stdout.on('data', chunk => {
+    firstMs ??= performance.now() - start;
+    bytes += chunk.length;
+    hash.update(chunk);
+    if (keepText) stdout += chunk;
+  });
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => { diagnostics += chunk; });
+  if (input) await pipeline(Readable.from(input), child.stdin);
+  const [exit, signal] = await finished;
+  assert.equal(signal, null);
+  return {
+    exit, firstMs, totalMs: performance.now() - start, bytes, sha256: hash.digest('hex'),
+    rss: Number(diagnostics.match(/(\d+)\s+maximum resident set size/)?.[1]),
+    diagnostics: diagnostics.split('\n').filter(line => /^(kfind|error):/.test(line)),
+    ...(keepText ? { stdout } : {}),
+  };
+}
+
+async function compare(workload, args, input, keepText) {
+  let expected;
+  for (let round = 0; round < rounds; round += 1) {
+    for (const [build, binary] of round % 2 ? builds.toReversed() : builds) {
+      const result = await measure(binary, args, input, keepText);
+      const { exit, bytes, sha256, diagnostics } = result;
+      const contract = { exit, bytes, sha256, diagnostics };
+      expected ??= contract;
+      console.log(JSON.stringify({ workload, round, build, ...result }));
+      if (kind !== 'scaling') assert.deepEqual(contract, expected);
+    }
+  }
+}
+
+try {
+  if (kind === 'literal') {
+    const row = `${'z'.repeat(1023)}\n`;
+    const chunk = Buffer.from(`left\nright\n${row.repeat(1023)}${'z'.repeat(1012)}\n`);
+    assert.equal(chunk.length, 1024 ** 2);
+    const chunks = Array.from({ length: 256 }, () => chunk);
+    const hash = createHash('sha256');
+    chunks.forEach(chunk => hash.update(chunk));
+    await compare({ kind, bytes: 256 * chunk.length, sha256: hash.digest('hex') },
+      ['--raw', '--literal', '--count', '--', 'left\nright', '-'], chunks, true);
+  } else {
+    assert(kind === 'detail' || kind === 'scaling');
+    const unit = '**권핟**을 검증했다. ';
+    for (const mib of levels) {
+      const source = unit.repeat(Math.floor(mib * 1024 ** 2 / Buffer.byteLength(unit)));
+      writeFileSync(join(directory, 'dense.md'), source);
+      for (const scope of ['auto', 'text']) {
+        await compare({ kind, mib, scope, bytes: Buffer.byteLength(source), sha256: digest(source) },
+          ['--data-dir', resources, ...(scope === 'text' ? ['--text'] : []), '--fuzzy', '--precise',
+            kind === 'detail' ? '--json' : '--count', '--', 'n:권한 v:검증하다', 'dense.md'], undefined, kind !== 'detail');
+      }
+    }
+  }
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}

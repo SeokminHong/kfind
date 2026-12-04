@@ -71,11 +71,11 @@ The CLI flushes the first result record to the output stream immediately.
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
-Auto and Text bound input to one Markdown parser invocation. An oversized region that cannot be split into
-independent batches is divided at blank lines or confirmed sentence endings when possible. Auto holds the
-presentation matches for one local region at a time and merges them with matches from the full physical
-source. The result records a presentation limit when constructs or references across regions may require
-further interpretation. The parser budget is separate from decoded source and results collected by the caller.
+Auto and Text estimate parsing costs from source bytes and delimiter density before handing a region to the Markdown parser.
+Large regions use blank lines and confirmed sentence endings as preferred split points. Documents up to 4 MiB use full parsing
+when independent boundaries cannot be established. Local parsing of larger documents reports a presentation limit when
+constructs or references across regions remain unresolved. Auto tracks physical and presentation progress, merges evidence
+for coincident ranges, and releases confirmed results.
 Root fenced code blocks and HTML comments retain their state across local regions.
 Morphological verification retains position-specific data for the current word. The decoder discards each
 independent segment after the search processes it.
@@ -92,7 +92,7 @@ With recovery off, Precise verifies standard candidates as they arrive. Compound
 
 Fuzzy and Precise searches in Raw and plain identity regions advance by verified candidate starts and recovery anchors. Once both sides have the verifier's full analysis reach, the search retains its count and diagnostics while the decoder releases earlier source bytes. If a NUL byte invalidates the open line, the search discards its provisional data.
 
-Verification can also batch at logical line breaks established by presentation processing. Results and evidence from each batch use absolute source offsets and source fragments. On long single lines, Auto Fuzzy and Precise use the Raw verification frontier to prepare physical matches in batches and merge them as presentation results arrive. [Recovery and precision measurements on formatted input](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-projected-verification-batches.md)
+Verification uses logical line breaks and the verifier's required lookaround on long projected lines. Results and evidence from each batch use absolute source offsets and source fragments. [Recovery and precision measurements on formatted input](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-projected-verification-batches.md)
 
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 
@@ -100,6 +100,6 @@ The JSON Lines writer serializes confirmed spans and detailed evidence in batche
 
 ## Performance-metric boundaries [#metric-boundaries]
 
-Parallel file-output queues share a 4 MiB budget for records and their owned source bytes, match ranges, and evidence. When a record would exceed the available queue budget, the worker waits for the writer to receive it directly. Each worker can have one such transfer pending. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
+Native execution allocates worker workspace and up to 4 MiB of output queue capacity from a default 64 MiB budget. When the queue fills, each worker can hold one pending record for direct delivery to the writer. Peak RSS includes shared search resources, query plans, and resident allocator and runtime costs. Caller-owned results and source or intermediate data written to temporary files are accounted for separately. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
 
 Startup, lexicon load, query compile, filesystem walk, scan, verification, and output are separate workloads. Fixture [cases/s](/reference/glossary#throughput) is not corpus throughput. A 1 GiB literal scan does not measure morphology quality or component initialization. Latency, throughput, RSS, and program count retain their own units.

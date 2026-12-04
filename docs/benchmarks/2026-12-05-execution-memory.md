@@ -1,0 +1,88 @@
+# 실행 작업 공간과 점진적 검색 평가
+
+감사 기준은 `07183a129467bd798ea3a2149247031ba37920a4`입니다. Apple M1 Max,
+macOS 26.6.2, Rust 1.97.0, Node.js 26.11.1에서 기준과 개발 중 후보의
+`cargo build --locked --release -p kfind-cli` 산출물을 비교했습니다. 양쪽에
+[동일한 형태 리소스](2026-12-04-input-regions.md)를 사용했습니다.
+최대 RSS는 `/usr/bin/time -l`의 프로세스 최대 상주 크기입니다.
+
+## 최대 상주 메모리와 전체 반환
+
+각 빌드를 한 번 예열한 다음 다섯 번 순서를 바꿔 실행했습니다. 표는 중앙값입니다.
+실행 시간은 다른 검증과 겹친 구간의 관측을 포함합니다. 같은 입력의 출력 바이트,
+SHA-256과 종료 상태를 비교했습니다.
+
+| 워크로드 | 기준 최대 RSS (MiB) | 후보 최대 RSS (MiB) | 후보 첫 출력 (ms) | 후보 전체 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 256 MiB 여러 줄 Raw Literal count | 265.88 | 8.41 | 216.50 | 218.63 |
+| 4 MiB 밀집 Auto Fuzzy+Precise 상세 JSON | 191.80 | 125.91 | 11,538.78 | 12,007.41 |
+| 4 MiB 밀집 Text Fuzzy+Precise 상세 JSON | 185.72 | 108.19 | 6,418.82 | 6,730.63 |
+
+![워크로드별 최대 RSS 중앙값](assets/2026-12-05-execution-memory/peak-rss.svg)
+
+여러 줄 Literal은 양쪽 모두 256개 묶음을 집계했습니다. 4 MiB Auto는
+689,580,999바이트, Text는 459,617,862바이트의 JSON Lines와 종료 코드 0이
+각각 일치했습니다. 동일한 8 MiB Raw Precise 입력에서 116,508개 구와 233,016개
+atom의 순서와 범위를 검증했습니다. JSON Lines 279,427,186바이트와 첫 진단
+`verification-limit`가 일치했으며 최대 RSS는 85.42 → 85.11 MiB였습니다.
+256 MiB Text HTML 주석 JSON은 64.67 → 64.52 MiB였습니다. 정렬한 대형 줄 JSON의
+1·2·4·8작업자 후보는 각각 65.58·66.09·66.56·68.20 MiB였으며, 전체 레코드
+해시는 기준과 일치했습니다.
+
+[Literal 원시 관측](assets/2026-12-05-execution-memory/literal.jsonl) ·
+[밀집 상세 원시 관측](assets/2026-12-05-execution-memory/detail.jsonl)
+
+## 크기 증가와 작업 공간 적용 범위
+
+같은 밀집 Markdown의 count를 크기별로 단회 실행했습니다. 16 MiB 이상에서
+감사 기준은 `presentation-limit`를 반환했습니다. 후보는 균형이 맞는 강조와
+문장 끝으로 배치의 독립성을 확인한 구간에서 정상 완료했습니다. 양쪽 count는 모두
+1이었습니다. 64 MiB Auto 후보는 디코더가 원문을 보유하는 동안 최대 RSS가
+176.56 MiB에 도달했습니다.
+
+| 입력 (MiB) | Auto 최대 RSS 기준 → 후보 (MiB) | Text 최대 RSS 기준 → 후보 (MiB) |
+| ---: | ---: | ---: |
+| 1 | 124.28 → 107.36 | 114.27 → 99.61 |
+| 4 | 186.25 → 111.05 | 174.67 → 98.36 |
+| 16 | 128.13 → 120.03 | 114.41 → 98.75 |
+| 64 | 174.19 → 176.56 | 167.48 → 97.73 |
+
+[크기별 원시 관측](assets/2026-12-05-execution-memory/scaling.jsonl) ·
+[최상위 HTML 주석](assets/2026-12-05-execution-memory/root-comment.json) ·
+[정렬 병렬 출력](assets/2026-12-05-execution-memory/ordered.json) ·
+[밀집 Raw Precise](assets/2026-12-05-execution-memory/raw-precise.json)
+
+64 MiB 작업 공간 배분은 작업자 수, Markdown 파서의 지역 비용 추정과 출력
+대기열 몫을 조절합니다. 미확정 디코딩 구간, 연속 주석의 표현 자료, 개별 결과의
+최대 증거 크기에는 추가 계측과 상한 적용이 필요합니다. 기준에서 완전히 파싱한 긴
+인라인 링크를 지역 경계에서 자르면 링크 목적지가 Text 결과로 나옵니다. 독립성을
+확인할 수 없는 기존 4 MiB 파싱 범위에는 전체 해석을 유지해 이 반환 차이를 막습니다.
+이 조건에서는 파서의 실제 할당을 작업 공간 목표 안으로 제한하는 작업이 남습니다.
+
+## 반환 회귀
+
+고정 검색 12,408건에서 전체 반환 해시와 검증 상태, 원래 정답과 계약 보정 지표가
+일치했습니다. 독립 두벌식은 오류 2,610건과 정상 12건의 전체 범위와 평가 결과가
+일치했습니다. 자연 교정 66건의 세 정책 출력도 비교했습니다. 현재 재현 가능한 지역
+입력 5,040개의 좌표 해시는 `d0575fb305b51faf1b2c493d7ddd396aa974b2dbdd3179d2aef27ccd9efcd189`입니다.
+지역 입력은 [현재 평가 조합](assets/2026-12-04-input-regions/locality.mjs)을 사용했습니다.
+
+복합 Markdown 46,001개는 파일, stdin, 형식 힌트 유무를 달리한 Node WASM 입력에서
+UTF-8 좌표와 원문 조각이 일치했습니다. Raw와 Auto에서 1,000,001개를 일반 출력과
+설명, JSON Lines로 열거했습니다. 느린 소비자로 정렬 파일 여덟 개의 전체 출력과 원문
+보존을 대조했습니다. 파일과 stdin의 범위·인코딩·출력 조합 48개가 일치했고 임시 파일을
+열 수 없는 경우 입력 오류를 반환했습니다. 이 보고서의 비교에는 개발 중 산출물이 포함됩니다.
+
+[1,000,001개 결과의 원시 관측](assets/2026-12-05-execution-memory/enumeration.json)
+
+## 재현
+
+```sh
+node docs/benchmarks/assets/2026-12-05-execution-memory/measure.mjs BASELINE CANDIDATE RESOURCE_DIR literal 6
+node docs/benchmarks/assets/2026-12-05-execution-memory/measure.mjs BASELINE CANDIDATE RESOURCE_DIR detail 6
+node docs/benchmarks/assets/2026-12-05-execution-memory/measure.mjs BASELINE CANDIDATE RESOURCE_DIR scaling 1 1,4,16,64
+node docs/benchmarks/assets/2026-12-05-execution-memory/render-rss.mjs
+node docs/benchmarks/assets/root-html-comment.mjs BASELINE CANDIDATE RESOURCE_DIR
+node docs/benchmarks/assets/dense-precision-json.mjs BASELINE CANDIDATE RESOURCE_DIR enumerate
+node docs/benchmarks/assets/2026-12-04-output-handoff/measure.mjs BASELINE CANDIDATE RESOURCE_DIR wide
+```
