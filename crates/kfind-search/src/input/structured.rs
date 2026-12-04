@@ -84,6 +84,7 @@ pub(super) fn search(
                 at,
                 format,
                 state.position.tail_line == OpenLine::Counted,
+                options.stop_after_first_match,
             )
         {
             match progress {
@@ -95,7 +96,10 @@ pub(super) fn search(
                     discard,
                     next_start,
                     matched,
+                    verification,
                 } => {
+                    state.position.pending_verification =
+                        state.position.pending_verification.max(verification);
                     if matched && options.stop_after_first_match {
                         confirmed = true;
                     } else {
@@ -210,8 +214,11 @@ pub(super) fn search(
     result.binary_byte_offset = binary_offset;
     if binary_offset.is_some() {
         result.progress.enumeration = SearchEnumeration::Stopped;
-        if bytes.is_empty() && state.position.tail_line == OpenLine::Counted {
-            result.matching_lines -= 1;
+        if bytes.is_empty() {
+            if state.position.tail_line == OpenLine::Counted {
+                result.matching_lines -= 1;
+            }
+            state.position.pending_verification = Default::default();
         }
     }
     let source = match std::str::from_utf8(&bytes) {
@@ -272,6 +279,7 @@ struct BatchPosition {
     tail_line: OpenLine,
     raw_start: usize,
     prefix_probe_deferred: bool,
+    pending_verification: kfind_matcher::SearchStatus,
 }
 
 #[derive(Default)]
@@ -305,8 +313,15 @@ fn search_decoded(
 ) -> bool {
     let InputBatch { source, view, more } = batch;
     let position = &mut state.position;
-    let diagnostics = SearchDiagnostics::default();
     let format = view.at(position.bytes);
+    let diagnostics = if !options.capture_records
+        && position.raw_start > position.bytes
+        && format.uses_raw_source(matcher.standard().plan().explicit_literal)
+    {
+        SearchDiagnostics::with_verification_starts(position.raw_start..usize::MAX)
+    } else {
+        SearchDiagnostics::default()
+    };
     if !options.capture_records {
         let mut matched_line_end = if position.tail_line != OpenLine::Unmatched {
             source.find('\n').map_or(source.len(), |offset| offset + 1)
@@ -359,6 +374,11 @@ fn search_decoded(
             } else {
                 OpenLine::Covered
             };
+        let status = if !more || source.contains('\n') {
+            status.max(std::mem::take(&mut position.pending_verification))
+        } else {
+            status
+        };
         result.progress.observe_verification(status, &diagnostics);
         if !finished {
             result.progress.enumeration = SearchEnumeration::Limited;
