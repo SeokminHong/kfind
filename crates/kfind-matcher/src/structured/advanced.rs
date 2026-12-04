@@ -122,6 +122,35 @@ impl AdvancedSearch {
         let complete =
             view.visit_advanced_batches(source, matcher.plan().explicit_literal, |region| {
                 #[cfg(feature = "contextual-evidence")]
+                if self.precise
+                    && let Some(evaluated) = matcher.visit_canonical_precision(
+                        region.text(),
+                        self.frames.as_deref(),
+                        details,
+                        |matched, evidence| {
+                            let mut physical = region.project_match(RoutedMatch {
+                                query_atom_indices: (0..matched.atoms.len()).collect(),
+                                matched,
+                            });
+                            if let Some(evidence) = evidence {
+                                physical
+                                    .precision
+                                    .push(region.project_precision(0, evidence));
+                            }
+                            emit(physical)
+                        },
+                    )
+                {
+                    let (complete, verification) =
+                        evaluated.unwrap_or((true, SearchStatus::Unsupported));
+                    status = status.max(verification);
+                    return if complete {
+                        ControlFlow::Continue(())
+                    } else {
+                        ControlFlow::Break(())
+                    };
+                }
+                #[cfg(feature = "contextual-evidence")]
                 let mut precision =
                     (details && self.precise).then(crate::robust::PrecisionObservations::new);
                 #[cfg(feature = "contextual-evidence")]

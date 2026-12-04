@@ -69,6 +69,50 @@ enum Refinement {
 }
 
 impl RobustMatcher {
+    pub(crate) fn skips_recovery(&self) -> bool {
+        matches!(self.recovery, super::RecoveryPlanState::Skipped)
+    }
+
+    pub(crate) fn canonical_precision_resolver(&self) -> Option<ConstraintResolver> {
+        self.component
+            .as_ref()
+            .cloned()
+            .map(ConstraintResolver::new)
+    }
+
+    pub(crate) fn canonical_candidate_verifier<'a>(
+        &'a self,
+        text: &'a str,
+        resolver: Option<&'a ConstraintResolver>,
+        frames: Option<&'a PredicateFrames>,
+    ) -> Result<
+        impl FnMut(&kfind_query::VerifiedSpan) -> (bool, RecoverySearchStatus) + 'a,
+        ContextualQueryError,
+    > {
+        self.matcher
+            .contextual_candidate_verifier(text, resolver, frames)
+    }
+
+    pub(crate) fn visit_canonical_precision(
+        &self,
+        input: &str,
+        frames: Option<&PredicateFrames>,
+        details: bool,
+        emit: impl FnMut(PhraseMatch, Option<PrecisionObservation>) -> bool,
+    ) -> Option<Result<(bool, RecoverySearchStatus), ContextualQueryError>> {
+        if !self.skips_recovery() {
+            return None;
+        }
+        let resolver = self.canonical_precision_resolver();
+        Some(self.matcher.visit_contextual_precision(
+            input,
+            resolver.as_ref(),
+            frames,
+            details,
+            emit,
+        ))
+    }
+
     /// Applies syntax precision, adding frame checks when the caller supplies the resource.
     pub fn find_all_precision(
         &self,
