@@ -8,13 +8,23 @@ import { join, resolve } from "node:path";
 const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
 assert(baseline && candidate && resources, "usage: node precise-candidate-stream.mjs BASELINE CANDIDATE RESOURCES");
 const settled = process.argv[5] === "settled";
+const largeRecovery = process.argv[5] === "settled-recovery-large";
+const recovery = process.argv[5] === "settled-recovery" || largeRecovery;
 const directory = mkdtempSync(join(tmpdir(), "kfind-precise-"));
 const unit = "사용자가 입력을 검증했다 ";
 const compound = "n:사용자 v:검증하다";
-const builds = [["baseline", baseline], ["candidate", candidate]];
+const builds = largeRecovery ? [["candidate", candidate]] : [["baseline", baseline], ["candidate", candidate]];
 const observations = [];
 try {
-  for (const [mib, scope, query] of settled ? [
+  for (const [mib, scope, query] of largeRecovery ? [
+    [64, "--raw", compound],
+    [256, "--raw", compound],
+  ] : recovery ? [
+    [1, "--raw", compound],
+    [4, "--raw", compound],
+    [8, "--raw", compound],
+    [16, "--raw", compound],
+  ] : settled ? [
     [8, "--raw", compound],
     [16, "--raw", compound],
     [64, "--raw", compound],
@@ -37,7 +47,7 @@ try {
         const start = performance.now();
         const { status, stdout, stderr, error } = spawnSync(
           "/usr/bin/time",
-          ["-l", binary, "--data-dir", resources, ...(scope ? [scope] : []), "--precise", "--count", "--", query, path],
+          ["-l", binary, "--data-dir", resources, ...(scope ? [scope] : []), ...(recovery ? ["--fuzzy"] : []), "--precise", "--count", "--", query, path],
           { encoding: "utf8" },
         );
         const ms = performance.now() - start;
@@ -51,7 +61,7 @@ try {
       }
     }
     observations.push({
-      mib, scope, query, sourceBytes: source.length,
+      mib, scope, query, ...(recovery ? { fuzzy: true } : {}), sourceBytes: source.length,
       sourceSha256: createHash("sha256").update(source).digest("hex"),
       runs,
     });

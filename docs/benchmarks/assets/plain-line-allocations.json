@@ -1,0 +1,29 @@
+{
+  "inputBytes": 268435456,
+  "inputSha256": "092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672",
+  "liveAllocations": [
+    {
+      "bytes": 268451840,
+      "stack": "grep_searcher::core::match_by_line / kfind_search::input::MatchSink"
+    },
+    {
+      "bytes": 37322752,
+      "stack": "kfind_cli::run::load_component_resource"
+    },
+    {
+      "bytes": 7602176,
+      "stack": "kfind_query::lexicons::Lexicons::load_full_pos / kfind_data::binary::decode_pos_lexicon"
+    },
+    {
+      "bytes": 5603328,
+      "stack": "kfind_query::lexicons::Lexicons::load_full_pos / kfind_data::binary::decode_pos_lexicon"
+    }
+  ],
+  "vmmap": [
+    "Physical footprint:         730.3M",
+    "Physical footprint (peak):  730.6M",
+    "MALLOC_LARGE                     304.2M   304.2M   304.2M       0K       0K       0K       0K        6         see MALLOC ZONE table below",
+    "MALLOC_LARGE (empty)              49.8M    49.8M    49.8M       0K       0K       0K       0K        2         see MALLOC ZONE table below",
+    "MALLOC_REALLOC (empty)           364.5M   364.5M   364.5M       0K       0K       0K       0K        4         see MALLOC ZONE table below"
+  ]
+}
