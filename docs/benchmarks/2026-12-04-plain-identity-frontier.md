@@ -28,6 +28,27 @@ Text의 기준 빌드는 표현 경계가 미확정임을 표시했습니다. �
 되살리지 않고, 뒤 구간의 표현 일치도 보존했습니다. NUL로 중단된 마지막 행의
 집계와 NUL 위치도 비교했습니다.
 
+## 대용량과 병렬 실행
+
+같은 원문을 약 256 MiB 파일로 늘려 후보 빌드에서 범위마다 한 번 실행했습니다.
+Auto는 0줄과 종료 코드 1을 반환했고 최대 RSS는 64.38 MiB였습니다.
+Text는 1줄과 종료 코드 0을 반환했고 최대 RSS는 65.20 MiB였습니다.
+
+16 MiB Text 원문을 8개 경로로 열어 작업자 수별로 한 번씩 실행했습니다.
+각 실행은 파일마다 한 줄을 집계했고 종료 코드 0을 반환했습니다.
+
+| 작업자 | 전체 시간 (ms) | 최대 RSS (MiB) |
+| ---: | ---: | ---: |
+| 1 | 2,617.56 | 64.89 |
+| 2 | 1,375.01 | 65.05 |
+| 4 | 727.99 | 65.48 |
+| 8 | 414.32 | 66.69 |
+
+Raw Fuzzy + Precise의 음성 입력은 빈 파일에서 82.08 MiB, 4 MiB에서
+86.97 MiB, 8 MiB에서 93.14 MiB였습니다. 세 입력 모두 일치 0줄을 반환했습니다.
+이 경로는 밀집 후보의 복구와 검증을 위해 열린 영역을 유지합니다.
+[대용량, 병렬, 고급 검색의 단회 관측](assets/2026-12-04-local-delimiters/identity-frontier-audit.json)
+
 ## 재현
 
 ```sh
@@ -35,3 +56,7 @@ scripts/benchmark-run.sh run --name plain-identity-frontier -- \
   python3 docs/benchmarks/assets/2026-12-04-local-delimiters/identity_frontier.py \
   BASELINE CANDIDATE RESOURCE_DIR
 ```
+
+대용량과 고급 검색은 동일 원문을 해당 크기까지 반복한 파일을 입력으로 전달하고
+`/usr/bin/time -l`로 측정합니다. 병렬 검증에서는 16 MiB Text 파일을 하드 링크로
+8개 경로에 두고 `--threads 1`, `2`, `4`, `8`을 각각 사용합니다.

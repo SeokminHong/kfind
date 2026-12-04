@@ -1,0 +1,119 @@
+{
+  "file256": [
+    {
+      "label": "negative-auto",
+      "mib": 256,
+      "bytes": 268435440,
+      "sha256": "50697dd217674c499370bcea671e860edb03a5e952597977679cc2fd82fb05ba",
+      "query": "n:사용자",
+      "flags": [],
+      "count": 0,
+      "status": 1,
+      "diagnostics": [],
+      "ms": 33989.085792,
+      "rss": 67502080
+    },
+    {
+      "label": "unbroken-text",
+      "mib": 256,
+      "bytes": 268435440,
+      "sha256": "5aa9fed45b77ac91f2b0369066965601bd834972a461e3b327e84dce18cf2294",
+      "query": "n:사용자 v:검증하다",
+      "flags": [
+        "--text"
+      ],
+      "count": 1,
+      "status": 0,
+      "diagnostics": [],
+      "ms": 5299.038874999998,
+      "rss": 68370432
+    }
+  ],
+  "parallel": {
+    "bytesPerFile": 16777188,
+    "sha256": "91c4e0a57202ee958250b8ce7ef71f2067227c3d52e2a4368b549f1392269a5e",
+    "observations": [
+      {
+        "threads": 1,
+        "ms": 2617.5584160000003,
+        "rss": 68042752,
+        "count": 8,
+        "status": 0
+      },
+      {
+        "threads": 2,
+        "ms": 1375.0138339999999,
+        "rss": 68206592,
+        "count": 8,
+        "status": 0
+      },
+      {
+        "threads": 4,
+        "ms": 727.9930830000003,
+        "rss": 68665344,
+        "count": 8,
+        "status": 0
+      },
+      {
+        "threads": 8,
+        "ms": 414.32370900000024,
+        "rss": 69926912,
+        "count": 8,
+        "status": 0
+      }
+    ]
+  },
+  "advancedRaw": [
+    {
+      "label": "negative-advanced",
+      "mib": 4,
+      "bytes": 4194291,
+      "sha256": "ac5de392bb8a6ba939055cc911390e9054dff8791e19cd6a43bce80b612242c7",
+      "query": "n:사용자",
+      "flags": [
+        "--raw",
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 0,
+      "status": 1,
+      "diagnostics": [],
+      "ms": 897.727583,
+      "rss": 91193344
+    },
+    {
+      "label": "negative-advanced",
+      "mib": 8,
+      "bytes": 8388599,
+      "sha256": "5ea62951e88f5e0b9dd9d89b867500390253801aa70d3da2dd82d16d7e04e38a",
+      "query": "n:사용자",
+      "flags": [
+        "--raw",
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 0,
+      "status": 1,
+      "diagnostics": [],
+      "ms": 1739.0517920000002,
+      "rss": 97665024
+    },
+    {
+      "label": "idle-advanced",
+      "mib": 0,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "query": "n:사용자",
+      "flags": [
+        "--raw",
+        "--fuzzy",
+        "--precise"
+      ],
+      "count": 0,
+      "status": 1,
+      "diagnostics": [],
+      "ms": 66.36766699999998,
+      "rss": 86065152
+    }
+  ]
+}
