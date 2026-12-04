@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
+assert(baseline && candidate && resources, "usage: node precise-candidate-stream.mjs BASELINE CANDIDATE RESOURCES");
+const directory = mkdtempSync(join(tmpdir(), "kfind-precise-"));
+const unit = "사용자가 입력을 검증했다 ";
+const compound = "n:사용자 v:검증하다";
+const builds = [["baseline", baseline], ["candidate", candidate]];
+const observations = [];
+try {
+  for (const [mib, scope, query] of [
+    [1, "--raw", compound],
+    [4, "--raw", compound],
+    [8, "--raw", compound],
+    [16, "--raw", compound],
+    [8, "--raw", "v:검증하다"],
+    [8, null, compound],
+  ]) {
+    const source = Buffer.from(unit.repeat(Math.floor(mib * 1024 ** 2 / Buffer.byteLength(unit))));
+    const path = join(directory, "dense.txt");
+    writeFileSync(path, source);
+    const runs = { baseline: [], candidate: [] };
+    for (let round = 0; round <= 5; round += 1) {
+      for (const [label, binary] of round % 2 ? builds.toReversed() : builds) {
+        const start = performance.now();
+        const { status, stdout, stderr, error } = spawnSync(
+          "/usr/bin/time",
+          ["-l", binary, "--data-dir", resources, ...(scope ? [scope] : []), "--precise", "--count", "--", query, path],
+          { encoding: "utf8" },
+        );
+        const ms = performance.now() - start;
+        assert.ifError(error);
+        assert.equal(status, 2, stderr);
+        assert.equal(stdout, "1\n");
+        const diagnostic = stderr.split("\n")[0].replace(path, "dense.txt");
+        assert.equal(diagnostic, "kfind: dense.txt: verification-limit");
+        const rss = Number(stderr.match(/(\d+)\s+maximum resident set size/)[1]);
+        if (round) runs[label].push({ ms, rss, status, count: Number(stdout), diagnostic });
+      }
+    }
+    observations.push({
+      mib, scope, query, sourceBytes: source.length,
+      sourceSha256: createHash("sha256").update(source).digest("hex"),
+      runs,
+    });
+  }
+  console.log(JSON.stringify(observations, null, 2));
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}
