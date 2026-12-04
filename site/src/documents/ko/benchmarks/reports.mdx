@@ -1,4 +1,5 @@
 import inputRegionRss from '../../../../../docs/benchmarks/assets/2026-12-04-input-regions/single-line-rss-ko.svg';
+import sentenceRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-delimiters/sentences-rss.svg';
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-ko.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency.svg';
 
@@ -96,6 +97,12 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
 ## 밀집 단일 행의 조기 종료 [#dense-first-match]
 
 32 MiB의 밀집 단일 행에서 Auto quiet가 첫 일치를 확인하기까지 읽은 입력은 33,554,412바이트에서 73,728바이트로 줄었습니다. 같은 입력의 Raw count는 한 줄을 반환했고 최대 RSS는 101.09 MiB에서 63.47 MiB로 줄었습니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-local-delimiters.md)
+
+## 밀집 평문 행의 문장 단위 집계 [#dense-sentence-count]
+
+16·32 MiB 밀집 단일 행에서 두 빌드가 각각 한 줄을 집계했습니다. Text는 평문 문장 경계의 확인을 마치고 종료 코드 0을 반환했습니다. 회색은 기준, 초록색은 후보의 최대 RSS 중앙값입니다. [측정 조건과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-plain-sentence-stream.md)
+
+<img src={sentenceRss} width="640" height="290" style={{ width: '100%', maxWidth: 640, height: 'auto' }} alt="16·32 MiB 밀집 단일 행에서 Auto와 Text 집계의 최대 RSS 비교" />
 
 ## 원시 관측의 범위 [#retention]
 
