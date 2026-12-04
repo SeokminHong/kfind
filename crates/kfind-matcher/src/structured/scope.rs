@@ -121,6 +121,9 @@ impl InputView {
     ) -> ControlFlow<B> {
         const TARGET_BYTES: usize = 64 * 1024;
         self.visit(source, literal, |region| {
+            if self.line_local && region.text().is_empty() {
+                return ControlFlow::Continue(());
+            }
             if !self.line_local || region.text().len() < TARGET_BYTES {
                 return visit(region);
             }
