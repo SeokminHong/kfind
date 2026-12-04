@@ -44,7 +44,7 @@ fn match_line(line_number: u64, bytes: &[u8]) -> SearchLine {
         kind: SearchLineKind::Match,
         line_number: Some(line_number),
         absolute_byte_offset: 0,
-        bytes: bytes.to_vec(),
+        source: bytes.to_vec().into(),
         matches: vec![matched_span(start..start + "걸어".len())],
         query_atom_indices: Vec::new(),
         atom_fragments: Vec::new(),
@@ -70,7 +70,7 @@ fn standard_output_supports_prefixes_columns_context_and_safe_text() {
             kind: SearchLineKind::BeforeContext,
             line_number: Some(1),
             absolute_byte_offset: 0,
-            bytes: b"before\x1b\t\n".to_vec(),
+            source: b"before\x1b\t\n".to_vec().into(),
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
@@ -179,7 +179,7 @@ fn json_uses_base64_for_non_utf8_text() {
         kind: SearchLineKind::Match,
         line_number: Some(1),
         absolute_byte_offset: 0,
-        bytes: b"\xff\x1b\n".to_vec(),
+        source: b"\xff\x1b\n".to_vec().into(),
         matches: Vec::new(),
         query_atom_indices: Vec::new(),
         atom_fragments: Vec::new(),
@@ -410,12 +410,85 @@ fn args_resolve_auto_color_and_filename_policy() {
 }
 
 #[test]
+fn spilled_source_keeps_utf8_base64_columns_and_highlights_across_reads() {
+    let plan = query_plan();
+    let matcher = kfind_search::SearchProgram::from(Arc::new(
+        kfind_matcher::MorphMatcher::new(Arc::new(plan.clone())).unwrap(),
+    ));
+    let hit = "걸어";
+    for valid in [true, false] {
+        let mut input = vec![b'a'; 64 * 1024 - 1];
+        input.push(b' ');
+        input.extend_from_slice(hit.as_bytes());
+        input.extend_from_slice(b" \t");
+        input.resize(3 * 64 * 1024 - 1, b'x');
+        input.extend_from_slice("한".as_bytes());
+        if !valid {
+            input.extend_from_slice(&[0xff, 0x80]);
+        }
+        let expected = input.clone();
+        input.extend_from_slice(b"\r\n");
+        let file = kfind_search::search_reader(
+            &matcher,
+            PathBuf::from("source.txt"),
+            input.as_slice(),
+            kfind_search::InputOptions::default(),
+        )
+        .unwrap();
+        assert_eq!(file.matched_spans, Some(1));
+        let mut json = Vec::new();
+        super::json::write_file(
+            &mut json,
+            &file,
+            &plan,
+            OutputOptions {
+                column: true,
+                ..OutputOptions::default()
+            },
+        )
+        .unwrap();
+        let value: Value = serde_json::from_slice(&json).unwrap();
+        assert_eq!(value["spans"][0]["surface"], hit);
+        assert_eq!(value["column"], 64 * 1024 + 1);
+        if valid {
+            assert_eq!(value["text"].as_str().unwrap().as_bytes(), expected);
+        } else {
+            use base64::Engine as _;
+            assert_eq!(
+                value["text_base64"],
+                base64::engine::general_purpose::STANDARD.encode(&expected)
+            );
+        }
+        let mut text = Vec::new();
+        super::text::write_standard(
+            &mut text,
+            &file,
+            &plan,
+            OutputOptions {
+                color: ResolvedColor::Enabled,
+                ..OutputOptions::default()
+            },
+            false,
+        )
+        .unwrap();
+        let text = std::str::from_utf8(&text).unwrap();
+        assert!(text.contains(&format!(" \x1b[1;31m{hit}\x1b[0m \\t")));
+        assert!(text.ends_with(if valid { "한\n" } else { "한\\xFF\\x80\n" }));
+    }
+}
+
+#[test]
 fn broken_pipe_is_reported_without_hiding_its_kind() {
-    struct BrokenWriter;
+    struct BrokenWriter(usize);
 
     impl Write for BrokenWriter {
-        fn write(&mut self, _buffer: &[u8]) -> io::Result<usize> {
-            Err(io::Error::new(io::ErrorKind::BrokenPipe, "closed"))
+        fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
+            if self.0 == 0 {
+                return Err(io::Error::new(io::ErrorKind::BrokenPipe, "closed"));
+            }
+            let consumed = self.0.min(buffer.len());
+            self.0 -= consumed;
+            Ok(consumed)
         }
 
         fn flush(&mut self) -> io::Result<()> {
@@ -427,9 +500,9 @@ fn broken_pipe_is_reported_without_hiding_its_kind() {
         vec![SearchRecord::Line(match_line(1, "걸어\n".as_bytes()))],
         1,
     );
-    for mode in [OutputMode::Count, OutputMode::JsonLines] {
+    for (mode, before_close) in [(OutputMode::Count, 0), (OutputMode::JsonLines, 55)] {
         let mut output = OutputWriter::new(
-            BrokenWriter,
+            BrokenWriter(before_close),
             OutputOptions {
                 mode,
                 ..OutputOptions::default()

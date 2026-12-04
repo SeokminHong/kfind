@@ -95,6 +95,7 @@ pub(super) fn search(
                 Err(error) => return Err(InputSearchError::Encoding(error.to_string())),
             };
             match visit(prefix, complete_line_end, position) {
+                PrefixAction::Error(error) => return Err(error),
                 PrefixAction::Stop => {
                     bytes.clear();
                     break None;

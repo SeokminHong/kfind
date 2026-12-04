@@ -175,6 +175,7 @@ pub(crate) fn select_with_candidate_verification(
     text: &str,
     representatives: &[usize],
     diagnostics: &SearchDiagnostics,
+    preserve_routes: bool,
     mut verify: impl FnMut(usize, &VerifiedSpan) -> bool,
     emit: impl FnMut(PhraseMatch, Vec<usize>, Vec<RoutedMatch>) -> bool,
 ) -> bool {
@@ -211,7 +212,7 @@ pub(crate) fn select_with_candidate_verification(
                 }
             }
         },
-        false,
+        preserve_routes,
         emit,
     );
     // Complete verification for the region whose candidate stream was opened.

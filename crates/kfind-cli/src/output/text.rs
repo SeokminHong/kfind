@@ -4,10 +4,11 @@ use std::ops::Range;
 use std::path::Path;
 
 use kfind_query::QueryPlan;
-use kfind_search::{FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
+use kfind_search::{FileSearchResult, RecordSource, SearchLine, SearchLineKind, SearchRecord};
 use unicode_width::UnicodeWidthStr;
 
 use super::pager::{ColumnRange, MatchLine, PagerMatch, write_match_line};
+use super::source::{content_range, visit_utf8};
 use super::{OutputOptions, ResolvedColor, explain};
 
 const MATCH_COLOR: &[u8] = b"\x1b[1;31m";
@@ -79,7 +80,7 @@ fn write_line(
     let is_match = line.kind == SearchLineKind::Match;
     if is_match
         && terminal_pager
-        && let Some(match_line) = terminal_match_line(path, line, options)
+        && let Some(match_line) = terminal_match_line(path, line, options)?
     {
         return write_match_line(writer, &match_line);
     }
@@ -93,14 +94,20 @@ fn write_line(
         delimiter,
         line.matches.first().map(|matched| matched.span.start),
     )?;
-    let content = line_content(&line.bytes);
-    let ranges = token_ranges(line, content.len());
-    write_highlighted(
-        writer,
-        content,
-        &ranges,
-        is_match && options.color == ResolvedColor::Enabled,
-    )?;
+    let content = content_range(&line.source)?;
+    if is_match && options.color == ResolvedColor::Enabled {
+        let mut cursor = 0;
+        for range in token_ranges(line, content.end) {
+            write_safe_source(writer, &line.source, cursor..range.start)?;
+            writer.write_all(MATCH_COLOR)?;
+            cursor = range.end;
+            write_safe_source(writer, &line.source, range)?;
+            writer.write_all(RESET_COLOR)?;
+        }
+        write_safe_source(writer, &line.source, cursor..content.end)?;
+    } else {
+        write_safe_source(writer, &line.source, content)?;
+    }
     writer.write_all(b"\n")
 }
 
@@ -108,8 +115,8 @@ fn terminal_match_line(
     path: &Path,
     line: &SearchLine,
     options: OutputOptions,
-) -> Option<MatchLine> {
-    let content = line_content(&line.bytes);
+) -> io::Result<Option<MatchLine>> {
+    let content = line.source.read(content_range(&line.source)?)?;
     let boundaries = line
         .matches
         .iter()
@@ -120,16 +127,18 @@ fn terminal_match_line(
             ))
         });
     let safe = SafeContent::new(
-        content,
+        &content,
         boundaries.flat_map(|range| [range.start, range.end]),
     );
     let mut prefixes = Vec::with_capacity(line.matches.len());
     let mut matches = Vec::with_capacity(line.matches.len());
 
     for (index, matched) in line.matches.iter().enumerate() {
-        let span = safe.range(&matched.span)?;
+        let Some(span) = safe.range(&matched.span) else {
+            return Ok(None);
+        };
         if span.start == span.end {
-            return None;
+            return Ok(None);
         }
         let mut prefix = Vec::new();
         write_prefix(
@@ -139,9 +148,8 @@ fn terminal_match_line(
             options,
             b':',
             Some(matched.span.start),
-        )
-        .ok()?;
-        prefixes.push(String::from_utf8(prefix).ok()?);
+        )?;
+        prefixes.push(String::from_utf8(prefix).map_err(io::Error::other)?);
         let tokens = matched
             .atoms
             .iter()
@@ -153,12 +161,12 @@ fn terminal_match_line(
         matches.push(PagerMatch { span, tokens });
     }
 
-    (!matches.is_empty()).then_some(MatchLine {
+    Ok((!matches.is_empty()).then_some(MatchLine {
         content: safe.text,
         prefixes,
         matches,
         color: options.color == ResolvedColor::Enabled,
-    })
+    }))
 }
 
 fn write_prefix(
@@ -187,7 +195,11 @@ fn write_prefix(
     }
 
     if options.column && line.kind == SearchLineKind::Match {
-        match match_start.and_then(|start| scalar_column(line, start)) {
+        match match_start
+            .map(|start| scalar_column(line, start))
+            .transpose()?
+            .flatten()
+        {
             Some(column) => write!(writer, "{column}")?,
             None => writer.write_all(b"?")?,
         }
@@ -201,19 +213,25 @@ fn write_prefix(
     Ok(())
 }
 
-pub(super) fn line_content(bytes: &[u8]) -> &[u8] {
-    let without_lf = bytes.strip_suffix(b"\n").unwrap_or(bytes);
-    without_lf.strip_suffix(b"\r").unwrap_or(without_lf)
+pub(super) fn first_scalar_column(line: &SearchLine) -> io::Result<Option<usize>> {
+    match line.matches.first() {
+        Some(matched) => scalar_column(line, matched.span.start),
+        None => Ok(None),
+    }
 }
 
-pub(super) fn first_scalar_column(line: &SearchLine) -> Option<usize> {
-    let start = line.matches.first()?.span.start;
-    scalar_column(line, start)
-}
-
-fn scalar_column(line: &SearchLine, start: usize) -> Option<usize> {
-    let prefix = line.bytes.get(..start)?;
-    Some(std::str::from_utf8(prefix).ok()?.chars().count() + 1)
+fn scalar_column(line: &SearchLine, start: usize) -> io::Result<Option<usize>> {
+    if start > line.source.len() {
+        return Ok(None);
+    }
+    let mut column = Some(1);
+    visit_utf8(&line.source, 0..start, |part| {
+        column = column
+            .zip(part.ok())
+            .map(|(count, text)| count + text.chars().count());
+        Ok(())
+    })?;
+    Ok(column)
 }
 
 struct SafeContent {
@@ -362,25 +380,15 @@ fn source_tokens<'a>(
         .map_or(std::slice::from_ref(token), |parts| parts.token.as_slice())
 }
 
-fn write_highlighted(
+pub(super) fn write_safe_source(
     writer: &mut impl Write,
-    bytes: &[u8],
-    ranges: &[Range<usize>],
-    color: bool,
+    source: &RecordSource,
+    range: Range<usize>,
 ) -> io::Result<()> {
-    if !color || ranges.is_empty() {
-        return write_safe_bytes(writer, bytes);
-    }
-
-    let mut cursor = 0;
-    for range in ranges {
-        write_safe_bytes(writer, &bytes[cursor..range.start])?;
-        writer.write_all(MATCH_COLOR)?;
-        write_safe_bytes(writer, &bytes[range.clone()])?;
-        writer.write_all(RESET_COLOR)?;
-        cursor = range.end;
-    }
-    write_safe_bytes(writer, &bytes[cursor..])
+    visit_utf8(source, range, |part| match part {
+        Ok(text) => write_safe_text(writer, text),
+        Err(bytes) => write_safe_bytes(writer, bytes),
+    })
 }
 
 pub(super) fn write_safe_bytes(writer: &mut impl Write, bytes: &[u8]) -> io::Result<()> {
@@ -482,7 +490,7 @@ mod tests {
             kind: SearchLineKind::Match,
             line_number: Some(7),
             absolute_byte_offset: 0,
-            bytes,
+            source: bytes.into(),
             matches,
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
@@ -496,7 +504,9 @@ mod tests {
             ..OutputOptions::default()
         };
 
-        let payload = terminal_match_line(&PathBuf::from("sample.txt"), &line, options).unwrap();
+        let payload = terminal_match_line(&PathBuf::from("sample.txt"), &line, options)
+            .unwrap()
+            .unwrap();
 
         assert_eq!(payload.content, "앞 걸어 중간 걸어 뒤");
         assert_eq!(payload.prefixes, ["sample.txt:7:3: ", "sample.txt:7:9: "]);

@@ -6,8 +6,8 @@ use std::sync::{Arc, OnceLock};
 
 use kfind_matcher::MorphMatcher;
 use kfind_search::{
-    ExecutionOptions, InputOptions, ResultOrder, SearchConfig, SearchEvent, SearchSummary,
-    WalkOptions, execute_search_with_stdin,
+    ExecutionOptions, InputOptions, ResultOrder, SearchConfig, SearchEvent, SearchRecord,
+    SearchSummary, WalkOptions, execute_search_with_stdin,
 };
 use libfuzzer_sys::fuzz_target;
 
@@ -37,7 +37,55 @@ fuzz_target!(|data: &[u8]| {
         ResultOrder::Path,
     );
 
-    assert_eq!(ordered, unspecified);
+    assert_eq!(ordered.0, unspecified.0);
+    assert_eq!(ordered.1.len(), unspecified.1.len());
+    for (left, right) in ordered.1.iter().zip(&unspecified.1) {
+        assert_eq!(left.path(), right.path());
+        match (left, right) {
+            (SearchEvent::FileStart { .. }, SearchEvent::FileStart { .. })
+            | (
+                SearchEvent::Record {
+                    record: SearchRecord::ContextBreak,
+                    ..
+                },
+                SearchEvent::Record {
+                    record: SearchRecord::ContextBreak,
+                    ..
+                },
+            ) => {}
+            (
+                SearchEvent::Record {
+                    record: SearchRecord::Line(left),
+                    ..
+                },
+                SearchEvent::Record {
+                    record: SearchRecord::Line(right),
+                    ..
+                },
+            ) => {
+                assert_eq!(left.kind, right.kind);
+                assert_eq!(left.line_number, right.line_number);
+                assert_eq!(left.absolute_byte_offset, right.absolute_byte_offset);
+                assert_eq!(
+                    left.source.read(0..left.source.len()).unwrap(),
+                    right.source.read(0..right.source.len()).unwrap()
+                );
+                assert_eq!(left.matches, right.matches);
+                assert_eq!(left.query_atom_indices, right.query_atom_indices);
+                assert_eq!(left.atom_fragments, right.atom_fragments);
+                assert_eq!(left.evidence, right.evidence);
+            }
+            (SearchEvent::FileEnd(left), SearchEvent::FileEnd(right)) => {
+                assert!(left.records.is_empty() && right.records.is_empty());
+                assert_eq!(left.matching_lines, right.matching_lines);
+                assert_eq!(left.matched_spans, right.matched_spans);
+                assert_eq!(left.binary_byte_offset, right.binary_byte_offset);
+                assert_eq!(left.progress, right.progress);
+            }
+            (SearchEvent::Issue(left), SearchEvent::Issue(right)) => assert_eq!(left, right),
+            _ => panic!("ordered and unspecified search produced different events"),
+        }
+    }
 });
 
 fn execute(
@@ -82,7 +130,7 @@ fn execute(
                     if let kfind_search::SearchRecord::Line(line) = record {
                         for matched in &line.matches {
                             assert!(matched.span.start <= matched.span.end);
-                            assert!(matched.span.end <= line.bytes.len());
+                            assert!(matched.span.end <= line.source.len());
                         }
                     }
                 }

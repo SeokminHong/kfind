@@ -93,6 +93,19 @@ impl RobustMatcher {
             .contextual_candidate_verifier(text, resolver, frames)
     }
 
+    pub(crate) fn canonical_candidate_observer<'a>(
+        &'a self,
+        text: &'a str,
+        resolver: Option<&'a ConstraintResolver>,
+        frames: Option<&'a PredicateFrames>,
+    ) -> Result<
+        impl FnMut(&kfind_query::VerifiedSpan) -> PrecisionObservation + 'a,
+        ContextualQueryError,
+    > {
+        self.matcher
+            .contextual_candidate_observer(text, resolver, frames)
+    }
+
     pub(crate) fn visit_canonical_precision(
         &self,
         input: &str,

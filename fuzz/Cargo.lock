@@ -562,6 +562,7 @@ dependencies = [
  "kfind-matcher",
  "kfind-query",
  "memchr",
+ "tempfile",
 ]
 
 [[package]]

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [baseline, candidate, resources, memoryPackage] = process.argv.slice(2).map((path) => resolve(path));
+const [baseline, candidate, resources, memoryPackage] = process.argv.slice(2).map((path) => path === "-" ? undefined : resolve(path));
 assert(baseline && candidate && resources, "usage: node reference-regions.mjs BASELINE CANDIDATE RESOURCE_DIR [MEMORY_PACKAGE] [BASELINE_STATUS]");
 const baselineStatus = Number(process.argv[6] ?? 2);
 const source = Array.from({ length: 46_000 }, (_, index) =>

@@ -3,17 +3,21 @@ use std::ops::Range;
 use std::path::Path;
 
 use base64::Engine as _;
-use base64::display::Base64Display;
 use base64::engine::general_purpose::STANDARD;
 use kfind_matcher::structured::{AtomFragments, ProjectedPrecision, ProjectedRecovery};
 use kfind_morph::CoarsePos;
 use kfind_query::{QueryPlan, VerifiedSpan};
-use kfind_search::{FileSearchResult, SearchLine, SearchLineKind, SearchRecord};
+use kfind_search::{FileSearchResult, RecordSource, SearchLine, SearchLineKind, SearchRecord};
 use serde::{Serialize, Serializer};
 
 use super::explain::pos_label;
-use super::text::{first_scalar_column, line_content, path_bytes};
+use super::source::content_range;
+use super::text::{first_scalar_column, path_bytes};
 use super::{OutputError, OutputOptions};
+
+mod source;
+
+use self::source::JsonSource;
 
 pub(super) fn write_file(
     writer: &mut impl Write,
@@ -36,7 +40,7 @@ pub(super) fn write_record(
 ) -> Result<(), OutputError> {
     match record {
         SearchRecord::Line(line) => {
-            let value = JsonLine::new(path, line, plan, options.column);
+            let value = JsonLine::new(path, line, plan, options.column).map_err(OutputError::Io)?;
             write_json_line(writer, &value)
         }
         SearchRecord::ContextBreak => {
@@ -83,29 +87,44 @@ struct JsonLine<'a> {
 }
 
 impl<'a> JsonLine<'a> {
-    fn new(path: &Path, line: &'a SearchLine, plan: &'a QueryPlan, include_column: bool) -> Self {
+    fn new(
+        path: &Path,
+        line: &'a SearchLine,
+        plan: &'a QueryPlan,
+        include_column: bool,
+    ) -> io::Result<Self> {
         let is_match = line.kind == SearchLineKind::Match;
-        let content = line_content(&line.bytes);
-        let text = JsonText::new(content);
-        let offset_unit = if text.text.is_some() {
-            "utf8-bytes"
+        let content = JsonSource::new(&line.source, content_range(&line.source)?)?;
+        let offset_unit = if content.utf8 { "utf8-bytes" } else { "bytes" };
+        let text = if content.utf8 {
+            JsonText {
+                text: Some(content),
+                text_base64: None,
+                encoding: None,
+            }
         } else {
-            "bytes"
+            JsonText {
+                text: None,
+                text_base64: Some(content),
+                encoding: Some("bytes"),
+            }
         };
-        Self {
+        Ok(Self {
             record_type: if is_match { "match" } else { "context" },
             path: JsonPath::new(path),
             line: line.line_number,
-            column: (include_column && is_match)
-                .then(|| first_scalar_column(line))
-                .flatten(),
+            column: if include_column && is_match {
+                first_scalar_column(line)?
+            } else {
+                None
+            },
             context_kind: context_kind(line.kind),
             text,
             spans: JsonSpans { line, plan },
             alternate_analyses: JsonAlternatives { line, plan },
             offset_unit,
             absolute_byte_offset: line.absolute_byte_offset,
-        }
+        })
     }
 }
 
@@ -146,36 +165,11 @@ impl JsonPath {
 
 #[derive(Serialize)]
 struct JsonText<'a> {
-    text: Option<&'a str>,
+    text: Option<JsonSource<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    text_base64: Option<JsonBase64<'a>>,
+    text_base64: Option<JsonSource<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     encoding: Option<&'static str>,
-}
-
-impl<'a> JsonText<'a> {
-    fn new(bytes: &'a [u8]) -> Self {
-        match std::str::from_utf8(bytes) {
-            Ok(text) => Self {
-                text: Some(text),
-                text_base64: None,
-                encoding: None,
-            },
-            Err(_) => Self {
-                text: None,
-                text_base64: Some(JsonBase64(bytes)),
-                encoding: Some("bytes"),
-            },
-        }
-    }
-}
-
-struct JsonBase64<'a>(&'a [u8]);
-
-impl Serialize for JsonBase64<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_str(&Base64Display::new(self.0, &STANDARD))
-    }
 }
 
 #[derive(Serialize)]
@@ -187,9 +181,9 @@ struct JsonSpan<'a> {
     core_fragments: Vec<JsonRange>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     token_fragments: Vec<JsonRange>,
-    surface: Option<&'a str>,
+    surface: Option<JsonSource<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    surface_base64: Option<JsonBase64<'a>>,
+    surface_base64: Option<JsonSource<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     surface_encoding: Option<&'static str>,
     origins: Vec<JsonOrigin<'a>>,
@@ -213,14 +207,20 @@ impl<'a> JsonSpan<'a> {
         atom_index: usize,
         span: &'a VerifiedSpan,
         fragments: Option<&AtomFragments>,
-        bytes: &'a [u8],
+        source: &'a RecordSource,
         plan: &'a QueryPlan,
         evidence: MatchEvidence<'a>,
-    ) -> Self {
-        let surface_bytes = bytes.get(span.token.clone()).unwrap_or_default();
-        let (surface, surface_base64, surface_encoding) = match std::str::from_utf8(surface_bytes) {
-            Ok(surface) => (Some(surface), None, None),
-            Err(_) => (None, Some(JsonBase64(surface_bytes)), Some("bytes")),
+    ) -> io::Result<Self> {
+        let range = if span.token.start <= span.token.end && span.token.end <= source.len() {
+            span.token.clone()
+        } else {
+            0..0
+        };
+        let surface = JsonSource::new(source, range)?;
+        let (surface, surface_base64, surface_encoding) = if surface.utf8 {
+            (Some(surface), None, None)
+        } else {
+            (None, Some(surface), Some("bytes"))
         };
         let origins = span
             .origins
@@ -241,7 +241,7 @@ impl<'a> JsonSpan<'a> {
                 }
             })
             .collect();
-        Self {
+        Ok(Self {
             atom: atom_index,
             core: JsonRange::from(span.core.clone()),
             token: JsonRange::from(span.token.clone()),
@@ -263,11 +263,11 @@ impl<'a> JsonSpan<'a> {
             token_fragments: fragments.map_or_else(Vec::new, |parts| {
                 parts.token.iter().cloned().map(JsonRange::from).collect()
             }),
+            surface_encoding,
             surface,
             surface_base64,
-            surface_encoding,
             origins,
-        }
+        })
     }
 }
 
@@ -291,7 +291,10 @@ impl Serialize for JsonSpans<'_> {
     }
 }
 
-fn json_spans<'a>(line: &'a SearchLine, plan: &'a QueryPlan) -> impl Iterator<Item = JsonSpan<'a>> {
+fn json_spans<'a>(
+    line: &'a SearchLine,
+    plan: &'a QueryPlan,
+) -> impl Iterator<Item = SourceValue<JsonSpan<'a>>> {
     line.matches
         .iter()
         .enumerate()
@@ -326,7 +329,14 @@ fn json_spans<'a>(line: &'a SearchLine, plan: &'a QueryPlan) -> impl Iterator<It
                 })
         })
         .map(move |(atom_index, span, fragments, evidence)| {
-            JsonSpan::new(atom_index, span, fragments, &line.bytes, plan, evidence)
+            SourceValue(JsonSpan::new(
+                atom_index,
+                span,
+                fragments,
+                &line.source,
+                plan,
+                evidence,
+            ))
         })
 }
 
@@ -335,7 +345,18 @@ struct JsonAnalysis<'a> {
     range: JsonRange,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     fragments: Vec<JsonRange>,
-    spans: Vec<JsonSpan<'a>>,
+    spans: Vec<SourceValue<JsonSpan<'a>>>,
+}
+
+struct SourceValue<T>(io::Result<T>);
+
+impl<T: Serialize> Serialize for SourceValue<T> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0
+            .as_ref()
+            .map_err(serde::ser::Error::custom)?
+            .serialize(serializer)
+    }
 }
 
 struct JsonAlternatives<'a> {
@@ -392,14 +413,14 @@ fn json_alternatives<'a>(
                             .get(position)
                             .copied()
                             .unwrap_or(position);
-                        JsonSpan::new(
+                        SourceValue(JsonSpan::new(
                             atom,
                             span,
                             analysis.atoms.get(position),
-                            &line.bytes,
+                            &line.source,
                             plan,
                             evidence,
-                        )
+                        ))
                     })
                     .collect(),
             }

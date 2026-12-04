@@ -130,8 +130,7 @@ impl CompoundSearch {
             let observe_status =
                 |at| diagnostics.observes_verification_start(|| region.cover(at..at).start);
             #[cfg(feature = "contextual-evidence")]
-            if !details
-                && let Verification::Precise(frames) = verification
+            if let Verification::Precise(frames) = verification
                 && self.skips_recovery()
             {
                 let resolvers = self
@@ -159,11 +158,51 @@ impl CompoundSearch {
                     status = status.max(SearchStatus::Unsupported);
                     return ControlFlow::Continue(());
                 };
+                let observers = details
+                    .then(|| {
+                        self.atoms
+                            .iter()
+                            .zip(&resolvers)
+                            .map(|(slot, resolver)| match slot {
+                                AtomSlot::Own(AtomSearch::Advanced(matcher)) => matcher
+                                    .canonical_candidate_observer(text, resolver.as_ref(), frames)
+                                    .map(Some),
+                                _ => Ok(None),
+                            })
+                            .collect::<Result<Vec<_>, _>>()
+                    })
+                    .transpose();
+                let Ok(mut observers) = observers else {
+                    status = status.max(SearchStatus::Unsupported);
+                    return ControlFlow::Continue(());
+                };
+                let mut project = |matched: PhraseMatch, mut query_atom_indices: Vec<usize>| {
+                    if query_atom_indices.is_empty() {
+                        query_atom_indices.extend(0..matched.atoms.len());
+                    }
+                    let precision = observers.as_mut().map_or_else(Vec::new, |observers| {
+                        query_atom_indices
+                            .iter()
+                            .zip(&matched.atoms)
+                            .filter_map(|(&index, span)| {
+                                let observe = observers[representatives[index]].as_mut()?;
+                                Some(region.project_precision(index, observe(span)))
+                            })
+                            .collect()
+                    });
+                    let mut hit = region.project_match(RoutedMatch {
+                        matched,
+                        query_atom_indices,
+                    });
+                    hit.precision = precision;
+                    hit
+                };
                 let finished = crate::morph::streaming_phrase::select_with_candidate_verification(
                     &self.matcher,
                     text,
                     &representatives,
                     diagnostics,
+                    details,
                     |index, candidate| {
                         verifiers[index].as_mut().is_none_or(|verify| {
                             let (keep, verification) = verify(candidate);
@@ -175,14 +214,18 @@ impl CompoundSearch {
                             keep
                         })
                     },
-                    |matched, mut query_atom_indices, _| {
-                        if query_atom_indices.is_empty() {
-                            query_atom_indices.extend(0..matched.atoms.len());
-                        }
-                        emit(region.project_match(RoutedMatch {
-                            matched,
-                            query_atom_indices,
-                        }))
+                    |matched, route, alternatives| {
+                        let mut hit = project(matched, route);
+                        hit.alternatives = alternatives
+                            .into_iter()
+                            .map(|other| {
+                                ProjectedAnalysis::from(project(
+                                    other.matched,
+                                    other.query_atom_indices,
+                                ))
+                            })
+                            .collect();
+                        emit(hit)
                     },
                 );
                 return if finished {

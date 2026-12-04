@@ -18,8 +18,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use self::line_matcher::LineMatcher;
+pub use self::source::RecordSource;
+use self::source::SourceStore;
 
 mod line_matcher;
+mod source;
 mod structured;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -90,12 +93,13 @@ pub enum SearchLineKind {
     OtherContext,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug)]
+#[cfg_attr(test, derive(Eq, PartialEq))]
 pub struct SearchLine {
     pub kind: SearchLineKind,
     pub line_number: Option<u64>,
     pub absolute_byte_offset: u64,
-    pub bytes: Vec<u8>,
+    pub source: RecordSource,
     pub matches: Vec<PhraseMatch>,
     pub query_atom_indices: Vec<Vec<usize>>,
     pub atom_fragments: Vec<Vec<AtomFragments>>,
@@ -111,13 +115,15 @@ pub struct FileMatchEvidence {
     pub alternatives: Vec<ProjectedAnalysis>,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug)]
+#[cfg_attr(test, derive(Eq, PartialEq))]
 pub enum SearchRecord {
     Line(SearchLine),
     ContextBreak,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug)]
+#[cfg_attr(test, derive(Eq, PartialEq))]
 pub struct FileSearchResult {
     pub path: PathBuf,
     pub records: Vec<SearchRecord>,
@@ -310,6 +316,7 @@ struct MatchSink<'a, F> {
     result: FileSearchResult,
     matcher: &'a LineMatcher<'a>,
     options: InputOptions,
+    source: SourceStore,
     emit: F,
 }
 
@@ -333,6 +340,7 @@ where
             },
             matcher,
             options,
+            source: SourceStore::default(),
             emit,
         }
     }
@@ -350,25 +358,26 @@ where
         proceed
     }
 
-    fn emit_context(&mut self, context: &SinkContext<'_>) -> bool {
+    fn emit_context(&mut self, context: &SinkContext<'_>) -> Result<bool, InputSearchError> {
         if !self.options.capture_records {
-            return true;
+            return Ok(true);
         }
         let kind = match context.kind() {
             SinkContextKind::Before => SearchLineKind::BeforeContext,
             SinkContextKind::After => SearchLineKind::AfterContext,
             SinkContextKind::Other => SearchLineKind::OtherContext,
         };
-        self.send(SearchRecord::Line(SearchLine {
+        let source = self.source.capture(context.bytes())?;
+        Ok(self.send(SearchRecord::Line(SearchLine {
             kind,
             line_number: context.line_number(),
             absolute_byte_offset: context.absolute_byte_offset(),
-            bytes: context.bytes().to_vec(),
+            source,
             matches: Vec::new(),
             query_atom_indices: Vec::new(),
             atom_fragments: Vec::new(),
             evidence: Vec::new(),
-        }))
+        })))
     }
 }
 
@@ -392,11 +401,12 @@ where
             if let Some(count) = &mut self.result.matched_spans {
                 *count += evaluation.matches.len() as u64;
             }
+            let source = self.source.capture(matched.bytes())?;
             return Ok(self.send(SearchRecord::Line(SearchLine {
                 kind: SearchLineKind::Match,
                 line_number: matched.line_number(),
                 absolute_byte_offset: matched.absolute_byte_offset(),
-                bytes: matched.bytes().to_vec(),
+                source,
                 matches: evaluation.matches,
                 query_atom_indices: evaluation.routes,
                 atom_fragments: Vec::new(),
@@ -411,7 +421,7 @@ where
         _searcher: &Searcher,
         context: &SinkContext<'_>,
     ) -> Result<bool, Self::Error> {
-        Ok(self.emit_context(context))
+        self.emit_context(context)
     }
 
     fn context_break(&mut self, _searcher: &Searcher) -> Result<bool, Self::Error> {
@@ -596,7 +606,13 @@ mod tests {
             panic!("expected matching line")
         };
         assert_eq!(line.line_number, Some(1));
-        assert_eq!(&line.bytes[line.matches[0].span.clone()], "걸어".as_bytes());
+        assert_eq!(
+            line.source
+                .read(line.matches[0].span.clone())
+                .unwrap()
+                .as_ref(),
+            "걸어".as_bytes()
+        );
     }
 
     #[test]
@@ -1484,7 +1500,10 @@ mod tests {
         };
         assert_eq!(line.line_number, Some(2));
         assert_eq!(
-            &line.bytes[line.matches[0].span.clone()],
+            line.source
+                .read(line.matches[0].span.clone())
+                .unwrap()
+                .as_ref(),
             "권한은".as_bytes()
         );
     }
@@ -1505,7 +1524,10 @@ mod tests {
         };
         assert_eq!(line.line_number, Some(2));
         assert_eq!(
-            &line.bytes[line.matches[0].span.clone()],
+            line.source
+                .read(line.matches[0].span.clone())
+                .unwrap()
+                .as_ref(),
             "권한\n검증".as_bytes()
         );
     }

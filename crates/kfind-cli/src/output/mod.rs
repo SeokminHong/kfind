@@ -12,6 +12,7 @@ use crate::{Args, ColorArg, Language};
 mod explain;
 mod json;
 mod pager;
+mod source;
 mod text;
 
 pub use pager::TerminalPager;

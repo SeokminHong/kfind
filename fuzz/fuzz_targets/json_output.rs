@@ -34,7 +34,7 @@ fuzz_target!(|data: &[u8]| {
                 kind: SearchLineKind::Match,
                 line_number: Some(1),
                 absolute_byte_offset: 0,
-                bytes: data.to_vec(),
+                source: data.to_vec().into(),
                 matches,
                 query_atom_indices: Vec::new(),
                 atom_fragments: Vec::new(),
