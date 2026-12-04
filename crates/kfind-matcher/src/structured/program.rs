@@ -239,12 +239,7 @@ impl SearchProgram {
         };
         let offset = view.source_offset();
         #[cfg(all(feature = "robust", feature = "contextual-evidence"))]
-        let scoped = raw
-            && !first_match_only
-            && self
-                .advanced
-                .as_ref()
-                .is_some_and(|advanced| advanced.scopes_verification());
+        let scoped = raw && !first_match_only && self.precision_profile().is_some();
         #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]
         let scoped = false;
         #[cfg(not(all(feature = "robust", feature = "contextual-evidence")))]

@@ -1,0 +1,42 @@
+[
+  {
+    "mib": 64,
+    "scope": "--raw",
+    "query": "n:사용자 v:검증하다",
+    "fuzzy": true,
+    "sourceBytes": 67108860,
+    "sourceSha256": "74f02f3b17e8d8cb0e516a70ee3cd0b5cfa95fb6590666fbd254e23b589d3614",
+    "runs": {
+      "baseline": [],
+      "candidate": [
+        {
+          "ms": 15254.241875,
+          "rss": 93372416,
+          "status": 2,
+          "count": 1,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ]
+    }
+  },
+  {
+    "mib": 256,
+    "scope": "--raw",
+    "query": "n:사용자 v:검증하다",
+    "fuzzy": true,
+    "sourceBytes": 268435440,
+    "sourceSha256": "5aa9fed45b77ac91f2b0369066965601bd834972a461e3b327e84dce18cf2294",
+    "runs": {
+      "baseline": [],
+      "candidate": [
+        {
+          "ms": 59978.226790999994,
+          "rss": 94289920,
+          "status": 2,
+          "count": 1,
+          "diagnostic": "kfind: dense.txt: verification-limit"
+        }
+      ]
+    }
+  }
+]

@@ -138,6 +138,8 @@ Both builds counted one matching line and returned the verification-limit diagno
   alt="Peak RSS by input size for dense Raw Precise count"
 />
 
+With Fuzzy enabled on the same 8 MiB input, both builds returned one matching line and the verification-limit diagnostic. Median peak RSS fell from 520.70 MiB to 88.69 MiB. A single run of the candidate on 256 MiB used 89.92 MiB with the same result and diagnostic. [Recovery and verification measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-recovery.md)
+
 ## Raw observations [#retention]
 
 The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.

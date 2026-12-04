@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdtempSync, openSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 
 const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
 assert(baseline && candidate && resources, "usage: node plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR");
+const profile = process.argv[5] === "profile";
 const directory = mkdtempSync(join(tmpdir(), "kfind-line-audit-"));
 const observations = [];
 try {
@@ -32,18 +33,40 @@ try {
     closeSync(file);
   }
   const sha256 = sourceHash.digest("hex");
-  for (const scope of ["Raw", "Auto"]) {
-    for (const [build, binary] of [["baseline", baseline], ["candidate", candidate]]) {
+  for (const scope of profile ? ["Raw"] : ["Raw", "Auto"]) {
+    const builds = profile ? [["candidate", candidate]] : [["baseline", baseline], ["candidate", candidate]];
+    for (const [build, binary] of builds) {
       const start = performance.now();
       const child = spawn("/usr/bin/time", [
         "-l", binary, "--data-dir", resources, ...(scope === "Raw" ? ["--raw"] : []),
         "--no-filename", "--color", "never", "--", "n:사용자", path,
-      ], { stdio: ["ignore", "pipe", "pipe"] });
+      ], {
+        stdio: ["ignore", "pipe", "pipe"],
+        env: profile ? { ...process.env, MallocStackLogging: "1" } : process.env,
+      });
       const outputHash = createHash("sha256");
       let outputBytes = 0;
       let firstMs;
       let stderr = "";
+      let allocations;
       child.stdout.on("data", (part) => {
+        if (profile && firstMs === undefined) {
+          // Time waits for the searched process while its writer fills the pipe.
+          const processList = spawnSync("pgrep", ["-P", String(child.pid)], { encoding: "utf8" });
+          const searchPid = processList.stdout.trim();
+          const history = spawnSync("malloc_history", [searchPid, "-allBySize"], {
+            encoding: "utf8", maxBuffer: 20 * 1024 ** 2,
+          });
+          const summary = spawnSync("vmmap", ["-summary", searchPid], { encoding: "utf8" });
+          allocations = {
+            historyStatus: history.status,
+            largest: (history.stdout || history.stderr || "").split("\n")
+              .filter((line) => /bytes|malloc_history|denied/i.test(line)).slice(0, 12),
+            summaryStatus: summary.status,
+            largeRegions: (summary.stdout || summary.stderr || "").split("\n")
+              .filter((line) => /^(?:MALLOC|VM_ALLOCATE|mapped file|physical footprint)|denied/i.test(line)),
+          };
+        }
         firstMs ??= performance.now() - start;
         outputBytes += part.length;
         outputHash.update(part);
@@ -59,11 +82,14 @@ try {
       observations.push({
         scope, build, status, diagnostic, outputBytes, firstMs, ms: performance.now() - start,
         rss: Number(stderr.match(/(\d+)\s+maximum resident set size/)[1]),
+        allocations,
       });
     }
-    const [baselineObservation, candidateObservation] = observations.slice(-2);
-    assert.equal(candidateObservation.status, baselineObservation.status);
-    assert.equal(candidateObservation.diagnostic, baselineObservation.diagnostic);
+    if (!profile) {
+      const [baselineObservation, candidateObservation] = observations.slice(-2);
+      assert.equal(candidateObservation.status, baselineObservation.status);
+      assert.equal(candidateObservation.diagnostic, baselineObservation.diagnostic);
+    }
   }
   console.log(JSON.stringify({ bytes, sha256, observations }, null, 2));
 } finally {

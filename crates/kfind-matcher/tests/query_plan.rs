@@ -98,31 +98,38 @@ fn precise_raw_count_commits_candidates_with_settled_verification_limits() {
 
     let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
     let options = CompileOptions::default();
-    let features =
-        SearchFeatures::validate(options.boundary, options.normalization, false, true).unwrap();
     let raw = InputScope::Raw.for_extension("");
+    let source = "사용자가 검증할 입력 ".repeat(2_500);
     for query in ["v:검증하다", "n:사용자 v:검증하다"] {
-        let plan = compile_query(query, &options, &analyzer).unwrap();
-        let program =
-            SearchProgram::compile(Arc::new(plan), Some(component_resource()), features, None)
-                .unwrap();
-        let source = "사용자가 검증할 입력 ".repeat(2_500);
-        let Some(RawPrefixProgress::Advance {
-            discard,
-            next_start,
-            matched,
-            verification,
-        }) = program.raw_prefix_progress(&source, 0, raw, false, false)
-        else {
-            panic!("the verification limit should allow input progress for {query}");
-        };
-        assert!(matched, "{query}");
-        assert!(discard > source.len() / 2 && discard < next_start);
-        assert_eq!(verification, SearchStatus::VerificationLimit);
-        assert!(matches!(
-            program.raw_prefix_progress(&source, 0, raw, false, true),
-            Some(RawPrefixProgress::NeedsLaterBoundary)
-        ));
+        let plan = Arc::new(compile_query(query, &options, &analyzer).unwrap());
+        for fuzzy in [false, true] {
+            let features =
+                SearchFeatures::validate(options.boundary, options.normalization, fuzzy, true)
+                    .unwrap();
+            let program = SearchProgram::compile(
+                Arc::clone(&plan),
+                Some(component_resource()),
+                features,
+                None,
+            )
+            .unwrap();
+            let Some(RawPrefixProgress::Advance {
+                discard,
+                next_start,
+                matched,
+                verification,
+            }) = program.raw_prefix_progress(&source, 0, raw, false, false)
+            else {
+                panic!("the verification limit should allow input progress for {query}");
+            };
+            assert!(matched, "{query}");
+            assert!(discard > source.len() / 2 && discard < next_start);
+            assert_eq!(verification, SearchStatus::VerificationLimit);
+            assert!(matches!(
+                program.raw_prefix_progress(&source, 0, raw, false, true),
+                Some(RawPrefixProgress::NeedsLaterBoundary)
+            ));
+        }
     }
 }
 

@@ -89,7 +89,7 @@ independent segment after the search processes it.
 
 With recovery off, Precise verifies single-atom candidates as they arrive. For compound queries without detailed evidence, the same verifier feeds accepted candidates to the phrase selector in source order. Candidate verification can finish with a diagnostic even when enumeration has returned matches.
 
-Raw count with Precise and recovery off tracks verification by candidate start. Once both sides of a candidate have the verifier's full analysis reach, its diagnostic can be retained with the line count while the decoder releases earlier source bytes. If a NUL byte invalidates the open line, the search discards its provisional count and diagnostics.
+Raw count with Precise tracks verification by candidate start and recovery anchor. Once both sides have the verifier's full analysis reach, the diagnostic can be retained with the line count while the decoder releases earlier source bytes. If a NUL byte invalidates the open line, the search discards its provisional count and diagnostics.
 
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 

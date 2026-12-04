@@ -122,28 +122,67 @@ fn precise_count_keeps_only_the_diagnostics_of_complete_source_lines() {
         ("\0", "0\n", 1, false),
     ] {
         std::fs::write(file.path(), format!("{source}{suffix}")).unwrap();
-        let out = Command::new(env!("CARGO_BIN_EXE_kfind"))
+        for fuzzy in [false, true] {
+            let out = Command::new(env!("CARGO_BIN_EXE_kfind"))
+                .arg("--data-dir")
+                .arg(resources.path())
+                .args(["--embedded", "--raw", "--count", "--precise"])
+                .args(fuzzy.then_some("--fuzzy"))
+                .args(["--", "v:검증하다"])
+                .arg(file.path())
+                .output()
+                .unwrap();
+            let diagnostics = String::from_utf8(out.stderr).unwrap();
+            assert_eq!(out.status.code(), Some(expected_status), "{diagnostics}");
+            assert_eq!(out.stdout, expected_count.as_bytes());
+            assert_eq!(
+                diagnostics.contains("verification-limit"),
+                verification_limited
+            );
+        }
+    }
+}
+
+#[test]
+fn raw_precise_count_keeps_recovered_matches_after_a_verification_limit() {
+    let resources = component_fixture();
+    let source = tempfile::NamedTempFile::new().unwrap();
+    let rejected_prefix = "그것이 사실이 아닌 경우 ".repeat(4_000);
+    let input = format!("{rejected_prefix} 사용자가 아니다면 검증한다.");
+    std::fs::write(source.path(), &input).unwrap();
+    let search = |output_mode| {
+        Command::new(env!("CARGO_BIN_EXE_kfind"))
             .arg("--data-dir")
             .arg(resources.path())
             .args([
                 "--embedded",
                 "--raw",
-                "--count",
+                "--fuzzy",
                 "--precise",
+                output_mode,
                 "--",
-                "v:검증하다",
+                "n:사용자 adj:아니다",
             ])
-            .arg(file.path())
+            .arg(source.path())
             .output()
-            .unwrap();
-        let diagnostics = String::from_utf8(out.stderr).unwrap();
-        assert_eq!(out.status.code(), Some(expected_status), "{diagnostics}");
-        assert_eq!(out.stdout, expected_count.as_bytes());
-        assert_eq!(
-            diagnostics.contains("verification-limit"),
-            verification_limited
-        );
-    }
+            .unwrap()
+    };
+    let count = search("--count");
+    let detailed = search("--json");
+    assert_eq!(count.status.code(), Some(2));
+    assert_eq!(count.stdout, b"1\n");
+    assert_eq!(count.status, detailed.status);
+    assert_eq!(count.stderr, detailed.stderr);
+    assert!(String::from_utf8_lossy(&count.stderr).contains("verification-limit"));
+    let matched: Value = serde_json::from_slice(&detailed.stdout).unwrap();
+    let atom = &matched["spans"][1];
+    assert_eq!(atom["recoveries"][0]["observed"], "아니다면");
+    assert_eq!(atom["recoveries"][0]["corrected"], "아니라면");
+    let start = rejected_prefix.len() + " 사용자가 ".len();
+    assert_eq!(
+        atom["token"],
+        json!({"start": start, "end": start + "아니다면".len()})
+    );
 }
 
 fn component_fixture() -> tempfile::TempDir {
