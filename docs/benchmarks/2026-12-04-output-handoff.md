@@ -31,3 +31,31 @@ RSS에는 공유 리소스, 검색 작업 자료, 출력 대기열과 현재 전
 ```sh
 node docs/benchmarks/assets/2026-12-04-output-handoff/measure.mjs BASELINE CANDIDATE RESOURCES
 ```
+
+## 밀집 상세 레코드 대기열
+
+기준 main `755a9cb239af3e1d90d747668a174e0e76bd3b99`과 후보 코드
+`ba9065b0e88cf87a6335b93fb94bed0912c7855c`를 비교했습니다. 환경과
+입출력 옵션, 예열·반복 횟수는 앞 측정과 같습니다. 일치하는 파일은 앞 측정의
+ASCII 채움 대신 줄마다 같은 명사를 160회 포함합니다.
+전체 JSON Lines 1,540개, 50,293,593바이트의 SHA-256이 두 빌드에서 같습니다.
+
+| 요청 작업자 | 전체 실행 중앙값 (ms) | 최대 RSS 중앙값 (MiB) |
+| ---: | ---: | ---: |
+| 1 | 640.66 → 642.32 | 64.22 → 64.28 |
+| 2 | 507.43 → 512.97 | 67.28 → 67.38 |
+| 4 | 505.68 → 595.02 | 73.06 → 69.05 |
+| 8 | 489.04 → 616.86 | 81.97 → 69.55 |
+
+대기열의 4 MiB 예산에 원문과 범위, 분석 근거가 소유한 할당 용량이 포함됩니다.
+짧은 원문에 일치가 밀집한 레코드도 예산을 사용합니다. 먼저 출력할 파일을
+검색하는 동안 뒷 경로가 먼저 채울 수 있는 레코드 수가 줄어들어 RSS가 줄고
+4·8개 작업자의 실행 시간은 늘었습니다. 레코드 직접 전달은 작업자당 한 건까지
+대기할 수 있으며, RSS에는 작업자와 출력기의 검색·출력 자료도 포함됩니다.
+
+[밀집 입력 해시와 개별 실행 관측](assets/2026-12-04-output-handoff/dense-record-observations.json)
+
+```sh
+scripts/benchmark-run.sh run --name queued-match-metadata -- \
+  node docs/benchmarks/assets/2026-12-04-output-handoff/measure.mjs BASELINE CANDIDATE RESOURCES dense
+```
