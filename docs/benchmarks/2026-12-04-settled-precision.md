@@ -34,6 +34,22 @@ NUL에서 멈춘 경우의 일치 줄 수, 진단과 종료 코드를 각각 확
 
 [입력 SHA-256과 개별 관측](assets/settled-precision.json)
 
+## 검색 범위 회귀
+
+고정 자료의 Smart와 Fuzzy + Precise 8,272건에 Precise 4,136건을 추가해
+12,408개 검색을 감사 기준 `755a9cb239af3e1d90d747668a174e0e76bd3b99`과
+비교했습니다. 전체 일치 범위의 해시, 검증 미완료 건수, 원래 정답과 계약 보정
+지표가 일치했습니다. 독립 두벌식의 오류 2,610건과 정상 입력 12건, 공개 소스의
+자연 교정 66건도 일치 범위와 평가 결과가 같았습니다.
+[품질·범위 해시](assets/settled-precision-quality.json)
+
+지역을 둘러싼 평문, 마크업, 주석을 교체한 5,040개 비교에서 원래 영역의 범위가
+일치했습니다. 복합 Markdown의 46,001개 범위는 파일, stdin, 형식 힌트 유무를
+달리한 Node WASM 메모리 입력에서 UTF-8 절대 좌표와 조각이 일치했습니다.
+[지역 입력 검증](assets/settled-precision-regions.json)
+
+## 재현
+
 ```sh
 scripts/benchmark-run.sh run --name settled-precision -- \
   node docs/benchmarks/assets/precise-candidate-stream.mjs BASELINE CANDIDATE RESOURCE_DIR settled

@@ -1,0 +1,28 @@
+{
+  "sourceBytes": 6544706,
+  "sourceSha256": "2557d9c02d9e1b77aa36c3c73859066b19deb7fbc8058486e262e035be03e232",
+  "cli": {
+    "file": {
+      "ranges": 46001,
+      "coordinatesSha256": "25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc"
+    },
+    "stdin": {
+      "ranges": 46001,
+      "coordinatesSha256": "25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc"
+    }
+  },
+  "wasm": {
+    "md": {
+      "ranges": 46001,
+      "coordinatesSha256": "25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc"
+    },
+    "unhinted": {
+      "ranges": 46001,
+      "coordinatesSha256": "25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc"
+    }
+  },
+  "locality": {
+    "comparisons": 5040,
+    "errors": []
+  }
+}
