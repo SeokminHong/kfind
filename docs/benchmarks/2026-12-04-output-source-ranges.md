@@ -25,6 +25,12 @@ Rust 1.97.0, Node.js 26.11.1에서 비교했다. 두 실행 파일은
 임시 저장에 기록하거나 읽는 동안에도 검색기가 디코딩한 물리적 행을 보관하므로
 최대 RSS는 입력 크기에 따라 늘어난다. 256 MiB의 초기 목표는 160 MiB다.
 
+256 MiB 희소 단일 행의 색상 없는 텍스트 출력은 각 조건을 한 번 관측했다.
+두 빌드의 출력은 모두 원문 SHA-256
+`092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672`와
+같았다. Raw 최대 RSS는 732.25 → 475.91 MiB, Auto는 582.59 → 326.39 MiB였다.
+Auto 전체 출력은 두 빌드 모두 `presentation-limit`와 종료 코드 2를 반환했다.
+
 ## 병렬 경로 정렬
 
 가장 먼저 정렬되는 파일에는 일치가 없고, 나머지 일곱 파일은 각각 32 MiB
@@ -46,7 +52,8 @@ SHA-256 `c1d237dc28b88c3dd84f3c7d9c5535193482fcfa26ab773c8f5cc24b04f0d58a`가 �
 
 ```sh
 node docs/benchmarks/assets/json-record-stream.mjs BASELINE CANDIDATE RESOURCE_DIR
+node docs/benchmarks/assets/plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR
 node docs/benchmarks/assets/2026-12-04-output-handoff/measure.mjs BASELINE CANDIDATE RESOURCE_DIR wide
 ```
 
-두 스크립트는 입력 구성과 각 조건의 SHA-256, 출력 해시, 개별 실행 시간을 출력한다.
+스크립트는 입력 구성과 각 조건의 SHA-256, 출력 해시, 개별 실행 시간을 출력한다.
