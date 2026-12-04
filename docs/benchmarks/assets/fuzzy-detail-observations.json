@@ -1,0 +1,1276 @@
+[
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 888,
+      "sha256": "ea0ce49bbab8e818db828ace1ad0de856a97b0346e956b8d4f58ad2aa40fb573",
+      "firstMs": 89.52212499999999,
+      "ms": 98.18520799999999,
+      "rss": 67584000
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 888,
+      "sha256": "ea0ce49bbab8e818db828ace1ad0de856a97b0346e956b8d4f58ad2aa40fb573",
+      "firstMs": 645.470125,
+      "ms": 649.928709,
+      "rss": 67633152
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "n:권한",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 73.98399999999992,
+      "rss": 86114304
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 73.99741600000004,
+      "rss": 86130688
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1632,
+      "sha256": "999ab16ae991e1f6592ebae9c3f15fb55766b2901e4a10027a2d5a1014277207",
+      "firstMs": 67.58662499999991,
+      "ms": 75.76191700000004,
+      "rss": 88047616
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1632,
+      "sha256": "999ab16ae991e1f6592ebae9c3f15fb55766b2901e4a10027a2d5a1014277207",
+      "firstMs": 66.99933299999998,
+      "ms": 74.10829200000012,
+      "rss": 87949312
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1630,
+      "sha256": "6d745e045d554c09873a339a3cc7f8fbcfa7e17a46e29d1600f460f1f4df4bd8",
+      "firstMs": 56.497707999999875,
+      "ms": 60.89712499999996,
+      "rss": 68665344
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1630,
+      "sha256": "6d745e045d554c09873a339a3cc7f8fbcfa7e17a46e29d1600f460f1f4df4bd8",
+      "firstMs": 54.222667,
+      "ms": 58.053084000000126,
+      "rss": 69009408
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 75.41541700000016,
+      "rss": 87932928
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 75.89745799999992,
+      "rss": 87965696
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3123,
+      "sha256": "dd2c148aeb7922a36f4965be7cf331e7510cf0ec6ec2dd4cb92ac1d35af0d8f4",
+      "firstMs": 67.48450000000003,
+      "ms": 78.74691600000006,
+      "rss": 88621056
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3123,
+      "sha256": "dd2c148aeb7922a36f4965be7cf331e7510cf0ec6ec2dd4cb92ac1d35af0d8f4",
+      "firstMs": 67.76437499999997,
+      "ms": 76.14266700000007,
+      "rss": 89079808
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2560,
+      "sha256": "b8fe64e56d79068b051615b2e80d07ef160992077af6dd36f206e8405a37f1e7",
+      "firstMs": 54.080375000000004,
+      "ms": 59.409124999999904,
+      "rss": 69632000
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2560,
+      "sha256": "b8fe64e56d79068b051615b2e80d07ef160992077af6dd36f206e8405a37f1e7",
+      "firstMs": 55.50437499999998,
+      "ms": 59.882249999999885,
+      "rss": 69746688
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2443,
+      "sha256": "64fbdbc31ff507c5f2dd6457f8631177bb3e3fedf804f38c9fce2481c38b3bee",
+      "firstMs": 67.14491599999997,
+      "ms": 79.64362500000016,
+      "rss": 88571904
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2443,
+      "sha256": "64fbdbc31ff507c5f2dd6457f8631177bb3e3fedf804f38c9fce2481c38b3bee",
+      "firstMs": 66.12070799999992,
+      "ms": 77.00912500000004,
+      "rss": 88702976
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "plain",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5351,
+      "sha256": "6fbc90e4c18d1899bf2f90fae7b840e9571cef4fd07dbbd37e904eef67ba8afa",
+      "firstMs": 67.2689170000001,
+      "ms": 77.75008300000013,
+      "rss": 89669632
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5351,
+      "sha256": "6fbc90e4c18d1899bf2f90fae7b840e9571cef4fd07dbbd37e904eef67ba8afa",
+      "firstMs": 66.60149999999999,
+      "ms": 76.59862500000008,
+      "rss": 89899008
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 894,
+      "sha256": "58bc4cc7d0d8ae024ab1d547215ba11a7e3bfee7c6ab345041713fccef9b3eff",
+      "firstMs": 53.03579100000002,
+      "ms": 56.230790999999726,
+      "rss": 67665920
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 894,
+      "sha256": "58bc4cc7d0d8ae024ab1d547215ba11a7e3bfee7c6ab345041713fccef9b3eff",
+      "firstMs": 52.63908300000003,
+      "ms": 57.47974999999997,
+      "rss": 67813376
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "n:권한",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 74.8780829999996,
+      "rss": 86245376
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 73.78037500000028,
+      "rss": 86491136
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1638,
+      "sha256": "9d964ee82690947990e9200b275d775b1745e511146f8f0137ed6d0afc69a618",
+      "firstMs": 63.94645900000023,
+      "ms": 73.26962500000036,
+      "rss": 87834624
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1638,
+      "sha256": "9d964ee82690947990e9200b275d775b1745e511146f8f0137ed6d0afc69a618",
+      "firstMs": 64.6137920000001,
+      "ms": 72.0702080000001,
+      "rss": 87932928
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1637,
+      "sha256": "23e304a9359d9af4336687ccaaf70d039587143865aeb70e60526f9a5502c64b",
+      "firstMs": 51.9557920000002,
+      "ms": 56.79545899999994,
+      "rss": 68812800
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1637,
+      "sha256": "23e304a9359d9af4336687ccaaf70d039587143865aeb70e60526f9a5502c64b",
+      "firstMs": 54.01283299999977,
+      "ms": 59.087582999999995,
+      "rss": 69074944
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 75.93379200000027,
+      "rss": 88031232
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 73.87120899999991,
+      "rss": 88276992
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3130,
+      "sha256": "add1a88ce845a733498f4eae30d9f1a07bbe06b25e7de87b6d3a82e96dea0f51",
+      "firstMs": 65.98341700000037,
+      "ms": 75.98054200000024,
+      "rss": 89014272
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3130,
+      "sha256": "add1a88ce845a733498f4eae30d9f1a07bbe06b25e7de87b6d3a82e96dea0f51",
+      "firstMs": 65.46991700000035,
+      "ms": 74.37237500000037,
+      "rss": 89112576
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2570,
+      "sha256": "c7d8ff6ae02a414819e85d6381b44a09e86237b4876cd13befe7fef4ce0a7a15",
+      "firstMs": 52.86387500000001,
+      "ms": 56.00262500000008,
+      "rss": 69943296
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2570,
+      "sha256": "c7d8ff6ae02a414819e85d6381b44a09e86237b4876cd13befe7fef4ce0a7a15",
+      "firstMs": 53.337625000000116,
+      "ms": 58.428833999999824,
+      "rss": 70189056
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2452,
+      "sha256": "d97562940ccdba5c112e8903e915add34461c4976baaeaa4e19bf62f74c422d9",
+      "firstMs": 66.3268750000002,
+      "ms": 76.88133400000015,
+      "rss": 88506368
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2452,
+      "sha256": "d97562940ccdba5c112e8903e915add34461c4976baaeaa4e19bf62f74c422d9",
+      "firstMs": 67.1770419999998,
+      "ms": 75.611042,
+      "rss": 88752128
+    }
+  },
+  {
+    "normalization": "NFC",
+    "range": "marked",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5361,
+      "sha256": "f27d997c62eb0512cb855e272ce942092d9042b12714252d9d0263db0f1ffb23",
+      "firstMs": 68.17599999999993,
+      "ms": 78.26941699999998,
+      "rss": 89735168
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5361,
+      "sha256": "f27d997c62eb0512cb855e272ce942092d9042b12714252d9d0263db0f1ffb23",
+      "firstMs": 69.41920800000025,
+      "ms": 91.77979100000039,
+      "rss": 90030080
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1074,
+      "sha256": "22ebceca909c7756fb538b15a2f5062df6a7c2e2e9660a53047f65d4f858bb91",
+      "firstMs": 61.50325000000021,
+      "ms": 67.25516700000026,
+      "rss": 67551232
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1074,
+      "sha256": "22ebceca909c7756fb538b15a2f5062df6a7c2e2e9660a53047f65d4f858bb91",
+      "firstMs": 52.37329200000022,
+      "ms": 58.252250000000004,
+      "rss": 67649536
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "n:권한",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 75.806959,
+      "rss": 86196224
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 74.98691699999972,
+      "rss": 86507520
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1818,
+      "sha256": "fe8b9b0e6d40aca22351b0d20b4c894986743a17c8f2fb33809aa1b780645cbc",
+      "firstMs": 65.03637499999968,
+      "ms": 76.25662499999999,
+      "rss": 87736320
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1818,
+      "sha256": "fe8b9b0e6d40aca22351b0d20b4c894986743a17c8f2fb33809aa1b780645cbc",
+      "firstMs": 63.64533299999994,
+      "ms": 72.69837499999994,
+      "rss": 88145920
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1841,
+      "sha256": "c82887f6c2781183d93705fc26ea3f569b2edddc86db067d2219553b390aa6a7",
+      "firstMs": 52.73979200000031,
+      "ms": 57.52958400000034,
+      "rss": 68632576
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1841,
+      "sha256": "c82887f6c2781183d93705fc26ea3f569b2edddc86db067d2219553b390aa6a7",
+      "firstMs": 53.04641700000002,
+      "ms": 61.02212499999996,
+      "rss": 68911104
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 81.87945799999989,
+      "rss": 88129536
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 76.03470900000002,
+      "rss": 88162304
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3334,
+      "sha256": "6d742c52b9c7c7ff44b2b056af0655624e337d347b53f11b5d1a091b548d00d2",
+      "firstMs": 69.53566600000022,
+      "ms": 82.7644580000001,
+      "rss": 88915968
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3334,
+      "sha256": "6d742c52b9c7c7ff44b2b056af0655624e337d347b53f11b5d1a091b548d00d2",
+      "firstMs": 67.49108299999989,
+      "ms": 77.07175000000007,
+      "rss": 88932352
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2813,
+      "sha256": "0e32030363231aebe59675ce07343da1ce4ab234f4b1886dbb1abc4cc6e046af",
+      "firstMs": 58.056125000000065,
+      "ms": 62.826500000000124,
+      "rss": 69828608
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2813,
+      "sha256": "0e32030363231aebe59675ce07343da1ce4ab234f4b1886dbb1abc4cc6e046af",
+      "firstMs": 56.768457999999555,
+      "ms": 61.58583300000009,
+      "rss": 70074368
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2637,
+      "sha256": "a4322d430b9e456c200d4ea263fef08a3f86374468ee943741574cec322cdcb4",
+      "firstMs": 68.01858300000004,
+      "ms": 77.07516699999996,
+      "rss": 88375296
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2637,
+      "sha256": "a4322d430b9e456c200d4ea263fef08a3f86374468ee943741574cec322cdcb4",
+      "firstMs": 67.93579099999988,
+      "ms": 76.72845799999959,
+      "rss": 88522752
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "plain",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5612,
+      "sha256": "5fb0bd010c3cd856dff0c2f0706c76129825fb7cad680043d823ba4567997576",
+      "firstMs": 67.95670800000062,
+      "ms": 79.52216600000065,
+      "rss": 89767936
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5612,
+      "sha256": "5fb0bd010c3cd856dff0c2f0706c76129825fb7cad680043d823ba4567997576",
+      "firstMs": 68.16870800000015,
+      "ms": 77.77062500000011,
+      "rss": 89718784
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1080,
+      "sha256": "5ab1376c64681ba315eaa47a5b765a5141b22435ba93a44224c4e64a28502119",
+      "firstMs": 51.83954200000062,
+      "ms": 57.893834000000425,
+      "rss": 67682304
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1080,
+      "sha256": "5ab1376c64681ba315eaa47a5b765a5141b22435ba93a44224c4e64a28502119",
+      "firstMs": 51.8481670000001,
+      "ms": 58.00933299999997,
+      "rss": 67649536
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "n:권한",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 74.63324999999986,
+      "rss": 86310912
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 71.48812499999985,
+      "rss": 86622208
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1824,
+      "sha256": "69abfcbff4875026300690486f4477a3d55256c72eb57a363611b32103b511ce",
+      "firstMs": 65.72741700000006,
+      "ms": 75.7691249999998,
+      "rss": 87752704
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1824,
+      "sha256": "69abfcbff4875026300690486f4477a3d55256c72eb57a363611b32103b511ce",
+      "firstMs": 65.14058299999942,
+      "ms": 72.73383300000023,
+      "rss": 87851008
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1847,
+      "sha256": "1b1ee2891e302b6a0e38e454d64a05e57d2ef51971361e4c87a27072ba6bc801",
+      "firstMs": 57.19274999999925,
+      "ms": 61.98108299999967,
+      "rss": 69058560
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 1847,
+      "sha256": "1b1ee2891e302b6a0e38e454d64a05e57d2ef51971361e4c87a27072ba6bc801",
+      "firstMs": 54.423917000000074,
+      "ms": 57.69841700000052,
+      "rss": 69271552
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 75.97870899999998,
+      "rss": 88195072
+    },
+    "actual": {
+      "status": 1,
+      "diagnostics": [],
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ms": 74.90362499999992,
+      "rss": 88178688
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3340,
+      "sha256": "5aae2db4afa08390a189eb18e7501211450a1eff73fbdd74acb3ccee9bbee2e1",
+      "firstMs": 63.04704100000072,
+      "ms": 71.63725000000068,
+      "rss": 89194496
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 3340,
+      "sha256": "5aae2db4afa08390a189eb18e7501211450a1eff73fbdd74acb3ccee9bbee2e1",
+      "firstMs": 64.69170900000063,
+      "ms": 73.4989170000008,
+      "rss": 89374720
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2819,
+      "sha256": "bdd758910943a871777e6060401013ab6eca356016f305f349dd8d74516a45c1",
+      "firstMs": 52.738000000000284,
+      "ms": 57.30866700000024,
+      "rss": 69959680
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2819,
+      "sha256": "bdd758910943a871777e6060401013ab6eca356016f305f349dd8d74516a45c1",
+      "firstMs": 53.158792000000176,
+      "ms": 57.527333,
+      "rss": 69910528
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2643,
+      "sha256": "d926ca149420365cb6759136875e2eb88f84102897a7a14a6b0eb57a9b8b355c",
+      "firstMs": 65.18708400000014,
+      "ms": 71.25866700000006,
+      "rss": 88604672
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2643,
+      "sha256": "d926ca149420365cb6759136875e2eb88f84102897a7a14a6b0eb57a9b8b355c",
+      "firstMs": 63.270791999999346,
+      "ms": 70.67154199999914,
+      "rss": 88899584
+    }
+  },
+  {
+    "normalization": "NFD",
+    "range": "marked",
+    "query": "(n:권한 v:검증하다)|(n:사용자 v:저장하다)",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "reference": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5618,
+      "sha256": "8ca9b4a65253dbd9c2030f21f60a4b9f539c76cce538ca4d9248eb71325827c7",
+      "firstMs": 64.88412499999959,
+      "ms": 73.82504099999915,
+      "rss": 90177536
+    },
+    "actual": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 5618,
+      "sha256": "8ca9b4a65253dbd9c2030f21f60a4b9f539c76cce538ca4d9248eb71325827c7",
+      "firstMs": 64.72312499999953,
+      "ms": 73.73162500000035,
+      "rss": 90161152
+    }
+  },
+  {
+    "mib": 1,
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy"
+    ],
+    "inputSha256": "585cd3137fecaeff6804371526ae70559e244ab225395e8c698cbc3e3d311b18",
+    "inputBytes": 1048502,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 8501994,
+      "sha256": "55a45c503043f1420ffb960fd1b0befc6c5d8457116757bde0b2af8e9962512f",
+      "firstMs": 85.32800000000043,
+      "ms": 94.83087500000056,
+      "rss": 71761920
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 74.9164579999997,
+      "ms": 79.23016699999971,
+      "rss": 69484544,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 1,
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "inputSha256": "585cd3137fecaeff6804371526ae70559e244ab225395e8c698cbc3e3d311b18",
+    "inputBytes": 1048502,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 16462050,
+      "sha256": "0e395641a8e8ebc46c8a49760b6422c96209bec883e84280eb8dc02181dadd45",
+      "firstMs": 334.5426659999994,
+      "ms": 354.12795800000004,
+      "rss": 91865088
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 323.06054200000017,
+      "ms": 331.712125,
+      "rss": 90406912,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 1,
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy"
+    ],
+    "inputSha256": "585cd3137fecaeff6804371526ae70559e244ab225395e8c698cbc3e3d311b18",
+    "inputBytes": 1048502,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 16609300,
+      "sha256": "d39e762ac8ff875424197a3e1c00048e36cf5ac0732f706990c7219bfa63a4d5",
+      "firstMs": 202.67475000000013,
+      "ms": 218.91187499999978,
+      "rss": 75808768
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 185.1063749999994,
+      "ms": 189.6229999999996,
+      "rss": 73957376,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 1,
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "inputSha256": "585cd3137fecaeff6804371526ae70559e244ab225395e8c698cbc3e3d311b18",
+    "inputBytes": 1048502,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 34736261,
+      "sha256": "e8be13f80e086702e1552c391a6121c0d3d1737bcb20eb0397cc5769c916c344",
+      "firstMs": 995.8414170000005,
+      "ms": 1025.5903749999998,
+      "rss": 98926592
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 645.1609169999992,
+      "ms": 654.1126669999994,
+      "rss": 93650944,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 4,
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy"
+    ],
+    "inputSha256": "0d588d550a6b6cb347226513ae5334749641c4cf072caa358e0a5de25c593385",
+    "inputBytes": 4194302,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 34214094,
+      "sha256": "976377b5115eaa9c340a5edf0771b2c20ff44f4b2dfb521841285be14b5f46bd",
+      "firstMs": 210.6168749999997,
+      "ms": 242.75737499999923,
+      "rss": 74268672
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 141.26074999999946,
+      "ms": 143.9087499999987,
+      "rss": 69353472,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 4,
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "inputSha256": "0d588d550a6b6cb347226513ae5334749641c4cf072caa358e0a5de25c593385",
+    "inputBytes": 4194302,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 66056550,
+      "sha256": "4f3a06e7cf454b5a0f26caeb274b9f3f7ef095a7ab115a09fb871ea1499099fe",
+      "firstMs": 1141.8040420000016,
+      "ms": 1205.0421670000014,
+      "rss": 92012544
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 1088.6270000000004,
+      "ms": 1103.0170829999988,
+      "rss": 89997312,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 4,
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy"
+    ],
+    "inputSha256": "0d588d550a6b6cb347226513ae5334749641c4cf072caa358e0a5de25c593385",
+    "inputBytes": 4194302,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 66781600,
+      "sha256": "8489daa3af14ab4b91cf6d6f1c94122f030594148a7b811f12bb6c448f299868",
+      "firstMs": 650.3492079999996,
+      "ms": 703.7426670000004,
+      "rss": 76201984
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 573.885542,
+      "ms": 578.6714169999996,
+      "rss": 74711040,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 4,
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "inputSha256": "0d588d550a6b6cb347226513ae5334749641c4cf072caa358e0a5de25c593385",
+    "inputBytes": 4194302,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 139703261,
+      "sha256": "92f9060b748b976047482b1cbf121debec1850e53c65732813995e405b73dd2b",
+      "firstMs": 3752.929500000002,
+      "ms": 3869.7164589999993,
+      "rss": 99385344
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 2377.3902080000007,
+      "ms": 2385.475541,
+      "rss": 94027776,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 16,
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy"
+    ],
+    "inputSha256": "8403f559be48d2417249ac652767ed46277eb9755326bf5216c3bf458a267c1b",
+    "inputBytes": 16777208,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 137475024,
+      "sha256": "f65703695ed9c4ee7c55af81ea56758c27164086e53dba2037b380686714f576",
+      "firstMs": 576.937750000001,
+      "ms": 687.3028750000012,
+      "rss": 74219520
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 405.6375000000007,
+      "ms": 410.27899999999863,
+      "rss": 69386240,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 16,
+    "query": "n:권한",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "inputSha256": "8403f559be48d2417249ac652767ed46277eb9755326bf5216c3bf458a267c1b",
+    "inputBytes": 16777208,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 264844848,
+      "sha256": "9cb4524b22e27828c6192d1a6b002aefd91f18ed4c4ad4f684da83de50a8f58f",
+      "firstMs": 4247.108791999999,
+      "ms": 4448.158959,
+      "rss": 92553216
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 4224.32375,
+      "ms": 4234.9375,
+      "rss": 90112000,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 16,
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy"
+    ],
+    "inputSha256": "8403f559be48d2417249ac652767ed46277eb9755326bf5216c3bf458a267c1b",
+    "inputBytes": 16777208,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 268157668,
+      "sha256": "0f58913dee344cc5a99469dd484d04165e59efd2ffc70ad799de378d495a80e1",
+      "firstMs": 2436.5397090000006,
+      "ms": 2648.5487920000014,
+      "rss": 75792384
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 2120.6820829999997,
+      "ms": 2124.9850829999996,
+      "rss": 74809344,
+      "count": "1"
+    }
+  },
+  {
+    "mib": 16,
+    "query": "n:권한 v:검증하다",
+    "policy": [
+      "--fuzzy",
+      "--precise"
+    ],
+    "inputSha256": "8403f559be48d2417249ac652767ed46277eb9755326bf5216c3bf458a267c1b",
+    "inputBytes": 16777208,
+    "detailed": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 561082868,
+      "sha256": "421f0479ddce8db1a5c8f6c2eec2dd10694a60b51e02c1c5c198914b07fc199a",
+      "firstMs": 14824.705875,
+      "ms": 15260.940541000004,
+      "rss": 99123200
+    },
+    "summary": {
+      "status": 0,
+      "diagnostics": [],
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "firstMs": 9229.580625000002,
+      "ms": 9240.806458000006,
+      "rss": 93782016,
+      "count": "1"
+    }
+  }
+]

@@ -49,7 +49,7 @@ Raw와 Auto의 일반·상세·JSON Lines에서 65,535·65,536·65,537·100,000�
 | 4 | 298.45 → 66.55 | 325 → 441 |
 | 8 | 505.73 → 67.63 | 282 → 363 |
 
-256 MiB 평문과 긴 어절의 Raw·Auto count는 기준과 후보 모두 최대 RSS
+256 MiB 여러 줄 평문과 단일 행의 Raw·Auto count는 기준과 후보 모두 최대 RSS
 중앙값이 64.38–64.90 MiB였습니다. 임시 파일을 통해 원문과 직렬화 단위를
 전달하는 후보는 Raw 256 MiB JSON Lines에서 전체 시간이 23%, 정렬 8작업자에서
 28% 늘었습니다.
@@ -62,12 +62,23 @@ Raw와 Auto의 일반·상세·JSON Lines에서 65,535·65,536·65,537·100,000�
 | 독립 두벌식 2,622건 | 기준과 범위 및 채점 일치 |
 | 공개 소스 자연 교정 66건 | 저장된 정책별 범위 해시 일치 |
 | 복합 Markdown 46,001개 | 파일, stdin 및 Node WASM 메모리 입력의 UTF-8 범위와 조각 일치 |
+| 지역 비교 5,040건 | 새 입력 조합에서 독립 지역의 UTF-8 범위와 조각 일치 |
+| 상세 검색 36건 | 감사 기준과 Fuzzy·Precise·Fuzzy + Precise의 전체 JSON Lines 및 종료 상태 일치 |
 
 복합 Markdown 파일의 SHA-256은
 `2557d9c02d9e1b77aa36c3c73859066b19deb7fbc8058486e262e035be03e232`입니다.
 네 진입점의 범위와 조각 해시는 모두
 `25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc`입니다.
-이전 지역 비교 5,040건의 기록에는 건수와 오류만 있어 입력 조합의 재현은 미확인입니다.
+새 지역 평가는 질의 10개, 앞 문맥 7개, 뒤 문맥 6개, 검색 정책 3개, 형식과 정규화 조합
+4개로 구성했습니다. 결과 해시는 `d0575fb305b51faf1b2c493d7ddd396aa974b2dbdd3179d2aef27ccd9efcd189`입니다.
+이전 지역 비교 기록에는 건수와 오류가 남아 있어 당시 사용한 정확한 입력 조합은 미확인입니다.
+
+`813e25c1`의 Raw에서 복구를 포함한 1·4·16 MiB 밀집 단일 행을 단회 측정했습니다.
+상세와 count는 네 질의·정책 조합에서 크기마다 진단과 종료 코드가 일치했습니다.
+16 MiB 복합 Fuzzy + Precise의 최대 RSS는 상세 94.53 MiB,
+count 89.44 MiB였습니다. 상세는 561,082,868바이트를 출력했고
+첫 출력 14.82초, 전체 실행 15.26초가 걸렸습니다.
+[NFC/NFD 및 Raw/Markdown 반환 비교와 개별 관측](assets/fuzzy-detail-observations.json)
 
 이 비교에는 단계별 후보 빌드가 포함됩니다. 표현 경계를 아직 확정할 수 없는 디코더
 구간, 일부 복구 상세 검색의 논리 영역별 후보 집합, 여러 줄 Raw Literal의 줄 버퍼에는
@@ -91,4 +102,6 @@ node docs/benchmarks/assets/2026-12-04-output-handoff/measure.mjs BASELINE CANDI
 python3 docs/benchmarks/assets/pager-physical-line.py BASELINE RESOURCE_DIR 1 4 16 64 256
 python3 docs/benchmarks/assets/pager-physical-line.py CANDIDATE RESOURCE_DIR 1 4 16 64 256
 node docs/benchmarks/assets/2026-12-04-input-regions/reference-regions.mjs BASELINE CANDIDATE RESOURCE_DIR packages/kfind 0
+node docs/benchmarks/assets/2026-12-04-input-regions/locality.mjs packages/kfind
+node docs/benchmarks/assets/fuzzy-detail.mjs BASELINE CANDIDATE RESOURCE_DIR
 ```
