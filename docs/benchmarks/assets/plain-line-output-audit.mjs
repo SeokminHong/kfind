@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
 assert(baseline && candidate && resources, "usage: node plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR");
 const profile = process.argv[5] === "profile";
+const summary = process.argv[5] === "count";
 const directory = mkdtempSync(join(tmpdir(), "kfind-line-audit-"));
 const observations = [];
 try {
@@ -39,7 +40,7 @@ try {
       const start = performance.now();
       const child = spawn("/usr/bin/time", [
         "-l", binary, "--data-dir", resources, ...(scope === "Raw" ? ["--raw"] : []),
-        "--no-filename", "--color", "never", "--", "n:사용자", path,
+        "--no-filename", "--color", "never", ...(summary ? ["--count"] : []), "--", "n:사용자", path,
       ], {
         stdio: ["ignore", "pipe", "pipe"],
         env: profile ? { ...process.env, MallocStackLogging: "1" } : process.env,
@@ -77,10 +78,12 @@ try {
         child.once("close", done);
       });
       const diagnostic = stderr.split("\n").find((line) => line.includes(path))?.replace(path, "source.txt") ?? null;
-      assert.equal(outputBytes, bytes);
-      assert.equal(outputHash.digest("hex"), sha256);
+      const expected = summary ? Buffer.from("1\n") : null;
+      assert.equal(outputBytes, expected?.length ?? bytes);
+      const outputSha256 = outputHash.digest("hex");
+      assert.equal(outputSha256, expected ? createHash("sha256").update(expected).digest("hex") : sha256);
       observations.push({
-        scope, build, status, diagnostic, outputBytes, firstMs, ms: performance.now() - start,
+        scope, build, status, diagnostic, outputBytes, outputSha256, firstMs, ms: performance.now() - start,
         rss: Number(stderr.match(/(\d+)\s+maximum resident set size/)[1]),
         allocations,
       });
