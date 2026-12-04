@@ -43,7 +43,7 @@ impl InputScope {
             restrict_to_comments: self == Self::Comments,
             complete_source: true,
             local_markdown: None,
-            preserve_plain_lines: false,
+            preserve_plain_lines: self == Self::Auto,
             line_local: false,
             offset: 0,
         }
@@ -195,10 +195,8 @@ impl InputView {
                     let end = if formatted > 0 {
                         formatted
                     } else {
-                        let end = markdown::independent_local_prefix(
-                            source,
-                            self.format == InputFormat::Raw,
-                        );
+                        let end =
+                            markdown::independent_local_prefix(source, self.preserve_plain_lines);
                         if comments::can_restart_markdown(&source[..end]) {
                             end
                         } else {
@@ -302,7 +300,6 @@ impl InputView {
                     Self {
                         auto: false,
                         format,
-                        preserve_plain_lines: self.format == InputFormat::Raw,
                         ..self
                     },
                 )

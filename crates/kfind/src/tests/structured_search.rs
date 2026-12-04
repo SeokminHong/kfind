@@ -966,6 +966,33 @@ fn unhinted_inline_markdown_does_not_hide_the_next_comment_region() {
 }
 
 #[test]
+fn auto_preserves_plain_lines_with_or_without_a_markdown_hint() {
+    let engine = Engine::with_component_resource(component_resource()).unwrap();
+    let matcher = engine
+        .compile(
+            "n:사용자 v:검증하다",
+            SearchQueryOptions {
+                max_gap: Some(1),
+                ..SearchQueryOptions::default()
+            },
+        )
+        .unwrap();
+    for (source, count) in [("사용자\n검증했다.", 0), ("**사용자**\n검증**했다**.", 1)]
+    {
+        for extension in ["", "txt", "md", "rs"] {
+            let result = matcher.search(
+                source,
+                SourceOptions {
+                    extension,
+                    ..SourceOptions::default()
+                },
+            );
+            assert_eq!(result.matches.len(), count, "{source:?} in {extension}");
+        }
+    }
+}
+
+#[test]
 fn auto_regions_keep_their_search_meaning_in_mixed_input() {
     let engine = Engine::with_component_resource(component_resource()).unwrap();
     let policies = [
