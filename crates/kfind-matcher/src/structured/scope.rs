@@ -42,7 +42,7 @@ impl InputScope {
             auto: self == Self::Auto,
             restrict_to_comments: self == Self::Comments,
             complete_source: true,
-            local_markdown: false,
+            local_markdown: None,
             line_local: false,
             offset: 0,
         }
@@ -56,7 +56,7 @@ pub struct InputView {
     auto: bool,
     restrict_to_comments: bool,
     complete_source: bool,
-    local_markdown: bool,
+    local_markdown: Option<markdown::LocalSyntax>,
     line_local: bool,
     offset: usize,
 }
@@ -68,7 +68,7 @@ impl From<InputFormat> for InputView {
             auto: false,
             restrict_to_comments: false,
             complete_source: true,
-            local_markdown: false,
+            local_markdown: None,
             line_local: false,
             offset: 0,
         }
@@ -211,9 +211,9 @@ impl InputView {
             || markdown::fits_parser_budget(source, self.line_local)
     }
 
-    pub(super) fn local_markdown(self) -> Self {
+    pub(super) fn local_markdown(self, syntax: markdown::LocalSyntax) -> Self {
         Self {
-            local_markdown: true,
+            local_markdown: Some(syntax),
             ..self
         }
     }
@@ -236,6 +236,12 @@ impl InputView {
             }
             InputFormat::Raw if has_markup => InputFormat::Markdown,
             InputFormat::Raw => return None,
+            InputFormat::Markdown
+                if self.line_local
+                    && markdown::independent_prefix(source, true) == source.len() =>
+            {
+                return None;
+            }
             InputFormat::Markdown
                 if !has_markup
                     && !source.contains('\n')
@@ -269,8 +275,8 @@ impl InputView {
             comments::visit_physical(source, self.format, self.complete_source, visit)
         } else if !self.complete_source {
             comments::visit(source, self.format, false, self.line_local, visit)
-        } else if self.local_markdown {
-            markdown::visit_local(source, &mut visit)
+        } else if let Some(syntax) = self.local_markdown {
+            markdown::visit_local(source, syntax, &mut visit)
         } else {
             self.format.visit_regions(source, self.line_local, visit)
         }

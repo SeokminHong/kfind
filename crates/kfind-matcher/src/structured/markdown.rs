@@ -7,7 +7,7 @@ use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
 pub(super) use chunks::independent_prefix;
-pub(super) use chunks::{changes_whitespace, local_batches};
+pub(super) use chunks::{LocalSyntax, changes_whitespace, local_batches};
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
 
 const OPTIONS: Options = Options::ENABLE_TABLES
@@ -105,9 +105,41 @@ fn visit<'source, B>(
 
 pub(super) fn visit_local<B>(
     source: &str,
-    emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    syntax: LocalSyntax,
+    mut emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    visit(source, References::DisplayText, emit)
+    match syntax {
+        LocalSyntax::Markdown => visit(source, References::DisplayText, emit),
+        LocalSyntax::Code { indentation } => {
+            let mut region = RegionBuilder::new(source);
+            visit_code_lines(&mut region, 0..source.len(), indentation, &mut emit)?;
+            region.flush(&mut emit)
+        }
+        LocalSyntax::Hidden => ControlFlow::Continue(()),
+    }
+}
+
+fn visit_code_lines<'source, B>(
+    region: &mut RegionBuilder<'source>,
+    range: Range<usize>,
+    indentation: usize,
+    mut visit: impl FnMut(LogicalRegion<'source>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let mut start = range.start;
+    for line in region.slice(range).split_inclusive('\n') {
+        let end = start + line.len();
+        let margin = line
+            .bytes()
+            .take(indentation)
+            .take_while(|byte| *byte == b' ')
+            .count();
+        region.source(start + margin..end);
+        if line.ends_with('\n') {
+            region.flush(&mut visit)?;
+        }
+        start = end;
+    }
+    ControlFlow::Continue(())
 }
 
 fn visit_events<'source, B>(
@@ -145,14 +177,7 @@ fn visit_events<'source, B>(
             )
             | Event::TaskListMarker(_) => {}
             Event::Text(_) if code_block => {
-                let mut start = range.start;
-                for line in source[range].split_inclusive('\n') {
-                    region.source(start..start + line.len());
-                    if line.ends_with('\n') {
-                        region.flush(&mut visit)?;
-                    }
-                    start += line.len();
-                }
+                visit_code_lines(&mut region, range, 0, &mut visit)?;
             }
             Event::Text(text) => {
                 let raw = &source[range.clone()];

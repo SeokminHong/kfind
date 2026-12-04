@@ -272,22 +272,35 @@ impl Sink for DecodedSource<'_> {
     }
 
     fn context(&mut self, _: &Searcher, context: &SinkContext<'_>) -> Result<bool, Self::Error> {
-        self.bytes.extend_from_slice(context.bytes());
-        if self.bytes.len() >= self.probe_at && self.bytes.ends_with(b"\n") {
-            let prefix = std::str::from_utf8(&self.bytes)
+        let line = context.bytes();
+        let borrowed = self.bytes.is_empty();
+        let available = if borrowed {
+            line
+        } else {
+            self.bytes.extend_from_slice(line);
+            &self.bytes
+        };
+        let mut discarded = 0;
+        if available.len() >= self.probe_at && available.ends_with(b"\n") {
+            let prefix = std::str::from_utf8(available)
                 .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
             match (self.probe)(prefix) {
                 PrefixAction::Stop => return Ok(false),
                 PrefixAction::Discard(consumed) => {
-                    self.bytes.drain(..consumed);
+                    discarded = consumed;
                     self.probe_at = PROBE_BYTES;
                 }
                 PrefixAction::Keep => {
                     // A pending block may span arbitrarily many reads. Double the
                     // checkpoint to keep the total cost of reconsidering it linear.
-                    self.probe_at = self.bytes.len().saturating_mul(2);
+                    self.probe_at = available.len().saturating_mul(2);
                 }
             }
+        }
+        if borrowed {
+            self.bytes.extend_from_slice(&line[discarded..]);
+        } else if discarded > 0 {
+            self.bytes.drain(..discarded);
         }
         Ok(true)
     }

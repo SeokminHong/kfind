@@ -72,8 +72,10 @@ independent batches is divided at blank lines or physical line endings when poss
 presentation matches for one local region at a time and merges them with matches from the full physical
 source. The result records a presentation limit when constructs or references across regions may require
 further interpretation. The parser budget is separate from decoded source and results collected by the caller.
+Root fenced code blocks and HTML comments retain their state across local regions.
 Morphological verification retains position-specific data for the current word. The structured search
 releases the decoder's buffer once it has read the source.
+When no source is pending, it searches a confirmed independent line directly in the decoder's buffer.
 
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |

@@ -195,10 +195,10 @@ impl SearchProgram {
             }
             diagnostics.record_presentation_limit();
             let mut status = self.initial_status();
-            let finished = markdown::local_batches(source).all(|range| {
+            let finished = markdown::local_batches(source).all(|(range, syntax)| {
                 let (finished, batch_status) = self.visit_projected(
                     &source[range.clone()],
-                    view.local_markdown().at(range.start),
+                    view.local_markdown(syntax).at(range.start),
                     diagnostics,
                     details,
                     &mut *emit,
@@ -215,10 +215,10 @@ impl SearchProgram {
             return self.visit_presentation(
                 source,
                 raw,
-                &mut markdown::local_batches(source).map(|range| {
+                &mut markdown::local_batches(source).map(|(range, syntax)| {
                     (
                         &source[range.clone()],
-                        presentation.local_markdown().at(range.start),
+                        presentation.local_markdown(syntax).at(range.start),
                     )
                 }),
                 diagnostics,
