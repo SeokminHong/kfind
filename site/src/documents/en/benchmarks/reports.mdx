@@ -2,6 +2,7 @@ import inputRegionRss from '../../../../../docs/benchmarks/assets/2026-12-04-inp
 import sentenceRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-delimiters/sentences-rss.svg';
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-en.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency-en.svg';
+import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-precision-rss.svg';
 
 <Eyebrow>BENCHMARKS · RECORDS</Eyebrow>
 
@@ -127,6 +128,15 @@ Both builds emitted the same 335,544,752 bytes of JSON from a 256 MiB single lin
 ## Pager display columns [#pager-source-columns]
 
 Both builds displayed the match on a 16 MiB single line in a 100-column, 25-row terminal. Median peak RSS fell from 278.69 MiB to 150.58 MiB, and median time to display the match fell from 683.65 ms to 667.70 ms. [Reproduction and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-pager-source-columns.md)
+
+## Input release at the verification limit [#settled-precision]
+
+Both builds counted one matching line and returned the verification-limit diagnostic at 8, 16, 64, and 256 MiB. With input release enabled, peak RSS was 83.80–83.91 MiB. The blue series shows the candidate-stream baseline, and the orange series shows release after candidate verification. The 8 and 16 MiB points are five-run medians. The 64 and 256 MiB points are single runs. [Inputs and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-precision.md)
+
+<img
+  src={settledPrecisionRss}
+  alt="Peak RSS by input size for dense Raw Precise count"
+/>
 
 ## Raw observations [#retention]
 

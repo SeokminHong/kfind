@@ -2,6 +2,7 @@ import inputRegionRss from '../../../../../docs/benchmarks/assets/2026-12-04-inp
 import sentenceRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-delimiters/sentences-rss.svg';
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-ko.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency.svg';
+import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-precision-rss.svg';
 
 <Eyebrow>벤치마크 · 기록</Eyebrow>
 
@@ -127,6 +128,15 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
 ## 페이저 표시 열 [#pager-source-columns]
 
 100열 × 25행 터미널의 16 MiB 단일 행에서 두 빌드 모두 일치를 표시했습니다. 최대 RSS 중앙값은 278.69 MiB에서 150.58 MiB, 첫 일치 표시 중앙값은 683.65 ms에서 667.70 ms로 줄었습니다. [재현 방법과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-pager-source-columns.md)
+
+## 검증 한도에서의 원문 해제 [#settled-precision]
+
+8·16·64·256 MiB에서 두 빌드는 일치 1줄과 검증 한도 진단을 반환했습니다. 원문을 해제하는 실행의 최대 RSS는 83.80–83.91 MiB였습니다. 파란색은 후보를 한 건씩 검증하는 기준, 주황색은 검증 뒤 원문을 해제하는 실행입니다. 8·16 MiB는 다섯 실행의 중앙값이고, 64·256 MiB는 단회 관측입니다. [입력과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-precision.md)
+
+<img
+  src={settledPrecisionRss}
+  alt="밀집 Raw Precise count의 입력 크기별 최대 RSS"
+/>
 
 ## 원시 관측의 범위 [#retention]
 
