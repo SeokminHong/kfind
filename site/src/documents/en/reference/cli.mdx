@@ -44,6 +44,7 @@ The native CLI's `--count` and `--quiet` search plain-text segments as they arri
 `--quiet` and `--files-with-matches` can stop once unread input cannot change a match's presentation or morphological context.
 Basic Raw count counts a confirmed matching line and advances to the next line boundary.
 A Raw summary with no match advances as far as candidate context and compound ranges can be verified.
+Auto and Text use the same candidate frontier within plain prefixes whose presentation preserves the source text.
 Standard Auto count also releases independent sentence prefixes after confirming a match on the line.
 
 ## npm CLI [#npm]

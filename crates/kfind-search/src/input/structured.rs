@@ -72,7 +72,39 @@ pub(super) fn search(
     let summary = !options.capture_records && (stream_raw || stream_presentation);
     let mut probe = |source: &str, line_end: usize, offset: usize| {
         state.position.bytes = offset;
+        let at = state.position.raw_start.saturating_sub(offset);
         let lines = &source[..line_end];
+        let mut confirmed = false;
+        if summary
+            && line_end == 0
+            && state.position.tail_line != OpenLine::Covered
+            && let Some(progress) = matcher.raw_prefix_progress(
+                source,
+                at,
+                format,
+                state.position.tail_line == OpenLine::Counted,
+            )
+        {
+            match progress {
+                RawPrefixProgress::Match => confirmed = true,
+                RawPrefixProgress::Advance {
+                    discard,
+                    next_start,
+                    matched,
+                } => {
+                    if matched && options.stop_after_first_match {
+                        confirmed = true;
+                    } else {
+                        if matched && state.position.tail_line == OpenLine::Unmatched {
+                            result.matching_lines += 1;
+                            state.position.tail_line = OpenLine::Counted;
+                        }
+                        state.position.raw_start = offset + next_start;
+                        return PrefixAction::Discard(discard);
+                    }
+                }
+            }
+        }
         let independent = if stream_raw && line_end > 0 {
             Some((line_end, format))
         } else if stream_presentation {
@@ -81,12 +113,13 @@ pub(super) fn search(
             None
         };
         let independent = independent.or_else(|| {
-            if summary && line_end == 0 && !raw_bytes {
+            if !confirmed && summary && line_end == 0 && !raw_bytes {
                 matcher
                     .independent_summary_boundary(
                         source,
                         format,
                         state.position.tail_line != OpenLine::Unmatched,
+                        at,
                     )
                     .map(|end| (end, format))
             } else {
@@ -123,24 +156,8 @@ pub(super) fn search(
             }
             return PrefixAction::Discard(consumed);
         }
-        let mut confirmed = false;
-        if summary && line_end == 0 {
-            if raw_bytes && state.position.tail_line == OpenLine::Unmatched {
-                let at = state.position.raw_start.saturating_sub(offset);
-                match matcher.raw_prefix_progress(source, at) {
-                    Some(RawPrefixProgress::Match) => confirmed = true,
-                    Some(RawPrefixProgress::NoMatchBefore {
-                        discard,
-                        next_start,
-                    }) => {
-                        state.position.raw_start = offset + next_start;
-                        return PrefixAction::Discard(discard);
-                    }
-                    None => {}
-                }
-            } else if options.stop_after_first_match {
-                confirmed = matcher.confirmed_match_in_prefix(source, format);
-            }
+        if !confirmed && summary && line_end == 0 && !raw_bytes && options.stop_after_first_match {
+            confirmed = matcher.confirmed_match_in_prefix(source, format, at);
         }
         if confirmed {
             if options.stop_after_first_match {
@@ -293,6 +310,9 @@ fn search_decoded(
         let tail_start = source.rfind('\n').map_or(0, |offset| offset + 1);
         let mut tail_counted = tail_start == 0 && position.tail_line == OpenLine::Counted;
         let observe = |span: Range<usize>| {
+            if span.start < position.raw_start {
+                return true;
+            }
             if span.start - position.bytes >= matched_line_end {
                 result.matching_lines += 1;
                 tail_counted = span.start - position.bytes >= tail_start;
@@ -310,7 +330,9 @@ fn search_decoded(
             }
             true
         };
-        let (finished, status) = if position.raw_start > position.bytes {
+        let (finished, status) = if position.raw_start > position.bytes
+            && format.uses_raw_source(matcher.standard().plan().explicit_literal)
+        {
             let mut observe = observe;
             let finished = matcher.visit_standard_raw_spans_from(
                 source.as_bytes(),

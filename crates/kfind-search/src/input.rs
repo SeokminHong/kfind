@@ -450,7 +450,10 @@ impl From<io::Error> for InputSearchError {
 mod tests {
     use std::sync::Arc;
 
-    use kfind_matcher::{MorphMatcher, structured::SearchFeatures};
+    use kfind_matcher::{
+        MorphMatcher,
+        structured::{RawPrefixProgress, SearchFeatures},
+    };
     use kfind_query::{
         BoundaryPolicy, CompileOptions, LexiconQueryAnalyzer, Lexicons, NormalizationMode,
         compile_query,
@@ -988,12 +991,12 @@ mod tests {
         let auto = InputScope::Auto.for_extension("rs");
         let text = InputScope::Text.for_extension("md");
         assert_eq!(
-            program.independent_summary_boundary(&source, auto, false),
+            program.independent_summary_boundary(&source, auto, false, 0),
             None
         );
         assert!(
             program
-                .independent_summary_boundary(&source, text, false)
+                .independent_summary_boundary(&source, text, false, 0)
                 .is_some()
         );
         let summary = search_reader(
@@ -1013,10 +1016,60 @@ mod tests {
         for opening in ["본문에 r\"", "본문에 /* "] {
             let source = format!("{opening}{prose}");
             assert_eq!(
-                program.independent_summary_boundary(&source, auto, true),
+                program.independent_summary_boundary(&source, auto, true, 0),
                 None,
                 "{opening}",
             );
+        }
+    }
+
+    #[test]
+    fn presentation_summaries_advance_rejected_plain_starts_before_markup() {
+        let program = matcher("(n:사용자 v:검증하다) | (n:관리자 v:확인하다)");
+        let padding = "x사용자문서 x관리자문서 ".repeat(9_000);
+        for scope in [InputScope::Auto, InputScope::Text] {
+            let view = scope.for_extension("md");
+            let Some(RawPrefixProgress::Advance {
+                discard,
+                next_start,
+                matched: false,
+            }) = program.raw_prefix_progress(&padding, 0, view, false)
+            else {
+                panic!("the checked {scope:?} identity prefix should advance");
+            };
+            assert!(discard > padding.len() / 2 && discard < next_start);
+            let options = InputOptions {
+                format: InputFormatSelection::Scope(scope),
+                ..InputOptions::default()
+            };
+            for (tail, lines) in [
+                ("", 0),
+                ("관리자가 입력을 확인했다.", 1),
+                ("**사용자**가 입력을 검증**했다**.\r\n관리자가 확인했다.", 2),
+                ("\r\n\r\n**관리자**가\r\n입력을 확인**했다**.", 1),
+            ] {
+                let source = format!("{padding}{tail}");
+                let records = search_reader(
+                    &program,
+                    PathBuf::from("input.md"),
+                    source.as_bytes(),
+                    options,
+                )
+                .unwrap();
+                let summary = search_reader(
+                    &program,
+                    PathBuf::from("input.md"),
+                    source.as_bytes(),
+                    InputOptions {
+                        capture_records: false,
+                        ..options
+                    },
+                )
+                .unwrap();
+                assert_eq!(records.matching_lines, lines, "{scope:?}, {tail:?}");
+                assert_eq!(summary.matching_lines, records.matching_lines);
+                assert_eq!(summary.progress, records.progress);
+            }
         }
     }
 
@@ -1050,8 +1103,8 @@ mod tests {
         let raw = InputScope::Raw.for_extension("");
         let auto = InputScope::Auto.for_extension("");
         assert_eq!(
-            quoted.independent_summary_boundary(&candidates, raw, false),
-            quoted.independent_summary_boundary(&candidates, auto, false),
+            quoted.independent_summary_boundary(&candidates, raw, false, 0),
+            quoted.independent_summary_boundary(&candidates, auto, false, 0),
         );
         let text = format!("{candidates}사용자.");
         let result = search_reader(
@@ -1166,8 +1219,6 @@ mod tests {
 
     #[test]
     fn raw_summaries_resume_after_dense_rejected_anchors() {
-        use kfind_matcher::structured::RawPrefixProgress;
-
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let compile = CompileOptions {
             normalization: NormalizationMode::Canonical,
@@ -1177,10 +1228,11 @@ mod tests {
         let plan = compile_query("n:사용자 v:검증하다", &compile, &analyzer).unwrap();
         let program = SearchProgram::from(Arc::new(MorphMatcher::new(Arc::new(plan)).unwrap()));
         let padding = "x사용자문서 ".repeat(9_001);
-        let Some(RawPrefixProgress::NoMatchBefore {
+        let Some(RawPrefixProgress::Advance {
             discard,
             next_start,
-        }) = program.raw_prefix_progress(&padding, 0)
+            matched: false,
+        }) = program.raw_prefix_progress(&padding, 0, InputScope::Raw.for_extension(""), false)
         else {
             panic!("rejected anchors must allow the checked prefix to advance");
         };

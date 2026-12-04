@@ -23,7 +23,11 @@ pub struct SearchProgram {
 /// Progress within a standard Raw region whose physical line may continue.
 pub enum RawPrefixProgress {
     Match,
-    NoMatchBefore { discard: usize, next_start: usize },
+    Advance {
+        discard: usize,
+        next_start: usize,
+        matched: bool,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -152,7 +156,7 @@ impl SearchProgram {
 
     /// Confirms a match whose verification cannot depend on unseen bytes.
     #[must_use]
-    pub fn confirmed_match_in_prefix(&self, source: &str, view: InputView) -> bool {
+    pub fn confirmed_match_in_prefix(&self, source: &str, view: InputView, at: usize) -> bool {
         if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n')) {
             return false;
         }
@@ -173,6 +177,9 @@ impl SearchProgram {
         let diagnostics = SearchDiagnostics::default();
         let mut confirmed = false;
         let (_, status) = self.visit_spans(source, qualified, &diagnostics, |span| {
+            if span.start < at {
+                return true;
+            }
             confirmed = span.end <= confirmed_end;
             false
         });
@@ -181,9 +188,15 @@ impl SearchProgram {
             && !diagnostics.structural_verification_incomplete()
     }
 
-    /// Confirms a standard Raw match or exhausts the starts with full right context.
+    /// Confirms a standard match or exhausts the starts with full right context.
     #[must_use]
-    pub fn raw_prefix_progress(&self, source: &str, at: usize) -> Option<RawPrefixProgress> {
+    pub fn raw_prefix_progress(
+        &self,
+        source: &str,
+        at: usize,
+        view: InputView,
+        line_counted: bool,
+    ) -> Option<RawPrefixProgress> {
         if self.is_advanced()
             || self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
         {
@@ -191,18 +204,26 @@ impl SearchProgram {
         }
         let halo = self.standard.source_boundary_halo();
         let plan = self.standard.plan();
+        let raw = view.uses_raw_source(plan.explicit_literal);
+        if !raw && !view.has_identity_summary_prefix(source) {
+            return None;
+        }
         let atoms = plan.atoms.len();
         let diagnostics = SearchDiagnostics::default();
-        let first =
+        let first = if line_counted {
+            None
+        } else {
             self.standard
-                .find_span_at_with_diagnostics(source.as_bytes(), at, &diagnostics);
+                .find_span_at_with_diagnostics(source.as_bytes(), at, &diagnostics)
+        };
         if diagnostics.structural_verification_incomplete() {
             return None;
         }
-        if first
-            .as_ref()
-            .is_some_and(|matched| matched.end.saturating_add(halo) <= source.len())
-        {
+        let matched = line_counted
+            || first
+                .as_ref()
+                .is_some_and(|matched| matched.end.saturating_add(halo) <= source.len());
+        if raw && matched {
             return Some(RawPrefixProgress::Match);
         }
         // Reserve the full possible match to the right of the committed starts.
@@ -214,16 +235,21 @@ impl SearchProgram {
             .checked_mul(4)?;
         let width = halo.checked_mul(atoms)?.checked_add(gap_bytes)?;
         let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
-        let discard = source.floor_char_boundary(next_start.checked_sub(halo)?);
+        // The projection visitor can enumerate discarded starts in the retained
+        // left context. Keep its entire selection reach before the first new
+        // start, so a hit at a synthetic edge cannot cover an eligible hit.
+        let overlap = if raw { halo } else { halo.checked_add(width)? };
+        let discard = source.floor_char_boundary(next_start.checked_sub(overlap)?);
         if discard == 0
             || next_start <= at
-            || first.is_some_and(|matched| matched.start < next_start)
+            || (!matched && first.is_some_and(|matched| matched.start < next_start))
         {
             return None;
         }
-        Some(RawPrefixProgress::NoMatchBefore {
+        Some(RawPrefixProgress::Advance {
             discard,
             next_start,
+            matched,
         })
     }
 
@@ -500,6 +526,7 @@ impl SearchProgram {
         line: &str,
         view: InputView,
         raw_line_already_counted: bool,
+        at: usize,
     ) -> Option<usize> {
         let plan = self.standard.plan();
         if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n')) {
@@ -509,7 +536,7 @@ impl SearchProgram {
             && (!view.includes_raw_matches(plan.explicit_literal)
                 || !self.is_advanced()
                     && (raw_line_already_counted
-                        || self.confirmed_match_in_prefix(&line[..end], view)))
+                        || self.confirmed_match_in_prefix(&line[..end], view, at)))
         {
             return Some(end);
         }
