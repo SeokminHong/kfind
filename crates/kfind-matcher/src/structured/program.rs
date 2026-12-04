@@ -493,15 +493,27 @@ impl SearchProgram {
         )
     }
 
-    /// Returns a boundary inside a physical line when a neutral run separates
-    /// candidate verification on both sides. The returned prefix is searchable
-    /// in isolation and the caller can keep the suffix for the next read.
+    /// Returns an independently searchable prefix inside a physical line.
     #[must_use]
-    pub fn independent_summary_boundary(&self, line: &str, view: InputView) -> Option<usize> {
+    pub fn independent_summary_boundary(
+        &self,
+        line: &str,
+        view: InputView,
+        raw_line_already_counted: bool,
+    ) -> Option<usize> {
         let plan = self.standard.plan();
-        if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n'))
-            || !view.is_plain_line(line, plan.explicit_literal)
+        if self.standard.line_terminator() != Some(LineTerminator::byte(b'\n')) {
+            return None;
+        }
+        if let Some(end) = view.independent_plain_sentence(line, plan.explicit_literal)
+            && (!view.includes_raw_matches(plan.explicit_literal)
+                || !self.is_advanced()
+                    && (raw_line_already_counted
+                        || self.confirmed_match_in_prefix(&line[..end], view)))
         {
+            return Some(end);
+        }
+        if !view.is_plain_line(line, plan.explicit_literal) {
             return None;
         }
         // Letters survive presentation whitespace normalization. Counting them

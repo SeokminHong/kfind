@@ -1,4 +1,5 @@
 import inputRegionRss from '../../../../../docs/benchmarks/assets/2026-12-04-input-regions/single-line-rss-en.svg';
+import sentenceRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-delimiters/sentences-rss.svg';
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-en.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency-en.svg';
 
@@ -96,6 +97,18 @@ Both builds emitted the same 29 JSON Lines records from sparse 64 MiB Markdown w
 ## Early termination on dense single lines [#dense-first-match]
 
 On a dense 32 MiB single line, Auto quiet read 73,728 bytes before confirming the first match, down from 33,554,412 bytes. Raw count returned one line from the same input, and its peak RSS fell from 101.09 MiB to 63.47 MiB. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-local-delimiters.md)
+
+## Sentence-based counts on dense plain lines [#dense-sentence-count]
+
+Both builds counted one matching line in dense 16 and 32 MiB inputs. Text confirmed the plain sentence boundaries and exited with status 0. Gray bars show median peak RSS for the baseline, and green bars show the candidate. [Measurement conditions and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-plain-sentence-stream.md)
+
+<img
+  src={sentenceRss}
+  width="640"
+  height="290"
+  style={{ width: '100%', maxWidth: 640, height: 'auto' }}
+  alt="Peak RSS for Auto and Text count on dense 16 and 32 MiB single lines"
+/>
 
 ## Raw observations [#retention]
 

@@ -7,6 +7,7 @@ use super::sentence::SentenceText;
 use super::{LogicalRegion, RegionBuilder};
 
 mod chunks;
+pub(super) use chunks::independent_plain_prefix;
 pub(super) use chunks::{LocalSyntax, changes_whitespace, local_batches};
 pub(super) use chunks::{ends_independent_sentence, independent_blocks, is_independent_line};
 pub(super) use chunks::{fenced_block_end, independent_prefix};
@@ -139,6 +140,11 @@ pub(super) fn local_search_is_complete(
     }
     let body = &source[range.clone()];
     let rest = &source[range.end..];
+    if range.start < range.end
+        && SentenceText::independent_plain_prefix(&source[range.start..], body.len()) == body.len()
+    {
+        return true;
+    }
     // A root definition at the checkpoint must remain visible to the parser.
     // An open code or HTML block can consume it despite the physical blank line.
     const LABEL: &str = "kfind-region-checkpoint";
@@ -342,7 +348,37 @@ fn visit_events<'source, B>(
 
 #[cfg(test)]
 mod completion_tests {
-    use super::{LocalSyntax, local_search_is_complete};
+    use super::{LocalSyntax, independent_plain_prefix, local_search_is_complete};
+
+    #[test]
+    fn plain_sentence_restart_can_precede_local_markup() {
+        for sentence in [
+            "Something happened!\t",
+            "사용자가 입력을 검증했다.”\u{a0} ",
+            "감사합니다. ",
+        ] {
+            let body = sentence.repeat(2_000);
+            let source = format!("{body}이어서 **검색**한다.");
+            let end = independent_plain_prefix(&source);
+            assert!(end != 0 && end <= body.len(), "{end}");
+            assert!(local_search_is_complete(
+                &source,
+                &(0..end),
+                LocalSyntax::Markdown,
+                false,
+            ));
+        }
+
+        for source in [
+            "    코드 블록이다. 이어진다.",
+            "앞에서 `구분자를 열었다. 이어진다.",
+            "이것은 *강조가 끝나지 않았다. 이어진다.",
+            "괄호 안의 단어(foo.bar)다",
+            "중간에는 마침표가 없다",
+        ] {
+            assert_eq!(independent_plain_prefix(source), 0, "{source}");
+        }
+    }
 
     #[test]
     fn blank_lines_require_a_root_restart_and_resolved_links() {

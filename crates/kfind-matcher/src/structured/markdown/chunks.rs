@@ -161,7 +161,10 @@ pub(in super::super) fn local_batches(
                 return None;
             }
             let tail = &source[start..];
-            let len = local_batch_len(tail);
+            let plain_end = block.is_none().then(|| independent_plain_prefix(tail));
+            let len = plain_end
+                .filter(|&end| end != 0)
+                .unwrap_or_else(|| local_batch_len(tail));
             let syntax = block.map_or(LocalSyntax::Markdown, Block::syntax);
             let mut line_start = start;
             let mut transition = None;
@@ -194,6 +197,10 @@ pub(in super::super) fn local_batches(
             }
         }
     })
+}
+
+pub(in super::super) fn independent_plain_prefix(source: &str) -> usize {
+    super::super::sentence::SentenceText::independent_plain_prefix(source, TARGET_BLOCK_BYTES)
 }
 
 pub(super) fn local_batch_len(tail: &str) -> usize {
