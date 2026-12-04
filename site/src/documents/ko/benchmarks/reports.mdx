@@ -122,6 +122,10 @@ import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-se
 
 256 MiB 단일 행에서 335,544,752바이트의 JSON이 바이트 단위로 일치했습니다. 전체 시간 중앙값은 650.76 ms에서 494.44 ms, 최대 RSS 중앙값은 1,055.63 MiB에서 732.17 MiB로 줄었습니다. [재현 방법과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-json-record-stream.md)
 
+## 페이저 표시 열 [#pager-source-columns]
+
+100열 × 25행 터미널의 16 MiB 단일 행에서 두 빌드 모두 일치를 표시했습니다. 최대 RSS 중앙값은 278.69 MiB에서 150.58 MiB, 첫 일치 표시 중앙값은 683.65 ms에서 667.70 ms로 줄었습니다. [재현 방법과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-pager-source-columns.md)
+
 ## 원시 관측의 범위 [#retention]
 
 원본 보고서에는 집계에 사용한 원시 관측과 실행별 분산이 포함됩니다. 서로 다른 입력이나 환경에서 얻은 수치는 각각의 보고서 안에서 해석합니다.

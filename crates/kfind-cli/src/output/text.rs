@@ -110,7 +110,19 @@ fn terminal_match_line(
     options: OutputOptions,
 ) -> Option<MatchLine> {
     let content = line_content(&line.bytes);
-    let safe = SafeContent::new(content);
+    let boundaries = line
+        .matches
+        .iter()
+        .enumerate()
+        .flat_map(|(index, matched)| {
+            std::iter::once(&matched.span).chain(matched.atoms.iter().enumerate().flat_map(
+                move |(position, atom)| source_tokens(line, index, position, &atom.token),
+            ))
+        });
+    let safe = SafeContent::new(
+        content,
+        boundaries.flat_map(|range| [range.start, range.end]),
+    );
     let mut prefixes = Vec::with_capacity(line.matches.len());
     let mut matches = Vec::with_capacity(line.matches.len());
 
@@ -206,20 +218,27 @@ fn scalar_column(line: &SearchLine, start: usize) -> Option<usize> {
 
 struct SafeContent {
     text: String,
-    columns: Vec<usize>,
+    columns: Vec<(usize, usize)>,
 }
 
 impl SafeContent {
-    fn new(bytes: &[u8]) -> Self {
+    fn new(bytes: &[u8], boundaries: impl IntoIterator<Item = usize>) -> Self {
+        let mut columns: Vec<_> = boundaries
+            .into_iter()
+            .filter(|&offset| offset <= bytes.len())
+            .map(|offset| (offset, 0))
+            .collect();
+        columns.sort_unstable();
+        columns.dedup();
         let mut text = String::new();
-        let mut columns = vec![0; bytes.len() + 1];
+        let mut checkpoints = columns.iter_mut().peekable();
         let mut offset = 0;
         let mut column = 0;
 
         while offset < bytes.len() {
             match std::str::from_utf8(&bytes[offset..]) {
                 Ok(valid) => {
-                    append_valid(valid, offset, &mut text, &mut columns, &mut column);
+                    append_valid(valid, offset, &mut text, &mut checkpoints, &mut column);
                     offset = bytes.len();
                 }
                 Err(error) => {
@@ -227,47 +246,64 @@ impl SafeContent {
                     if valid_len > 0 {
                         let valid = std::str::from_utf8(&bytes[offset..offset + valid_len])
                             .expect("valid_up_to always identifies valid UTF-8");
-                        append_valid(valid, offset, &mut text, &mut columns, &mut column);
+                        append_valid(valid, offset, &mut text, &mut checkpoints, &mut column);
                         offset += valid_len;
                     }
                     let invalid_len = error.error_len().unwrap_or(bytes.len() - offset);
                     for byte in &bytes[offset..offset + invalid_len] {
-                        columns[offset] = column;
+                        set_columns_before(&mut checkpoints, offset + 1, column);
                         let escaped = format!("\\x{byte:02X}");
                         text.push_str(&escaped);
                         column += UnicodeWidthStr::width(escaped.as_str());
                         offset += 1;
-                        columns[offset] = column;
                     }
                 }
             }
         }
-        columns[bytes.len()] = column;
+        for (_, position) in checkpoints {
+            *position = column;
+        }
         Self { text, columns }
     }
 
     fn range(&self, range: &Range<usize>) -> Option<ColumnRange> {
-        let start = *self.columns.get(range.start)?;
-        let end = *self.columns.get(range.end)?;
+        let column = |offset| {
+            self.columns
+                .binary_search_by_key(&offset, |&(source, _)| source)
+                .ok()
+                .map(|index| self.columns[index].1)
+        };
+        let start = column(range.start)?;
+        let end = column(range.end)?;
         (start <= end).then_some(ColumnRange::new(start, end))
     }
 }
 
-fn append_valid(
+fn set_columns_before<'a>(
+    checkpoints: &mut std::iter::Peekable<impl Iterator<Item = &'a mut (usize, usize)>>,
+    end: usize,
+    column: usize,
+) {
+    while checkpoints.peek().is_some_and(|(offset, _)| *offset < end) {
+        let (_, position) = checkpoints.next().expect("checkpoint was inspected");
+        *position = column;
+    }
+}
+
+fn append_valid<'a>(
     valid: &str,
     base: usize,
     text: &mut String,
-    columns: &mut [usize],
+    checkpoints: &mut std::iter::Peekable<impl Iterator<Item = &'a mut (usize, usize)>>,
     column: &mut usize,
 ) {
     for (relative, character) in valid.char_indices() {
         let start = base + relative;
         let end = start + character.len_utf8();
-        columns[start..end].fill(*column);
+        set_columns_before(checkpoints, end, *column);
         let escaped = safe_character(character);
         text.push_str(&escaped);
         *column += UnicodeWidthStr::width(escaped.as_str());
-        columns[end] = *column;
     }
 }
 
@@ -411,14 +447,16 @@ mod tests {
 
     #[test]
     fn safe_content_maps_source_bytes_to_display_columns() {
-        let safe = SafeContent::new("앞\t걸어".as_bytes());
+        let safe = SafeContent::new("앞\t걸어".as_bytes(), [6, 10, 4, 4]);
 
         assert_eq!(safe.text, "앞\\t걸어");
         assert_eq!(safe.range(&(4..10)), Some(ColumnRange::new(4, 8)));
+        assert_eq!(safe.range(&(6..10)), Some(ColumnRange::new(4, 8)));
+        assert_eq!(safe.columns.len(), 3);
 
-        let invalid = SafeContent::new(b"\xFF\t");
+        let invalid = SafeContent::new(b"\xFF\t", [0, 1, 2]);
         assert_eq!(invalid.text, "\\xFF\\t");
-        assert_eq!(invalid.columns, vec![0, 4, 6]);
+        assert_eq!(invalid.columns, vec![(0, 0), (1, 4), (2, 6)]);
     }
 
     #[test]

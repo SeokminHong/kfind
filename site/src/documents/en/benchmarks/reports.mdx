@@ -122,6 +122,10 @@ Raw Fuzzy + Precise count returned zero matching lines in both builds on a 256 M
 
 Both builds emitted the same 335,544,752 bytes of JSON from a 256 MiB single line. Median wall time fell from 650.76 ms to 494.44 ms, and median peak RSS fell from 1,055.63 MiB to 732.17 MiB. [Reproduction and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-json-record-stream.md)
 
+## Pager display columns [#pager-source-columns]
+
+Both builds displayed the match on a 16 MiB single line in a 100-column, 25-row terminal. Median peak RSS fell from 278.69 MiB to 150.58 MiB, and median time to display the match fell from 683.65 ms to 667.70 ms. [Reproduction and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-pager-source-columns.md)
+
 ## Raw observations [#retention]
 
 The source reports include raw observations and variation across runs. Interpret values from different inputs or environments within their respective reports.
