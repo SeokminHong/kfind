@@ -69,7 +69,7 @@ For Markdown and line comments with confirmed independent sentence boundaries, A
 
 Line-local Markdown searches group independent sentences into batches. When links close within a line and blank lines separate simple reference definitions from prose, the batches share those definitions in document order and retain the original byte ranges.
 
-An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer, then sends file-scoped records through a capacity-bounded channel to one writer. Backpressure stops workers when output is slower than scanning. Large block comments with independent sentences build their logical text and source mapping one batch at a time for line-local queries.
+An ignore-aware parallel walker distributes files. Each worker uses a separate searcher and scratch buffer. File-scoped queues share a 4 MiB budget that includes source bytes, match spans, and evidence allocations. A worker retains a record that exceeds the available budget until the writer can receive it directly. Worker input buffers and direct handoffs add to the memory used by queued records. [Large-record measurements](/benchmarks/reports#wide-record-audit)
 
 For line-local queries, Auto searches independent sentences in batches from files and standard input. Plain-text batches use the raw path where presentation leaves their searchable text unchanged. Counts use the same boundaries, and quiet or visitor-driven searches can stop reading after a confirmed match.
 

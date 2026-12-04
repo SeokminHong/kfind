@@ -3,11 +3,12 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdtempSync, openSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
 assert(baseline && candidate && resources, "usage: node measure.mjs BASELINE CANDIDATE RESOURCES");
 const dense = process.argv[5] === "dense";
+const wide = process.argv[5] === "wide";
 const directory = mkdtempSync(join(tmpdir(), "kfind-handoff-"));
 const query = "n:사용자";
 const lineBytes = 60 * 1024;
@@ -34,12 +35,34 @@ function input(name, lines, hitEvery, repeatedHits = 0) {
   return { path, bytes, sha256: hash.digest("hex") };
 }
 
+function wideInput(name) {
+  const path = join(directory, name);
+  const descriptor = openSync(path, "w");
+  const hash = sha256();
+  const block = Buffer.from("padding ".repeat(8192));
+  let bytes = 0;
+  function write(part) {
+    writeSync(descriptor, part);
+    hash.update(part);
+    bytes += part.length;
+  }
+  try {
+    write(Buffer.from("before\n사용자가 설정을 저장했다. "));
+    for (let index = 0; index < 512; index++) write(block);
+    write(Buffer.from("\nafter\n"));
+  } finally {
+    closeSync(descriptor);
+  }
+  return { path, bytes, sha256: hash.digest("hex") };
+}
+
 function run(binary, threads, sources) {
   const start = performance.now();
   return new Promise((resolve, reject) => {
+    const paths = sources.map(({ path }) => wide ? basename(path) : path);
     const child = spawn("/usr/bin/time", ["-l", binary, "--data-dir", resources, "--raw",
       "--json", "--context", "1", "--sort", "path", "--threads", String(threads), "--",
-      query, ...sources.map(({ path }) => path)], { stdio: ["ignore", "pipe", "pipe"] });
+      query, ...paths], { cwd: wide ? directory : undefined, stdio: ["ignore", "pipe", "pipe"] });
     const hash = sha256();
     const stderr = [];
     let bytes = 0;
@@ -63,16 +86,17 @@ const observations = [];
 try {
   const sources = [input("00-quiet.txt", 2_200, 0)];
   for (let index = 1; index <= 7; index += 1) {
-    sources.push(input(`0${index}-matches.txt`, 220, 2, dense ? 160 : 0));
+    const name = `0${index}-matches.txt`;
+    sources.push(wide ? wideInput(name) : input(name, 220, 2, dense ? 160 : 0));
   }
   let gold;
-  for (const threads of dense ? [1, 2, 4, 8] : [1, 8]) {
+  for (const threads of dense || wide ? [1, 2, 4, 8] : [1, 8]) {
     const runs = { baseline: [], candidate: [] };
     for (let round = 0; round <= 5; round += 1) {
       for (const [label, binary] of round % 2 ? builds.toReversed() : builds) {
         const { status, bytes, records, sha256, ms, diagnostics } = await run(binary, threads, sources);
         assert.equal(status, 0, diagnostics);
-        assert.equal(records, 1_540);
+        assert.equal(records, wide ? 21 : 1_540);
         gold ??= { bytes, records, sha256 };
         assert.deepEqual({ bytes, records, sha256 }, gold);
         const rss = Number(diagnostics.match(/(\d+)\s+maximum resident set size/)[1]);

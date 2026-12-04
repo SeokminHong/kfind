@@ -1,6 +1,7 @@
 import inputRegionRss from '../../../../../docs/benchmarks/assets/2026-12-04-input-regions/single-line-rss-en.svg';
 import sentenceRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-delimiters/sentences-rss.svg';
 import localMarkdownRss from '../../../../../docs/benchmarks/assets/2026-12-04-local-markdown/peak-rss-en.svg';
+import wideRecordRss from '../../../../../docs/benchmarks/assets/2026-12-04-output-handoff/wide-record-rss.svg';
 import preparedLatency from '../../../../../docs/benchmarks/assets/2026-12-04-search-integration/prepared-latency-en.svg';
 import settledPrecisionRss from '../../../../../docs/benchmarks/assets/settled-precision-rss.svg';
 
@@ -145,6 +146,17 @@ Both builds counted one matching line and returned the verification-limit diagno
 With Fuzzy enabled on the same 8 MiB input, both builds returned one matching line and the verification-limit diagnostic. Median peak RSS fell from 520.70 MiB to 88.69 MiB. A single run of the candidate on 256 MiB used 89.92 MiB with the same result and diagnostic. [Recovery and verification measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-recovery.md)
 
 On the long-token Fuzzy count workload, both builds returned zero matching lines and the verification-limit diagnostic. On 256 MiB of Raw input, peak RSS fell from 326.77 MiB to 65.97 MiB in single runs. On 16 MiB of Auto input, the five-run median fell from 86.88 MiB to 65.92 MiB. [Long-token recovery measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-settled-fuzzy.md)
+
+## Parallel output of large records [#wide-record-audit]
+
+Both builds emitted the same 234,885,623 bytes across 21 JSON Lines records when searching eight files in path order. The horizontal axis shows requested workers. Median peak RSS was 175.39 MiB with one worker and 731.19 MiB with eight. Blue shows the audit baseline, and orange shows the comparison build. [Integrated measurements and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-p1-output-audit.md)
+
+On the dense 8 MiB compound Raw Precise input, median peak RSS was 83.95 MiB for `count`. Detailed JSON Lines for the same source emitted 160,713,398 bytes and used 1,273.80 MiB of median peak RSS. [Dense precision measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-p1-output-audit.md#밀집-정밀-요약)
+
+<img
+  src={wideRecordRss}
+  alt="Median peak RSS for large JSON Lines records by number of workers"
+/>
 
 ## Raw observations [#retention]
 

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280">
+  <rect width="680" height="280" rx="12" fill="#f7fafc"/>
+  <g stroke="#dbe6ea" fill="none">
+    <path d="M72 245.00H630"/>
+    <path d="M72 195.00H630"/>
+    <path d="M72 145.00H630"/>
+    <path d="M72 95.00H630"/>
+    <path d="M72 45.00H630"/>
+  </g>
+  <g fill="#183846" font-family="system-ui,sans-serif" font-size="14">
+    <text x="35" y="29">MiB</text>
+    <g text-anchor="end">
+      <text x="61" y="250">0</text>
+      <text x="61" y="200">200</text>
+      <text x="61" y="150">400</text>
+      <text x="61" y="100">600</text>
+      <text x="61" y="50">800</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="125" y="266">1</text>
+      <text x="270" y="266">2</text>
+      <text x="415" y="266">4</text>
+      <text x="560" y="266">8</text>
+    </g>
+  </g>
+  <g stroke="#287297" fill="#287297">
+    <polyline points="125,185.20 270,161.87 415,114.20 560,54.21" stroke-width="3" fill="none"/>
+    <circle cx="125" cy="185.20" r="4"/>
+    <circle cx="270" cy="161.87" r="4"/>
+    <circle cx="415" cy="114.20" r="4"/>
+    <circle cx="560" cy="54.21" r="4"/>
+  </g>
+  <g stroke="#a24226" fill="#a24226">
+    <polyline points="125,201.15 270,181.61 415,130.14 560,62.20" stroke-width="3" fill="none"/>
+    <circle cx="125" cy="201.15" r="4"/>
+    <circle cx="270" cy="181.61" r="4"/>
+    <circle cx="415" cy="130.14" r="4"/>
+    <circle cx="560" cy="62.20" r="4"/>
+  </g>
+</svg>
