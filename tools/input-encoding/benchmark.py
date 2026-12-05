@@ -125,6 +125,38 @@ def main():
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="kfind-encoding-bench-") as directory:
+        probe_path = Path(directory) / "인코딩 확인.txt"
+        probe_command = [
+            str(binaries["baseline"]),
+            "--embedded",
+            "--raw",
+            "--literal",
+            "--count",
+            "--no-pager",
+            "--encoding",
+            "auto",
+            "뷁 똠",
+            str(probe_path),
+        ]
+        probes = {}
+        for codec in ["utf-8", "cp949"]:
+            data = "뷁 똠 확인했다.\n".encode(codec)
+            probe_path.write_bytes(data)
+            probes[codec] = {
+                "input_sha256": hashlib.sha256(data).hexdigest(),
+                **measure(probe_command),
+            }
+        assert probes["utf-8"]["exit"] == 0 and not probes["utf-8"]["stderr"], probes
+        baseline_cp949_auto = all(
+            probes["cp949"][field] == probes["utf-8"][field]
+            for field in ["exit", "stdout_sha256", "stderr"]
+        )
+        report["baseline_cp949_auto"] = {
+            "supported": baseline_cp949_auto,
+            "command": probe_command,
+            "probes": probes,
+        }
+        probe_path.unlink()
         for size in args.sizes:
             target_bytes = size * 1024 * 1024
             text = (
@@ -171,7 +203,10 @@ def main():
                         for name, binary in binaries.items()
                     }
                     observations = {name: [] for name in binaries}
-                    comparable = not (codec == "cp949" and encoding == "auto")
+                    comparable = (
+                        not (codec == "cp949" and encoding == "auto")
+                        or baseline_cp949_auto
+                    )
                     for iteration in range(-1, args.runs):
                         order = (
                             list(binaries)
@@ -184,13 +219,12 @@ def main():
                             value = measure(commands[name])
                             if iteration >= 0:
                                 observations[name].append(value)
-                    # auto CP949는 기준선이 지원하지 않으므로 반환 동등성 비교에서 제외한다.
+                    # 실제 지원이 확인된 기준선 조건의 완료 결과만 비교한다.
                     if comparable and all(
                         value["exit"] in (0, 1) and not value["stderr"]
                         for values in observations.values()
                         for value in values
                     ):
-                        # 기준선에서 지원하는 EUC-KR 이름으로 같은 디코더를 지정한다.
                         identities = {
                             (v["exit"], v["stdout_sha256"], v["stderr"])
                             for values in observations.values()

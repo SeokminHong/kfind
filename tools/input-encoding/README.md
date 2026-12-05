@@ -47,6 +47,9 @@ node tools/input-encoding/render.mjs target/input-benchmark.json OUTPUT_DIRECTOR
 사용합니다. Windows에서는 Unix `fcntl`에 의존하는 공통 guard를 사용할 수 없으므로
 빌드와 검증을 마친 뒤 다른 측정과 겹치지 않게 순차 실행합니다.
 
+기준선의 CP949 Auto 지원은 UTF-8과 CP949로 저장한 짧은 원문의 실제 검색 결과로
+확인합니다. 확인 명령과 관측을 보존하며, 지원하는 직전 후보도 같은 조건으로 비교합니다.
+
 ## Literal과 LF 복합 질의
 
 ```console
