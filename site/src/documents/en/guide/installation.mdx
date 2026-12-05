@@ -2,7 +2,7 @@
 
 # Installation and CLI selection
 
-Both CLIs provide the `kfind` command. The native CLI supports file traversal and streaming input. The npm CLI searches UTF-8 input in Node.js.
+Both CLIs provide the `kfind` command. The native CLI supports file traversal and streaming input. The npm CLI searches Unicode and CP949 input in Node.js.
 
 ## Distribution profiles [#distribution-profiles]
 
@@ -13,7 +13,7 @@ The `@kfind/kfind` package provides a browser API and a Node.js CLI. The 2.0 pac
 | Feature             | Native CLI                          | Lightweight npm CLI                           |
 | ------------------- | ----------------------------------- | --------------------------------------------- |
 | File traversal      | Git ignore, globs, file types       | Fixed directory exclusions, no ignore files   |
-| Input               | Streaming, explicit encoding        | Entire UTF-8 file or stdin loaded into memory |
+| Input               | Streaming, explicit encoding        | Entire Unicode or CP949 file or stdin loaded into memory |
 | Search lexicon      | Installed Full POS                  | Packaged Full POS                             |
 | Text output         | Matching lines and optional context | `path:line:column:surface`                    |
 | JSON                | Line and event records              | One record per match                          |

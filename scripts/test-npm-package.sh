@@ -15,6 +15,7 @@ node "$repo_root/scripts/test-npm-package.cjs" \
   "$component_asset" \
   "$enriched_asset"
 
+node "$repo_root/scripts/test-input-encoding.mjs"
 node "$repo_root/scripts/test-npm-cli.cjs" \
   "$repo_root/packages/kfind/bin/kfind.js"
 

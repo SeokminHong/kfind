@@ -5,11 +5,11 @@ import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
 import { createKfind } from "../node.js";
+import { decodeInput, inputEncoding } from "./encoding.js";
 
 const packageRoot = new URL("../", import.meta.url);
 const packageMetadataUrl = new URL("package.json", packageRoot);
 const excludedDirectoryNames = new Set([".git", "node_modules", "target"]);
-const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 
 process.stdout.on("error", (error) => {
   if (error.code === "EPIPE") {
@@ -43,6 +43,7 @@ function usage() {
   --comments                코드 주석 검색
   --raw                     원문 전체 검색
   --literal                 질의에 입력한 문자 그대로 원문에서 검색
+  --encoding <인코딩>       auto, utf-8, utf-16le, utf-16be, cp949 (별칭: euc-kr, windows-949)
   --json                    match마다 JSON object 한 줄 출력
   -h, --help                도움말 출력
   -V, --version             버전 출력
@@ -66,6 +67,7 @@ function parseArguments(arguments_) {
   const positional = [];
   let json = false;
   let scope;
+  let encoding = "auto";
   let optionsEnabled = true;
   const searchOptions = { mode: "smart" };
 
@@ -119,6 +121,21 @@ function parseArguments(arguments_) {
     const equals = argument.indexOf("=");
     const name = equals === -1 ? argument : argument.slice(0, equals);
     const inlineValue = equals === -1 ? undefined : argument.slice(equals + 1);
+    if (name === "--encoding") {
+      const [value, valueIndex] = optionValue(
+        arguments_,
+        index,
+        name,
+        inlineValue,
+      );
+      try {
+        encoding = inputEncoding(value);
+      } catch (error) {
+        throw new UsageError(error.message);
+      }
+      index = valueIndex;
+      continue;
+    }
     if (name === "--max-gap") {
       const [value, valueIndex] = optionValue(
         arguments_,
@@ -140,7 +157,7 @@ function parseArguments(arguments_) {
   if (query === undefined || query.length === 0) {
     throw new UsageError("검색 질의가 필요합니다.");
   }
-  return { kind: "search", searchOptions, scope, json, paths, query };
+  return { kind: "search", searchOptions, scope, encoding, json, paths, query };
 }
 
 function isExcludedDirectory(root, directory) {
@@ -208,22 +225,9 @@ function displayPath(absolutePath) {
     return ".";
   }
   if (localPath.startsWith(`..${sep}`) || isAbsolute(localPath)) {
-    return absolutePath;
+    return absolutePath.split(sep).join("/");
   }
   return localPath.split(sep).join("/");
-}
-
-function decodeText(bytes, path) {
-  if (bytes.includes(0)) {
-    process.stderr.write(`kfind: binary file skipped: ${path}\n`);
-    return undefined;
-  }
-  try {
-    return utf8Decoder.decode(bytes);
-  } catch {
-    process.stderr.write(`kfind: invalid UTF-8 skipped: ${path}\n`);
-    return undefined;
-  }
 }
 
 function lineStarts(text) {
@@ -254,7 +258,7 @@ function sourcePosition(starts, offset) {
   };
 }
 
-function writeMatches(path, text, matches, json) {
+function writeMatches(path, text, matches, json, inputEncoding) {
   const starts = lineStarts(text);
   for (const match of matches) {
     const { line, column } = sourcePosition(starts, match.start);
@@ -266,6 +270,8 @@ function writeMatches(path, text, matches, json) {
           line,
           column,
           surface,
+          inputEncoding,
+          offsetUnit: "utf16-code-units",
           ...match,
         })}\n`,
       );
@@ -305,9 +311,27 @@ async function runSearch(command) {
   );
   let matchCount = 0;
   let incomplete = false;
+  function decodeText(bytes, path) {
+    try {
+      const decoded = decodeInput(bytes, command.encoding);
+      if (decoded.text.includes("\0")) {
+        process.stderr.write(`kfind: binary file skipped: ${path}\n`);
+        return undefined;
+      }
+      return decoded;
+    } catch (error) {
+      incomplete = true;
+      process.stderr.write(`kfind: ${path}: ${error.message}\n`);
+      return undefined;
+    }
+  }
   function findMatches(text, file = "") {
     const extension = extname(file).slice(1);
-    const result = matcher.search(text, { scope: command.scope ?? "auto", extension, details: command.json });
+    const result = matcher.search(text, {
+      scope: command.scope ?? "auto",
+      extension,
+      details: command.json,
+    });
     if (result.progress.presentationLimited) {
       incomplete = true;
       process.stderr.write(`kfind: ${file || "<stdin>"}: presentation-limit\n`);
@@ -323,25 +347,29 @@ async function runSearch(command) {
   try {
     const { files, stdinRequested } = await collectSources(command.paths);
     if (stdinRequested) {
-      const text = decodeText(await readStandardInput(), "<stdin>");
-      if (text !== undefined) {
+      const decoded = decodeText(await readStandardInput(), "<stdin>");
+      if (decoded !== undefined) {
+        const { text, encoding } = decoded;
         matchCount += writeMatches(
           "<stdin>",
           text,
           findMatches(text),
           command.json,
+          encoding,
         );
       }
     }
     for (const file of files) {
       const path = displayPath(file);
-      const text = decodeText(await readFile(file), path);
-      if (text !== undefined) {
+      const decoded = decodeText(await readFile(file), path);
+      if (decoded !== undefined) {
+        const { text, encoding } = decoded;
         matchCount += writeMatches(
           path,
           text,
           findMatches(text, file),
           command.json,
+          encoding,
         );
       }
     }

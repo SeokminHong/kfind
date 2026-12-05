@@ -4,7 +4,9 @@
   "description": "Fast Korean lemma and inflection search for files, CLI, Rust, and WebAssembly",
   "license": "SEE LICENSE IN LICENSES.md",
   "type": "module",
-  "sideEffects": ["./generated/kfind.js"],
+  "sideEffects": [
+    "./generated/kfind.js"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kfind-project/kfind.git",
@@ -89,5 +91,8 @@
     "access": "public",
     "provenance": true
   },
-  "packageManager": "pnpm@10.33.0"
+  "packageManager": "pnpm@10.33.0",
+  "dependencies": {
+    "iconv-lite": "0.7.3"
+  }
 }

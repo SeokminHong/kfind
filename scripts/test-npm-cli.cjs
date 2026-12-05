@@ -78,6 +78,30 @@ try {
   assert.equal(stdin.status, 0, stdin.stderr);
   assert.equal(stdin.stdout, "<stdin>:1:4:걸어\n");
 
+  const legacyInput = Buffer.from("b4d9bdc320b0c9beee20bab8c0da2e0d0a", "hex");
+  for (const encoding of ["auto", "cp949", "euc-kr", "windows-949"]) {
+    const encoded = execute(
+      ["--encoding", encoding, "--literal", "--json", "걸어"],
+      {
+        input: legacyInput,
+      },
+    );
+    assert.equal(encoded.status, 0, encoded.stderr);
+    const hit = JSON.parse(encoded.stdout.trim());
+    assert.equal(hit.surface, "걸어");
+    assert.equal(hit.inputEncoding, "cp949");
+    assert.equal(hit.offsetUnit, "utf16-code-units");
+    assert.equal(hit.start, 3);
+  }
+  const invalidEncoding = execute(
+    ["--encoding", "utf-8", "--literal", "걸어"],
+    {
+      input: legacyInput,
+    },
+  );
+  assert.equal(invalidEncoding.status, 2);
+  assert.equal(invalidEncoding.stdout, "");
+
   const literal = 'n:("걷다" |  \\길)';
   const literalCharacters = execute(
     ["--literal", "--text", "--json", literal],
@@ -103,12 +127,25 @@ try {
   assert.equal(raw.status, 0, raw.stderr);
   assert.equal(JSON.parse(raw.stdout.trim()).line, 1);
   const oversizedMarkdown = path.join(fixtureDirectory, "oversized.md");
-  fs.writeFileSync(oversizedMarkdown, "검증했다.\n검증**했다**. " + "word ".repeat(900_000));
-  const presentationLimited = execute(["--json", "v:검증하다", oversizedMarkdown]);
+  fs.writeFileSync(
+    oversizedMarkdown,
+    "검증했다.\n검증**했다**. " + "word ".repeat(900_000),
+  );
+  const presentationLimited = execute([
+    "--json",
+    "v:검증하다",
+    oversizedMarkdown,
+  ]);
   assert.equal(presentationLimited.status, 2, presentationLimited.stderr);
-  assert.match(presentationLimited.stderr, /oversized\.md: presentation-limit\r?\n$/);
+  assert.match(
+    presentationLimited.stderr,
+    /oversized\.md: presentation-limit\r?\n$/,
+  );
   assert.deepEqual(
-    presentationLimited.stdout.trim().split("\n").map((line) => JSON.parse(line).surface),
+    presentationLimited.stdout
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line).surface),
     ["검증했다", "검증**했다"],
   );
   const physicalComment = execute(["--comments", "--literal", "**했다**"], {
@@ -117,22 +154,37 @@ try {
   assert.equal(physicalComment.status, 0, physicalComment.stderr);
   assert.equal(physicalComment.stdout, "<stdin>:2:4:**했다**\n");
 
-  const recovered = execute(["--fuzzy", "--precise", "--comments", "--json", "adj:아니다"], {
-    input: "// 🙂 답이 아니**다면** 고친다.\n",
-  });
+  const recovered = execute(
+    ["--fuzzy", "--precise", "--comments", "--json", "adj:아니다"],
+    {
+      input: "// 🙂 답이 아니**다면** 고친다.\n",
+    },
+  );
   assert.equal(recovered.status, 0, recovered.stderr);
   const recoveredMatch = JSON.parse(recovered.stdout.trim());
   assert.equal(recoveredMatch.recovered, true);
   assert.equal(recoveredMatch.precision[0].queryAtomIndex, 0);
   assert.equal(recoveredMatch.precision[0].verification, "complete");
-  const limitedVerification = execute(["--fuzzy", "--precise", "--comments", "--json", "n:답 adj:아니다"], {
-    input: `/// 🙂 답이 아니**다면** ${"x".repeat(70)}.`,
-  });
+  const limitedVerification = execute(
+    ["--fuzzy", "--precise", "--comments", "--json", "n:답 adj:아니다"],
+    {
+      input: `/// 🙂 답이 아니**다면** ${"x".repeat(70)}.`,
+    },
+  );
   assert.equal(limitedVerification.status, 2, limitedVerification.stderr);
   assert.match(limitedVerification.stderr, /: verification-limit\r?\n$/);
-  assert.equal(JSON.parse(limitedVerification.stdout).precision[1].verification, "verification-limit");
+  assert.equal(
+    JSON.parse(limitedVerification.stdout).precision[1].verification,
+    "verification-limit",
+  );
   const compound = execute(
-    ["--fuzzy", "--precise", "--comments", "--json", "adj:아니다 (v:걷다 | v:고치다)"],
+    [
+      "--fuzzy",
+      "--precise",
+      "--comments",
+      "--json",
+      "adj:아니다 (v:걷다 | v:고치다)",
+    ],
     { input: "// 🙂 답이 아니**다면** 고친다.\n" },
   );
   assert.equal(compound.status, 0, compound.stderr);
@@ -140,7 +192,9 @@ try {
   assert.equal(compoundHit.recovered, true);
   assert.equal(compoundHit.atoms.length, 2);
 
-  const rejected = execute(["--broad", "--fuzzy", "v:걷다"], { input: "길을 걸었다." });
+  const rejected = execute(["--broad", "--fuzzy", "v:걷다"], {
+    input: "길을 걸었다.",
+  });
   assert.equal(rejected.status, 2);
   assert.equal(rejected.stdout, "");
   assert.match(rejected.stderr, /requires Smart or Exact/);
@@ -150,7 +204,10 @@ try {
   const canonical = execute(["--json", "v:걷다"], variants);
   assert.equal(canonical.status, 0, canonical.stderr);
   assert.deepEqual(
-    canonical.stdout.trim().split("\n").map((line) => JSON.parse(line).surface),
+    canonical.stdout
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line).surface),
     ["걸었다", nfd],
   );
 
@@ -163,7 +220,12 @@ try {
   assert.equal(noMatch.stdout, "");
 
   for (const removed of [
-    "--unknown", "--pos", "--expand", "--boundary", "--normalization", "--input-format",
+    "--unknown",
+    "--pos",
+    "--expand",
+    "--boundary",
+    "--normalization",
+    "--input-format",
   ]) {
     const invalid = execute([removed, "걷다"]);
     assert.equal(invalid.status, 2);

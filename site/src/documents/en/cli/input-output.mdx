@@ -10,9 +10,13 @@ The npm CLI walks directories in a deterministic order and skips symbolic links.
 
 ## Encoding [#encoding]
 
-Native `auto` detects UTF-8 and BOM-marked UTF-16; explicit `euc-kr` is also supported. Matches in decoded text are mapped back to source positions.
+Both CLIs accept `--encoding auto|utf-8|utf-16le|utf-16be|cp949`. `euc-kr` and `windows-949` alias a compatible decoder that includes CP949 extended Hangul.
 
-The npm CLI accepts UTF-8 only. It reports and skips files containing NUL or failing strict UTF-8 decoding.
+The default `auto` checks UTF-8 and UTF-16 BOMs first. ASCII leaves detection undecided. At the first non-ASCII character, invalid UTF-8 can select CP949 when the leading pair decodes to Hangul. UTF-8 wins when both interpretations are valid. Long ASCII prefixes remain compatible with later legacy Hangul. Specify an encoding for ambiguous leading punctuation and BOM-less UTF-16.
+
+Native decoding is incremental; npm loads the complete input. Malformed bytes and truncated final characters produce an input error and exit status 2 without replacement. Early termination does not validate unread suffixes. Binary detection checks decoded NUL characters.
+
+Coordinates refer to decoded source rather than physical file bytes. BOMs are excluded and CRLF is preserved. Native offsets use UTF-8 bytes; npm uses UTF-16 code units. JSON Lines on stdout remains UTF-8 for CP949 input. PowerShell 5.1 may transcode `>` redirection and text pipelines; use a byte-preserving tool or explicit UTF-8 settings.
 
 ## Output formats [#output]
 
@@ -23,6 +27,6 @@ Records sent to the pager include display columns for match and highlight bounda
 
 ## npm CLI [#npm-cli]
 
-npm text coordinates are one-based UTF-16 line and column values. A `--json` record contains path, line, column, start, end, surface, and atoms.
+npm text coordinates use one-based physical lines and UTF-16 columns. A `--json` record contains path, line, column, start, end, surface, atoms, inputEncoding, and offsetUnit.
 
 Exit status is 0 with a match, 1 without a match, and 2 for usage, initialization, or I/O failure.
