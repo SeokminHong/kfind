@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 from time import perf_counter_ns as now
 
-from python.adapters import komoran_utf16_candidates, lindera_candidates
+from python.adapters import komoran_utf16_candidates, lindera_candidates, mecab_candidates
 
 
 def lindera_batch(documents, runner, stages):
@@ -106,8 +106,40 @@ def komoran_batch(documents, class_directory, stages):
     }
 
 
+def kuromoji_batch(documents, binding, stages):
+    started = now()
+    payload = json.dumps(documents, ensure_ascii=False).encode()
+    stages["document_bridge_input"] = now() - started
+    started = now()
+    process = subprocess.run(
+        ["node", Path(__file__).with_name("kuromoji_worker.mjs"), binding],
+        input=payload,
+        check=True,
+        capture_output=True,
+    )
+    stages["analyzer_process_inclusive"] = now() - started
+    started = now()
+    result = json.loads(process.stdout)
+    by_doc = [
+        mecab_candidates(text, parsed)
+        for text, parsed in zip(documents, result["results"], strict=True)
+    ]
+    stages["document_bridge_output"] = now() - started
+    return by_doc, {
+        "version": {"package": result["version"], "dictionary": "bundled"},
+        "analyzer_stages_ns": {
+            key: result[key]
+            for key in ("initialization", "document_analysis_inclusive")
+        },
+    }
+
+
 def external_batch(backend, documents, executable, stages):
-    run = lindera_batch if backend == "lindera" else komoran_batch
+    run = {
+        "lindera": lindera_batch,
+        "komoran": komoran_batch,
+        "kuromoji": kuromoji_batch,
+    }[backend]
     by_doc, metadata = run(documents, executable, stages)
     peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     metadata["analyzer_peak_rss_bytes"] = peak * (
