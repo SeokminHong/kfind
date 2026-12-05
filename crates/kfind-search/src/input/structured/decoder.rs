@@ -164,7 +164,10 @@ mod tests {
         .err()
         .expect("unsettled input beyond the workspace fails");
         assert!(failure.to_string().contains("no settled boundary"));
-        assert!((limit as u64 + 1..=(limit + 8 * 1024 + 1) as u64).contains(&reader.position()));
+        assert!(
+            (limit as u64 + 1..=(limit + SOURCE_CHUNK_BYTES + 1) as u64)
+                .contains(&reader.position())
+        );
 
         reader.set_position(0);
         let mut settled = 0;

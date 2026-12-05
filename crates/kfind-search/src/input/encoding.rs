@@ -5,7 +5,8 @@ use encoding_rs::{Decoder, DecoderResult, EUC_KR, Encoding, UTF_8, UTF_16BE, UTF
 
 use super::InputEncoding;
 
-const INPUT_BYTES: usize = 8 * 1024;
+const INPUT_BYTES: usize = super::source::SOURCE_CHUNK_BYTES;
+const OUTPUT_BYTES: usize = 24 * 1024;
 
 /// Incremental Unicode input shared by regional and grep-based searches.
 pub(super) struct DecodedReader<'a, R> {
@@ -16,7 +17,8 @@ pub(super) struct DecodedReader<'a, R> {
     input: [u8; INPUT_BYTES],
     start: usize,
     end: usize,
-    output: [u8; INPUT_BYTES * 3],
+    validated_end: usize,
+    output: [u8; OUTPUT_BYTES],
     output_start: usize,
     output_end: usize,
     initial: bool,
@@ -38,7 +40,8 @@ impl<'a, R: Read> DecodedReader<'a, R> {
             input: [0; INPUT_BYTES],
             start: 0,
             end: 0,
-            output: [0; INPUT_BYTES * 3],
+            validated_end: 0,
+            output: [0; OUTPUT_BYTES],
             output_start: 0,
             output_end: 0,
             initial: true,
@@ -52,6 +55,7 @@ impl<'a, R: Read> DecodedReader<'a, R> {
             self.input.copy_within(self.start..self.end, 0);
             self.end -= self.start;
             self.start = 0;
+            self.validated_end = 0;
         }
         while self.end < minimum && !self.eof {
             match self.source.read(&mut self.input[self.end..]) {
@@ -74,7 +78,7 @@ impl<'a, R: Read> DecodedReader<'a, R> {
         } else {
             "utf-8"
         }));
-        self.decoder = Some(encoding.new_decoder_without_bom_handling());
+        self.decoder = (encoding != UTF_8).then(|| encoding.new_decoder_without_bom_handling());
     }
 
     fn initialize(&mut self) -> io::Result<()> {
@@ -137,10 +141,16 @@ impl<'a, R: Read> DecodedReader<'a, R> {
         loop {
             self.fill(1)?;
             if self.decoder.is_none() {
-                let ascii = self.input[self.start..self.end]
-                    .iter()
-                    .position(|byte| !byte.is_ascii())
-                    .unwrap_or(self.end - self.start);
+                let pending = &self.input[self.start..self.end];
+                let ascii = if pending.is_ascii() {
+                    pending.len()
+                } else {
+                    pending
+                        .iter()
+                        .position(|byte| !byte.is_ascii())
+                        .expect("non-ASCII input")
+                };
+                let ascii = ascii.min(self.output.len());
                 if ascii > 0 {
                     self.output[..ascii]
                         .copy_from_slice(&self.input[self.start..self.start + ascii]);
@@ -153,6 +163,9 @@ impl<'a, R: Read> DecodedReader<'a, R> {
                     return Ok(());
                 }
                 self.detect()?;
+                if self.selected.get() == Some("utf-8") {
+                    return Ok(());
+                }
             }
             let decoder = self.decoder.as_mut().expect("selected input encoding");
             let (status, read, written) = decoder.decode_to_utf8_without_replacement(
@@ -177,6 +190,57 @@ impl<'a, R: Read> DecodedReader<'a, R> {
             }
         }
     }
+
+    fn read_utf8(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        loop {
+            if self.start < self.end {
+                if self.validated_end <= self.start {
+                    self.validated_end =
+                        match std::str::from_utf8(&self.input[self.start..self.end]) {
+                            Ok(_) => self.end,
+                            Err(error) if error.error_len().is_none() => {
+                                self.start + error.valid_up_to()
+                            }
+                            Err(_) => return Err(invalid("malformed UTF-8 input")),
+                        };
+                }
+                if self.validated_end == self.start {
+                    if self.eof {
+                        return Err(invalid("truncated UTF-8 input"));
+                    }
+                    self.fill(self.end - self.start + 1)?;
+                    continue;
+                }
+                let len = buffer.len().min(self.validated_end - self.start);
+                buffer[..len].copy_from_slice(&self.input[self.start..self.start + len]);
+                self.start += len;
+                return Ok(len);
+            }
+            if self.finished {
+                return Ok(0);
+            }
+            let len = self.source.read(buffer)?;
+            if len == 0 {
+                self.finished = true;
+                return Ok(0);
+            }
+            match std::str::from_utf8(&buffer[..len]) {
+                Ok(_) => return Ok(len),
+                Err(error) if error.error_len().is_none() => {
+                    let valid = error.valid_up_to();
+                    let tail = len - valid;
+                    self.input[..tail].copy_from_slice(&buffer[valid..len]);
+                    self.start = 0;
+                    self.end = tail;
+                    self.validated_end = 0;
+                    if valid > 0 {
+                        return Ok(valid);
+                    }
+                }
+                Err(_) => return Err(invalid("malformed UTF-8 input")),
+            }
+        }
+    }
 }
 
 impl<R: Read> Read for DecodedReader<'_, R> {
@@ -187,13 +251,33 @@ impl<R: Read> Read for DecodedReader<'_, R> {
         if self.initial {
             self.initialize()?;
         }
+        if self.selected.get() == Some("utf-8") {
+            return self.read_utf8(buffer);
+        }
         if self.output_start == self.output_end {
             if self.finished {
                 return Ok(0);
             }
             self.output_start = 0;
             self.output_end = 0;
+            if self.decoder.is_none() && self.start == self.end && !self.eof {
+                let limit = buffer.len().min(self.input.len());
+                let read = self.source.read(&mut buffer[..limit])?;
+                if read == 0 {
+                    self.finished = true;
+                    return Ok(0);
+                }
+                if buffer[..read].is_ascii() {
+                    return Ok(read);
+                }
+                self.input[..read].copy_from_slice(&buffer[..read]);
+                self.start = 0;
+                self.end = read;
+            }
             self.produce()?;
+            if self.selected.get() == Some("utf-8") {
+                return self.read_utf8(buffer);
+            }
         }
         let length = buffer.len().min(self.output_end - self.output_start);
         buffer[..length]
@@ -314,5 +398,27 @@ mod tests {
         decoder.read_exact(&mut byte).unwrap();
         assert_eq!(byte, [b'a']);
         assert_eq!(source.position(), INPUT_BYTES as u64);
+    }
+
+    #[test]
+    fn direct_utf8_reads_preserve_scalars_split_at_both_buffer_boundaries() {
+        let text = "가😀".repeat(40_000);
+        for len in [1, 2, 3, 4, 137, INPUT_BYTES] {
+            let selected = Cell::new(None);
+            let mut reader = DecodedReader::new(text.as_bytes(), InputEncoding::Utf8, &selected);
+            let mut buffer = vec![0; len];
+            let mut result = Vec::new();
+            loop {
+                let len = reader.read(&mut buffer).unwrap();
+                if len == 0 {
+                    break;
+                }
+                result.extend_from_slice(&buffer[..len]);
+            }
+            assert_eq!(result, text.as_bytes());
+        }
+        let mut malformed = text.into_bytes();
+        malformed.extend_from_slice(b"\xff");
+        assert!(decoded(&malformed, InputEncoding::Auto, INPUT_BYTES).is_err());
     }
 }

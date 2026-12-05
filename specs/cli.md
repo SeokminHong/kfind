@@ -269,6 +269,9 @@ false positive를 제거해야 한다. 후보가 너무 많으면 검색 path·g
 기본값은 `auto`다. 파일과 stdin은 검색 전에 입력 어댑터에서 Unicode로 디코딩한다.
 Native의 점진적 입력과 Literal 입력은 같은 디코더를 사용한다. npm CLI는 파일과 stdin을
 전체 적재한 뒤 같은 판별 순서로 디코딩하며 문자열 검색 API는 JavaScript 문자열을 받는다.
+Native는 ASCII 구간을 호출자 버퍼에 직접 읽고 판별을 유보한다. 선택한 UTF-8은 유효성을
+검사한 뒤 변환 없이 전달하며, 읽기 경계의 미완성 문자는 다음 입력과 결합해 검사한다.
+CP949와 UTF-16의 Unicode 변환은 같은 입력 어댑터에서 수행한다.
 
 ```text
 --encoding auto
