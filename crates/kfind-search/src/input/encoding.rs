@@ -9,7 +9,7 @@ const INPUT_BYTES: usize = super::source::SOURCE_CHUNK_BYTES;
 const OUTPUT_BYTES: usize = 24 * 1024;
 const AMBIGUOUS_PREFIX_BYTES: usize = 8 * 1024;
 
-/// Incremental Unicode input shared by regional and grep-based searches.
+/// Incremental Unicode input for Native file and stdin searches.
 pub(super) struct DecodedReader<'a, R> {
     source: R,
     requested: InputEncoding,
