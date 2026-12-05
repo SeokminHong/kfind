@@ -1,3 +1,4 @@
 *.tsv text eol=lf
+site/public/playground/*.txt text eol=lf
 data/lexicon/*.tsv whitespace=-blank-at-eol
 data/enriched/*.tsv whitespace=-blank-at-eol
