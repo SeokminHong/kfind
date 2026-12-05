@@ -196,7 +196,7 @@ impl<'a, R: Read> DecodedReader<'a, R> {
             if self.start < self.end {
                 if self.validated_end <= self.start {
                     self.validated_end =
-                        match std::str::from_utf8(&self.input[self.start..self.end]) {
+                        match simdutf8::compat::from_utf8(&self.input[self.start..self.end]) {
                             Ok(_) => self.end,
                             Err(error) if error.error_len().is_none() => {
                                 self.start + error.valid_up_to()
@@ -224,7 +224,7 @@ impl<'a, R: Read> DecodedReader<'a, R> {
                 self.finished = true;
                 return Ok(0);
             }
-            match std::str::from_utf8(&buffer[..len]) {
+            match simdutf8::compat::from_utf8(&buffer[..len]) {
                 Ok(_) => return Ok(len),
                 Err(error) if error.error_len().is_none() => {
                     let valid = error.valid_up_to();
