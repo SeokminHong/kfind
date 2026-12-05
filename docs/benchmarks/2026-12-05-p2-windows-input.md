@@ -102,3 +102,26 @@ CP949의 작은 차이는 표본 범위를 함께 보며 확정적인 개선으�
 ASCII 결과는 개선을 주장하지 않는다. 해당 비교의 기준선은 감사 기준 main과 다르며,
 M1 main 비교에서 관측한 ASCII 회귀는 [M1 통합 보고서](2026-12-05-p2-m1-integration.md)에
 별도로 남겼다. [전체 원시 관측과 입력 해시](assets/2026-12-05-p2-windows/b70a232e/literals.json)
+
+## 혼합 크기·인코딩 디렉터리
+
+고정 위키 원문의 CP949 호환 줄에 `뷁 똠`을 붙이고, 4 KiB·64 KiB·1 MiB·16 MiB
+파일을 크기별 세 개씩 만들었다. 같은 경로·Unicode 원문 12개의 UTF-8 크기는
+53,686,260바이트다. 혼합 입력은 크기별 UTF-8·CP949·BOM UTF-16 한 개씩이며
+물리적 크기는 46,860,634바이트다. 파일 재인코딩은 측정 구간 밖에서 수행했다.
+
+`--raw --threads 1 --sort path --no-pager`에서 예열 1회 뒤 순서를 교대한 새 프로세스
+5회를 측정했다. 세 구성의 전체 stdout SHA-256·종료 상태·진단이 일치했다.
+기준선의 혼합 인코딩 Auto 지원을 가정하지 않고, UTF-8 입력의 기준·후보와 후보 내의
+인코딩 비용을 구별한다. 아래 시간은 중앙값이다.
+
+| 검색 | 기준 UTF-8 (ms) | 후보 UTF-8 (ms) | 후보 혼합 (ms) | 후보 혼합 RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Literal 미적중 count | 174.55 | 147.22 | 175.77 | 10.88 |
+| 품사 Smart Raw count | 324.56 | 301.11 | 328.87 | 61.30 |
+
+```powershell
+python -X utf8 tools/input-encoding/directory.py --baseline target/p2/baseline/kfind.exe --candidate target/release/kfind.exe --baseline-revision f91768577746a3327e326e618c4391452d962fe8 --candidate-revision b70a232e91043c2f5d5b4fe78339a2e7cf7c5b7f --data-dir target/p2/current-resources --output target/p2/windows-directory-integrated.json
+```
+
+[명령·입력 해시와 전체 원시 관측](assets/2026-12-05-p2-windows/b70a232e/directory.json)
