@@ -1,15 +1,8 @@
-use grep_matcher::{LineTerminator, Matcher};
-use grep_searcher::{
-    BinaryDetection, Searcher, SearcherBuilder, Sink, SinkContext, SinkContextKind, SinkError,
-    SinkMatch,
-};
-use kfind_matcher::SearchStatus;
 use kfind_matcher::structured::{
-    AtomFragments, InputFormat, InputScope, InputView, ProjectedAnalysis, ProjectedPrecision,
-    ProjectedRecovery, SearchEnumeration, SearchProgram, SearchProgress,
+    AtomFragments, InputFormat, InputScope, ProjectedAnalysis, ProjectedPrecision,
+    ProjectedRecovery, SearchProgram, SearchProgress,
 };
 use kfind_query::PhraseMatch;
-use std::cell::Cell;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::fs::File;
@@ -18,12 +11,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use self::line_matcher::LineMatcher;
 use self::source::SourceStore;
 pub use self::source::{RecordFile, RecordSource};
 
 mod encoding;
-mod line_matcher;
+#[cfg(test)]
+mod reference;
 mod source;
 mod structured;
 
@@ -135,10 +128,9 @@ impl FileSearchResult {
 
 /// Reusable, single-threaded file search state.
 ///
-/// Create one value per traversal worker so that `grep-searcher` can reuse its
-/// scratch buffers without sharing mutable state between workers.
+/// Each traversal worker carries its input policy, cancellation state, and
+/// workspace allocation without sharing mutable search state.
 pub struct InputSearcher {
-    searcher: Option<Searcher>,
     options: InputOptions,
     cancelled: Option<Arc<AtomicBool>>,
     workspace: Workspace,
@@ -171,7 +163,6 @@ impl Workspace {
 impl InputSearcher {
     pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
         Ok(Self {
-            searcher: None,
             options,
             cancelled: None,
             workspace: Workspace::partition(48 * 1024 * 1024),
@@ -241,35 +232,15 @@ impl InputSearcher {
             reader,
             cancelled: self.cancelled.as_deref(),
         };
-        if self.uses_incremental_search(matcher, format) {
-            return structured::search(
-                matcher,
-                display_path,
-                reader,
-                format,
-                self.options,
-                (self.workspace, self.cancelled.as_deref()),
-                emit,
-            );
-        }
-        let line_matcher = LineMatcher::new(matcher, self.options);
-        let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
-        let selected = Cell::new(None);
-        sink.input_encoding = Some(&selected);
-        multiline_searcher(&mut self.searcher, self.options, self.workspace.decoder)?
-            .search_reader(
-                &line_matcher,
-                encoding::DecodedReader::new(reader, self.options.encoding, &selected),
-                &mut sink,
-            )?;
-        Ok(sink.finish())
-    }
-
-    fn uses_incremental_search(&self, matcher: &SearchProgram, format: InputView) -> bool {
-        !format.uses_raw_source(matcher.standard().plan().explicit_literal)
-            || Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
-            || matcher.is_advanced()
-            || structured::multiline_literal(matcher, format).is_some()
+        structured::search(
+            matcher,
+            display_path,
+            reader,
+            format,
+            self.options,
+            (self.workspace, self.cancelled.as_deref()),
+            emit,
+        )
     }
 }
 
@@ -354,167 +325,6 @@ pub fn search_reader(
     InputSearcher::new(options)?.search_reader(matcher, display_path, reader)
 }
 
-fn multiline_searcher(
-    slot: &mut Option<Searcher>,
-    options: InputOptions,
-    decoder_bytes: usize,
-) -> Result<&mut Searcher, InputSearchError> {
-    if let Some(searcher) = slot {
-        return Ok(searcher);
-    }
-    let mut builder = SearcherBuilder::new();
-    builder
-        .binary_detection(BinaryDetection::quit(b'\0'))
-        .bom_sniffing(false)
-        .line_number(true)
-        .multi_line(true)
-        .heap_limit(Some(decoder_bytes))
-        .before_context(options.before_context)
-        .after_context(options.after_context)
-        .max_matches(options.stop_after_first_match.then_some(1));
-    Ok(slot.insert(builder.build()))
-}
-
-struct MatchSink<'a, F> {
-    result: FileSearchResult,
-    matcher: &'a LineMatcher<'a>,
-    options: InputOptions,
-    source: SourceStore,
-    input_encoding: Option<&'a Cell<Option<&'static str>>>,
-    emit: F,
-}
-
-impl<'a, F> MatchSink<'a, F>
-where
-    F: FnMut(SearchRecord) -> bool,
-{
-    fn new(path: PathBuf, matcher: &'a LineMatcher<'a>, options: InputOptions, emit: F) -> Self {
-        Self {
-            result: FileSearchResult {
-                path,
-                records: Vec::new(),
-                matching_lines: 0,
-                matched_spans: options.capture_records.then_some(0),
-                binary_byte_offset: None,
-                progress: SearchProgress::new(
-                    SearchEnumeration::Complete,
-                    SearchStatus::Complete,
-                    matcher.precision_profile(),
-                ),
-            },
-            matcher,
-            options,
-            source: SourceStore::default(),
-            input_encoding: None,
-            emit,
-        }
-    }
-
-    fn finish(mut self) -> FileSearchResult {
-        self.matcher.finish_progress(&mut self.result.progress);
-        self.result
-    }
-
-    fn send(&mut self, record: SearchRecord) -> bool {
-        let proceed = (self.emit)(record);
-        if !proceed {
-            self.result.progress.enumeration = SearchEnumeration::Stopped;
-        }
-        proceed
-    }
-
-    fn emit_context(&mut self, context: &SinkContext<'_>) -> Result<bool, InputSearchError> {
-        if !self.options.capture_records {
-            return Ok(true);
-        }
-        let kind = match context.kind() {
-            SinkContextKind::Before => SearchLineKind::BeforeContext,
-            SinkContextKind::After => SearchLineKind::AfterContext,
-            SinkContextKind::Other => SearchLineKind::OtherContext,
-        };
-        if let Some(encoding) = self.input_encoding {
-            self.source.set_encoding(encoding.get());
-        }
-        let source = self.source.capture(context.bytes())?;
-        Ok(self.send(SearchRecord::Line(SearchLine {
-            kind,
-            line_number: context.line_number(),
-            absolute_byte_offset: context.absolute_byte_offset(),
-            source,
-            matches: Vec::new(),
-            query_atom_indices: Vec::new(),
-            atom_fragments: Vec::new(),
-            evidence: Vec::new(),
-        })))
-    }
-}
-
-impl<F> Sink for MatchSink<'_, F>
-where
-    F: FnMut(SearchRecord) -> bool,
-{
-    type Error = InputSearchError;
-
-    fn matched(
-        &mut self,
-        _searcher: &Searcher,
-        matched: &SinkMatch<'_>,
-    ) -> Result<bool, Self::Error> {
-        self.result.matching_lines += 1;
-        if self.options.stop_after_first_match {
-            self.result.progress.enumeration = SearchEnumeration::Limited;
-        }
-        if self.options.capture_records {
-            let evaluation = self.matcher.evaluate(matched.bytes());
-            if let Some(count) = &mut self.result.matched_spans {
-                *count += evaluation.matches.len() as u64;
-            }
-            if let Some(encoding) = self.input_encoding {
-                self.source.set_encoding(encoding.get());
-            }
-            let source = self.source.capture(matched.bytes())?;
-            return Ok(self.send(SearchRecord::Line(SearchLine {
-                kind: SearchLineKind::Match,
-                line_number: matched.line_number(),
-                absolute_byte_offset: matched.absolute_byte_offset(),
-                source,
-                matches: evaluation.matches,
-                query_atom_indices: evaluation.routes,
-                atom_fragments: Vec::new(),
-                evidence: evaluation.evidence,
-            })));
-        }
-        Ok(true)
-    }
-
-    fn context(
-        &mut self,
-        _searcher: &Searcher,
-        context: &SinkContext<'_>,
-    ) -> Result<bool, Self::Error> {
-        self.emit_context(context)
-    }
-
-    fn context_break(&mut self, _searcher: &Searcher) -> Result<bool, Self::Error> {
-        if self.options.capture_records {
-            return Ok(self.send(SearchRecord::ContextBreak));
-        }
-        Ok(true)
-    }
-
-    fn binary_data(
-        &mut self,
-        _searcher: &Searcher,
-        binary_byte_offset: u64,
-    ) -> Result<bool, Self::Error> {
-        self.result
-            .binary_byte_offset
-            .get_or_insert(binary_byte_offset);
-        self.result.progress.enumeration = SearchEnumeration::Stopped;
-        Ok(false)
-    }
-}
-
 #[derive(Debug)]
 pub enum InputSearchError {
     Encoding(String),
@@ -539,20 +349,6 @@ impl Error for InputSearchError {
     }
 }
 
-impl SinkError for InputSearchError {
-    fn error_message<T: Display>(message: T) -> Self {
-        let message = message.to_string();
-        if let Some(error) = message.strip_prefix("invalid input encoding: ") {
-            return Self::Encoding(error.to_owned());
-        }
-        Self::Io(io::Error::other(message))
-    }
-
-    fn error_io(error: io::Error) -> Self {
-        error.into()
-    }
-}
-
 impl From<io::Error> for InputSearchError {
     fn from(error: io::Error) -> Self {
         if let Some(message) = error.to_string().strip_prefix("invalid input encoding: ") {
@@ -565,6 +361,8 @@ impl From<io::Error> for InputSearchError {
 
 #[cfg(test)]
 mod tests {
+    use kfind_matcher::SearchStatus;
+    use kfind_matcher::structured::{InputView, SearchEnumeration};
     use std::sync::Arc;
 
     use kfind_matcher::{
@@ -2370,6 +2168,68 @@ mod tests {
     }
 
     #[test]
+    fn multiline_compound_records_match_the_regional_consumer() {
+        let source = "앞\n권한\n검증 완료\n권한\n검증 완료\n뒤\n\n권한\n검증 완료\n끝\n";
+        for query in [
+            "\"권한\n검증\" lit:완료",
+            "\"권한\n검증\"|lit:완료",
+            "(\"권한\n검증\"|lit:승인) lit:완료",
+        ] {
+            let program = matcher(query);
+            for (capture_records, before_context, after_context, stop_after_first_match) in [
+                (true, 0, 0, false),
+                (true, 1, 1, false),
+                (true, 0, 0, true),
+                (true, 1, 1, true),
+                (false, 0, 0, false),
+                (false, 0, 0, true),
+            ] {
+                let options = InputOptions {
+                    capture_records,
+                    before_context,
+                    after_context,
+                    stop_after_first_match,
+                    ..InputOptions::default()
+                };
+                let path = PathBuf::from("multiline.txt");
+                let mut expected =
+                    reference::search(&program, path.clone(), source.as_bytes(), options).unwrap();
+                let mut collected = CollectedRecords::default();
+                let mut actual = structured::search(
+                    &program,
+                    path,
+                    source.as_bytes(),
+                    InputFormat::Raw.into(),
+                    options,
+                    (Workspace::partition(48 * 1024 * 1024), None),
+                    |record| collected.push(record),
+                )
+                .unwrap();
+                actual.records = collected.records;
+                for result in [&mut expected, &mut actual] {
+                    for record in &mut result.records {
+                        let SearchRecord::Line(line) = record else {
+                            continue;
+                        };
+                        if program.standard().plan().graph.is_none() {
+                            assert!(
+                                line.query_atom_indices
+                                    .iter()
+                                    .all(|route| { route.iter().copied().eq(0..route.len()) })
+                            );
+                            line.query_atom_indices.clear();
+                        }
+                        if line.atom_fragments.iter().all(Vec::is_empty) {
+                            line.atom_fragments.clear();
+                        }
+                    }
+                }
+                assert_eq!(actual, expected, "{query}: {options:?}");
+            }
+        }
+    }
+
+    #[test]
     fn multiline_literal_preserves_output_groups_across_decode_boundaries() {
         let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
         let plan = kfind_query::compile_literal_query("권한\r\n검증", &analyzer).unwrap();
@@ -2393,17 +2253,7 @@ mod tests {
             Err(InputSearchError::Encoding(_))
         ));
         bytes[0] = b'?';
-        let line_matcher = LineMatcher::new(&program, options);
-        let mut collected = CollectedRecords::default();
-        let mut sink = MatchSink::new(path.clone(), &line_matcher, options, |record| {
-            collected.push(record)
-        });
-        multiline_searcher(&mut None, options, 8 * 1024 * 1024)
-            .unwrap()
-            .search_reader(&line_matcher, bytes.as_slice(), &mut sink)
-            .unwrap();
-        let mut expected = sink.finish();
-        expected.records = collected.records;
+        let expected = reference::search(&program, path.clone(), &bytes, options).unwrap();
         struct LimitedRead<'a> {
             bytes: &'a [u8],
             read_size: usize,

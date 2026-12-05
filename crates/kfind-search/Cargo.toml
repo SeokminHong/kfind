@@ -11,12 +11,14 @@ publish = false
 crossbeam-channel.workspace = true
 encoding_rs = "0.8.35"
 grep-matcher.workspace = true
-grep-searcher.workspace = true
 ignore.workspace = true
 kfind-matcher = { workspace = true, features = ["robust", "contextual-evidence"] }
 kfind-query.workspace = true
 memchr.workspace = true
 tempfile = "3.27.0"
+
+[dev-dependencies]
+grep-searcher.workspace = true
 
 [lints]
 workspace = true

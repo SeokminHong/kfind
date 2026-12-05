@@ -53,6 +53,7 @@ impl SourceStore {
         self.input_encoding = Some(encoding.unwrap_or("undetermined-ascii"));
     }
 
+    #[cfg(test)]
     pub(super) fn capture(&mut self, bytes: &[u8]) -> io::Result<RecordSource> {
         if bytes.len() <= SOURCE_CHUNK_BYTES {
             return Ok(RecordSource::from(bytes.to_vec()).with_encoding(self.input_encoding));
