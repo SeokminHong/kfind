@@ -161,23 +161,25 @@ impl Workspace {
 }
 
 impl InputSearcher {
-    pub fn new(options: InputOptions) -> Result<Self, InputSearchError> {
-        Ok(Self {
+    #[must_use]
+    pub fn new(options: InputOptions) -> Self {
+        Self {
             options,
             cancelled: None,
             workspace: Workspace::partition(48 * 1024 * 1024),
-        })
+        }
     }
 
     pub(crate) fn cancellable(
         options: InputOptions,
         cancelled: Arc<AtomicBool>,
         workspace: Workspace,
-    ) -> Result<Self, InputSearchError> {
-        let mut searcher = Self::new(options)?;
-        searcher.cancelled = Some(cancelled);
-        searcher.workspace = workspace;
-        Ok(searcher)
+    ) -> Self {
+        Self {
+            options,
+            cancelled: Some(cancelled),
+            workspace,
+        }
     }
 
     pub fn search_path(
@@ -313,7 +315,7 @@ pub fn search_path(
     path: &Path,
     options: InputOptions,
 ) -> Result<FileSearchResult, InputSearchError> {
-    InputSearcher::new(options)?.search_path(matcher, path)
+    InputSearcher::new(options).search_path(matcher, path)
 }
 
 pub fn search_reader(
@@ -322,7 +324,7 @@ pub fn search_reader(
     reader: impl Read,
     options: InputOptions,
 ) -> Result<FileSearchResult, InputSearchError> {
-    InputSearcher::new(options)?.search_reader(matcher, display_path, reader)
+    InputSearcher::new(options).search_reader(matcher, display_path, reader)
 }
 
 #[derive(Debug)]
@@ -404,8 +406,7 @@ mod tests {
                 },
                 Arc::clone(&cancelled),
                 Workspace::partition(8 * 1024 * 1024),
-            )
-            .unwrap();
+            );
             let tail_bytes = 256 * 1024 * 1024;
             let mut reader = ReadThenCancel {
                 prefix: prefix.as_bytes(),
@@ -498,8 +499,7 @@ mod tests {
                 capture_records: false,
                 stop_after_first_match: quiet,
                 ..InputOptions::default()
-            })
-            .unwrap();
+            });
             let result = searcher.search_reader(
                 &matcher,
                 PathBuf::from("<memory>"),
@@ -599,7 +599,6 @@ mod tests {
             assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
             let mut records = Vec::new();
             let stopped = InputSearcher::new(options)
-                .unwrap()
                 .search_reader_stream(
                     &matcher,
                     PathBuf::from(path),
@@ -785,7 +784,7 @@ mod tests {
             ..InputOptions::default()
         };
         let expected = search_reader(&program, path.clone(), source.as_bytes(), options).unwrap();
-        let mut searcher = InputSearcher::new(options).unwrap();
+        let mut searcher = InputSearcher::new(options);
         searcher.workspace = Workspace {
             decoder: source::SOURCE_CHUNK_BYTES * 2,
             parser: searcher.workspace.parser,
@@ -815,7 +814,7 @@ mod tests {
                 ..InputOptions::default()
             };
             let expected = search_reader(&program, path.clone(), body.as_bytes(), options).unwrap();
-            let mut searcher = InputSearcher::new(options).unwrap();
+            let mut searcher = InputSearcher::new(options);
             searcher.workspace.decoder = body.len() + 1;
             let at_eof = searcher
                 .search_reader(&program, path.clone(), body.as_bytes())
@@ -871,7 +870,6 @@ mod tests {
         let mut input = io::Cursor::new(source.as_bytes());
         let mut records = 0;
         let result = InputSearcher::new(options)
-            .unwrap()
             .search_reader_stream(&program, path, &mut input, |_| {
                 records += 1;
                 records < 17
@@ -912,7 +910,6 @@ mod tests {
                 capture_records,
                 ..InputOptions::default()
             })
-            .unwrap()
             .search_reader(&matcher, PathBuf::from("<memory>"), bytes.as_slice())
             .unwrap()
         };
@@ -1160,7 +1157,7 @@ mod tests {
                 ..InputOptions::default()
             };
             let mut reader = io::Cursor::new(source.as_bytes());
-            let mut searcher = InputSearcher::new(options).unwrap();
+            let mut searcher = InputSearcher::new(options);
             let mut batch = None;
             let result = searcher
                 .search_reader_stream(&program, PathBuf::from("-"), &mut reader, |record| {
@@ -1381,7 +1378,7 @@ mod tests {
         };
         let mut reader = io::Cursor::new(source.as_bytes());
         let mut first = None;
-        let mut searcher = InputSearcher::new(options).unwrap();
+        let mut searcher = InputSearcher::new(options);
         let result = searcher
             .search_reader_stream(&program, path.clone(), &mut reader, |record| {
                 first = Some(record);
@@ -1557,8 +1554,7 @@ mod tests {
                     format: InputFormatSelection::Scope(scope),
                     capture_records,
                     ..InputOptions::default()
-                })
-                .unwrap();
+                });
                 searcher.workspace = Workspace::partition(source::SOURCE_CHUNK_BYTES * 4);
                 let mut lines = Vec::new();
                 let result = searcher
@@ -1612,8 +1608,7 @@ mod tests {
             format: InputFormatSelection::Scope(InputScope::Comments),
             before_context: 1,
             ..InputOptions::default()
-        })
-        .unwrap();
+        });
         searcher.workspace = Workspace::partition(source::SOURCE_CHUNK_BYTES * 4);
         let result = searcher
             .search_reader(
@@ -1663,8 +1658,7 @@ mod tests {
             },
             Arc::clone(&cancelled),
             Workspace::partition(source::SOURCE_CHUNK_BYTES * 4),
-        )
-        .unwrap();
+        );
         let error = searcher
             .search_reader_stream(
                 &matcher("n:권한"),
@@ -1692,8 +1686,7 @@ mod tests {
                 format: InputFormatSelection::Scope(scope),
                 capture_records: false,
                 ..InputOptions::default()
-            })
-            .unwrap();
+            });
             searcher.workspace = Workspace::partition(source::SOURCE_CHUNK_BYTES * 4);
             let result = searcher
                 .search_reader(
@@ -1718,8 +1711,7 @@ mod tests {
             before_context: before,
             after_context: 1,
             ..InputOptions::default()
-        })
-        .unwrap();
+        });
         let mut output_lines = 0;
         searcher
             .search_reader_stream(
@@ -2387,8 +2379,7 @@ mod tests {
             let mut searcher = InputSearcher::new(InputOptions {
                 format: InputFormatSelection::Scope(scope),
                 ..InputOptions::default()
-            })
-            .unwrap();
+            });
             let mut received = Vec::new();
             let result = searcher
                 .search_reader_stream(
