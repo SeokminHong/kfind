@@ -4,13 +4,28 @@ import { createHash } from "node:crypto";
 import { closeSync, createReadStream, mkdtempSync, openSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 
-const [baseline, candidate, resources, corpus] = process.argv.slice(2).map((path) => resolve(path));
+const [baseline, candidate, resources, corpus] = process.argv.slice(2, 6).map((path) => resolve(path));
 assert(baseline && candidate && resources && corpus,
-  "usage: node p2-natural-scale.mjs BASELINE CANDIDATE RESOURCES WIKI_JSONL");
+  "usage: node p2-natural-scale.mjs BASELINE CANDIDATE RESOURCES WIKI_JSONL [100|1024 ...]");
+const sizes = process.argv.length > 6 ? process.argv.slice(6).map(Number) : [100, 1024];
+assert(sizes.every((size) => size === 100 || size === 1024));
 const directory = mkdtempSync(join(tmpdir(), "kfind-natural-scale-"));
 const query = "걷다";
+
+async function* readPages(path) {
+  let pending = Buffer.alloc(0);
+  for await (const chunk of createReadStream(path)) {
+    const bytes = pending.length ? Buffer.concat([pending, chunk]) : chunk;
+    let start = 0;
+    for (let newline = bytes.indexOf(10); newline !== -1; newline = bytes.indexOf(10, start)) {
+      yield JSON.parse(bytes.toString("utf8", start, newline));
+      start = newline + 1;
+    }
+    pending = bytes.subarray(start);
+  }
+  assert.equal(pending.length, 0, "the last JSONL record must end with LF");
+}
 
 async function materialize(path, limit) {
   const file = openSync(path, "w");
@@ -18,9 +33,8 @@ async function materialize(path, limit) {
   let bytes = 0;
   let pages = 0;
   try {
-    const lines = createInterface({ input: createReadStream(corpus), crlfDelay: Infinity });
-    for await (const line of lines) {
-      const page = Buffer.from(JSON.parse(line).text + "\n");
+    for await (const { text } of readPages(corpus)) {
+      const page = Buffer.from(text + "\n");
       if (bytes + page.length > limit) break;
       assert.equal(writeSync(file, page), page.length);
       hash.update(page);
@@ -60,7 +74,7 @@ function measure(binary, mode, target) {
 
 try {
   const builds = [["baseline", baseline], ["candidate", candidate]];
-  for (const mib of [100, 1024]) {
+  for (const mib of sizes) {
     const target = "natural.txt";
     const input = await materialize(join(directory, target), mib * 1024 ** 2);
     for (const mode of ["literal", "raw", "auto"]) {
