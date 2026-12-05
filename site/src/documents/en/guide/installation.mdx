@@ -10,15 +10,15 @@ Homebrew installs the native CLI with the Full POS lexicon, enriched predicates,
 
 The `@kfind/kfind` package provides a browser API and a Node.js CLI. The 2.0 package ships Full POS, enriched predicates, morphological components, and predicate frames. The search policy determines which resources it uses. [JavaScript API](/reference/javascript)
 
-| Feature             | Native CLI                          | Lightweight npm CLI                           |
-| ------------------- | ----------------------------------- | --------------------------------------------- |
-| File traversal      | Git ignore, globs, file types       | Fixed directory exclusions, no ignore files   |
+| Feature             | Native CLI                          | Lightweight npm CLI                                      |
+| ------------------- | ----------------------------------- | -------------------------------------------------------- |
+| File traversal      | Git ignore, globs, file types       | Fixed directory exclusions, no ignore files              |
 | Input               | Streaming, explicit encoding        | Entire Unicode or CP949 file or stdin loaded into memory |
-| Search lexicon      | Installed Full POS                  | Packaged Full POS                             |
-| Text output         | Matching lines and optional context | `path:line:column:surface`                    |
-| JSON                | Line and event records              | One record per match                          |
-| Offsets             | Bytes; check the encoding field     | UTF-16 code units                             |
-| Additional features | TUI, counts, agent installation     | Search options only                           |
+| Search lexicon      | Installed Full POS                  | Packaged Full POS                                        |
+| Text output         | Matching lines and optional context | `path:line:column:surface`                               |
+| JSON                | Line and event records              | One record per match                                     |
+| Offsets             | Bytes; check the encoding field     | UTF-16 code units                                        |
+| Additional features | TUI, counts, agent installation     | Search options only                                      |
 
 The npm CLI walks regular files and skips symlinks, `.git`, `node_modules`, `target`, and `site/build` relative to the traversal root. Other hidden directories and files listed in ignore files may be searched. Use the native CLI to stream large files, since the npm CLI loads each input entirely into memory.
 
