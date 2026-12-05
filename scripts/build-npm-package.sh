@@ -4,6 +4,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 package_dir="$repo_root/packages/kfind"
+pnpm --dir "$package_dir" install --frozen-lockfile --ignore-scripts
 assets_dir="$package_dir/assets"
 component_source_dir="${KFIND_COMPONENT_RESOURCE_DIR:-$repo_root/target/component-resource}"
 full_pos_source_dir="${KFIND_FULL_POS_RESOURCE_DIR:-$repo_root/target/full-pos-resource}"
