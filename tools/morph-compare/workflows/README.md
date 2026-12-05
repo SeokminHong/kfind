@@ -99,6 +99,11 @@ Kiwi 스캔과 두 인덱스의 반환 범위 동일성을 검사합니다. 같�
 패키지에 포함된 사전을 사용합니다. MeCab 출력 형식을 공통 어댑터로 읽어
 원문 범위와 품사를 대응하며, Node 초기화·원문 분석과 캐시된 토큰 검색의 시간을 각각 기록합니다.
 
+`--hephaex CLI --hephaex-dictionary DIRECTORY --backend hephaex-scan`은 Rust
+MeCab-ko의 JSON 토큰을 분석합니다. 분석기는 공백을 제거한 각 물리적 줄의 UTF-8
+좌표를 반환합니다. 실행기는 해당 좌표를 원문에 투영한 뒤 분석기가 반환한 표제어와
+품사로 검색합니다. 실행 파일과 사전 파일의 체크섬, 분석 프로세스와 전달 비용을 기록합니다.
+
 `setup.sh legacy-python`은 이전 Kiwi와 모델을 별도 환경에 설치합니다.
 이전 MeCab-ko wheel까지 같은 Python 3.12 조건에서 비교하려면
 `scripts/refresh-morph-baselines.sh`로 기본 이미지를 준비한 뒤

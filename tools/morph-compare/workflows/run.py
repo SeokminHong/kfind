@@ -484,7 +484,11 @@ def main():
     parser.add_argument("--nori", type=lambda path: Path(path).resolve())
     parser.add_argument("--lindera", type=lambda path: Path(path).resolve())
     parser.add_argument("--komoran", type=lambda path: Path(path).resolve())
+    parser.add_argument("--hephaex", type=Path)
+    parser.add_argument("--hephaex-dictionary", type=Path)
     args = parser.parse_args()
+    if bool(args.hephaex) != bool(args.hephaex_dictionary):
+        parser.error("--hephaex and --hephaex-dictionary must be supplied together")
     if args.repeat is None:
         args.repeat = {"quick": 12, "standard": 100, "full": 1000, "stress": 100}[
             args.level

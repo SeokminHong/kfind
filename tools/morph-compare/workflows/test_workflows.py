@@ -10,11 +10,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analysis import describe, span_counts
 from datasets import corpus
+from external_workers import hephaex_projection
 from run import Adapter, prepare_workload, verify_run
 from python_worker import index_delete, index_insert, sqlite_setup, trigram_ids
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_hephaex_projects_compacted_offsets_to_source_bytes(self):
+        tokens = [
+            {"surface": "첫줄", "pos": "NNG", "start": 0, "end": 6},
+            {"surface": "학교", "pos": "NNG", "start": 6, "end": 12},
+        ]
+        projected = hephaex_projection("첫\u2003줄 학교", tokens, 10)
+        self.assertEqual(
+            {(span.lemma, span.byte_start, span.byte_end) for span in projected},
+            {("첫줄", 10, 19), ("학교", 20, 26)},
+        )
+
     def test_wiki_local_archive_keeps_article_provenance(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
