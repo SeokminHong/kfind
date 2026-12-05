@@ -161,3 +161,24 @@ Markdown Auto에서 −1.80%~+0.06%였습니다. 단일 행 Literal의 네 조�
 종료 0을 반환했으며 기준 51.49 ms, 후보 62.58 ms, 후보 RSS 8.58 MiB였습니다.
 [일반 UTF-8 검색](assets/2026-12-05-p2-m1/next-smart-cli.jsonl) ·
 [256 MiB 여러 줄 Literal](assets/2026-12-05-p2-m1/next-literal256.jsonl)
+
+64 MiB 밀집 Auto Fuzzy+Precise count는 1건, 종료 0이었고 최대 RSS는 109.98 MiB였습니다.
+이 검사의 실행 시간 167.72초는 동일 입력의 단일 완료 관측입니다. 256 MiB Raw
+페이저는 터미널에서 첫 일치와 마지막 일치로 이동하고 정상 종료했습니다.
+독립 두벌식 2,622건의 전체 반환, 원래 정답 및 계약 보정 지표를 담은
+`score-dubeolsik-independent-2.mjs` 출력의 SHA-256은 P1 관측과 같은
+`b0d9b2520528520a1af7ac5be84147d66057f0a0a1749fd13b53bc3639bf34e5`였습니다.
+[64 MiB 밀집 Auto](assets/2026-12-05-p2-m1/next-dense-auto64.json) ·
+[256 MiB 페이저](assets/2026-12-05-p2-m1/next-pager256.json)
+
+### 통합 후보 배포 산출물 크기
+
+[기준선](2026-12-05-p2-m1-baseline.md#배포-산출물-크기)과 같은 gzip 레벨 9와
+Brotli quality 6을 적용했습니다. Full POS, component, 문형의 체크섬은 기준과 같습니다.
+
+| 산출물 | 원본 (B) | gzip (B) | Brotli (B) |
+| --- | ---: | ---: | ---: |
+| Native CLI | 14,430,192 | 4,508,293 | 3,507,881 |
+| npm WASM | 3,967,208 | 1,314,554 | 1,087,082 |
+
+[산출물 체크섬 및 원시 관측](assets/2026-12-05-p2-m1/next-sizes.jsonl)
