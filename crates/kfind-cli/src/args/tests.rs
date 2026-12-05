@@ -144,6 +144,8 @@ fn encoding_names_match_the_cli_contract() {
         ("utf-16le", EncodingArg::Utf16le),
         ("utf-16be", EncodingArg::Utf16be),
         ("euc-kr", EncodingArg::EucKr),
+        ("cp949", EncodingArg::EucKr),
+        ("windows-949", EncodingArg::EucKr),
     ] {
         let args = Args::try_parse_from(["kfind", "--encoding", value, "걷다"]).unwrap();
         assert_eq!(args.encoding, expected);

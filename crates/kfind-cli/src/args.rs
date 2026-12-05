@@ -49,6 +49,7 @@ pub enum EncodingArg {
     Utf16le,
     #[value(name = "utf-16be")]
     Utf16be,
+    #[value(name = "cp949", alias = "euc-kr", alias = "windows-949")]
     EucKr,
 }
 

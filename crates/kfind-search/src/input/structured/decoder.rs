@@ -1,14 +1,11 @@
 use std::io::{self, Read};
 
-use encoding_rs::Encoding;
-use encoding_rs_io::DecodeReaderBytesBuilder;
 use memchr::{memchr, memrchr};
 
 use super::{InputSearchError, PrefixAction, SourceStore};
 use crate::input::InputEncoding;
+use crate::input::encoding::DecodedReader;
 use crate::input::source::SOURCE_CHUNK_BYTES;
-
-const TRANSCODE_BUFFER_BYTES: usize = 8 * 1024;
 
 pub(super) struct Tail {
     pub bytes: Vec<u8>,
@@ -30,18 +27,7 @@ pub(super) fn search(
     mut store: Option<&mut SourceStore>,
     mut visit: impl FnMut(&[u8], usize, usize, Option<&mut SourceStore>) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
-    let sniff_bom = encoding == InputEncoding::Auto;
-    let mut reader = DecodeReaderBytesBuilder::new()
-        .encoding(
-            encoding
-                .label()
-                .and_then(|label| Encoding::for_label(label.as_bytes())),
-        )
-        .utf8_passthru(true)
-        .strip_bom(sniff_bom)
-        .bom_override(true)
-        .bom_sniffing(sniff_bom)
-        .build_with_buffer(source, [0; TRANSCODE_BUFFER_BYTES])?;
+    let mut reader = DecodedReader::new(source, encoding);
     let mut bytes = Vec::with_capacity(SOURCE_CHUNK_BYTES.min(window.limit));
     let mut buffer = [0; SOURCE_CHUNK_BYTES];
     let mut position = 0;
@@ -175,10 +161,7 @@ mod tests {
         .err()
         .expect("unsettled input beyond the workspace fails");
         assert!(failure.to_string().contains("no settled boundary"));
-        assert!(
-            (limit as u64 + 1..=(limit + TRANSCODE_BUFFER_BYTES + 1) as u64)
-                .contains(&reader.position())
-        );
+        assert!((limit as u64 + 1..=(limit + 8 * 1024 + 1) as u64).contains(&reader.position()));
 
         reader.set_position(0);
         let mut settled = 0;

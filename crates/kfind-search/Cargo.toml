@@ -10,7 +10,6 @@ publish = false
 [dependencies]
 crossbeam-channel.workspace = true
 encoding_rs = "0.8.35"
-encoding_rs_io = "0.1.7"
 grep-matcher.workspace = true
 grep-searcher.workspace = true
 ignore.workspace = true

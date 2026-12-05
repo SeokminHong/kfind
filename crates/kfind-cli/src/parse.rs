@@ -65,8 +65,8 @@ const HELP_TEXT: &[(&str, &str, &str)] = &[
     ),
     (
         "encoding",
-        "Choose the input encoding (default: auto; values: auto, utf-8, utf-16le, utf-16be, euc-kr).",
-        "입력 인코딩을 선택합니다(기본값: auto; 값: auto, utf-8, utf-16le, utf-16be, euc-kr).",
+        "Choose the input encoding (default: auto; values: auto, utf-8, utf-16le, utf-16be, cp949; aliases: euc-kr, windows-949).",
+        "입력 인코딩을 선택합니다(기본값: auto; 값: auto, utf-8, utf-16le, utf-16be, cp949; 별칭: euc-kr, windows-949).",
     ),
     (
         "text",

@@ -1,7 +1,7 @@
 use grep_matcher::{LineTerminator, Matcher};
 use grep_searcher::{
-    BinaryDetection, Encoding, Searcher, SearcherBuilder, Sink, SinkContext, SinkContextKind,
-    SinkError, SinkMatch,
+    BinaryDetection, Searcher, SearcherBuilder, Sink, SinkContext, SinkContextKind, SinkError,
+    SinkMatch,
 };
 use kfind_matcher::SearchStatus;
 use kfind_matcher::structured::{
@@ -21,6 +21,7 @@ use self::line_matcher::LineMatcher;
 use self::source::SourceStore;
 pub use self::source::{RecordFile, RecordSource};
 
+mod encoding;
 mod line_matcher;
 mod source;
 mod structured;
@@ -46,18 +47,6 @@ pub enum InputEncoding {
     Utf16Le,
     Utf16Be,
     EucKr,
-}
-
-impl InputEncoding {
-    fn label(self) -> Option<&'static str> {
-        match self {
-            Self::Auto => None,
-            Self::Utf8 => Some("utf-8"),
-            Self::Utf16Le => Some("utf-16le"),
-            Self::Utf16Be => Some("utf-16be"),
-            Self::EucKr => Some("euc-kr"),
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -233,18 +222,7 @@ impl InputSearcher {
     where
         F: FnMut(SearchRecord) -> bool,
     {
-        let format = self.options.format.resolve(path);
-        if self.cancelled.is_some() || self.requires_buffering(matcher, format) {
-            return self.search_reader_stream(matcher, path.to_path_buf(), File::open(path)?, emit);
-        }
-        let line_matcher = LineMatcher::new(matcher, self.options);
-        let mut sink = MatchSink::new(path.to_path_buf(), &line_matcher, self.options, emit);
-        multiline_searcher(&mut self.searcher, self.options, self.workspace.decoder)?.search_path(
-            &line_matcher,
-            path,
-            &mut sink,
-        )?;
-        Ok(sink.finish())
+        self.search_reader_stream(matcher, path.to_path_buf(), File::open(path)?, emit)
     }
 
     pub(crate) fn search_reader_stream<F>(
@@ -262,7 +240,7 @@ impl InputSearcher {
             reader,
             cancelled: self.cancelled.as_deref(),
         };
-        if self.requires_buffering(matcher, format) {
+        if self.uses_incremental_search(matcher, format) {
             return structured::search(
                 matcher,
                 display_path,
@@ -276,11 +254,15 @@ impl InputSearcher {
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
         multiline_searcher(&mut self.searcher, self.options, self.workspace.decoder)?
-            .search_reader(&line_matcher, reader, &mut sink)?;
+            .search_reader(
+                &line_matcher,
+                encoding::DecodedReader::new(reader, self.options.encoding),
+                &mut sink,
+            )?;
         Ok(sink.finish())
     }
 
-    fn requires_buffering(&self, matcher: &SearchProgram, format: InputView) -> bool {
+    fn uses_incremental_search(&self, matcher: &SearchProgram, format: InputView) -> bool {
         !format.uses_raw_source(matcher.standard().plan().explicit_literal)
             || Matcher::line_terminator(matcher.standard()) == Some(LineTerminator::byte(b'\n'))
             || matcher.is_advanced()
@@ -377,8 +359,10 @@ fn multiline_searcher(
     if let Some(searcher) = slot {
         return Ok(searcher);
     }
-    let mut builder = decoding_searcher(options.encoding)?;
+    let mut builder = SearcherBuilder::new();
     builder
+        .binary_detection(BinaryDetection::quit(b'\0'))
+        .bom_sniffing(false)
         .line_number(true)
         .multi_line(true)
         .heap_limit(Some(decoder_bytes))
@@ -386,20 +370,6 @@ fn multiline_searcher(
         .after_context(options.after_context)
         .max_matches(options.stop_after_first_match.then_some(1));
     Ok(slot.insert(builder.build()))
-}
-
-fn decoding_searcher(encoding: InputEncoding) -> Result<SearcherBuilder, InputSearchError> {
-    let explicit = encoding
-        .label()
-        .map(Encoding::new)
-        .transpose()
-        .map_err(|error| InputSearchError::Encoding(error.to_string()))?;
-    let mut builder = SearcherBuilder::new();
-    builder
-        .binary_detection(BinaryDetection::quit(b'\0'))
-        .encoding(explicit)
-        .bom_sniffing(encoding == InputEncoding::Auto);
-    Ok(builder)
 }
 
 struct MatchSink<'a, F> {
@@ -568,13 +538,17 @@ impl SinkError for InputSearchError {
     }
 
     fn error_io(error: io::Error) -> Self {
-        Self::Io(error)
+        error.into()
     }
 }
 
 impl From<io::Error> for InputSearchError {
     fn from(error: io::Error) -> Self {
-        Self::Io(error)
+        if let Some(message) = error.to_string().strip_prefix("invalid input encoding: ") {
+            Self::Encoding(message.to_owned())
+        } else {
+            Self::Io(error)
+        }
     }
 }
 
@@ -1259,7 +1233,7 @@ mod tests {
     }
 
     #[test]
-    fn raw_byte_summaries_keep_valid_matches_and_discard_a_binary_line() {
+    fn raw_summaries_reject_malformed_input_and_discard_a_binary_line() {
         let program = matcher("걷다");
         let options = InputOptions {
             capture_records: false,
@@ -1268,9 +1242,8 @@ mod tests {
         let path = PathBuf::from("<stdin>");
         let mut invalid = b"\xff ".to_vec();
         invalid.extend("걸었다.\n".bytes());
-        let result = search_reader(&program, path.clone(), invalid.as_slice(), options).unwrap();
-        assert_eq!(result.matching_lines, 1);
-        assert_eq!(result.progress.enumeration, SearchEnumeration::Complete);
+        let error = search_reader(&program, path.clone(), invalid.as_slice(), options).unwrap_err();
+        assert!(matches!(error, InputSearchError::Encoding(_)));
 
         let input = format!("걸었다. {}\0\n", "words ".repeat(30_000));
         let result = search_reader(&program, path, input.as_bytes(), options).unwrap();
@@ -1290,9 +1263,8 @@ mod tests {
                 ..options
             },
         )
-        .unwrap();
-        assert_eq!(quiet.matching_lines, 1);
-        assert_eq!(quiet.progress.enumeration, SearchEnumeration::Limited);
+        .unwrap_err();
+        assert!(matches!(quiet, InputSearchError::Encoding(_)));
         assert!(reader.position() < (invalid.len() / 2) as u64);
     }
 
@@ -1340,7 +1312,7 @@ mod tests {
         let mut expected = Vec::new();
         for (offset, text) in [(65_534, hit), (131_071, nfd), (262_143, hit)] {
             input.resize(offset - 2, b'z');
-            input.extend_from_slice(b"\xff ");
+            input.extend_from_slice(b"? ");
             input.extend_from_slice(text.as_bytes());
             input.push(b' ');
             expected.push(offset..offset + text.len());
@@ -2405,6 +2377,11 @@ mod tests {
         )
         .into_bytes();
         bytes.splice(0..0, [0xff, b'\n']);
+        assert!(matches!(
+            search_reader(&program, path.clone(), bytes.as_slice(), options),
+            Err(InputSearchError::Encoding(_))
+        ));
+        bytes[0] = b'?';
         let line_matcher = LineMatcher::new(&program, options);
         let mut collected = CollectedRecords::default();
         let mut sink = MatchSink::new(path.clone(), &line_matcher, options, |record| {
