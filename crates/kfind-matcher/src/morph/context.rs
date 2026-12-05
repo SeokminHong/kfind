@@ -12,7 +12,7 @@ use kfind_morph::{
 use kfind_query::VerifiedSpan;
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
-use super::PreparedExactTokenGraphs;
+use super::{PreparedExactTokenGraphs, valid_utf8_prefix};
 use crate::window::{AnalysisWindowRef, nfc_status_and_scalar_count};
 use crate::{DEFAULT_ANALYSIS_WINDOW_LIMITS, SearchDiagnostics, is_token_character};
 
@@ -23,6 +23,7 @@ pub(super) struct StructuralCache<'a> {
     diagnostics: Option<&'a SearchDiagnostics>,
     structural: Option<StructuralWindows<'a>>,
     vowel_topic: Option<VowelTopic>,
+    consumption_prefix: Option<(&'a [u8], &'a str)>,
 }
 
 #[derive(Default)]
@@ -50,6 +51,17 @@ impl<'a> StructuralCache<'a> {
         if let Some(structural) = &mut self.structural {
             structural.windows.clear();
         }
+    }
+
+    pub(super) fn consumption_prefix(&mut self, remaining: &'a [u8]) -> &'a str {
+        if let Some((previous, prefix)) = self.consumption_prefix
+            && std::ptr::eq(previous, remaining)
+        {
+            return prefix;
+        }
+        let prefix = valid_utf8_prefix(remaining);
+        self.consumption_prefix = Some((remaining, prefix));
+        prefix
     }
 
     pub(super) fn vowel_topic(
