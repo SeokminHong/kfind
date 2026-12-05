@@ -50,13 +50,22 @@ function ranked(workload) {
   });
 }
 
+const displayQuality = ({ tp, fp, tn, fn, precision, recall, f1 }) => ({
+  tp,
+  fp,
+  tn,
+  fn,
+  precision,
+  recall,
+  f1,
+});
 const workloads = Object.fromEntries(
   ['canonical', 'query-matrix', 'robust'].map((name) => [
     name,
     ranked(name).map(({ adapter, quality }) => ({
       adapter,
-      raw: quality.raw,
-      adjusted: quality.contract_adjusted,
+      raw: displayQuality(quality.raw),
+      adjusted: displayQuality(quality.contract_adjusted),
       reviewed: quality.reviewed_cases,
     })),
   ]),
