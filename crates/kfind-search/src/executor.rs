@@ -209,8 +209,7 @@ where
     )
     .map_err(|error| SearchRunError::Input(error.into()))?;
     let mut stdin_searcher =
-        InputSearcher::cancellable(input_options, Arc::clone(&cancelled), allocation.workspace)
-            .map_err(SearchRunError::Input)?;
+        InputSearcher::cancellable(input_options, Arc::clone(&cancelled), allocation.workspace);
     let mut walk = config.walk;
     walk.threads = Some(allocation.workers);
     let walker = (!file_paths.is_empty())
@@ -344,46 +343,25 @@ fn run_walker(
     streams: &FileChannels,
     stream_records: bool,
 ) {
-    let initialization_error_sent = Arc::new(AtomicBool::new(false));
     let traversal = panic::catch_unwind(AssertUnwindSafe(|| {
         walker.run(|| {
             let matcher = matcher.clone();
             let sender = sender.clone();
             let cancelled = Arc::clone(&cancelled);
-            let initialization_error_sent = Arc::clone(&initialization_error_sent);
-            let mut searcher = match InputSearcher::cancellable(
+            let mut searcher = InputSearcher::cancellable(
                 input_options,
                 Arc::clone(&cancelled),
                 streams.workspace(),
-            ) {
-                Ok(searcher) => Some(searcher),
-                Err(error) => {
-                    if !initialization_error_sent.swap(true, Ordering::AcqRel) {
-                        send_worker_event(
-                            &sender,
-                            &cancelled,
-                            WorkerEvent::Issue(SearchIssue {
-                                kind: SearchIssueKind::Input,
-                                path: None,
-                                message: error.to_string(),
-                            }),
-                        );
-                    }
-                    None
-                }
-            };
+            );
             Box::new(move |entry| {
                 if cancelled.load(Ordering::Acquire) {
                     return WalkState::Quit;
                 }
-                let Some(searcher) = &mut searcher else {
-                    return WalkState::Quit;
-                };
                 let panic_path = entry_path(&entry);
                 match panic::catch_unwind(AssertUnwindSafe(|| {
                     process_entry(
                         entry,
-                        searcher,
+                        &mut searcher,
                         &matcher,
                         &sender,
                         &cancelled,
