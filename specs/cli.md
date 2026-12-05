@@ -156,7 +156,7 @@
   각각 측정한다. 입력 bytes, source·row 논리 개수, 각 `Vec`의 length·capacity와 entry 크기,
   length·capacity 기준 index bytes, 생성·index·layout 시간과 fresh process peak RSS를 함께 보고한다.
   benchmark용 binary는 release 설치물에 포함하지 않는다.
-- EUC-KR은 명시적 `--encoding euc-kr`에서 지원한다. `auto`는 BOM 기반 UTF-16과 UTF-8만 판별한다.
+- Native와 npm CLI의 입력 인코딩은 아래 공통 디코딩 계약을 따른다.
 
 ## 4. 사용자 사용법
 
@@ -266,25 +266,43 @@ false positive를 제거해야 한다. 후보가 너무 많으면 검색 path·g
 
 ## 13. 인코딩과 바이너리 정책
 
-기본 인코딩은 UTF-8이다.
+기본값은 `auto`다. 파일과 stdin은 검색 전에 입력 어댑터에서 Unicode로 디코딩한다.
+Native의 점진적 입력과 Literal 입력은 같은 디코더를 사용한다. npm CLI는 파일과 stdin을
+전체 적재한 뒤 같은 판별 순서로 디코딩하며 문자열 검색 API는 JavaScript 문자열을 받는다.
 
 ```text
 --encoding auto
 --encoding utf-8
 --encoding utf-16le
 --encoding utf-16be
---encoding euc-kr   선택 지원
+--encoding cp949
+--encoding euc-kr
+--encoding windows-949
 ```
 
-`auto`는 BOM이 있는 UTF-16을 감지한다. EUC-KR 자동 추정은 하지 않는다.
+`cp949`, `euc-kr`, `windows-949`는 `encoding_rs` EUC-KR 호환 디코더의 별칭이다.
+KS X 1001 문자와 Windows CP949 확장 한글을 지원하며 세 문자 집합이 동일하다는 뜻은 아니다.
+npm은 `iconv-lite`의 CP949 디코더를 사용한다. CP949에 없는 대체 문자가 생성되면
+입력 오류를 반환한다. UTF-8과 UTF-16은 strict `TextDecoder`로 검증한다.
 
-잘못된 UTF-8이 섞인 파일은 바이트 검색 자체는 가능하지만, 한국어 program 판정은 유효 UTF-8 구간에서만 수행한다.
+`auto`는 UTF-8·UTF-16 LE·BE BOM을 먼저 판별한다. BOM 없는 입력은 ASCII 구간에서
+판별을 유보하고 첫 비 ASCII 문자의 최대 4바이트를 검사한다. 유효한 UTF-8 문자를 우선하며,
+그 문자를 UTF-8로 해석할 수 없고 첫 두 바이트의 CP949 호환 디코딩으로 한글 음절을 얻으면
+레거시 입력으로 선택한다. 레거시 문장 부호로 시작하는 모호한 입력은 명시적 옵션을 사용한다.
+긴 ASCII 접두부는 그 뒤의 한글을 UTF-8로 확정하는 근거가 되지 않는다.
+선택한 인코딩은 파일 중간에 바꾸지 않는다. BOM 없는 UTF-16과 혼합 인코딩은 자동 추정하지
+않으므로 명시적 옵션을 사용한다. UTF-8과 CP949 양쪽에 유효한 입력은 UTF-8로 해석한다.
 
-JSON Lines 출력에서 원문 줄을 UTF-8로 표현할 수 없으면 다음 중 하나를 사용한다.
+지원하지 않는 바이트와 불완전한 마지막 문자는 대체 문자로 바꾸지 않고 입력 오류로 처리한다.
+스트리밍 중 오류 이전에 출력한 결과는 보존하며 종료 코드는 2다. 조기 종료는 읽지 않은
+뒷부분의 인코딩 유효성을 보증하지 않는다. NUL 검출은 디코딩 후 기존 바이너리 정책을 적용한다.
 
-```json
-{ "text": null, "text_base64": "...", "encoding": "bytes" }
-```
+좌표는 저장 파일의 물리적 바이트가 아닌 디코딩된 원문 기준이다. Native JSON의
+`offset_unit: "utf8-bytes"`는 UTF-8 바이트, npm의 `offsetUnit: "utf16-code-units"`는 JavaScript
+UTF-16 코드 단위다. BOM은 좌표에서 제외하고 CRLF는 보존한다. 행은 물리적 줄,
+열은 해당 출력 계약의 문자 단위로 센다. 표현 변환의 불연속 조각도 디코딩된 원문에 투영한다.
+stdout의 JSON Lines는 입력 인코딩과 관계없이 UTF-8이다. PowerShell 5.1의 텍스트 파이프와
+`>` 리디렉션은 shell에서 다시 인코딩할 수 있으므로 바이트 보존 또는 명시적 UTF-8 설정이 필요하다.
 
 ## 14. CLI 사양
 
@@ -301,35 +319,35 @@ stdin이 pipe이면 기본 검색 대상을 stdin으로 전환한다. `-`는 std
 
 ### 14.2 주요 옵션
 
-| 옵션                      | 값                                         |              기본값 | 설명                              |
-| ------------------------- | ------------------------------------------ | ------------------: | --------------------------------- |
-| `--exact`                 | flag                                       |               false | 독립 어절 형태 검색               |
-| `--broad`                 | flag                                       |               false | 어절 내부까지 형태 검색           |
-| `--derived`               | flag                                       |               false | 파생 표제어의 형태 포함           |
-| `--fuzzy`                 | flag                                       |               false | 비표준 표기 복구                  |
-| `--precise`               | flag                                       |               false | 통사와 설치된 문형으로 후보 검증  |
-| `--literal`               | flag                                       |               false | 원문 부분 문자열 검색            |
-| `--embedded`              | flag                                       |               false | full POS lexicon을 로드하지 않음  |
-| `--max-gap`               | 정수                                       |                `24` | phrase atom 사이 최대 거리        |
-| `--encoding`              | 인코딩                                     |              `auto` | 원문 인코딩                       |
-| `--text`, `--comments`, `--raw` | flag                                  |                자동 | 문서, 주석 또는 원문 검색          |
-| `--glob`                  | glob                                       |                없음 | 파일 포함·제외 규칙               |
-| `--type`, `--type-add`    | 파일 유형                                  |                없음 | 파일 유형 필터                    |
-| `--hidden`                | flag                                       |               false | hidden 파일 포함                  |
-| `--no-ignore`             | flag                                       |               false | ignore 규칙 무시                  |
-| `--threads`               | 정수                                       |                자동 | worker 수                         |
-| `--count`                 | flag                                       |               false | 파일별 match 수                   |
-| `--files-with-matches`    | flag                                       |               false | 파일명만 출력                     |
-| `--json`                  | flag                                       |               false | JSON Lines 출력                   |
-| `--color`                 | `auto`, `always`, `never`                  |              `auto` | 터미널 색상                       |
-| `--no-pager`              | flag                                       |               false | TTY에서도 pager를 사용하지 않음   |
-| `--explain`               | `query`, `match`, `no-match`               |                없음 | 질의 계획, 일치 근거 또는 재검색 제안 |
-| `--sort`                  | `path`                                     |                없음 | 결과 정렬                         |
-| `--data-dir`              | 경로                                       |                자동 | 외부 데이터 디렉터리              |
-| `--user-lexicon`          | 경로                                       |                자동 | 사용자 사전                       |
-| `--init`                  | flag                                       |               false | 현재 디렉터리에 agent 통합 초기화 |
-| `--uninstall`             | flag                                       |               false | 현재 디렉터리의 agent 통합 제거   |
-| `--agent`                 | `claude-code`, `codex`, `gemini`, `custom` | TTY 선택 또는 stdin | 통합 관리 대상, 반복 가능         |
+| 옵션                            | 값                                         |              기본값 | 설명                                  |
+| ------------------------------- | ------------------------------------------ | ------------------: | ------------------------------------- |
+| `--exact`                       | flag                                       |               false | 독립 어절 형태 검색                   |
+| `--broad`                       | flag                                       |               false | 어절 내부까지 형태 검색               |
+| `--derived`                     | flag                                       |               false | 파생 표제어의 형태 포함               |
+| `--fuzzy`                       | flag                                       |               false | 비표준 표기 복구                      |
+| `--precise`                     | flag                                       |               false | 통사와 설치된 문형으로 후보 검증      |
+| `--literal`                     | flag                                       |               false | 원문 부분 문자열 검색                 |
+| `--embedded`                    | flag                                       |               false | full POS lexicon을 로드하지 않음      |
+| `--max-gap`                     | 정수                                       |                `24` | phrase atom 사이 최대 거리            |
+| `--encoding`                    | 인코딩                                     |              `auto` | 원문 인코딩                           |
+| `--text`, `--comments`, `--raw` | flag                                       |                자동 | 문서, 주석 또는 원문 검색             |
+| `--glob`                        | glob                                       |                없음 | 파일 포함·제외 규칙                   |
+| `--type`, `--type-add`          | 파일 유형                                  |                없음 | 파일 유형 필터                        |
+| `--hidden`                      | flag                                       |               false | hidden 파일 포함                      |
+| `--no-ignore`                   | flag                                       |               false | ignore 규칙 무시                      |
+| `--threads`                     | 정수                                       |                자동 | worker 수                             |
+| `--count`                       | flag                                       |               false | 파일별 match 수                       |
+| `--files-with-matches`          | flag                                       |               false | 파일명만 출력                         |
+| `--json`                        | flag                                       |               false | JSON Lines 출력                       |
+| `--color`                       | `auto`, `always`, `never`                  |              `auto` | 터미널 색상                           |
+| `--no-pager`                    | flag                                       |               false | TTY에서도 pager를 사용하지 않음       |
+| `--explain`                     | `query`, `match`, `no-match`               |                없음 | 질의 계획, 일치 근거 또는 재검색 제안 |
+| `--sort`                        | `path`                                     |                없음 | 결과 정렬                             |
+| `--data-dir`                    | 경로                                       |                자동 | 외부 데이터 디렉터리                  |
+| `--user-lexicon`                | 경로                                       |                자동 | 사용자 사전                           |
+| `--init`                        | flag                                       |               false | 현재 디렉터리에 agent 통합 초기화     |
+| `--uninstall`                   | flag                                       |               false | 현재 디렉터리의 agent 통합 제거       |
+| `--agent`                       | `claude-code`, `codex`, `gemini`, `custom` | TTY 선택 또는 stdin | 통합 관리 대상, 반복 가능             |
 
 ### 14.3 context와 출력 호환 옵션
 
