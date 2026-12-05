@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 226" role="img" aria-labelledby="title desc">
+<title id="title">긴 Markdown 링크 검색의 최대 RSS</title>
+<desc id="desc">16 MiB와 64 MiB 링크를 Text와 Auto로 검색한 단회 측정 중 크기별 최대값입니다.</desc>
+<rect width="680" height="226" fill="#fff"/>
+<g font-family="system-ui, sans-serif" font-size="15" fill="#182232">
+<text x="24" y="30" font-size="19" font-weight="700">긴 Markdown 링크 검색의 최대 RSS</text>
+<text x="24" y="78">16 MiB 입력</text>
+<rect x="122" y="61" width="344.31" height="24" rx="3" fill="#097d76"/>
+<text x="475.31" y="78">86.08 MiB</text>
+<text x="24" y="135">64 MiB 입력</text>
+<rect x="122" y="118" width="343.81" height="24" rx="3" fill="#097d76"/>
+<text x="474.81" y="135">85.95 MiB</text>
+<path d="M122 49v108h400" stroke="#afbbcb" fill="none"/>
+<text x="122" y="180" text-anchor="middle">0</text>
+<text x="222" y="180" text-anchor="middle">25</text>
+<text x="322" y="180" text-anchor="middle">50</text>
+<text x="422" y="180" text-anchor="middle">75</text>
+<text x="522" y="180" text-anchor="middle">100</text>
+<text x="322" y="207" text-anchor="middle">프로세스 최대 RSS (MiB)</text>
+</g>
+</svg>

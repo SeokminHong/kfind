@@ -128,3 +128,51 @@ node docs/benchmarks/assets/root-html-comment.mjs BASELINE CANDIDATE RESOURCE_DI
 node docs/benchmarks/assets/dense-precision-json.mjs BASELINE CANDIDATE RESOURCE_DIR enumerate
 node docs/benchmarks/assets/2026-12-04-output-handoff/measure.mjs BASELINE CANDIDATE RESOURCE_DIR wide
 ```
+
+## 긴 링크 재읽기와 복합 후보 배치
+
+감사 기준 `5347720dc5ad9a478c0d0843b922c106e646111a`와 코드 커밋 `4d5aebcd`의
+릴리스 CLI를 같은 장비, 형태 리소스와 입력으로 단회 대조했습니다. 후보 바이너리의
+SHA-256은 `721ab1601f8c231ec646e2eb8e1bd694115af1b86c7df398d6d9b2dfc856ce18`입니다.
+긴 링크는 작업자 한 명으로 처리했습니다. 감사 기준은 여섯 조건 모두 미확정 입력 한도에
+도달해 종료 코드 2를 반환했습니다.
+
+| 입력 | 범위와 질의 | 후보 집계 | 종료 코드 | 최대 RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| 16 MiB | Text 표시 텍스트 | 1 | 0 | 85.92 |
+| 16 MiB | Text 링크 목적지 | 0 | 1 | 85.09 |
+| 16 MiB | Auto 링크 목적지 | 1 | 0 | 86.08 |
+| 64 MiB | Text 표시 텍스트 | 1 | 0 | 85.95 |
+| 64 MiB | Text 링크 목적지 | 0 | 1 | 85.13 |
+| 64 MiB | Auto 링크 목적지 | 1 | 0 | 85.91 |
+
+![긴 링크 검색의 최대 RSS](assets/2026-12-05-execution-memory/deferred-link.svg)
+
+새 경로는 최상위 링크나 이미지로 시작하는 영역에서 목적지의 구분자 상태를 유지합니다.
+Text는 임시 저장소에서 표시 텍스트 쪽 접두부를 읽습니다. Auto는 전체 원문 좌표를
+사용하는 순차 병합에 입력 구간을 다시 공급합니다. 유니코드 재읽기 단위 검사는
+요청당 64 KiB와 전체 입력에 추가 64 KiB를 더한 범위 안에서 읽고 일치 좌표를 보존하는지
+확인합니다. 닫히지 않은 목적지는 Auto의 Raw 일치를 유지하고 표현 처리 제한을 보고합니다.
+
+4 MiB Auto·Text 상세 JSON은 각각 689,580,999바이트와 459,617,862바이트 전체 해시가
+감사 기준과 일치했습니다. 후보 최대 RSS는 Auto 110.67 MiB, Text 101.05 MiB였습니다.
+64 MiB 밀집 Auto count는 99.41 MiB, 149.55초였고 count 1과 종료 코드 0을 반환했습니다.
+복합 후보 검사는 검증 공간 240 KiB를 주입해 배치 재시도가 실제로 발생하는지,
+표준 후보의 계측값이 120 KiB 이내인지, 상세 검색 결과와 상태가 일치하는지 확인했습니다.
+복구 자료 예약량은 할당기의 실제 메모리 사용량과 구분합니다.
+
+앞 문맥 30,000줄은 원문 저장소에서 한 줄씩 복원하고, 직접 전달의 작업자 슬롯은
+출력 콜백이 소비를 끝낸 뒤 해제합니다. 느린 소비자의 8작업자 정렬 출력 해시와
+파일·stdin 대조 48건이 일치했고, 임시 저장에 실패하는 경로를 확인했습니다.
+
+실행 전체에서 아직 별도 상한 검증이 필요한 자료에는 단일 atom 고급 검증, 복합
+선택기의 진행 상태, Raw 병합의 미소비 결과, 개별 상세 결과를 만드는 검증기의 임시
+자료가 있습니다. 이 측정은 해당 자료를 포함한 실행 전체 64 MiB 준수의 증거로 사용하지 않습니다.
+
+[긴 링크 원시 관측](assets/2026-12-05-execution-memory/deferred-link.jsonl) ·
+[밀집 상세 원시 관측](assets/2026-12-05-execution-memory/bounded-compound-detail.jsonl) ·
+[64 MiB 밀집 Auto 원시 관측](assets/2026-12-05-execution-memory/bounded-compound-auto64.json)
+
+```sh
+node docs/benchmarks/assets/2026-12-05-execution-memory/measure.mjs BASELINE CANDIDATE RESOURCE_DIR link 1 16,64
+```
