@@ -1,0 +1,1084 @@
+{
+  "dubeolsik": {
+    "fixture": "c4e932679402c0ddb5837e78ee84db5b3920cd0950e2a3570685ba0337b63ae1",
+    "quality": {
+      "smart": {
+        "clean": {
+          "raw": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractAdjusted": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractReviews": 0,
+          "recovered": 0,
+          "newlyMissed": 0,
+          "newFalsePositives": 0
+        },
+        "micro": {
+          "raw": {
+            "tp": 15,
+            "fp": 486,
+            "tn": 0,
+            "fn": 2595,
+            "precision": 0.029940119760479042,
+            "recall": 0.005747126436781609,
+            "f1": 0.009643201542912247
+          },
+          "contractAdjusted": {
+            "tp": 15,
+            "fp": 486,
+            "tn": 0,
+            "fn": 2595,
+            "precision": 0.029940119760479042,
+            "recall": 0.005747126436781609,
+            "f1": 0.009643201542912247
+          },
+          "contractReviews": 0,
+          "recovered": 0,
+          "newlyMissed": 0,
+          "newFalsePositives": 0
+        },
+        "macroAverage": {
+          "precision": 0.03698295506334883,
+          "recall": 0.006187698783843395,
+          "f1": 0.010543827293788187
+        },
+        "byKind": {
+          "shift": {
+            "raw": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 40,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractAdjusted": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 40,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "neighbor": {
+            "raw": {
+              "tp": 10,
+              "fp": 128,
+              "tn": 0,
+              "fn": 642,
+              "precision": 0.07246376811594203,
+              "recall": 0.015337423312883436,
+              "f1": 0.02531645569620253
+            },
+            "contractAdjusted": {
+              "tp": 10,
+              "fp": 128,
+              "tn": 0,
+              "fn": 642,
+              "precision": 0.07246376811594203,
+              "recall": 0.015337423312883436,
+              "f1": 0.02531645569620253
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "duplicate": {
+            "raw": {
+              "tp": 1,
+              "fp": 24,
+              "tn": 0,
+              "fn": 146,
+              "precision": 0.04,
+              "recall": 0.006802721088435374,
+              "f1": 0.011627906976744186
+            },
+            "contractAdjusted": {
+              "tp": 1,
+              "fp": 24,
+              "tn": 0,
+              "fn": 146,
+              "precision": 0.04,
+              "recall": 0.006802721088435374,
+              "f1": 0.011627906976744186
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "missing": {
+            "raw": {
+              "tp": 1,
+              "fp": 9,
+              "tn": 0,
+              "fn": 75,
+              "precision": 0.1,
+              "recall": 0.013157894736842105,
+              "f1": 0.023255813953488372
+            },
+            "contractAdjusted": {
+              "tp": 1,
+              "fp": 9,
+              "tn": 0,
+              "fn": 75,
+              "precision": 0.1,
+              "recall": 0.013157894736842105,
+              "f1": 0.023255813953488372
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "transpose": {
+            "raw": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 54,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractAdjusted": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 54,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "extra": {
+            "raw": {
+              "tp": 3,
+              "fp": 315,
+              "tn": 0,
+              "fn": 1638,
+              "precision": 0.009433962264150943,
+              "recall": 0.0018281535648994515,
+              "f1": 0.0030627871362940277
+            },
+            "contractAdjusted": {
+              "tp": 3,
+              "fp": 315,
+              "tn": 0,
+              "fn": 1638,
+              "precision": 0.009433962264150943,
+              "recall": 0.0018281535648994515,
+              "f1": 0.0030627871362940277
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          }
+        }
+      },
+      "fuzzy": {
+        "clean": {
+          "raw": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractAdjusted": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractReviews": 0,
+          "recovered": 0,
+          "newlyMissed": 0,
+          "newFalsePositives": 0
+        },
+        "micro": {
+          "raw": {
+            "tp": 2187,
+            "fp": 488,
+            "tn": 0,
+            "fn": 423,
+            "precision": 0.817570093457944,
+            "recall": 0.8379310344827586,
+            "f1": 0.8276253547776726
+          },
+          "contractAdjusted": {
+            "tp": 2187,
+            "fp": 488,
+            "tn": 0,
+            "fn": 423,
+            "precision": 0.817570093457944,
+            "recall": 0.8379310344827586,
+            "f1": 0.8276253547776726
+          },
+          "contractReviews": 0,
+          "recovered": 2172,
+          "newlyMissed": 0,
+          "newFalsePositives": 2
+        },
+        "macroAverage": {
+          "precision": 0.8271592572705703,
+          "recall": 0.729289702388181,
+          "f1": 0.7668384975645774
+        },
+        "byKind": {
+          "shift": {
+            "raw": {
+              "tp": 28,
+              "fp": 5,
+              "tn": 0,
+              "fn": 12,
+              "precision": 0.8484848484848485,
+              "recall": 0.7,
+              "f1": 0.7671232876712328
+            },
+            "contractAdjusted": {
+              "tp": 28,
+              "fp": 5,
+              "tn": 0,
+              "fn": 12,
+              "precision": 0.8484848484848485,
+              "recall": 0.7,
+              "f1": 0.7671232876712328
+            },
+            "contractReviews": 0,
+            "recovered": 28,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "neighbor": {
+            "raw": {
+              "tp": 491,
+              "fp": 129,
+              "tn": 0,
+              "fn": 161,
+              "precision": 0.7919354838709678,
+              "recall": 0.7530674846625767,
+              "f1": 0.7720125786163522
+            },
+            "contractAdjusted": {
+              "tp": 491,
+              "fp": 129,
+              "tn": 0,
+              "fn": 161,
+              "precision": 0.7919354838709678,
+              "recall": 0.7530674846625767,
+              "f1": 0.7720125786163522
+            },
+            "contractReviews": 0,
+            "recovered": 481,
+            "newlyMissed": 0,
+            "newFalsePositives": 1
+          },
+          "duplicate": {
+            "raw": {
+              "tp": 131,
+              "fp": 24,
+              "tn": 0,
+              "fn": 16,
+              "precision": 0.8451612903225807,
+              "recall": 0.891156462585034,
+              "f1": 0.8675496688741723
+            },
+            "contractAdjusted": {
+              "tp": 131,
+              "fp": 24,
+              "tn": 0,
+              "fn": 16,
+              "precision": 0.8451612903225807,
+              "recall": 0.891156462585034,
+              "f1": 0.8675496688741723
+            },
+            "contractReviews": 0,
+            "recovered": 130,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "missing": {
+            "raw": {
+              "tp": 53,
+              "fp": 9,
+              "tn": 0,
+              "fn": 23,
+              "precision": 0.8548387096774194,
+              "recall": 0.6973684210526315,
+              "f1": 0.7681159420289855
+            },
+            "contractAdjusted": {
+              "tp": 53,
+              "fp": 9,
+              "tn": 0,
+              "fn": 23,
+              "precision": 0.8548387096774194,
+              "recall": 0.6973684210526315,
+              "f1": 0.7681159420289855
+            },
+            "contractReviews": 0,
+            "recovered": 52,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "transpose": {
+            "raw": {
+              "tp": 24,
+              "fp": 6,
+              "tn": 0,
+              "fn": 30,
+              "precision": 0.8,
+              "recall": 0.4444444444444444,
+              "f1": 0.5714285714285714
+            },
+            "contractAdjusted": {
+              "tp": 24,
+              "fp": 6,
+              "tn": 0,
+              "fn": 30,
+              "precision": 0.8,
+              "recall": 0.4444444444444444,
+              "f1": 0.5714285714285714
+            },
+            "contractReviews": 0,
+            "recovered": 24,
+            "newlyMissed": 0,
+            "newFalsePositives": 1
+          },
+          "extra": {
+            "raw": {
+              "tp": 1460,
+              "fp": 315,
+              "tn": 0,
+              "fn": 181,
+              "precision": 0.8225352112676056,
+              "recall": 0.8897014015843998,
+              "f1": 0.8548009367681499
+            },
+            "contractAdjusted": {
+              "tp": 1460,
+              "fp": 315,
+              "tn": 0,
+              "fn": 181,
+              "precision": 0.8225352112676056,
+              "recall": 0.8897014015843998,
+              "f1": 0.8548009367681499
+            },
+            "contractReviews": 0,
+            "recovered": 1457,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          }
+        }
+      },
+      "precise": {
+        "clean": {
+          "raw": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractAdjusted": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractReviews": 0,
+          "recovered": 0,
+          "newlyMissed": 0,
+          "newFalsePositives": 0
+        },
+        "micro": {
+          "raw": {
+            "tp": 15,
+            "fp": 486,
+            "tn": 0,
+            "fn": 2595,
+            "precision": 0.029940119760479042,
+            "recall": 0.005747126436781609,
+            "f1": 0.009643201542912247
+          },
+          "contractAdjusted": {
+            "tp": 15,
+            "fp": 486,
+            "tn": 0,
+            "fn": 2595,
+            "precision": 0.029940119760479042,
+            "recall": 0.005747126436781609,
+            "f1": 0.009643201542912247
+          },
+          "contractReviews": 0,
+          "recovered": 0,
+          "newlyMissed": 0,
+          "newFalsePositives": 0
+        },
+        "macroAverage": {
+          "precision": 0.03698295506334883,
+          "recall": 0.006187698783843395,
+          "f1": 0.010543827293788187
+        },
+        "byKind": {
+          "shift": {
+            "raw": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 40,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractAdjusted": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 40,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "neighbor": {
+            "raw": {
+              "tp": 10,
+              "fp": 128,
+              "tn": 0,
+              "fn": 642,
+              "precision": 0.07246376811594203,
+              "recall": 0.015337423312883436,
+              "f1": 0.02531645569620253
+            },
+            "contractAdjusted": {
+              "tp": 10,
+              "fp": 128,
+              "tn": 0,
+              "fn": 642,
+              "precision": 0.07246376811594203,
+              "recall": 0.015337423312883436,
+              "f1": 0.02531645569620253
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "duplicate": {
+            "raw": {
+              "tp": 1,
+              "fp": 24,
+              "tn": 0,
+              "fn": 146,
+              "precision": 0.04,
+              "recall": 0.006802721088435374,
+              "f1": 0.011627906976744186
+            },
+            "contractAdjusted": {
+              "tp": 1,
+              "fp": 24,
+              "tn": 0,
+              "fn": 146,
+              "precision": 0.04,
+              "recall": 0.006802721088435374,
+              "f1": 0.011627906976744186
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "missing": {
+            "raw": {
+              "tp": 1,
+              "fp": 9,
+              "tn": 0,
+              "fn": 75,
+              "precision": 0.1,
+              "recall": 0.013157894736842105,
+              "f1": 0.023255813953488372
+            },
+            "contractAdjusted": {
+              "tp": 1,
+              "fp": 9,
+              "tn": 0,
+              "fn": 75,
+              "precision": 0.1,
+              "recall": 0.013157894736842105,
+              "f1": 0.023255813953488372
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "transpose": {
+            "raw": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 54,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractAdjusted": {
+              "tp": 0,
+              "fp": 5,
+              "tn": 0,
+              "fn": 54,
+              "precision": 0,
+              "recall": 0,
+              "f1": 0
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "extra": {
+            "raw": {
+              "tp": 3,
+              "fp": 315,
+              "tn": 0,
+              "fn": 1638,
+              "precision": 0.009433962264150943,
+              "recall": 0.0018281535648994515,
+              "f1": 0.0030627871362940277
+            },
+            "contractAdjusted": {
+              "tp": 3,
+              "fp": 315,
+              "tn": 0,
+              "fn": 1638,
+              "precision": 0.009433962264150943,
+              "recall": 0.0018281535648994515,
+              "f1": 0.0030627871362940277
+            },
+            "contractReviews": 0,
+            "recovered": 0,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          }
+        }
+      },
+      "combined": {
+        "clean": {
+          "raw": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractAdjusted": {
+            "tp": 12,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "contractReviews": 0,
+          "recovered": 0,
+          "newlyMissed": 0,
+          "newFalsePositives": 0
+        },
+        "micro": {
+          "raw": {
+            "tp": 2187,
+            "fp": 488,
+            "tn": 0,
+            "fn": 423,
+            "precision": 0.817570093457944,
+            "recall": 0.8379310344827586,
+            "f1": 0.8276253547776726
+          },
+          "contractAdjusted": {
+            "tp": 2187,
+            "fp": 488,
+            "tn": 0,
+            "fn": 423,
+            "precision": 0.817570093457944,
+            "recall": 0.8379310344827586,
+            "f1": 0.8276253547776726
+          },
+          "contractReviews": 0,
+          "recovered": 2172,
+          "newlyMissed": 0,
+          "newFalsePositives": 2
+        },
+        "macroAverage": {
+          "precision": 0.8271592572705703,
+          "recall": 0.729289702388181,
+          "f1": 0.7668384975645774
+        },
+        "byKind": {
+          "shift": {
+            "raw": {
+              "tp": 28,
+              "fp": 5,
+              "tn": 0,
+              "fn": 12,
+              "precision": 0.8484848484848485,
+              "recall": 0.7,
+              "f1": 0.7671232876712328
+            },
+            "contractAdjusted": {
+              "tp": 28,
+              "fp": 5,
+              "tn": 0,
+              "fn": 12,
+              "precision": 0.8484848484848485,
+              "recall": 0.7,
+              "f1": 0.7671232876712328
+            },
+            "contractReviews": 0,
+            "recovered": 28,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "neighbor": {
+            "raw": {
+              "tp": 491,
+              "fp": 129,
+              "tn": 0,
+              "fn": 161,
+              "precision": 0.7919354838709678,
+              "recall": 0.7530674846625767,
+              "f1": 0.7720125786163522
+            },
+            "contractAdjusted": {
+              "tp": 491,
+              "fp": 129,
+              "tn": 0,
+              "fn": 161,
+              "precision": 0.7919354838709678,
+              "recall": 0.7530674846625767,
+              "f1": 0.7720125786163522
+            },
+            "contractReviews": 0,
+            "recovered": 481,
+            "newlyMissed": 0,
+            "newFalsePositives": 1
+          },
+          "duplicate": {
+            "raw": {
+              "tp": 131,
+              "fp": 24,
+              "tn": 0,
+              "fn": 16,
+              "precision": 0.8451612903225807,
+              "recall": 0.891156462585034,
+              "f1": 0.8675496688741723
+            },
+            "contractAdjusted": {
+              "tp": 131,
+              "fp": 24,
+              "tn": 0,
+              "fn": 16,
+              "precision": 0.8451612903225807,
+              "recall": 0.891156462585034,
+              "f1": 0.8675496688741723
+            },
+            "contractReviews": 0,
+            "recovered": 130,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "missing": {
+            "raw": {
+              "tp": 53,
+              "fp": 9,
+              "tn": 0,
+              "fn": 23,
+              "precision": 0.8548387096774194,
+              "recall": 0.6973684210526315,
+              "f1": 0.7681159420289855
+            },
+            "contractAdjusted": {
+              "tp": 53,
+              "fp": 9,
+              "tn": 0,
+              "fn": 23,
+              "precision": 0.8548387096774194,
+              "recall": 0.6973684210526315,
+              "f1": 0.7681159420289855
+            },
+            "contractReviews": 0,
+            "recovered": 52,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          },
+          "transpose": {
+            "raw": {
+              "tp": 24,
+              "fp": 6,
+              "tn": 0,
+              "fn": 30,
+              "precision": 0.8,
+              "recall": 0.4444444444444444,
+              "f1": 0.5714285714285714
+            },
+            "contractAdjusted": {
+              "tp": 24,
+              "fp": 6,
+              "tn": 0,
+              "fn": 30,
+              "precision": 0.8,
+              "recall": 0.4444444444444444,
+              "f1": 0.5714285714285714
+            },
+            "contractReviews": 0,
+            "recovered": 24,
+            "newlyMissed": 0,
+            "newFalsePositives": 1
+          },
+          "extra": {
+            "raw": {
+              "tp": 1460,
+              "fp": 315,
+              "tn": 0,
+              "fn": 181,
+              "precision": 0.8225352112676056,
+              "recall": 0.8897014015843998,
+              "f1": 0.8548009367681499
+            },
+            "contractAdjusted": {
+              "tp": 1460,
+              "fp": 315,
+              "tn": 0,
+              "fn": 181,
+              "precision": 0.8225352112676056,
+              "recall": 0.8897014015843998,
+              "f1": 0.8548009367681499
+            },
+            "contractReviews": 0,
+            "recovered": 1457,
+            "newlyMissed": 0,
+            "newFalsePositives": 0
+          }
+        }
+      }
+    },
+    "fullSha256": "b0d9b2520528520a1af7ac5be84147d66057f0a0a1749fd13b53bc3639bf34e5"
+  },
+  "naturalGit": {
+    "smart": {
+      "before": {
+        "raw": {
+          "documents": {
+            "tp": 6,
+            "fp": 0,
+            "tn": 3,
+            "fn": 2,
+            "precision": 1,
+            "recall": 0.75,
+            "f1": 0.8571428571428571
+          },
+          "spans": {
+            "tp": 24,
+            "fp": 0,
+            "tn": 3,
+            "fn": 7,
+            "precision": 1,
+            "recall": 0.7741935483870968,
+            "f1": 0.8727272727272727
+          }
+        },
+        "contractAdjusted": {
+          "documents": {
+            "tp": 6,
+            "fp": 0,
+            "tn": 3,
+            "fn": 2,
+            "precision": 1,
+            "recall": 0.75,
+            "f1": 0.8571428571428571
+          },
+          "spans": {
+            "tp": 24,
+            "fp": 0,
+            "tn": 3,
+            "fn": 7,
+            "precision": 1,
+            "recall": 0.7741935483870968,
+            "f1": 0.8727272727272727
+          }
+        },
+        "reviewed": 0,
+        "verificationComplete": 1
+      },
+      "after": {
+        "raw": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 31,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "contractAdjusted": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 31,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "reviewed": 0,
+        "verificationComplete": 1
+      }
+    },
+    "fuzzy": {
+      "before": {
+        "raw": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 28,
+            "fp": 0,
+            "tn": 3,
+            "fn": 3,
+            "precision": 1,
+            "recall": 0.9032258064516129,
+            "f1": 0.9491525423728814
+          }
+        },
+        "contractAdjusted": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 28,
+            "fp": 0,
+            "tn": 3,
+            "fn": 3,
+            "precision": 1,
+            "recall": 0.9032258064516129,
+            "f1": 0.9491525423728814
+          }
+        },
+        "reviewed": 0,
+        "verificationComplete": 1
+      },
+      "after": {
+        "raw": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 31,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "contractAdjusted": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 31,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "reviewed": 0,
+        "verificationComplete": 1
+      }
+    },
+    "fuzzy-precise": {
+      "before": {
+        "raw": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 28,
+            "fp": 0,
+            "tn": 3,
+            "fn": 3,
+            "precision": 1,
+            "recall": 0.9032258064516129,
+            "f1": 0.9491525423728814
+          }
+        },
+        "contractAdjusted": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 28,
+            "fp": 0,
+            "tn": 3,
+            "fn": 3,
+            "precision": 1,
+            "recall": 0.9032258064516129,
+            "f1": 0.9491525423728814
+          }
+        },
+        "reviewed": 0,
+        "verificationComplete": 1
+      },
+      "after": {
+        "raw": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 31,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "contractAdjusted": {
+          "documents": {
+            "tp": 8,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "spans": {
+            "tp": 31,
+            "fp": 0,
+            "tn": 3,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          }
+        },
+        "reviewed": 0,
+        "verificationComplete": 1
+      }
+    }
+  }
+}
