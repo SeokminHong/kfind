@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -29,6 +30,14 @@ const scopes = [
   ["auto", "wiki.txt", []],
   ["auto-markdown", "quoted.md", []],
 ];
+const workloads = [
+  ...queries.flatMap(query => scopes.map(([scope, file, options]) => ({ query, scope, file, options }))),
+  ...["한국", "췩쟉"].flatMap(query =>
+    scopes.slice(0, 2).map(([scope, file, options]) =>
+      ({ query, scope: `${scope}-literal`, file, options: ["--literal", ...options] }),
+    ),
+  ),
+];
 console.log(JSON.stringify({
   inputs: Object.entries(inputs).map(([name, data]) => ({ name, bytes: data.length, sha256: sha(data) })),
   variants, resources: Object.fromEntries(identity),
@@ -39,27 +48,35 @@ console.log(JSON.stringify({
 
 try {
   for (const [name, data] of Object.entries(inputs)) writeFileSync(join(directory, name), data);
-  for (const query of queries) {
-    for (const [scope, file, options] of scopes) {
-      const args = ["--data-dir", resolve(resources), "--threads", "1",
-        "--no-filename", "--no-pager", ...options, "--json", "--", query, file];
-      let expected;
-      for (let round = 0; round <= 5; round++) {
-        for (const { path, revision } of round % 2 ? variants.toReversed() : variants) {
-          const start = performance.now();
-          const result = spawnSync("/usr/bin/time", ["-l", path, ...args],
-            { cwd: directory, maxBuffer: 64 * 1024 ** 2 });
-          const elapsedMs = performance.now() - start;
-          assert.ifError(result.error);
-          assert.match(String(result.status), /^[01]$/, result.stderr.toString());
-          const diagnostics = result.stderr.toString();
-          const rss = Number(diagnostics.match(/(\d+)\s+maximum resident set size/)?.[1]);
-          assert(rss > 0, diagnostics);
-          const contract = { status: result.status, bytes: result.stdout.length, sha256: sha(result.stdout) };
-          expected ??= contract;
-          assert.deepEqual(contract, expected, `${scope}: ${query}`);
-          console.log(JSON.stringify({ revision, scope, file, query, round, elapsedMs, rss, ...contract }));
-        }
+  for (const { query, scope, file, options } of workloads) {
+    const args = ["--data-dir", resolve(resources), "--threads", "1",
+      "--no-filename", "--no-pager", ...options, "--json", "--", query, file];
+    let expected;
+    for (let round = 0; round <= 5; round++) {
+      for (const { path, revision } of round % 2 ? variants.toReversed() : variants) {
+        const start = performance.now();
+        const child = spawn("/usr/bin/time", ["-l", path, ...args], { cwd: directory });
+        const done = once(child, "close");
+        const hash = createHash("sha256");
+        let bytes = 0;
+        let firstMs = null;
+        let diagnostics = "";
+        child.stdout.on("data", (part) => {
+          firstMs ??= performance.now() - start;
+          bytes += part.length;
+          hash.update(part);
+        });
+        child.stderr.setEncoding("utf8").on("data", (part) => { diagnostics += part; });
+        const [status, signal] = await done;
+        const elapsedMs = performance.now() - start;
+        assert.equal(signal, null, diagnostics);
+        assert.match(String(status), /^[01]$/, diagnostics);
+        const rss = Number(diagnostics.match(/(\d+)\s+maximum resident set size/)?.[1]);
+        assert(rss > 0, diagnostics);
+        const contract = { status, bytes, sha256: hash.digest("hex") };
+        expected ??= contract;
+        assert.deepEqual(contract, expected, `${scope}: ${query}`);
+        console.log(JSON.stringify({ revision, scope, file, query, round, firstMs, elapsedMs, rss, ...contract }));
       }
     }
   }
