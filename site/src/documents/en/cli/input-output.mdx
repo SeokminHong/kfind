@@ -12,7 +12,7 @@ The npm CLI walks directories in a deterministic order and skips symbolic links.
 
 Both CLIs accept `--encoding auto|utf-8|utf-16le|utf-16be|cp949`. `euc-kr` and `windows-949` alias a compatible decoder that includes CP949 extended Hangul.
 
-The default `auto` checks UTF-8 and UTF-16 BOMs first. ASCII leaves detection undecided. At the first non-ASCII character, invalid UTF-8 can select CP949 when the leading pair decodes to Hangul. UTF-8 wins when both interpretations are valid. Long ASCII prefixes remain compatible with later legacy Hangul. Specify an encoding for ambiguous leading punctuation and BOM-less UTF-16.
+The default `auto` checks UTF-8 and UTF-16 BOMs first. ASCII leaves detection undecided. At the first non-ASCII character, it checks UTF-8 validity and CP949 Hangul. Ambiguous leading pairs use up to 8 KiB or EOF to assess UTF-8 validity. UTF-8 wins when both interpretations of the inspected prefix are valid. Long ASCII prefixes remain compatible with later legacy Hangul. Specify an encoding for ambiguous leading punctuation and BOM-less UTF-16.
 
 Native decoding is incremental; npm loads the complete input. Malformed bytes and truncated final characters produce an input error and exit status 2 without replacement. Early termination does not validate unread suffixes. Binary detection checks decoded NUL characters.
 

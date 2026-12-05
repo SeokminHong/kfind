@@ -7,6 +7,7 @@ use super::InputEncoding;
 
 const INPUT_BYTES: usize = super::source::SOURCE_CHUNK_BYTES;
 const OUTPUT_BYTES: usize = 24 * 1024;
+const AMBIGUOUS_PREFIX_BYTES: usize = 8 * 1024;
 
 /// Incremental Unicode input shared by regional and grep-based searches.
 pub(super) struct DecodedReader<'a, R> {
@@ -118,23 +119,43 @@ impl<'a, R: Read> DecodedReader<'a, R> {
         self.fill(scalar_bytes)?;
         let probe = &self.input[..self.end.min(scalar_bytes)];
         if std::str::from_utf8(probe).is_ok() {
+            if scalar_bytes == 2 && self.starts_with_legacy_hangul() {
+                loop {
+                    let end = self.end.min(AMBIGUOUS_PREFIX_BYTES);
+                    let malformed = match simdutf8::compat::from_utf8(&self.input[..end]) {
+                        Ok(_) => false,
+                        Err(error) => error.error_len().is_some() || self.eof,
+                    };
+                    if malformed {
+                        self.select(EUC_KR);
+                        return Ok(());
+                    }
+                    if self.eof || end == AMBIGUOUS_PREFIX_BYTES {
+                        break;
+                    }
+                    self.fill(self.end + 1)?;
+                }
+            }
             self.select(UTF_8);
             return Ok(());
         }
-        if self.end >= 2
-            && EUC_KR
-                .decode_without_bom_handling_and_without_replacement(&self.input[..2])
-                .is_some_and(|text| {
-                    text.chars()
-                        .any(|ch| ('\u{ac00}'..='\u{d7a3}').contains(&ch))
-                })
-        {
+        if self.starts_with_legacy_hangul() {
             self.select(EUC_KR);
             return Ok(());
         }
         Err(invalid(
             "cannot identify UTF-8 or Korean legacy text; specify --encoding",
         ))
+    }
+
+    fn starts_with_legacy_hangul(&self) -> bool {
+        self.end >= 2
+            && EUC_KR
+                .decode_without_bom_handling_and_without_replacement(&self.input[..2])
+                .is_some_and(|text| {
+                    text.chars()
+                        .any(|ch| ('\u{ac00}'..='\u{d7a3}').contains(&ch))
+                })
     }
 
     fn produce(&mut self) -> io::Result<()> {
@@ -420,5 +441,15 @@ mod tests {
         let mut malformed = text.into_bytes();
         malformed.extend_from_slice(b"\xff");
         assert!(decoded(&malformed, InputEncoding::Auto, INPUT_BYTES).is_err());
+    }
+
+    #[test]
+    fn ambiguous_first_korean_syllables_use_the_later_utf8_evidence() {
+        for ch in '\u{ac00}'..='\u{d7a3}' {
+            let text = format!("{ch} 사용자가 검증했다.\r\n");
+            let encoded = EUC_KR.encode(&text);
+            assert!(!encoded.2);
+            assert_eq!(decoded(&encoded.0, InputEncoding::Auto, 1).unwrap(), text);
+        }
     }
 }

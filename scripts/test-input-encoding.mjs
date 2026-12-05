@@ -23,6 +23,14 @@ for (const alias of ["cp949", "euc-kr", "windows-949"]) {
   assert.equal(decodeInput(legacy, inputEncoding(alias)).text, text);
 }
 assert.throws(() => inputEncoding("latin1"));
+for (const [text, hex] of [
+  ["타입을 검증했다.", "c5b8c0d4c0bb20b0cbc1f5c7dfb4d92e"],
+  ["표준을 검증했다.", "c7a5c1d8c0bb20b0cbc1f5c7dfb4d92e"],
+  ["캐시를 검증했다.", "c4b3bdc3b8a620b0cbc1f5c7dfb4d92e"],
+  ["트리를 검증했다.", "c6aeb8aeb8a620b0cbc1f5c7dfb4d92e"],
+]) {
+  assert.equal(decodeInput(Buffer.from(hex, "hex")).text, text);
+}
 assert.equal(decodeInput(Buffer.from("¡")).text, "¡");
 assert.equal(decodeInput(Buffer.from("ASCII")).text, "ASCII");
 const ascii = "a".repeat(128 * 1024 + 7);
