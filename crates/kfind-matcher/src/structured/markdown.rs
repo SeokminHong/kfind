@@ -330,17 +330,18 @@ pub(super) fn independent_local_prefix(
     workspace: usize,
 ) -> usize {
     let mut end = chunks::local_batch_len(source);
-    if end == source.len() {
-        // Restart checks need the following input. A small decoded window
-        // can end at the same point as the proposed batch.
-        let mut boundary = source.len();
-        end = source
+    if end == source.len() || source[end..].starts_with([' ', '\t']) {
+        // A restart needs lookahead. An indented next line can also extend
+        // a container, so use an earlier root checkpoint in either case.
+        let mut boundary = end;
+        end = source[..end]
             .split_inclusive('\n')
             .rev()
             .find_map(|line| {
                 let end = boundary;
                 boundary -= line.len();
                 (end < source.len()
+                    && !source[end..].starts_with([' ', '\t'])
                     && line.ends_with('\n')
                     && line.trim_matches([' ', '\t', '\r', '\n']).is_empty())
                 .then_some(end)
@@ -507,7 +508,34 @@ fn visit_events<'source, B>(
 #[cfg(test)]
 mod completion_tests {
     use super::DEFAULT_PARSER_WORKSPACE;
-    use super::{LocalSyntax, independent_plain_prefix, local_search_is_complete};
+    use super::{
+        LocalSyntax, independent_local_prefix, independent_plain_prefix, local_search_is_complete,
+    };
+
+    #[test]
+    fn indented_lookahead_keeps_the_previous_root_checkpoint() {
+        let root = "# 제목\n본문을 이어 쓴다.\n\n";
+        let list = "- 목록입니다.\n\n";
+        for indent in [" ", "    ", "\t"] {
+            for tail in ["", &"계속되는 내용 ".repeat(8_000)] {
+                let source = format!("{root}{list}{indent}이어서 들여쓴 문단 {tail}");
+                assert_eq!(
+                    independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+                    root.len(),
+                );
+            }
+        }
+        let source = format!("{root}{list}다음 문단");
+        assert_eq!(
+            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+            root.len() + list.len(),
+        );
+        let source = format!("```md\n{root}{list}    아직 열린 코드");
+        assert_eq!(
+            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+            0,
+        );
+    }
 
     #[test]
     fn plain_sentence_restart_can_precede_local_markup() {
