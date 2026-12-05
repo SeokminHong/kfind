@@ -52,3 +52,14 @@ python -X utf8 tools/input-encoding/compare_literals.py --baseline BASELINE_EXE 
 교대 측정 5회에서 전체 stdout SHA-256, 종료 상태와 진단이 일치해야 합니다. 복합 입력의 count와
 JSON Lines는 같은 Unicode 원문과 질의를 사용합니다. JSON 스키마 변경을 포함한 비교에서는
 같은 스키마를 제공하는 기준 revision을 선택합니다.
+
+## 혼합 인코딩 디렉터리
+
+```console
+python -X utf8 tools/input-encoding/directory.py --baseline BASELINE_EXE --candidate CANDIDATE_EXE --baseline-revision BASELINE_REV --candidate-revision CANDIDATE_REV --data-dir DATA_DIR --output target/directory-benchmark.json
+```
+
+4 KiB·64 KiB·1 MiB·16 MiB 파일을 크기별 세 개씩 만듭니다. 기준·후보의 UTF-8 디렉터리와
+후보의 UTF-8·CP949·UTF-16 혼합 디렉터리를 예열 1회 뒤 교대 측정 5회로 비교합니다.
+파일 재인코딩은 측정 구간 밖에서 수행합니다. 혼합 입력의 기준선 Auto 지원을 가정하지 않으며,
+같은 Unicode 원문·경로에서 전체 count 출력·종료 상태·진단이 일치해야 합니다.
