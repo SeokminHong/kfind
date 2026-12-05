@@ -58,8 +58,10 @@ python -X utf8 tools/input-encoding/compare_literals.py --baseline BASELINE_EXE 
 
 256 MiB ASCII 여러 줄 Literal과 510,000바이트 LF 복합·대안 입력을 비교합니다. 예열 1회 뒤
 교대 측정 5회에서 전체 stdout SHA-256, 종료 상태와 진단이 일치해야 합니다. 복합 입력의 count와
-JSON Lines는 같은 Unicode 원문과 질의를 사용합니다. JSON 스키마 변경을 포함한 비교에서는
-같은 스키마를 제공하는 기준 revision을 선택합니다.
+JSON Lines는 같은 Unicode 원문과 질의를 사용합니다. 원시 stdout 해시를 보존하고,
+JSON은 선택 인코딩 값을 확인한 뒤 `input_encoding` 필드만 제외해 전체 반환을 비교합니다.
+객체 키 순서를 정렬하며 좌표·원문·경로·분석 근거를 포함한 필드 값과 배열 순서는 바꾸지
+않습니다. 추가 필드가 없는 main도 같은 기준으로 대조할 수 있습니다.
 
 ## 혼합 인코딩 디렉터리
 

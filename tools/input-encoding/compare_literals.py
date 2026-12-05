@@ -74,18 +74,17 @@ def main():
                     list(binaries) if iteration % 2 == 0 else list(reversed(binaries))
                 )
                 for name in order:
-                    value = measure(commands[name])
+                    value = measure(
+                        commands[name], normalize_native_json="--json" in flags
+                    )
                     assert value["exit"] == 0 and not value["stderr"], value
                     if iteration >= 0:
                         values[name].append(value)
+            comparison = (
+                "normalized_stdout_sha256" if "--json" in flags else "stdout_sha256"
+            )
             assert (
-                len(
-                    {
-                        value["stdout_sha256"]
-                        for group in values.values()
-                        for value in group
-                    }
-                )
+                len({value[comparison] for group in values.values() for value in group})
                 == 1
             ), values
             report["rows"].append(
@@ -96,6 +95,8 @@ def main():
                     "query": query,
                     "flags": flags,
                     "observations": values,
+                    "comparison": comparison,
+                    "normalization": ["input_encoding"] if "--json" in flags else [],
                 }
             )
             print(

@@ -30,7 +30,7 @@ class MemoryCounters(ctypes.Structure):
     ]
 
 
-def measure(command):
+def measure(command, *, normalize_native_json=False):
     started = time.perf_counter_ns()
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     first = process.stdout.read(1)
@@ -48,14 +48,28 @@ def measure(command):
     get_memory.restype = wintypes.BOOL
     if not get_memory(int(process._handle), ctypes.byref(counters), counters.cb):
         raise ctypes.WinError()
-    return {
+    output = first + remaining
+    observation = {
         "wall_ms": elapsed / 1e6,
         "first_output_ms": first_ns / 1e6 if first_ns is not None else None,
         "peak_rss_bytes": counters.peak_rss,
         "exit": process.returncode,
-        "stdout_sha256": hashlib.sha256(first + remaining).hexdigest(),
+        "stdout_sha256": hashlib.sha256(output).hexdigest(),
         "stderr": error.decode("utf-8", errors="replace"),
     }
+    if normalize_native_json:
+        records = []
+        for line in output.decode("utf-8").splitlines():
+            record = json.loads(line)
+            encoding = record.pop("input_encoding", None)
+            assert encoding in (None, "utf-8", "undetermined-ascii"), encoding
+            records.append(record)
+        observation["normalized_stdout_sha256"] = hashlib.sha256(
+            json.dumps(
+                records, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            ).encode()
+        ).hexdigest()
+    return observation
 
 
 def main():
