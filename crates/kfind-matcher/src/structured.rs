@@ -130,7 +130,13 @@ impl InputFormat {
     ) -> ControlFlow<B> {
         match self {
             Self::Raw => visit(LogicalRegion::identity(source, 0)),
-            Self::Markdown => markdown::visit_regions(source, line_local, false, &mut visit),
+            Self::Markdown => markdown::visit_regions(
+                source,
+                line_local,
+                false,
+                markdown::DEFAULT_PARSER_WORKSPACE,
+                &mut visit,
+            ),
             Self::Prose => {
                 let mut region = RegionBuilder::new(source);
                 let mut offset = 0;
@@ -144,7 +150,7 @@ impl InputFormat {
                 }
                 region.flush(&mut visit)
             }
-            _ => comments::visit(source, self, true, line_local, visit),
+            _ => comments::visit(source, self, true, line_local, None, visit),
         }
     }
 }
@@ -182,18 +188,23 @@ impl MorphMatcher {
         mut emit: impl FnMut(Range<usize>) -> bool,
     ) -> bool {
         view.into()
-            .visit(source, self.plan().explicit_literal, |region| {
-                if self.visit_matches(
-                    region.text().as_bytes(),
-                    MatchMetadata::SpanOnly,
-                    diagnostics,
-                    |matched, _| emit(region.cover(matched.span)),
-                ) {
-                    ControlFlow::Continue(())
-                } else {
-                    ControlFlow::Break(())
-                }
-            })
+            .visit_managed(
+                source,
+                self.plan().explicit_literal,
+                Some(diagnostics),
+                |region| {
+                    if self.visit_matches(
+                        region.text().as_bytes(),
+                        MatchMetadata::SpanOnly,
+                        diagnostics,
+                        |matched, _| emit(region.cover(matched.span)),
+                    ) {
+                        ControlFlow::Continue(())
+                    } else {
+                        ControlFlow::Break(())
+                    }
+                },
+            )
             .is_continue()
     }
 
@@ -224,33 +235,38 @@ impl MorphMatcher {
         preserve_routes: bool,
         mut emit: impl FnMut(ProjectedMatch) -> bool,
     ) -> bool {
-        view.visit(source, self.plan().explicit_literal, |region| {
-            if self.visit_matches_from(
-                region.text().as_bytes(),
-                region.logical_start_at_source(view.match_start()),
-                metadata,
-                diagnostics,
-                preserve_routes,
-                |matched, mut route, alternatives| {
-                    if route.is_empty() {
-                        route.extend(0..matched.atoms.len());
-                    }
-                    let mut hit = region.project_match(RoutedMatch {
-                        matched,
-                        query_atom_indices: route,
-                    });
-                    hit.alternatives = alternatives
-                        .into_iter()
-                        .map(|route| ProjectedAnalysis::from(region.project_match(route)))
-                        .collect();
-                    emit(hit)
-                },
-            ) {
-                ControlFlow::Continue(())
-            } else {
-                ControlFlow::Break(())
-            }
-        })
+        view.visit_managed(
+            source,
+            self.plan().explicit_literal,
+            Some(diagnostics),
+            |region| {
+                if self.visit_matches_from(
+                    region.text().as_bytes(),
+                    region.logical_start_at_source(view.match_start()),
+                    metadata,
+                    diagnostics,
+                    preserve_routes,
+                    |matched, mut route, alternatives| {
+                        if route.is_empty() {
+                            route.extend(0..matched.atoms.len());
+                        }
+                        let mut hit = region.project_match(RoutedMatch {
+                            matched,
+                            query_atom_indices: route,
+                        });
+                        hit.alternatives = alternatives
+                            .into_iter()
+                            .map(|route| ProjectedAnalysis::from(region.project_match(route)))
+                            .collect();
+                        emit(hit)
+                    },
+                ) {
+                    ControlFlow::Continue(())
+                } else {
+                    ControlFlow::Break(())
+                }
+            },
+        )
         .is_continue()
     }
 }

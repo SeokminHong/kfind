@@ -119,8 +119,11 @@ impl AdvancedSearch {
             }
         };
         let mut status = matcher.initial_recovery_status();
-        let complete =
-            view.visit_advanced_batches(source, matcher.standard(), |region, starts, _| {
+        let complete = view.visit_advanced_batches(
+            source,
+            matcher.standard(),
+            diagnostics,
+            |region, starts, _| {
                 let observe_status = |at| {
                     starts.contains(&at)
                         && diagnostics.observes_verification_start(|| region.cover(at..at).start)
@@ -227,7 +230,8 @@ impl AdvancedSearch {
                     }
                 }
                 ControlFlow::Continue(())
-            });
+            },
+        );
         if diagnostics.structural_verification_incomplete() {
             status = status.max(SearchStatus::Partial);
         }

@@ -72,13 +72,15 @@ A contiguous region uses a slice of the source. For transformed or discontinuous
 the builder records source coordinates while assembling the logical text.
 
 Auto and Text estimate parsing costs from source bytes and delimiter density before handing a region to the Markdown parser.
-Large regions use blank lines and confirmed sentence endings as preferred split points. Documents up to 4 MiB use full parsing
-when independent boundaries cannot be established. Local parsing of larger documents reports a presentation limit when
-constructs or references across regions remain unresolved. Auto tracks physical and presentation progress, merges evidence
+Full parsing runs when its estimated cost fits the assigned workspace. Large regions use blank lines and confirmed
+sentence endings as preferred split points. Reference definitions shared by local batches also take workspace.
+Search reports a presentation limit when it cannot resolve a boundary within the workspace.
+Auto tracks physical and presentation progress, merges evidence
 for coincident ranges, and releases confirmed results.
 Root fenced code blocks and HTML comments retain their state across local regions.
 Morphological verification retains position-specific data for the current word. The decoder discards each
-independent segment after the search processes it.
+independent segment after the search processes it. When the buffer reaches its assigned capacity, the decoder checks
+for a boundary again. It reports an input error if it needs more input and cannot establish a safe point to continue.
 
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |

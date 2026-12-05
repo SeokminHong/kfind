@@ -15,15 +15,16 @@ pub(super) fn merge<'source>(
     raw_view: InputView,
     regions: &mut dyn Iterator<Item = (&'source str, InputView)>,
     diagnostics: &SearchDiagnostics,
-    details: ProjectionDetails,
+    (details, end): (ProjectionDetails, usize),
     emit: &mut dyn FnMut(ProjectedMatch) -> bool,
-) -> (bool, SearchStatus) {
+) -> (bool, SearchStatus, usize) {
     let mut windows = Windows {
         program,
         source,
         view: raw_view,
         diagnostics,
         details,
+        end,
         at: raw_view
             .match_start()
             .saturating_sub(raw_view.source_offset()),
@@ -35,7 +36,11 @@ pub(super) fn merge<'source>(
     let mut formatted_status = program.initial_status();
     for (region, view) in regions {
         if !windows.emit_before((view.source_offset(), 0), emit) {
-            return (false, formatted_status.max(windows.status));
+            return (
+                false,
+                formatted_status.max(windows.status),
+                windows.next_start(),
+            );
         }
         let (finished, status) =
             program.visit_projected(region, view, diagnostics, details, |formatted| {
@@ -52,16 +57,28 @@ pub(super) fn merge<'source>(
             });
         formatted_status = formatted_status.max(status);
         if !finished {
-            return (false, formatted_status.max(windows.status));
+            return (
+                false,
+                formatted_status.max(windows.status),
+                windows.next_start(),
+            );
         }
     }
     loop {
         windows.advance_through(usize::MAX);
         let Some(hit) = windows.matches.next() else {
-            return (true, formatted_status.max(windows.status));
+            return (
+                true,
+                formatted_status.max(windows.status),
+                windows.next_start(),
+            );
         };
         if !emit(hit) {
-            return (false, formatted_status.max(windows.status));
+            return (
+                false,
+                formatted_status.max(windows.status),
+                windows.next_start(),
+            );
         }
     }
 }
@@ -77,6 +94,7 @@ struct Windows<'source> {
     view: InputView,
     diagnostics: &'source SearchDiagnostics,
     details: ProjectionDetails,
+    end: usize,
     at: usize,
     window_start: usize,
     read_end: usize,
@@ -85,6 +103,10 @@ struct Windows<'source> {
 }
 
 impl Windows<'_> {
+    fn next_start(&self) -> usize {
+        self.view.source_offset() + self.at
+    }
+
     fn emit_before(
         &mut self,
         position: (usize, usize),
@@ -104,7 +126,8 @@ impl Windows<'_> {
     fn advance_through(&mut self, position: usize) {
         while self.matches.peek().is_none()
             && self.read_end < self.source.len()
-            && self.view.source_offset() + self.at <= position
+            && self.next_start() <= position
+            && self.next_start() < self.end
         {
             self.fill();
         }
@@ -141,7 +164,7 @@ impl Windows<'_> {
             }
         };
         let base = self.view.source_offset() + self.window_start;
-        let accepted = base + frontier;
+        let accepted = self.end.min(base + frontier);
         let diagnostics = self
             .diagnostics
             .for_verification_starts(base + at..accepted);

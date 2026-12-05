@@ -12,7 +12,7 @@ const MIN_PARSER_BYTES: usize = 128 * 1024;
 pub(super) struct WorkAllocation {
     pub(super) workers: usize,
     pub(super) queued_bytes: usize,
-    pub(super) parser_bytes: usize,
+    pub(super) workspace: crate::input::Workspace,
 }
 
 impl WorkAllocation {
@@ -39,7 +39,9 @@ impl WorkAllocation {
         Ok(Self {
             workers,
             queued_bytes,
-            parser_bytes: searchable_bytes / (workers + stdin_slots) - BASE_WORKER_BYTES,
+            workspace: crate::input::Workspace::partition(
+                searchable_bytes / (workers + stdin_slots) - BASE_WORKER_BYTES,
+            ),
         })
     }
 }
@@ -55,7 +57,10 @@ mod tests {
         assert_eq!(allocation.workers, 2);
         assert!(
             allocation.queued_bytes
-                + (allocation.workers + 1) * (BASE_WORKER_BYTES + allocation.parser_bytes)
+                + (allocation.workers + 1)
+                    * (BASE_WORKER_BYTES
+                        + allocation.workspace.decoder
+                        + allocation.workspace.parser)
                 <= limit
         );
         assert!(WorkAllocation::new(BASE_WORKER_BYTES, 8, false, false).is_err());

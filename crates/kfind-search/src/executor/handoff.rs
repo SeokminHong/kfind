@@ -10,7 +10,7 @@ use crate::record_memory;
 
 pub(super) struct FileChannels {
     slots: usize,
-    parser_bytes: usize,
+    workspace: crate::input::Workspace,
     pool: Arc<QueuePool>,
 }
 
@@ -23,7 +23,7 @@ impl FileChannels {
     pub(super) fn new(slots: usize, allocation: WorkAllocation) -> Self {
         Self {
             slots,
-            parser_bytes: allocation.parser_bytes,
+            workspace: allocation.workspace,
             pool: Arc::new(QueuePool {
                 limit: allocation.queued_bytes,
                 used: AtomicUsize::new(0),
@@ -31,8 +31,8 @@ impl FileChannels {
         }
     }
 
-    pub(super) fn parser_bytes(&self) -> usize {
-        self.parser_bytes
+    pub(super) fn workspace(&self) -> crate::input::Workspace {
+        self.workspace
     }
 
     pub(super) fn file(&self) -> (FileSender, Receiver<FileMessage>) {

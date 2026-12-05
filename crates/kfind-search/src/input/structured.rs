@@ -12,7 +12,7 @@ use kfind_matcher::{SearchDiagnostics, SearchStatus};
 
 use super::{
     FileSearchResult, InputFormatSelection, InputOptions, InputSearchError, SearchLine,
-    SearchLineKind, SearchRecord, SourceStore,
+    SearchLineKind, SearchRecord, SourceStore, Workspace,
 };
 
 mod decoder;
@@ -44,6 +44,7 @@ pub(super) fn search(
     reader: impl Read,
     format: InputView,
     options: InputOptions,
+    workspace: Workspace,
     mut emit: impl FnMut(SearchRecord) -> bool,
 ) -> Result<FileSearchResult, InputSearchError> {
     let mut result = FileSearchResult {
@@ -59,8 +60,17 @@ pub(super) fn search(
         ),
     };
     if let Some(needle) = multiline_literal(matcher, format) {
-        return literal::search(matcher, needle, reader, options, emit, result);
+        return literal::search(
+            matcher,
+            needle,
+            reader,
+            options,
+            workspace.decoder,
+            emit,
+            result,
+        );
     }
+    let format = format.with_parser_workspace(workspace.parser);
     let mut state = BatchState::default();
     let mut store = options.capture_records.then(SourceStore::default);
     let mut stopped = false;
@@ -232,6 +242,7 @@ pub(super) fn search(
                     source: batch,
                     view,
                     more: true,
+                    presentation: None,
                 },
                 options,
                 &mut state,
@@ -249,6 +260,64 @@ pub(super) fn search(
         }
         if presentation.is_open() {
             return PrefixAction::Keep;
+        }
+        if auto_root && (markdown_root || state.position.presentation_start.is_some()) {
+            let start = state.position.presentation_start.unwrap_or(offset) - offset;
+            let complete_line = state
+                .position
+                .presentation_start
+                .is_some()
+                .then(|| source.find('\n').map(|at| at + 1))
+                .flatten();
+            let window = if let Some(end) = complete_line {
+                Some((end, end, &source[..end]))
+            } else if line_end == 0 {
+                let bounds = if matcher.is_advanced() {
+                    matcher.advanced_raw_frontier(source, at)
+                } else {
+                    matcher.standard_raw_frontier(source.as_bytes(), at)
+                };
+                bounds.and_then(|bounds| {
+                    let end = start
+                        + matcher.independent_presentation_inline_prefix(
+                            source.get(start..bounds.end)?,
+                            format,
+                        )?;
+                    let discard =
+                        source.floor_char_boundary(end.saturating_sub(bounds.end - bounds.start));
+                    (discard > 0).then_some((discard, end, source))
+                })
+            } else {
+                None
+            };
+            if let Some((discard, end, source)) = window {
+                if !search_decoded(
+                    matcher,
+                    InputBatch {
+                        source,
+                        view: Some(format),
+                        more: true,
+                        presentation: Some(start..end),
+                    },
+                    options,
+                    &mut state,
+                    store.as_deref(),
+                    &mut emit,
+                    &mut result,
+                ) {
+                    stopped = true;
+                    return PrefixAction::Stop;
+                }
+                markdown_root = complete_line.is_some();
+                state.position.presentation_start = complete_line.is_none().then_some(offset + end);
+                if let Err(error) = state.advance_capture(&source.as_bytes()[..discard], store) {
+                    return PrefixAction::Error(error.into());
+                }
+                return PrefixAction::Discard(discard);
+            }
+            if state.position.presentation_start.is_some() {
+                return PrefixAction::Keep;
+            }
         }
         if options.capture_records
             && line_end == 0
@@ -337,6 +406,7 @@ pub(super) fn search(
         let independent = independent.or_else(|| {
             if !confirmed
                 && stream_presentation
+                && !auto_root
                 && (markdown_root || inline_restart)
                 && let Some(end) = matcher.independent_presentation_inline_prefix(source, format)
             {
@@ -378,6 +448,7 @@ pub(super) fn search(
                     source: batch,
                     view: Some(search_view),
                     more: true,
+                    presentation: None,
                 },
                 options,
                 &mut state,
@@ -430,13 +501,17 @@ pub(super) fn search(
     } = decoder::search(
         options.encoding,
         reader,
-        stream_raw || stream_presentation,
-        summary || stream_presentation || capture_raw || capture_advanced_raw,
-        super::source::SOURCE_CHUNK_BYTES,
+        decoder::Window {
+            limit: workspace.decoder,
+            incremental: stream_raw || stream_presentation,
+            intra_line: summary || stream_presentation || capture_raw || capture_advanced_raw,
+            probe_bytes: super::source::SOURCE_CHUNK_BYTES,
+        },
         store.as_mut(),
         &mut probe,
     )?;
     if stopped {
+        state.check_record_workspace()?;
         return Ok(result);
     }
     state.position.bytes = offset;
@@ -468,6 +543,7 @@ pub(super) fn search(
                 result: &mut result,
             },
         );
+        state.check_record_workspace()?;
         return Ok(result);
     }
     let mut source = match std::str::from_utf8(&bytes) {
@@ -486,6 +562,7 @@ pub(super) fn search(
                 source: region,
                 view: view.or_else(|| auto_root.then_some(InputFormat::Raw.into())),
                 more: !remaining.is_empty(),
+                presentation: None,
             },
             options,
             &mut state,
@@ -494,6 +571,7 @@ pub(super) fn search(
             &mut result,
         ) || remaining.is_empty()
         {
+            state.check_record_workspace()?;
             return Ok(result);
         }
         state.advance_capture(region.as_bytes(), store.as_mut())?;
@@ -501,12 +579,17 @@ pub(super) fn search(
         markdown_root = !presentation.is_open();
         source = remaining;
     }
+    let window = state
+        .position
+        .presentation_start
+        .map(|start| (start.saturating_sub(offset).min(source.len()))..source.len());
     search_decoded(
         matcher,
         InputBatch {
             source,
             view: Some(format),
             more: false,
+            presentation: window,
         },
         options,
         &mut state,
@@ -514,6 +597,7 @@ pub(super) fn search(
         &mut emit,
         &mut result,
     );
+    state.check_record_workspace()?;
     Ok(result)
 }
 
@@ -522,9 +606,18 @@ struct BatchState {
     position: BatchPosition,
     context: ContextBuffer,
     pending: Option<Pending>,
+    output_required: Option<usize>,
 }
 
 impl BatchState {
+    fn check_record_workspace(&self) -> Result<(), InputSearchError> {
+        if let Some(required) = self.output_required {
+            return Err(std::io::Error::other(format!(
+                "one result requires {required} bytes before output conversion, exceeding the {MATCH_BATCH_BYTES}-byte worker record workspace"
+            )).into());
+        }
+        Ok(())
+    }
     fn advance_capture(
         &mut self,
         batch: &[u8],
@@ -651,6 +744,7 @@ struct BatchPosition {
     line_start: usize,
     tail_line: OpenLine,
     raw_start: usize,
+    presentation_start: Option<usize>,
     prefix_probe_deferred: bool,
     pending_verification: kfind_matcher::SearchStatus,
 }
@@ -674,6 +768,7 @@ struct InputBatch<'source> {
     source: &'source str,
     view: Option<InputView>,
     more: bool,
+    presentation: Option<Range<usize>>,
 }
 
 fn search_decoded(
@@ -685,13 +780,18 @@ fn search_decoded(
     emit: &mut dyn FnMut(SearchRecord) -> bool,
     result: &mut FileSearchResult,
 ) -> bool {
-    let InputBatch { source, view, more } = batch;
+    let InputBatch {
+        source,
+        view,
+        more,
+        presentation,
+    } = batch;
     let position = &mut state.position;
     let format = view.map(|view| {
         view.at(position.bytes)
             .with_raw_match_start(position.raw_start)
     });
-    let diagnostics = if position.raw_start > position.bytes {
+    let diagnostics = if presentation.is_none() && position.raw_start > position.bytes {
         SearchDiagnostics::with_verification_starts(position.raw_start..usize::MAX)
     } else {
         SearchDiagnostics::default()
@@ -704,8 +804,8 @@ fn search_decoded(
         };
         let tail_start = source.rfind('\n').map_or(0, |offset| offset + 1);
         let mut tail_counted = tail_start == 0 && position.tail_line == OpenLine::Counted;
-        let observe = |span: Range<usize>| {
-            if span.start < position.raw_start {
+        let mut observe = |span: Range<usize>| {
+            if presentation.is_none() && span.start < position.raw_start {
                 return true;
             }
             if span.start - position.bytes >= matched_line_end {
@@ -726,11 +826,17 @@ fn search_decoded(
             true
         };
         let (finished, status) = if let Some(format) = format {
-            if position.raw_start > position.bytes
+            if let Some(window) = presentation.clone() {
+                let (finished, status, next) =
+                    matcher.visit_auto_window(source, format, window, &diagnostics, None, |hit| {
+                        observe(hit.routed.matched.span)
+                    });
+                position.raw_start = next;
+                (finished, status)
+            } else if position.raw_start > position.bytes
                 && format.uses_raw_source(matcher.standard().plan().explicit_literal)
                 && !matcher.is_advanced()
             {
-                let mut observe = observe;
                 let finished = matcher.visit_standard_raw_spans_from(
                     source.as_bytes(),
                     position.raw_start - position.bytes,
@@ -763,7 +869,8 @@ fn search_decoded(
         }
         return finished;
     }
-    Capture {
+    let mut next_raw = None;
+    let finished = Capture {
         options,
         state,
         store: store.expect("record capture retains decoded source"),
@@ -775,12 +882,27 @@ fn search_decoded(
         let Some(format) = format else {
             return (true, SearchStatus::Complete);
         };
-        if options.capture_details {
+        if let Some(window) = presentation {
+            let (finished, status, next) = matcher.visit_auto_window(
+                source,
+                format,
+                window,
+                &diagnostics,
+                Some(options.capture_details),
+                emit,
+            );
+            next_raw = Some(next);
+            (finished, status)
+        } else if options.capture_details {
             matcher.visit_source_matches(source, format, &diagnostics, true, emit)
         } else {
             matcher.visit_matches(source, format, &diagnostics, emit)
         }
-    })
+    });
+    if let Some(next) = next_raw {
+        state.position.raw_start = next;
+    }
+    finished
 }
 
 struct Capture<'a> {
@@ -842,6 +964,7 @@ impl Capture<'_> {
             context: &mut state.context,
             result,
             group_adjacent,
+            output_required: &mut state.output_required,
         };
         let (finished, status) = visit(&mut records);
         let finished = finished && records.finish(more);
@@ -907,6 +1030,7 @@ struct Records<'a> {
     result: &'a mut FileSearchResult,
     position: BatchPosition,
     group_adjacent: bool,
+    output_required: &'a mut Option<usize>,
 }
 
 impl Records<'_> {
@@ -930,7 +1054,12 @@ impl Records<'_> {
             self.first_match_limit = self.after_context(self.position.lines + first);
             return false;
         }
-        let bytes = projected_bytes(&matched);
+        // A growing batch can retain spare capacity for one slot per live entry.
+        let bytes = projected_bytes(&matched).saturating_add(size_of::<ProjectedMatch>());
+        if bytes > MATCH_BATCH_BYTES {
+            *self.output_required = Some(bytes);
+            return false;
+        }
         if self.pending.as_ref().is_some_and(|pending| {
             !pending.matches.is_empty() && pending.retained + bytes > MATCH_BATCH_BYTES
         }) && !self.send_match_batch()

@@ -151,7 +151,23 @@ pub struct InputSearcher {
     searcher: Option<Searcher>,
     options: InputOptions,
     cancelled: Option<Arc<AtomicBool>>,
-    parser_bytes: Option<usize>,
+    workspace: Workspace,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Workspace {
+    pub(crate) decoder: usize,
+    pub(crate) parser: usize,
+}
+
+impl Workspace {
+    pub(crate) fn partition(bytes: usize) -> Self {
+        let decoder = (bytes / 4).max(source::SOURCE_CHUNK_BYTES);
+        Self {
+            decoder,
+            parser: bytes - decoder,
+        }
+    }
 }
 
 impl InputSearcher {
@@ -160,18 +176,18 @@ impl InputSearcher {
             searcher: None,
             options,
             cancelled: None,
-            parser_bytes: None,
+            workspace: Workspace::partition(48 * 1024 * 1024),
         })
     }
 
     pub(crate) fn cancellable(
         options: InputOptions,
         cancelled: Arc<AtomicBool>,
-        parser_bytes: usize,
+        workspace: Workspace,
     ) -> Result<Self, InputSearchError> {
         let mut searcher = Self::new(options)?;
         searcher.cancelled = Some(cancelled);
-        searcher.parser_bytes = Some(parser_bytes);
+        searcher.workspace = workspace;
         Ok(searcher)
     }
 
@@ -215,7 +231,7 @@ impl InputSearcher {
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(path.to_path_buf(), &line_matcher, self.options, emit);
-        multiline_searcher(&mut self.searcher, self.options)?.search_path(
+        multiline_searcher(&mut self.searcher, self.options, self.workspace.decoder)?.search_path(
             &line_matcher,
             path,
             &mut sink,
@@ -234,23 +250,25 @@ impl InputSearcher {
         F: FnMut(SearchRecord) -> bool,
     {
         let format = self.options.format.resolve(&display_path);
-        let format = self
-            .parser_bytes
-            .map_or(format, |bytes| format.with_parser_workspace(bytes));
         let reader = CancelledReader {
             reader,
             cancelled: self.cancelled.as_deref(),
         };
         if self.requires_buffering(matcher, format) {
-            return structured::search(matcher, display_path, reader, format, self.options, emit);
+            return structured::search(
+                matcher,
+                display_path,
+                reader,
+                format,
+                self.options,
+                self.workspace,
+                emit,
+            );
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
-        multiline_searcher(&mut self.searcher, self.options)?.search_reader(
-            &line_matcher,
-            reader,
-            &mut sink,
-        )?;
+        multiline_searcher(&mut self.searcher, self.options, self.workspace.decoder)?
+            .search_reader(&line_matcher, reader, &mut sink)?;
         Ok(sink.finish())
     }
 
@@ -344,6 +362,7 @@ pub fn search_reader(
 fn multiline_searcher(
     slot: &mut Option<Searcher>,
     options: InputOptions,
+    decoder_bytes: usize,
 ) -> Result<&mut Searcher, InputSearchError> {
     if let Some(searcher) = slot {
         return Ok(searcher);
@@ -352,6 +371,7 @@ fn multiline_searcher(
     builder
         .line_number(true)
         .multi_line(true)
+        .heap_limit(Some(decoder_bytes))
         .before_context(options.before_context)
         .after_context(options.after_context)
         .max_matches(options.stop_after_first_match.then_some(1));
@@ -590,7 +610,7 @@ mod tests {
                     ..InputOptions::default()
                 },
                 Arc::clone(&cancelled),
-                8 * 1024 * 1024,
+                Workspace::partition(8 * 1024 * 1024),
             )
             .unwrap();
             let tail_bytes = 256 * 1024 * 1024;
@@ -1607,6 +1627,48 @@ mod tests {
     }
 
     #[test]
+    fn small_presentation_workspace_reports_unresolved_markup_without_matching_link_destinations() {
+        let program = matcher("n:권한");
+        let source = format!(
+            "[소개 {}](https://example.com/권한)",
+            "일반 문장 ".repeat(2_000)
+        );
+        let view = InputScope::Text
+            .for_extension("md")
+            .with_parser_workspace(4 * 1024);
+        let diagnostics = kfind_matcher::SearchDiagnostics::default();
+        let (finished, status) = program.visit_spans(&source, view, &diagnostics, |_| {
+            panic!("the destination must not become searchable text at an unresolved boundary");
+        });
+        assert!(finished);
+        let mut progress =
+            SearchProgress::new(SearchEnumeration::Complete, SearchStatus::Complete, None);
+        progress.observe_verification(status, &diagnostics);
+        assert!(progress.presentation_limited);
+    }
+
+    #[test]
+    fn comment_workspace_keeps_searching_after_an_unresolved_group() {
+        let program = matcher("n:권한");
+        let source = format!("{}\n// 권한.\n", "// 일반 문장\n".repeat(256));
+        let view = InputScope::Comments
+            .for_extension("rs")
+            .with_parser_workspace(4 * 1024);
+        let diagnostics = kfind_matcher::SearchDiagnostics::default();
+        let mut starts = Vec::new();
+        let (finished, status) = program.visit_spans(&source, view, &diagnostics, |hit| {
+            starts.push(hit.start);
+            true
+        });
+        assert!(finished);
+        assert_eq!(starts, [source.rfind("권한").unwrap()]);
+        let mut progress =
+            SearchProgress::new(SearchEnumeration::Complete, SearchStatus::Complete, None);
+        progress.observe_verification(status, &diagnostics);
+        assert!(progress.presentation_limited);
+    }
+
+    #[test]
     fn projected_prefixes_keep_one_physical_record_and_its_adjacent_context() {
         let program = matcher("n:사용자");
         let padding = "padding ".repeat(310_000);
@@ -2095,7 +2157,7 @@ mod tests {
         let mut sink = MatchSink::new(path.clone(), &line_matcher, options, |record| {
             collected.push(record)
         });
-        multiline_searcher(&mut None, options)
+        multiline_searcher(&mut None, options, 8 * 1024 * 1024)
             .unwrap()
             .search_reader(&line_matcher, bytes.as_slice(), &mut sink)
             .unwrap();

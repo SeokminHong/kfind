@@ -203,12 +203,9 @@ where
         input_options.capture_records,
     )
     .map_err(|error| SearchRunError::Input(error.into()))?;
-    let mut stdin_searcher = InputSearcher::cancellable(
-        input_options,
-        Arc::clone(&cancelled),
-        allocation.parser_bytes,
-    )
-    .map_err(SearchRunError::Input)?;
+    let mut stdin_searcher =
+        InputSearcher::cancellable(input_options, Arc::clone(&cancelled), allocation.workspace)
+            .map_err(SearchRunError::Input)?;
     let mut walk = config.walk;
     walk.threads = Some(allocation.workers);
     let walker = (!file_paths.is_empty())
@@ -352,7 +349,7 @@ fn run_walker(
             let mut searcher = match InputSearcher::cancellable(
                 input_options,
                 Arc::clone(&cancelled),
-                streams.parser_bytes(),
+                streams.workspace(),
             ) {
                 Ok(searcher) => Some(searcher),
                 Err(error) => {

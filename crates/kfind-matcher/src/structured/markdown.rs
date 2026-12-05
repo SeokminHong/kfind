@@ -23,7 +23,7 @@ enum References<'definitions, 'source> {
     DisplayText,
 }
 
-pub(super) const DEFAULT_PARSER_WORKSPACE: usize = 8 * 1024 * 1024;
+pub(super) const DEFAULT_PARSER_WORKSPACE: usize = 16 * 1024 * 1024;
 
 /// Independent source regions may each use the parser's input budget.
 pub(super) fn fits_parser_budget(source: &str, line_local: bool, workspace: usize) -> bool {
@@ -33,35 +33,14 @@ pub(super) fn fits_parser_budget(source: &str, line_local: bool, workspace: usiz
     line_local
         && (chunks::independent_blocks(source).is_some_and(|mut ranges| {
             ranges.all(|range| parser_cost_fits(&source[range], workspace))
-        }) || chunks::blocks_with_references(source).is_some_and(
-            |(mut ranges, definitions)| {
-                let definition_cost = parser_cost(&definitions);
-                definition_cost <= workspace
-                    && ranges
-                        .all(|range| parser_cost_fits(&source[range], workspace - definition_cost))
-                    && Parser::new_ext(&definitions, OPTIONS).next().is_none()
-            },
-        ))
-}
-
-pub(super) fn needs_document_parse(
-    source: &str,
-    line_local: bool,
-    preserve_plain_lines: bool,
-    workspace: usize,
-) -> bool {
-    const DOCUMENT_INPUT_BYTES: usize = 4 * 1024 * 1024;
-    if fits_parser_budget(source, line_local, workspace) {
-        return true;
-    }
-    // Whole-document references and delimiters can change text across an
-    // arbitrarily placed cut. Preserve the complete parser's input envelope
-    // until the local parser can establish independence for that document.
-    source.len() <= DOCUMENT_INPUT_BYTES
-        && (!line_local
-            || !local_batches(source, workspace).all(|(range, syntax)| {
-                local_search_is_complete(source, &range, syntax, preserve_plain_lines)
-            }))
+        }) || chunks::blocks_with_references(source, workspace).is_some_and(|blocks| {
+            blocks
+                .ranges(source)
+                .all(|range| parser_cost_fits(&source[range], blocks.remaining))
+                && Parser::new_ext(&blocks.definitions, OPTIONS)
+                    .next()
+                    .is_none()
+        }))
 }
 
 fn parser_cost_fits(source: &str, limit: usize) -> bool {
@@ -71,7 +50,7 @@ fn parser_cost_fits(source: &str, limit: usize) -> bool {
 const SOURCE_BYTE_COST: usize = 4;
 const STRUCTURAL_BYTE_COST: usize = 128;
 
-fn parser_cost(source: &str) -> usize {
+pub(super) fn parser_cost(source: &str) -> usize {
     // Delimiters can create parser nodes, delimiter stacks, and projection
     // runs. Their cost includes arena capacity growth and coordinate storage.
     let delimiters = source
@@ -125,6 +104,7 @@ pub(super) fn visit_regions<B>(
     source: &str,
     line_local: bool,
     preserve_plain_lines: bool,
+    workspace: usize,
     emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     if line_local {
@@ -142,11 +122,15 @@ pub(super) fn visit_regions<B>(
             }
             return ControlFlow::Continue(());
         }
-        if let Some((chunks, definitions)) = chunks::blocks_with_references(source) {
-            let mut definitions = Parser::new_ext(&definitions, OPTIONS);
+        if let Some(blocks) = chunks::blocks_with_references(source, workspace)
+            && blocks
+                .ranges(source)
+                .all(|range| parser_cost_fits(&source[range], blocks.remaining))
+        {
+            let mut definitions = Parser::new_ext(&blocks.definitions, OPTIONS);
             if definitions.next().is_none() {
                 let definitions = definitions.reference_definitions();
-                for range in chunks {
+                for range in blocks.ranges(source) {
                     visit(
                         &source[range.clone()],
                         References::Shared(definitions),
@@ -217,6 +201,7 @@ pub(super) fn local_search_is_complete(
     range: &Range<usize>,
     syntax: LocalSyntax,
     preserve_plain_lines: bool,
+    workspace: usize,
 ) -> bool {
     if !matches!(syntax, LocalSyntax::Markdown) {
         return false;
@@ -234,6 +219,7 @@ pub(super) fn local_search_is_complete(
     // A root definition at the checkpoint must remain visible to the parser.
     // An open code or HTML block can consume it despite the physical blank line.
     const LABEL: &str = "kfind-region-checkpoint";
+    const CHECKPOINT: &str = "[kfind-region-checkpoint]: /\n";
     let checkpoint = if rest.is_empty() {
         None
     } else {
@@ -250,8 +236,17 @@ pub(super) fn local_search_is_complete(
         {
             return false;
         }
-        Some(format!("{body}[{LABEL}]: /\n"))
+        if !parser_cost_fits(
+            body,
+            workspace.saturating_sub(parser_cost(CHECKPOINT) + body.len()),
+        ) {
+            return false;
+        }
+        Some(format!("{body}{CHECKPOINT}"))
     };
+    if !parser_cost_fits(checkpoint.as_deref().unwrap_or(body), workspace) {
+        return false;
+    }
     let missing_link = Cell::new(false);
     let mut parser = Parser::new_with_broken_link_callback(
         checkpoint.as_deref().unwrap_or(body),
@@ -281,7 +276,11 @@ pub(super) fn local_search_is_complete(
     !missing_link.get()
 }
 
-pub(super) fn independent_local_prefix(source: &str, preserve_plain_lines: bool) -> usize {
+pub(super) fn independent_local_prefix(
+    source: &str,
+    preserve_plain_lines: bool,
+    workspace: usize,
+) -> usize {
     let end = chunks::local_batch_len(source);
     if end > 0
         && end < source.len()
@@ -290,6 +289,7 @@ pub(super) fn independent_local_prefix(source: &str, preserve_plain_lines: bool)
             &(0..end),
             LocalSyntax::Markdown,
             preserve_plain_lines,
+            workspace,
         )
     {
         end
@@ -440,6 +440,7 @@ fn visit_events<'source, B>(
 
 #[cfg(test)]
 mod completion_tests {
+    use super::DEFAULT_PARSER_WORKSPACE;
     use super::{LocalSyntax, independent_plain_prefix, local_search_is_complete};
 
     #[test]
@@ -458,6 +459,7 @@ mod completion_tests {
                 &(0..end),
                 LocalSyntax::Markdown,
                 false,
+                DEFAULT_PARSER_WORKSPACE,
             ));
         }
 
@@ -485,7 +487,13 @@ mod completion_tests {
         ] {
             let source = format!("{body}{rest}");
             assert_eq!(
-                local_search_is_complete(&source, &(0..body.len()), LocalSyntax::Markdown, true),
+                local_search_is_complete(
+                    &source,
+                    &(0..body.len()),
+                    LocalSyntax::Markdown,
+                    true,
+                    DEFAULT_PARSER_WORKSPACE
+                ),
                 expected,
                 "{source}"
             );

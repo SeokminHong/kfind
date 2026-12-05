@@ -45,6 +45,7 @@ pub(super) fn search(
     needle: &[u8],
     reader: impl Read,
     options: InputOptions,
+    decoder_bytes: usize,
     mut emit: impl FnMut(SearchRecord) -> bool,
     mut result: FileSearchResult,
 ) -> Result<FileSearchResult, InputSearchError> {
@@ -142,12 +143,15 @@ pub(super) fn search(
     let tail = decoder::search(
         options.encoding,
         reader,
-        true,
-        true,
-        if options.stop_after_first_match {
-            needle.len()
-        } else {
-            SOURCE_CHUNK_BYTES
+        decoder::Window {
+            limit: decoder_bytes,
+            incremental: true,
+            intra_line: true,
+            probe_bytes: if options.stop_after_first_match {
+                needle.len()
+            } else {
+                SOURCE_CHUNK_BYTES
+            },
         },
         store.as_mut(),
         |bytes, _, offset, store| process(bytes, offset, true, store),
@@ -167,5 +171,6 @@ pub(super) fn search(
             result.progress.enumeration = SearchEnumeration::Stopped;
         }
     }
+    state.check_record_workspace()?;
     Ok(result)
 }

@@ -133,11 +133,12 @@ impl InputView {
         self,
         source: &str,
         matcher: &crate::MorphMatcher,
+        diagnostics: &crate::SearchDiagnostics,
         mut visit: impl FnMut(LogicalRegion<'_>, Range<usize>, &mut usize) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         const TARGET_BYTES: usize = 64 * 1024;
         let literal = matcher.plan().explicit_literal;
-        self.visit(source, literal, |region| {
+        self.visit_managed(source, literal, Some(diagnostics), |region| {
             if self.line_local && region.text().is_empty() {
                 return ControlFlow::Continue(());
             }
@@ -244,7 +245,7 @@ impl InputView {
         }
         if !self.auto {
             let end = if self.format == InputFormat::Markdown {
-                markdown::independent_local_prefix(source, false)
+                markdown::independent_local_prefix(source, false, self.parser_workspace)
             } else {
                 0
             };
@@ -270,8 +271,11 @@ impl InputView {
                     let end = if formatted > 0 {
                         formatted
                     } else {
-                        let end =
-                            markdown::independent_local_prefix(source, self.preserve_plain_lines);
+                        let end = markdown::independent_local_prefix(
+                            source,
+                            self.preserve_plain_lines,
+                            self.parser_workspace,
+                        );
                         if comments::can_restart_markdown(&source[..end], None) {
                             end
                         } else {
@@ -287,7 +291,7 @@ impl InputView {
     }
 
     pub(super) fn independent_inline_prefix(self, source: &str) -> Option<usize> {
-        if self.auto || self.format != InputFormat::Markdown || self.local_markdown.is_some() {
+        if !self.has_root_markdown() || self.local_markdown.is_some() {
             return None;
         }
         let end = markdown::independent_inline_prefix(source, self.parser_workspace);
@@ -353,12 +357,7 @@ impl InputView {
                 self.local_markdown,
                 Some(markdown::LocalSyntax::Code { .. } | markdown::LocalSyntax::Hidden)
             )
-            || markdown::needs_document_parse(
-                source,
-                self.line_local,
-                self.preserve_plain_lines,
-                self.parser_workspace,
-            )
+            || markdown::fits_parser_budget(source, self.line_local, self.parser_workspace)
     }
 
     pub(super) fn local_markdown(self, syntax: markdown::LocalSyntax) -> Self {
@@ -388,7 +387,13 @@ impl InputView {
         range: &Range<usize>,
         syntax: markdown::LocalSyntax,
     ) -> bool {
-        markdown::local_search_is_complete(source, range, syntax, self.preserve_plain_lines)
+        markdown::local_search_is_complete(
+            source,
+            range,
+            syntax,
+            self.preserve_plain_lines,
+            self.parser_workspace,
+        )
     }
 
     pub(super) fn has_presentation(self, literal: bool) -> bool {
@@ -443,6 +448,16 @@ impl InputView {
         self,
         source: &str,
         literal: bool,
+        visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        self.visit_managed(source, literal, None, visit)
+    }
+
+    pub(super) fn visit_managed<B>(
+        self,
+        source: &str,
+        literal: bool,
+        diagnostics: Option<&crate::SearchDiagnostics>,
         mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         let mut visit = |mut region: LogicalRegion<'_>| {
@@ -453,8 +468,6 @@ impl InputView {
             InputFormat::Raw.visit(source, visit)
         } else if literal {
             comments::visit_physical(source, self.format, self.complete_source, visit)
-        } else if !self.complete_source {
-            comments::visit(source, self.format, false, self.line_local, visit)
         } else if let Some(syntax) = self.local_markdown {
             markdown::visit_local(source, syntax, self.preserve_plain_lines, &mut visit)
         } else if self.format == InputFormat::Markdown {
@@ -462,10 +475,20 @@ impl InputView {
                 source,
                 self.line_local,
                 self.preserve_plain_lines,
+                self.parser_workspace,
                 &mut visit,
             )
-        } else {
+        } else if matches!(self.format, InputFormat::Raw | InputFormat::Prose) {
             self.format.visit_regions(source, self.line_local, visit)
+        } else {
+            comments::visit(
+                source,
+                self.format,
+                self.complete_source,
+                self.line_local,
+                diagnostics.map(|diagnostics| (self.parser_workspace, diagnostics)),
+                visit,
+            )
         }
     }
 }
@@ -526,17 +549,22 @@ mod tests {
         };
         let plan = compile_query("n:권한", &compile, &analyzer).unwrap();
         let matcher = crate::MorphMatcher::new(Arc::new(plan)).unwrap();
-        let status = view.visit_advanced_batches(&source, &matcher, |region, starts, _| {
-            batches += 1;
-            for (start, _) in region
-                .text()
-                .match_indices(word)
-                .filter(|(at, _)| starts.contains(at))
-            {
-                found.push(region.source_ranges(start..start + word.len()).unwrap());
-            }
-            ControlFlow::<()>::Continue(())
-        });
+        let status = view.visit_advanced_batches(
+            &source,
+            &matcher,
+            &crate::SearchDiagnostics::default(),
+            |region, starts, _| {
+                batches += 1;
+                for (start, _) in region
+                    .text()
+                    .match_indices(word)
+                    .filter(|(at, _)| starts.contains(at))
+                {
+                    found.push(region.source_ranges(start..start + word.len()).unwrap());
+                }
+                ControlFlow::<()>::Continue(())
+            },
+        );
         assert!(status.is_continue());
         assert!(batches > 1);
         let expected = source

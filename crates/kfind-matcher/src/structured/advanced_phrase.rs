@@ -124,8 +124,11 @@ impl CompoundSearch {
                 AtomSlot::SameAs(first) => *first,
             })
             .collect::<Vec<_>>();
-        let complete =
-            view.visit_advanced_batches(source, &self.matcher, |region, starts, next| {
+        let complete = view.visit_advanced_batches(
+            source,
+            &self.matcher,
+            diagnostics,
+            |region, starts, next| {
                 let text = region.text();
                 let selection = VerifiedSelection {
                     representatives: &representatives,
@@ -401,7 +404,8 @@ impl CompoundSearch {
                 } else {
                     ControlFlow::Break(())
                 }
-            });
+            },
+        );
         if diagnostics.structural_verification_incomplete() {
             status = status.max(SearchStatus::Partial);
         }

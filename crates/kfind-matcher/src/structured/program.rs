@@ -402,40 +402,7 @@ impl SearchProgram {
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
         if view.has_presentation(self.standard.plan().explicit_literal) {
-            let mut regions =
-                view.presentation_sections(source)
-                    .flat_map(|(range, view)| {
-                        let section = &source[range.clone()];
-                        let view = view.at(range.start);
-                        let local = (!view.needs_document_parse(section)).then(|| {
-                            markdown::local_batches(section, view.parser_workspace()).map(
-                                move |(range, syntax)| {
-                                    if !view.local_search_is_complete(section, &range, syntax) {
-                                        diagnostics.record_presentation_limit();
-                                    }
-                                    (
-                                        &section[range.clone()],
-                                        view.local_markdown(syntax).at(range.start),
-                                    )
-                                },
-                            )
-                        });
-                        let independent = local
-                            .is_none()
-                            .then(|| view.independent_batches(section))
-                            .flatten();
-                        let whole =
-                            (local.is_none() && independent.is_none()).then_some((section, view));
-                        local
-                            .into_iter()
-                            .flatten()
-                            .chain(
-                                independent.into_iter().flatten().map(move |range| {
-                                    (&section[range.clone()], view.at(range.start))
-                                }),
-                            )
-                            .chain(whole)
-                    });
+            let mut regions = Self::presentation_regions(source, view, diagnostics);
             let first = regions.next();
             let raw = view.raw_pass();
             return if let Some(first) = first {
@@ -459,21 +426,64 @@ impl SearchProgram {
         }
         let mut status = self.initial_status();
         let finished =
-            markdown::local_batches(source, view.parser_workspace()).all(|(range, syntax)| {
-                if !view.local_search_is_complete(source, &range, syntax) {
-                    diagnostics.record_presentation_limit();
-                }
-                let (finished, batch_status) = self.visit_projected(
-                    &source[range.clone()],
-                    view.local_markdown(syntax).at(range.start),
-                    diagnostics,
-                    details,
-                    &mut *emit,
-                );
+            Self::local_presentation_regions(source, view, diagnostics).all(|(region, view)| {
+                let (finished, batch_status) =
+                    self.visit_projected(region, view, diagnostics, details, &mut *emit);
                 status = status.max(batch_status);
                 finished
             });
         (finished, status)
+    }
+
+    fn local_presentation_regions<'source>(
+        source: &'source str,
+        view: InputView,
+        diagnostics: &'source SearchDiagnostics,
+    ) -> impl Iterator<Item = (&'source str, InputView)> {
+        markdown::local_batches(source, view.parser_workspace()).map_while(
+            move |(range, syntax)| {
+                if !view.local_search_is_complete(source, &range, syntax) {
+                    diagnostics.record_presentation_limit();
+                    // Preserve the semantics of complete documents when the assigned workspace is small.
+                    if source.len() <= 4 * 1024 * 1024
+                        && matches!(syntax, markdown::LocalSyntax::Markdown)
+                    {
+                        return None;
+                    }
+                }
+                let start = range.start;
+                Some((&source[range], view.local_markdown(syntax).at(start)))
+            },
+        )
+    }
+
+    fn presentation_regions<'source>(
+        source: &'source str,
+        view: InputView,
+        diagnostics: &'source SearchDiagnostics,
+    ) -> impl Iterator<Item = (&'source str, InputView)> {
+        view.presentation_sections(source)
+            .flat_map(move |(range, view)| {
+                let section = &source[range.clone()];
+                let view = view.at(range.start);
+                let local = (!view.needs_document_parse(section))
+                    .then(|| Self::local_presentation_regions(section, view, diagnostics));
+                let independent = local
+                    .is_none()
+                    .then(|| view.independent_batches(section))
+                    .flatten();
+                let whole = (local.is_none() && independent.is_none()).then_some((section, view));
+                local
+                    .into_iter()
+                    .flatten()
+                    .chain(
+                        independent
+                            .into_iter()
+                            .flatten()
+                            .map(move |range| (&section[range.clone()], view.at(range.start))),
+                    )
+                    .chain(whole)
+            })
     }
 
     fn visit_presentation<'source>(
@@ -485,7 +495,52 @@ impl SearchProgram {
         details: ProjectionDetails,
         emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
-        raw_windows::merge(self, source, raw, regions, diagnostics, details, emit)
+        let (finished, status, _) = raw_windows::merge(
+            self,
+            source,
+            raw,
+            regions,
+            diagnostics,
+            (details, raw.source_offset() + source.len()),
+            emit,
+        );
+        (finished, status)
+    }
+
+    /// Merges an independent presentation region with Raw starts through the same cut.
+    /// The retained source includes the Raw context outside the presentation range.
+    pub fn visit_auto_window(
+        &self,
+        source: &str,
+        view: InputView,
+        presentation: Range<usize>,
+        diagnostics: &SearchDiagnostics,
+        details: Option<bool>,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus, usize) {
+        let view = self.line_local_view(view);
+        let raw = view.raw_pass();
+        let end = view.source_offset() + presentation.end;
+        let section = &source[presentation.clone()];
+        let mut regions = Self::presentation_regions(
+            section,
+            view.at(presentation.start).with_raw_match_start(0),
+            diagnostics,
+        );
+        let details = match details {
+            Some(true) => ProjectionDetails::All,
+            Some(false) => ProjectionDetails::Origins,
+            None => ProjectionDetails::Spans,
+        };
+        raw_windows::merge(
+            self,
+            source,
+            raw,
+            &mut regions,
+            diagnostics,
+            (details, end),
+            &mut emit,
+        )
     }
 
     #[cfg(all(test, feature = "robust"))]

@@ -90,7 +90,7 @@ where
                     &matcher,
                     input_options,
                     cancelled,
-                    allocation.parser_bytes,
+                    allocation.workspace,
                 )
             }));
         }
@@ -215,10 +215,10 @@ fn run_worker(
     matcher: &super::SearchProgram,
     input_options: InputOptions,
     cancelled: Arc<AtomicBool>,
-    parser_bytes: usize,
+    workspace: crate::input::Workspace,
 ) {
     let mut searcher =
-        match InputSearcher::cancellable(input_options, Arc::clone(&cancelled), parser_bytes) {
+        match InputSearcher::cancellable(input_options, Arc::clone(&cancelled), workspace) {
             Ok(searcher) => searcher,
             Err(error) => {
                 for job in jobs {

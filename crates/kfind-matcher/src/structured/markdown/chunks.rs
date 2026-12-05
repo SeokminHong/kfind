@@ -365,23 +365,31 @@ pub(in super::super) fn independent_blocks(
     blocks(source, is_independent_line)
 }
 
-pub(super) fn blocks_with_references(
-    source: &str,
-) -> Option<(impl Iterator<Item = Range<usize>> + '_, String)> {
+pub(super) fn blocks_with_references(source: &str, workspace: usize) -> Option<ReferenceBlocks> {
     if source.len() <= TARGET_BLOCK_BYTES {
         return None;
     }
-    let (ranges, definitions) = distributed_references(source)?;
-    let ranges = ranges.into_iter().flat_map(|range| {
-        block_ranges(&source[range.clone()])
-            .map(move |block| range.start + block.start..range.start + block.end)
-    });
-    Some((ranges, definitions))
+    distributed_references(source, workspace)
 }
 
-fn distributed_references(source: &str) -> Option<(Vec<Range<usize>>, String)> {
-    let mut content = Vec::new();
-    let mut definitions = String::new();
+pub(super) struct ReferenceBlocks {
+    ranges: Vec<Range<usize>>,
+    pub(super) definitions: String,
+    pub(super) remaining: usize,
+}
+
+impl ReferenceBlocks {
+    pub(super) fn ranges<'a>(&'a self, source: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
+        self.ranges.iter().flat_map(|range| {
+            block_ranges(&source[range.clone()])
+                .map(move |block| range.start + block.start..range.start + block.end)
+        })
+    }
+}
+
+fn distributed_references(source: &str, mut remaining: usize) -> Option<ReferenceBlocks> {
+    let mut groups = 0;
+    let mut definition_bytes = 0;
     let mut offset = 0;
     let mut start = 0;
     let mut after_blank = true;
@@ -396,11 +404,17 @@ fn distributed_references(source: &str) -> Option<(Vec<Range<usize>>, String)> {
                     return None;
                 }
                 if start < offset {
-                    content.push(start..offset);
+                    groups += 1;
                 }
             }
-            definitions.push_str(line);
-            definitions.push('\n');
+            remaining = remaining.checked_sub(
+                super::parser_cost(line)
+                    + super::SOURCE_BYTE_COST
+                    + super::STRUCTURAL_BYTE_COST
+                    + line.len()
+                    + 1,
+            )?;
+            definition_bytes += line.len() + 1;
             start = offset + physical.len();
         } else if (in_definition && !blank) || !is_independent_reference_line(line) {
             return None;
@@ -409,13 +423,37 @@ fn distributed_references(source: &str) -> Option<(Vec<Range<usize>>, String)> {
         after_blank = blank;
         in_definition = definition;
     }
-    if definitions.is_empty() {
+    if definition_bytes == 0 {
         return None;
+    }
+    if start < offset {
+        groups += 1;
+    }
+    remaining = remaining.checked_sub(groups * std::mem::size_of::<Range<usize>>())?;
+    let mut definitions = String::with_capacity(definition_bytes);
+    let mut content = Vec::with_capacity(groups);
+    let mut start = 0;
+    let mut offset = 0;
+    for physical in source.split_inclusive('\n') {
+        let line = physical.trim_end_matches(['\r', '\n']);
+        if is_reference_definition(line) {
+            if start < offset {
+                content.push(start..offset);
+            }
+            definitions.push_str(line);
+            definitions.push('\n');
+            start = offset + physical.len();
+        }
+        offset += physical.len();
     }
     if start < offset {
         content.push(start..offset);
     }
-    Some((content, definitions))
+    Some(ReferenceBlocks {
+        ranges: content,
+        definitions,
+        remaining,
+    })
 }
 
 fn blocks(
@@ -557,15 +595,19 @@ mod tests {
         let line = "**사용자**의 [입력][entry]을 검증**했다**.\n";
         let content = line.repeat(1_500);
         let source = format!("{content}\n[entry]: /first\n\n{line}\n[ENTRY]: /second\n");
-        let (ranges, definitions) = blocks_with_references(&source).unwrap();
-        assert_eq!(definitions, "[entry]: /first\n[ENTRY]: /second\n");
-        let parts = ranges.map(|range| &source[range]).collect::<String>();
+        let blocks = blocks_with_references(&source, 16 * 1024).unwrap();
+        assert!(blocks_with_references(&source, 256).is_none());
+        assert_eq!(blocks.definitions, "[entry]: /first\n[ENTRY]: /second\n");
+        let parts = blocks
+            .ranges(&source)
+            .map(|range| &source[range])
+            .collect::<String>();
         assert_eq!(parts.lines().filter(|body| !body.is_empty()).count(), 1_501);
 
         let ambiguous = format!("{content}[entry]: /first\n\n{line}");
-        assert!(blocks_with_references(&ambiguous).is_none());
+        assert!(blocks_with_references(&ambiguous, 16 * 1024).is_none());
         let continuation = format!("{content}\n[entry]: /first\n  \"Title\"\n\n{line}");
-        assert!(blocks_with_references(&continuation).is_none());
+        assert!(blocks_with_references(&continuation, 16 * 1024).is_none());
     }
 
     #[test]

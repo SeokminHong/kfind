@@ -165,6 +165,7 @@ pub(super) fn visit<B>(
     format: InputFormat,
     complete_source: bool,
     line_local: bool,
+    workspace: Option<(usize, &crate::SearchDiagnostics)>,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     if complete_source
@@ -181,6 +182,7 @@ pub(super) fn visit<B>(
                 format,
                 true,
                 line_local,
+                workspace,
                 |mut region| {
                     region.shift_source(range.start);
                     visit(region)
@@ -189,7 +191,14 @@ pub(super) fn visit<B>(
         }
         return ControlFlow::Continue(());
     }
-    visit_regions(source, format, complete_source, line_local, visit)
+    visit_regions(
+        source,
+        format,
+        complete_source,
+        line_local,
+        workspace,
+        visit,
+    )
 }
 
 fn visit_regions<B>(
@@ -197,9 +206,10 @@ fn visit_regions<B>(
     format: InputFormat,
     complete_source: bool,
     line_local: bool,
+    workspace: Option<(usize, &crate::SearchDiagnostics)>,
     mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    let mut region = CommentRegion::new(source, format, line_local);
+    let mut region = CommentRegion::new(source, format, line_local, workspace);
     let mut previous = None;
     let mut lexer = Comments::new(source, format);
     while let Some(comment) = lexer.next() {
@@ -264,7 +274,7 @@ fn append_body<B>(
     source: &str,
     range: Range<usize>,
     block: bool,
-    region: &mut CommentRegion<'_>,
+    region: &mut CommentRegion<'_, '_>,
     visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     const TARGET_BYTES: usize = 64 * 1024;
@@ -334,26 +344,55 @@ fn comment_line_content(line: &str, block_margin: bool, markdown: bool) -> &str 
     trimmed
 }
 
-struct CommentRegion<'a> {
+struct CommentRegion<'a, 'limits> {
     builder: RegionBuilder<'a>,
     ranges: Vec<Range<usize>>,
     has_markdown: bool,
     markdown_enabled: bool,
     line_local: bool,
+    workspace: Option<(usize, &'limits crate::SearchDiagnostics)>,
+    reserved: usize,
+    exhausted: bool,
 }
 
-impl<'a> CommentRegion<'a> {
-    fn new(source: &'a str, format: InputFormat, line_local: bool) -> Self {
+impl<'a, 'limits> CommentRegion<'a, 'limits> {
+    fn new(
+        source: &'a str,
+        format: InputFormat,
+        line_local: bool,
+        workspace: Option<(usize, &'limits crate::SearchDiagnostics)>,
+    ) -> Self {
         Self {
             builder: RegionBuilder::new(source),
             ranges: Vec::new(),
             has_markdown: false,
             markdown_enabled: format != InputFormat::SqlComments,
             line_local,
+            workspace,
+            reserved: 0,
+            exhausted: false,
         }
     }
 
     fn push(&mut self, range: Range<usize>) {
+        if self.exhausted {
+            return;
+        }
+        if let Some((workspace, diagnostics)) = self.workspace {
+            // The outer projection remains live while the inner parser and mapping run.
+            let cost = markdown::parser_cost(self.builder.slice(range.clone()))
+                .saturating_mul(2)
+                .saturating_add(4 * size_of::<super::SourceMapping>());
+            let reserved = self.reserved.saturating_add(cost);
+            if reserved > workspace {
+                self.ranges = Vec::new();
+                self.has_markdown = false;
+                self.exhausted = true;
+                diagnostics.record_presentation_limit();
+                return;
+            }
+            self.reserved = reserved;
+        }
         if self.markdown_enabled && !self.has_markdown {
             let text = self
                 .builder
@@ -376,6 +415,10 @@ impl<'a> CommentRegion<'a> {
         &mut self,
         visit: &mut impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
+        self.reserved = 0;
+        if std::mem::take(&mut self.exhausted) {
+            return ControlFlow::Continue(());
+        }
         if std::mem::take(&mut self.has_markdown) {
             for range in self.ranges.drain(..) {
                 let text = self
@@ -385,9 +428,16 @@ impl<'a> CommentRegion<'a> {
                 self.builder.verbatim(range.end - text.len()..range.end);
             }
             self.builder.flush(&mut |body| {
-                markdown::visit_regions(body.text(), self.line_local, false, &mut |region| {
-                    visit(body.compose(region))
-                })
+                let workspace = self
+                    .workspace
+                    .map_or(markdown::DEFAULT_PARSER_WORKSPACE, |(bytes, _)| bytes / 2);
+                markdown::visit_regions(
+                    body.text(),
+                    self.line_local,
+                    false,
+                    workspace,
+                    &mut |region| visit(body.compose(region)),
+                )
             })
         } else if self.markdown_enabled {
             let mut sentence = SentenceText::default();
