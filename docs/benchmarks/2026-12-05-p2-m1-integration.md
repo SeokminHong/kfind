@@ -136,3 +136,28 @@ Native 파일 검색 계층에 적용됩니다. 사이트 SEO 검사에서 67개
 통과했고, Chrome 미리보기에서 한국어·영어 아키텍처 문단과 Playground 검색 결과를 확인했습니다.
 [지역 비교](assets/2026-12-05-p2-m1/committed-locality.json) ·
 [자연 교정](assets/2026-12-05-p2-m1/committed-natural.json)
+
+### 공통 레코드 후보의 반환 검증
+
+| 입력 | 반환 검증 |
+| --- | --- |
+| 복합 Markdown | 파일, stdin, 형식 힌트 유무를 달리한 Node WASM에서 46,001개. 전체 UTF-8 좌표와 원문 조각 해시 `25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc` 일치 |
+| 단일 물리 행 | Raw와 Auto에서 1,000,001개. 일반 텍스트와 설명의 전체 해시가 기존 관측과 같고 JSON Lines의 모든 atom 위치가 기대 좌표와 일치 |
+| 8 MiB 밀집 Raw Precise | 116,508개 구, 233,016개 atom. `verification-limit`과 종료 2, 인코딩 필드를 확인한 상세 JSON 전체 해시 일치. 후보 RSS 중앙값 84.61 MiB |
+| 4 MiB 밀집 Fuzzy+Precise | Auto 689,580,999바이트와 Text 459,617,862바이트의 전체 상세 JSON 결과 및 종료 상태 일치. 후보 RSS 각각 112.72·101.77 MiB |
+| 16·64 MiB 링크 | Text의 표시 텍스트 1건과 목적지 0건, Auto의 목적지 Raw 결과 1건. 상태 및 종료 코드 일치 |
+
+[복합 Markdown](assets/2026-12-05-p2-m1/next-reference-regions.json) ·
+[단일 행 열거](assets/2026-12-05-p2-m1/next-enumeration.json) ·
+[밀집 Precise](assets/2026-12-05-p2-m1/next-precise.json) ·
+[Auto·Text 상세 JSON](assets/2026-12-05-p2-m1/next-detail.jsonl) ·
+[링크](assets/2026-12-05-p2-m1/next-links.jsonl)
+
+같은 Native 빌드에서 UTF-8 1 MiB 위키 입력의 Smart·Literal 16조건을 예열 1회,
+교대 5회로 비교했습니다. 모든 조건의 결과와 상태가 일치했습니다. Smart 전체 시간
+중앙값은 평문 Raw에서 −0.67%~+4.07%, 평문 Auto에서 −1.96%~−0.47%,
+Markdown Auto에서 −1.80%~+0.06%였습니다. 단일 행 Literal의 네 조건에서는
+11.04%~18.08% 비용이 증가했습니다. 256 MiB 여러 줄 Raw Literal은 같은 256건과
+종료 0을 반환했으며 기준 51.49 ms, 후보 62.58 ms, 후보 RSS 8.58 MiB였습니다.
+[일반 UTF-8 검색](assets/2026-12-05-p2-m1/next-smart-cli.jsonl) ·
+[256 MiB 여러 줄 Literal](assets/2026-12-05-p2-m1/next-literal256.jsonl)
