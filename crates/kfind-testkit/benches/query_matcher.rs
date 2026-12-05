@@ -221,8 +221,7 @@ fn matcher_scan(criterion: &mut Criterion) {
     ));
     let input_searcher_line =
         format!("{}\n", "가나".repeat(INPUT_SEARCHER_PHRASE_REPETITIONS)).into_bytes();
-    let mut input_searcher =
-        InputSearcher::new(InputOptions::default()).expect("input searcher must build");
+    let mut input_searcher = InputSearcher::new(InputOptions::default());
     let result = input_searcher
         .search_reader(
             &input_searcher_matcher,
@@ -250,8 +249,7 @@ fn matcher_scan(criterion: &mut Criterion) {
     let mut summary_input_searcher = InputSearcher::new(InputOptions {
         capture_records: false,
         ..InputOptions::default()
-    })
-    .expect("summary input searcher must build");
+    });
     let summary = summary_input_searcher
         .search_reader(
             &input_searcher_matcher,

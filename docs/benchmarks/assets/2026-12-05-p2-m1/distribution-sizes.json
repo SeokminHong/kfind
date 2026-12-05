@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "runtime": {
+    "node": "v26.11.1",
+    "zlib": "1.2.12",
+    "brotli": "1.2.0"
+  },
+  "artifacts": [
+    {
+      "artifact": "Native CLI",
+      "revision": "273dc9023f85cb2d36da6ed3f8664aa171618e3c",
+      "original": {
+        "bytes": 14387680,
+        "sha256": "d2269fb4384313bb824f02b9aeb4c8e48e739edf3dc1bd1c4b3d1ed4d68922c9"
+      },
+      "gzip_9": {
+        "bytes": 4514503,
+        "sha256": "1b4ecc54b7dd7817a654c8843c7b19e31ce1b1795d7e4d4a121090069d74b394"
+      },
+      "brotli_6": {
+        "bytes": 3512920,
+        "sha256": "b66ecd0a6f3a1c9f5b51202262c2eadde06a526fe565ec13f2e3435e2d2d6258"
+      }
+    },
+    {
+      "artifact": "Native CLI",
+      "revision": "8d1342bee48e27d17dd576c4ab4ed7531e000a5b",
+      "integration_revision": "8df91f27a70816d046b1fb79cfac4bb6ba32254f",
+      "original": {
+        "bytes": 14406656,
+        "sha256": "192b2f56405d38c3156d1d1e48576c01a83b56a5ed74b02c4fba4f53fd7ef3f6"
+      },
+      "gzip_9": {
+        "bytes": 4513478,
+        "sha256": "490585ab5f144b6bb9fc907d989d5904febef02f43213344e07b5bcaf57b71e4"
+      },
+      "brotli_6": {
+        "bytes": 3519250,
+        "sha256": "554f7772a290456b652f68c676e0ab2d718bab246dbdbdfd5b6ed24efdbc8b8f"
+      }
+    },
+    {
+      "artifact": "npm WASM",
+      "revision": "273dc9023f85cb2d36da6ed3f8664aa171618e3c",
+      "reused_by": "8d1342bee48e27d17dd576c4ab4ed7531e000a5b",
+      "original": {
+        "bytes": 3971209,
+        "sha256": "70531ce5624d9ce321d45b4c88699c93da80aaff02e76a20c61f5093f508404d"
+      },
+      "gzip_9": {
+        "bytes": 1313268,
+        "sha256": "4ae14cd74210f495e78b901ca0183ed9fb67482570a0f8a2ea210500a9aaa92a"
+      },
+      "brotli_6": {
+        "bytes": 1086455,
+        "sha256": "eb8761b2af0d9e439fbabe94aeaddacb612d7fa90b73d599bcba848e4e18f4df"
+      }
+    }
+  ]
+}

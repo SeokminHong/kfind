@@ -1,15 +1,27 @@
+import canonicalF1 from '../../../../../docs/benchmarks/assets/2026-12-05-p2-m1/integrated-quality/canonical-f1.svg';
+
 <Eyebrow>Benchmarks · comparisons</Eyebrow>
 
 # External analyzer comparisons
 
 ## Source alignment [#alignment]
 
-The evaluation finds tokens whose lemma and POS match the query in the output of Kiwi, Lindera, MeCab-ko, KOMORAN, and Garu. Adapters convert each analyzer's source coordinates and normalization. [Comparison settings and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)
+The evaluation finds tokens whose lemma and POS match the query in the output of Kiwi, Lindera, MeCab-ko, KOMORAN, Garu, kuromoji-ko, and MeCab-ko Rust. Adapters convert each analyzer's source coordinates and normalization. [Comparison settings and raw observations](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-external.md)
 
 ## Quality comparison [#quality]
 
 [Canonical](/benchmarks#canonical-quality), [Query Matrix](/benchmarks#query-matrix-quality), and [Robust](/benchmarks#robust-quality) report confusion matrices, precision, recall, and F1 for the same queries and sources. They score overlap with labeled spans. A separate intent evaluation checks complete annotated span sets.
 
+<img
+  src={canonicalF1}
+  width="820"
+  height="589"
+  style={{ width: '100%', maxWidth: 792, height: 'auto' }}
+  alt="Raw and contract-adjusted F1 for kfind policies and external analyzers on 1,000 Canonical queries"
+/>
+
+[Fixed evaluation and quality by genre](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/assets/2026-12-05-p2-m1/integrated-quality/quality-tables.md)
+
 ## Cost comparison [#cost]
 
-[Performance measurements](/benchmarks/performance) cover total process time, initialization, preparation and first queries, repeat latency, and memory. Source preprocessing and span projection for external analyzers are separate stages in the [integration report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md).
+[Performance measurements](/benchmarks/performance) cover total process time, initialization, preparation and first queries, repeat latency, and memory. The [evaluation report](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md) records source preprocessing and span projection for external analyzers as separate stages.

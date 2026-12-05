@@ -70,7 +70,14 @@ npm exec -- kfind 'v:걷다|n:사용자' src
 경로가 없으면 TTY에서는 현재 디렉터리를, pipe에서는 표준 입력을 검색합니다.
 `--exact`, `--broad`, `--derived`, `--max-gap`,
 `--literal`, `--fuzzy`, `--precise`, `--text`, `--comments`, `--raw`, `--json`을 사용할 수
-있습니다. npm CLI는 UTF-8 파일을 재귀 순회하고 검색 정책에 필요한 패키지 리소스를 사용합니다.
+있습니다. npm CLI는 파일을 재귀 순회하고 검색 정책에 필요한 패키지 리소스를 사용합니다.
+파일과 stdin에 `--encoding auto|utf-8|utf-16le|utf-16be|cp949`를 지정할 수 있으며,
+`euc-kr`와 `windows-949`는 `cp949`의 별칭입니다. 기본 `auto`는 BOM과 첫 비 ASCII 문자를
+판별하고 UTF-8을 우선합니다. 긴 ASCII 접두부 뒤의 CP949 한글도 판별합니다.
+첫 두 바이트가 UTF-8 문자와 CP949 한글 양쪽에 유효하면 최대 8 KiB 접두부로 판별합니다.
+모호한 레거시 문장 부호로 시작하는 파일은 인코딩을 명시합니다. 잘못된 바이트는 입력 오류입니다.
+JSON의 `inputEncoding`은 선택한 입력 인코딩이며 `offsetUnit`은 `utf16-code-units`입니다.
+범위는 BOM을 제외하고 CRLF를 보존한 디코딩된 원문을 기준으로 합니다. 출력은 UTF-8입니다.
 형태 검색은 같은 한글의 NFC와 NFD 표기를 함께 찾습니다.
 
 `--literal`은 공백과 기호를 포함한 질의 인수 전체를 원문 부분 문자열로 찾습니다.

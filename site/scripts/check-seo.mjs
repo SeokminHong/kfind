@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { englishTranslation } from '../src/app/translations.en.ts';
@@ -540,7 +540,11 @@ async function main() {
   const clientPaths = await readdir(clientDirectory, { recursive: true });
   const htmlFiles = clientPaths
     .filter((path) => path.endsWith('.html'))
-    .map((path) => relative(clientDirectory, join(clientDirectory, path)))
+    .map((path) =>
+      relative(clientDirectory, join(clientDirectory, path))
+        .split(sep)
+        .join('/'),
+    )
     .sort();
   const expectedHtmlFiles = [
     '404.html',
@@ -553,7 +557,9 @@ async function main() {
         ? join('_i18n', 'en', 'index.html')
         : join('_i18n', 'en', `${path.slice(1)}.html`),
     ),
-  ].sort();
+  ]
+    .map((path) => path.split(sep).join('/'))
+    .sort();
   assertEqual(
     JSON.stringify(htmlFiles),
     JSON.stringify(expectedHtmlFiles),

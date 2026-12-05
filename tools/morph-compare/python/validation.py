@@ -40,7 +40,9 @@ def validate_split_isolation(
 ) -> None:
     def sentence_ids(cases: Iterable[dict[str, object]]) -> dict[str, str]:
         return {
-            " ".join(unicodedata.normalize("NFC", str(case["text"])).split()): str(case["id"])
+            " ".join(unicodedata.normalize("NFC", str(case["text"])).split()): str(
+                case["id"]
+            )
             for case in cases
         }
 
@@ -70,7 +72,7 @@ def select_smoke_cases(
 
 
 def write_cases(path: Path, cases: list[dict[str, object]]) -> None:
-    with path.open("w", encoding="utf-8") as fixture_file:
+    with path.open("w", encoding="utf-8", newline="\n") as fixture_file:
         for case in cases:
             fixture_file.write(
                 json.dumps(case, ensure_ascii=False, sort_keys=True) + "\n"
@@ -98,6 +100,7 @@ def smoke_metadata(
         if key in development_metadata:
             metadata[key] = development_metadata[key]
     return metadata
+
 
 def validate_fixture_identity(
     cases_path: Path, cases: list[dict[str, object]], metadata: dict[str, object]
@@ -245,10 +248,7 @@ def validate_query_matrix_dataset(
     if not isinstance(review_metadata, dict):
         raise ValueError("query matrix has no contract review metadata")
     expected_review = contract_case_summary(cases)
-    if any(
-        review_metadata.get(key) != value
-        for key, value in expected_review.items()
-    ):
+    if any(review_metadata.get(key) != value for key, value in expected_review.items()):
         raise ValueError("query matrix contract review metadata differs from cases")
     if not isinstance(review_metadata.get("registry_sha256"), str):
         raise ValueError("query matrix has no contract review registry SHA-256")
@@ -291,10 +291,12 @@ def validate_query_matrix_dataset(
             raise ValueError(f"query matrix group {group_id} has invalid present slots")
         if [case["matrix_slot"] for case in absent] != expected_absent_slots:
             raise ValueError(f"query matrix group {group_id} has invalid absent slots")
-        if {
-            str(case["paired_positive_id"]) for case in absent
-        } != {str(case["id"]) for case in present}:
-            raise ValueError(f"query matrix group {group_id} has invalid positive pairs")
+        if {str(case["paired_positive_id"]) for case in absent} != {
+            str(case["id"]) for case in present
+        }:
+            raise ValueError(
+                f"query matrix group {group_id} has invalid positive pairs"
+            )
         if any(case["paired_positive_id"] is not None for case in present):
             raise ValueError("query matrix positive cannot reference a paired positive")
         if any(case["canonical_positive_id"] is not None for case in absent):
@@ -316,12 +318,8 @@ def validate_query_matrix_dataset(
             ):
                 raise ValueError(f"query matrix group {group_id} repeats a query")
         else:
-            present_pairs = {
-                (str(case["query"]), str(case["pos"])) for case in present
-            }
-            absent_pairs = [
-                (str(case["query"]), str(case["pos"])) for case in absent
-            ]
+            present_pairs = {(str(case["query"]), str(case["pos"])) for case in present}
+            absent_pairs = [(str(case["query"]), str(case["pos"])) for case in absent]
             if len(absent_pairs) != len(set(absent_pairs)) or present_pairs & set(
                 absent_pairs
             ):

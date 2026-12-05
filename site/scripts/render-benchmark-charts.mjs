@@ -55,24 +55,14 @@ for (const [theme, palette] of Object.entries(themes)) {
       );
     };
 
-    const publicComparators = [
-      'native-inflection-smart',
-      'native-exploratory',
-      'native-frame',
-      'kiwi-scan',
-      'mecab-ko-scan',
-      'komoran-scan',
-      'garu-scan',
-      'lindera-scan',
-    ];
-    const finalCanonical = publicComparators.map((adapter) =>
+    const finalCanonical = integration.comparators.map((adapter) =>
       integration.workloads.canonical.find((row) => row.adapter === adapter),
     );
     save(
       'integration-canonical',
       70 + finalCanonical.length * 28,
       bars(
-        finalCanonical.map(({ adapter }) => labels.integration[adapter]),
+        finalCanonical.map(({ adapter }) => integration.labels[adapter]),
         [
           {
             name: modes[0],

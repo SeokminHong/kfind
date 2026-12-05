@@ -10,7 +10,7 @@ const STAGING_LIMIT: usize = 2 * SOURCE_CHUNK_BYTES;
 
 /// Decoded source bytes for one output record.
 #[derive(Clone, Debug)]
-pub struct RecordSource(Storage);
+pub struct RecordSource(Storage, Option<&'static str>);
 
 #[derive(Clone, Debug)]
 enum Storage {
@@ -34,7 +34,7 @@ impl Eq for RecordSource {}
 
 impl From<Vec<u8>> for RecordSource {
     fn from(bytes: Vec<u8>) -> Self {
-        Self(Storage::Memory(Arc::new(bytes)))
+        Self(Storage::Memory(Arc::new(bytes)), None)
     }
 }
 
@@ -45,12 +45,18 @@ pub(super) struct SourceStore {
     file_start: usize,
     start: usize,
     end: usize,
+    input_encoding: Option<&'static str>,
 }
 
 impl SourceStore {
+    pub(in crate::input) fn set_encoding(&mut self, encoding: Option<&'static str>) {
+        self.input_encoding = Some(encoding.unwrap_or("undetermined-ascii"));
+    }
+
+    #[cfg(test)]
     pub(super) fn capture(&mut self, bytes: &[u8]) -> io::Result<RecordSource> {
         if bytes.len() <= SOURCE_CHUNK_BYTES {
-            return Ok(bytes.to_vec().into());
+            return Ok(RecordSource::from(bytes.to_vec()).with_encoding(self.input_encoding));
         }
         let start = self.end;
         self.append_file(bytes)?;
@@ -94,15 +100,19 @@ impl SourceStore {
     pub(super) fn range(&self, range: Range<usize>) -> RecordSource {
         assert!(range.start >= self.start && range.end <= self.end);
         if let Some(file) = &self.file {
-            RecordSource(Storage::Temporary {
-                file: Arc::clone(file),
-                start: (range.start - self.file_start) as u64,
-                len: range.len(),
-            })
+            RecordSource(
+                Storage::Temporary {
+                    file: Arc::clone(file),
+                    start: (range.start - self.file_start) as u64,
+                    len: range.len(),
+                },
+                self.input_encoding,
+            )
         } else {
-            self.inline[range.start - self.start..range.end - self.start]
-                .to_vec()
-                .into()
+            RecordSource::from(
+                self.inline[range.start - self.start..range.end - self.start].to_vec(),
+            )
+            .with_encoding(self.input_encoding)
         }
     }
 
@@ -175,15 +185,29 @@ impl RecordFile {
     /// References a range already written to this file.
     #[must_use]
     pub fn range(&self, start: u64, len: usize) -> RecordSource {
-        RecordSource(Storage::Temporary {
-            file: Arc::clone(&self.0),
-            start,
-            len,
-        })
+        RecordSource(
+            Storage::Temporary {
+                file: Arc::clone(&self.0),
+                start,
+                len,
+            },
+            None,
+        )
     }
 }
 
 impl RecordSource {
+    /// Encoding selected while the source record was decoded.
+    #[must_use]
+    pub fn input_encoding(&self) -> Option<&'static str> {
+        self.1
+    }
+
+    fn with_encoding(mut self, encoding: Option<&'static str>) -> Self {
+        self.1 = encoding;
+        self
+    }
+
     #[must_use]
     pub fn len(&self) -> usize {
         match &self.0 {
@@ -213,6 +237,18 @@ impl RecordSource {
                 read_at(file, *start + range.start as u64, &mut bytes)?;
                 Ok(Cow::Owned(bytes))
             }
+        }
+    }
+
+    pub(super) fn read_into(&self, at: usize, buffer: &mut [u8]) -> io::Result<()> {
+        let range = at..at + buffer.len();
+        self.check(&range)?;
+        match &self.0 {
+            Storage::Memory(bytes) => {
+                buffer.copy_from_slice(&bytes[range]);
+                Ok(())
+            }
+            Storage::Temporary { file, start, .. } => read_at(file, *start + at as u64, buffer),
         }
     }
 

@@ -1,0 +1,3259 @@
+{
+  "input": "docs/benchmarks/assets/2026-12-05-p2-windows/8df91f27/encoding.json",
+  "percentile_method": "nearest-rank",
+  "samples": 5,
+  "rows": [
+    {
+      "mib": 1,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 17.2354,
+            "median": 17.709,
+            "p95": 18.5096,
+            "p99": 18.5096,
+            "max": 18.5096
+          },
+          "first_output_ms": {
+            "min": 15.5866,
+            "median": 16.0054,
+            "p95": 17.0503,
+            "p99": 17.0503,
+            "max": 17.0503
+          },
+          "peak_rss_mib": {
+            "min": 10.65625,
+            "median": 10.6640625,
+            "p95": 10.69140625,
+            "p99": 10.69140625,
+            "max": 10.69140625
+          },
+          "decoded_mib_per_second": 56.46835465872535
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 15.7503,
+            "median": 16.2586,
+            "p95": 16.7812,
+            "p99": 16.7812,
+            "max": 16.7812
+          },
+          "first_output_ms": {
+            "min": 14.2181,
+            "median": 14.3621,
+            "p95": 14.7526,
+            "p99": 14.7526,
+            "max": 14.7526
+          },
+          "peak_rss_mib": {
+            "min": 10.6171875,
+            "median": 10.62109375,
+            "p95": 10.6484375,
+            "p99": 10.6484375,
+            "max": 10.6484375
+          },
+          "decoded_mib_per_second": 61.50579340480528
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 81.6924,
+            "median": 83.2669,
+            "p95": 84.5855,
+            "p99": 84.5855,
+            "max": 84.5855
+          },
+          "first_output_ms": {
+            "min": 77.9082,
+            "median": 79.7369,
+            "p95": 80.9404,
+            "p99": 80.9404,
+            "max": 80.9404
+          },
+          "peak_rss_mib": {
+            "min": 63.02734375,
+            "median": 63.078125,
+            "p95": 63.125,
+            "p99": 63.125,
+            "max": 63.125
+          },
+          "decoded_mib_per_second": 12.009551125974031
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 82.7217,
+            "median": 84.6151,
+            "p95": 86.2424,
+            "p99": 86.2424,
+            "max": 86.2424
+          },
+          "first_output_ms": {
+            "min": 78.7154,
+            "median": 80.8485,
+            "p95": 82.4318,
+            "p99": 82.4318,
+            "max": 82.4318
+          },
+          "peak_rss_mib": {
+            "min": 62.2734375,
+            "median": 62.39453125,
+            "p95": 62.49609375,
+            "p99": 62.49609375,
+            "max": 62.49609375
+          },
+          "decoded_mib_per_second": 11.818199028912892
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 64.2266,
+            "median": 65.0612,
+            "p95": 67.0852,
+            "p99": 67.0852,
+            "max": 67.0852
+          },
+          "first_output_ms": {
+            "min": 60.9371,
+            "median": 61.6522,
+            "p95": 63.5176,
+            "p99": 63.5176,
+            "max": 63.5176
+          },
+          "peak_rss_mib": {
+            "min": 60.84375,
+            "median": 60.87890625,
+            "p95": 60.94921875,
+            "p99": 60.94921875,
+            "max": 60.94921875
+          },
+          "decoded_mib_per_second": 15.370114486842652
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 62.9444,
+            "median": 64.2043,
+            "p95": 65.7797,
+            "p99": 65.7797,
+            "max": 65.7797
+          },
+          "first_output_ms": {
+            "min": 59.0316,
+            "median": 59.8562,
+            "p95": 62.3569,
+            "p99": 62.3569,
+            "max": 62.3569
+          },
+          "peak_rss_mib": {
+            "min": 60.9296875,
+            "median": 60.99609375,
+            "p95": 61.01953125,
+            "p99": 61.01953125,
+            "max": 61.01953125
+          },
+          "decoded_mib_per_second": 15.575251075883813
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 18.6445,
+            "median": 19.1381,
+            "p95": 19.4391,
+            "p99": 19.4391,
+            "max": 19.4391
+          },
+          "first_output_ms": {
+            "min": 16.9681,
+            "median": 17.228,
+            "p95": 17.7786,
+            "p99": 17.7786,
+            "max": 17.7786
+          },
+          "peak_rss_mib": {
+            "min": 10.6796875,
+            "median": 10.6875,
+            "p95": 10.73046875,
+            "p99": 10.73046875,
+            "max": 10.73046875
+          },
+          "decoded_mib_per_second": 52.251691267752136
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 15.5821,
+            "median": 15.9134,
+            "p95": 16.8008,
+            "p99": 16.8008,
+            "max": 16.8008
+          },
+          "first_output_ms": {
+            "min": 13.7473,
+            "median": 14.0453,
+            "p95": 14.9567,
+            "p99": 14.9567,
+            "max": 14.9567
+          },
+          "peak_rss_mib": {
+            "min": 10.609375,
+            "median": 10.61328125,
+            "p95": 10.6953125,
+            "p99": 10.6953125,
+            "max": 10.6953125
+          },
+          "decoded_mib_per_second": 62.8400023031764
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 78.3721,
+            "median": 81.658,
+            "p95": 83.3841,
+            "p99": 83.3841,
+            "max": 83.3841
+          },
+          "first_output_ms": {
+            "min": 75.0582,
+            "median": 78.0048,
+            "p95": 79.6518,
+            "p99": 79.6518,
+            "max": 79.6518
+          },
+          "peak_rss_mib": {
+            "min": 63.08203125,
+            "median": 63.09375,
+            "p95": 63.15234375,
+            "p99": 63.15234375,
+            "max": 63.15234375
+          },
+          "decoded_mib_per_second": 12.246174197890804
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 81.0983,
+            "median": 85.3485,
+            "p95": 86.0455,
+            "p99": 86.0455,
+            "max": 86.0455
+          },
+          "first_output_ms": {
+            "min": 77.1636,
+            "median": 81.3395,
+            "p95": 82.4617,
+            "p99": 82.4617,
+            "max": 82.4617
+          },
+          "peak_rss_mib": {
+            "min": 62.30078125,
+            "median": 62.35546875,
+            "p95": 62.421875,
+            "p99": 62.421875,
+            "max": 62.421875
+          },
+          "decoded_mib_per_second": 11.716645197646908
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 64.1546,
+            "median": 66.02,
+            "p95": 66.7796,
+            "p99": 66.7796,
+            "max": 66.7796
+          },
+          "first_output_ms": {
+            "min": 60.5276,
+            "median": 62.1493,
+            "p95": 63.2178,
+            "p99": 63.2178,
+            "max": 63.2178
+          },
+          "peak_rss_mib": {
+            "min": 60.8515625,
+            "median": 60.96875,
+            "p95": 61,
+            "p99": 61,
+            "max": 61
+          },
+          "decoded_mib_per_second": 15.146896283722619
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 62.0087,
+            "median": 64.1091,
+            "p95": 66.1059,
+            "p99": 66.1059,
+            "max": 66.1059
+          },
+          "first_output_ms": {
+            "min": 58.7417,
+            "median": 60.4733,
+            "p95": 62.5747,
+            "p99": 62.5747,
+            "max": 62.5747
+          },
+          "peak_rss_mib": {
+            "min": 60.8828125,
+            "median": 60.99609375,
+            "p95": 61.0859375,
+            "p99": 61.0859375,
+            "max": 61.0859375
+          },
+          "decoded_mib_per_second": 15.598379834553397
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 18.2263,
+            "median": 18.6491,
+            "p95": 20.1613,
+            "p99": 20.1613,
+            "max": 20.1613
+          },
+          "first_output_ms": {
+            "min": 16.7389,
+            "median": 16.7896,
+            "p95": 18.503,
+            "p99": 18.503,
+            "max": 18.503
+          },
+          "peak_rss_mib": {
+            "min": 10.7109375,
+            "median": 10.7421875,
+            "p95": 10.765625,
+            "p99": 10.765625,
+            "max": 10.765625
+          },
+          "decoded_mib_per_second": 53.621788324979065
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 16.9524,
+            "median": 16.9824,
+            "p95": 17.1936,
+            "p99": 17.1936,
+            "max": 17.1936
+          },
+          "first_output_ms": {
+            "min": 15.0066,
+            "median": 15.4314,
+            "p95": 15.5724,
+            "p99": 15.5724,
+            "max": 15.5724
+          },
+          "peak_rss_mib": {
+            "min": 10.66015625,
+            "median": 10.6640625,
+            "p95": 10.6875,
+            "p99": 10.6875,
+            "max": 10.6875
+          },
+          "decoded_mib_per_second": 58.88437986688379
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 78.5507,
+            "median": 81.3422,
+            "p95": 82.2757,
+            "p99": 82.2757,
+            "max": 82.2757
+          },
+          "first_output_ms": {
+            "min": 75.1956,
+            "median": 78.2068,
+            "p95": 78.6698,
+            "p99": 78.6698,
+            "max": 78.6698
+          },
+          "peak_rss_mib": {
+            "min": 63.109375,
+            "median": 63.234375,
+            "p95": 63.27734375,
+            "p99": 63.27734375,
+            "max": 63.27734375
+          },
+          "decoded_mib_per_second": 12.293718299374337
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 82.9135,
+            "median": 85.4376,
+            "p95": 87.4621,
+            "p99": 87.4621,
+            "max": 87.4621
+          },
+          "first_output_ms": {
+            "min": 79.3849,
+            "median": 81.5346,
+            "p95": 83.7607,
+            "p99": 83.7607,
+            "max": 83.7607
+          },
+          "peak_rss_mib": {
+            "min": 62.453125,
+            "median": 62.4765625,
+            "p95": 62.52734375,
+            "p99": 62.52734375,
+            "max": 62.52734375
+          },
+          "decoded_mib_per_second": 11.70442630237
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 63.2896,
+            "median": 66.5112,
+            "p95": 68.887,
+            "p99": 68.887,
+            "max": 68.887
+          },
+          "first_output_ms": {
+            "min": 59.5589,
+            "median": 62.5794,
+            "p95": 65.2972,
+            "p99": 65.2972,
+            "max": 65.2972
+          },
+          "peak_rss_mib": {
+            "min": 60.83203125,
+            "median": 60.91796875,
+            "p95": 60.9921875,
+            "p99": 60.9921875,
+            "max": 60.9921875
+          },
+          "decoded_mib_per_second": 15.035033086929225
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 62.1543,
+            "median": 62.7298,
+            "p95": 65.3513,
+            "p99": 65.3513,
+            "max": 65.3513
+          },
+          "first_output_ms": {
+            "min": 58.2652,
+            "median": 59.1115,
+            "p95": 61.8481,
+            "p99": 61.8481,
+            "max": 61.8481
+          },
+          "peak_rss_mib": {
+            "min": 60.84765625,
+            "median": 60.8984375,
+            "p95": 61.10546875,
+            "p99": 61.10546875,
+            "max": 61.10546875
+          },
+          "decoded_mib_per_second": 15.941356303564927
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 16.9113,
+            "median": 17.0809,
+            "p95": 18.4514,
+            "p99": 18.4514,
+            "max": 18.4514
+          },
+          "first_output_ms": {
+            "min": 15.0881,
+            "median": 15.294,
+            "p95": 16.535,
+            "p99": 16.535,
+            "max": 16.535
+          },
+          "peak_rss_mib": {
+            "min": 10.66796875,
+            "median": 10.6953125,
+            "p95": 10.70703125,
+            "p99": 10.70703125,
+            "max": 10.70703125
+          },
+          "decoded_mib_per_second": 58.5448127821934
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 84.6138,
+            "median": 85.3111,
+            "p95": 91.2488,
+            "p99": 91.2488,
+            "max": 91.2488
+          },
+          "first_output_ms": {
+            "min": 80.624,
+            "median": 81.7253,
+            "p95": 87.8586,
+            "p99": 87.8586,
+            "max": 87.8586
+          },
+          "peak_rss_mib": {
+            "min": 62.49609375,
+            "median": 62.515625,
+            "p95": 62.51953125,
+            "p99": 62.51953125,
+            "max": 62.51953125
+          },
+          "decoded_mib_per_second": 11.72178172185527
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 62.9487,
+            "median": 63.0694,
+            "p95": 64.6926,
+            "p99": 64.6926,
+            "max": 64.6926
+          },
+          "first_output_ms": {
+            "min": 58.7449,
+            "median": 59.3222,
+            "p95": 60.8425,
+            "p99": 60.8425,
+            "max": 60.8425
+          },
+          "peak_rss_mib": {
+            "min": 60.94921875,
+            "median": 60.95703125,
+            "p95": 61.0625,
+            "p99": 61.0625,
+            "max": 61.0625
+          },
+          "decoded_mib_per_second": 15.855519358854963
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 17.8412,
+            "median": 19.7045,
+            "p95": 20.2249,
+            "p99": 20.2249,
+            "max": 20.2249
+          },
+          "first_output_ms": {
+            "min": 15.972,
+            "median": 17.9242,
+            "p95": 18.2683,
+            "p99": 18.2683,
+            "max": 18.2683
+          },
+          "peak_rss_mib": {
+            "min": 10.6875,
+            "median": 10.70703125,
+            "p95": 10.7109375,
+            "p99": 10.7109375,
+            "max": 10.7109375
+          },
+          "decoded_mib_per_second": 50.74973192171165
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 17.3635,
+            "median": 18.4312,
+            "p95": 18.8284,
+            "p99": 18.8284,
+            "max": 18.8284
+          },
+          "first_output_ms": {
+            "min": 15.713,
+            "median": 16.3756,
+            "p95": 16.8218,
+            "p99": 16.8218,
+            "max": 16.8218
+          },
+          "peak_rss_mib": {
+            "min": 10.62890625,
+            "median": 10.6640625,
+            "p95": 10.703125,
+            "p99": 10.703125,
+            "max": 10.703125
+          },
+          "decoded_mib_per_second": 54.25572359105034
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 80.4476,
+            "median": 82.0638,
+            "p95": 85.4357,
+            "p99": 85.4357,
+            "max": 85.4357
+          },
+          "first_output_ms": {
+            "min": 76.7524,
+            "median": 77.9467,
+            "p95": 81.4241,
+            "p99": 81.4241,
+            "max": 81.4241
+          },
+          "peak_rss_mib": {
+            "min": 63.0625,
+            "median": 63.10546875,
+            "p95": 63.15625,
+            "p99": 63.15625,
+            "max": 63.15625
+          },
+          "decoded_mib_per_second": 12.185617685890334
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 87.1483,
+            "median": 88.2511,
+            "p95": 90.0281,
+            "p99": 90.0281,
+            "max": 90.0281
+          },
+          "first_output_ms": {
+            "min": 83.3144,
+            "median": 83.9957,
+            "p95": 85.3814,
+            "p99": 85.3814,
+            "max": 85.3814
+          },
+          "peak_rss_mib": {
+            "min": 62.36328125,
+            "median": 62.4296875,
+            "p95": 62.55859375,
+            "p99": 62.55859375,
+            "max": 62.55859375
+          },
+          "decoded_mib_per_second": 11.33128190641666
+        }
+      }
+    },
+    {
+      "mib": 1,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 63.6824,
+            "median": 67.5173,
+            "p95": 69.0111,
+            "p99": 69.0111,
+            "max": 69.0111
+          },
+          "first_output_ms": {
+            "min": 59.9043,
+            "median": 63.5129,
+            "p95": 65.6646,
+            "p99": 65.6646,
+            "max": 65.6646
+          },
+          "peak_rss_mib": {
+            "min": 60.87109375,
+            "median": 60.8984375,
+            "p95": 60.91796875,
+            "p99": 60.91796875,
+            "max": 60.91796875
+          },
+          "decoded_mib_per_second": 14.810990555774108
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 61.7324,
+            "median": 62.8298,
+            "p95": 67.4543,
+            "p99": 67.4543,
+            "max": 67.4543
+          },
+          "first_output_ms": {
+            "min": 58.4496,
+            "median": 59.1428,
+            "p95": 64.0784,
+            "p99": 64.0784,
+            "max": 64.0784
+          },
+          "peak_rss_mib": {
+            "min": 60.89453125,
+            "median": 60.9609375,
+            "p95": 60.98828125,
+            "p99": 60.98828125,
+            "max": 60.98828125
+          },
+          "decoded_mib_per_second": 15.915984017955925
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 50.9516,
+            "median": 52.5008,
+            "p95": 54.048,
+            "p99": 54.048,
+            "max": 54.048
+          },
+          "first_output_ms": {
+            "min": 48.6734,
+            "median": 50.7553,
+            "p95": 52.0486,
+            "p99": 52.0486,
+            "max": 52.0486
+          },
+          "peak_rss_mib": {
+            "min": 10.6484375,
+            "median": 10.6484375,
+            "p95": 10.70703125,
+            "p99": 10.70703125,
+            "max": 10.70703125
+          },
+          "decoded_mib_per_second": 304.75726084173954
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 20.0993,
+            "median": 20.9034,
+            "p95": 21.3437,
+            "p99": 21.3437,
+            "max": 21.3437
+          },
+          "first_output_ms": {
+            "min": 18.2376,
+            "median": 19.0269,
+            "p95": 19.2238,
+            "p99": 19.2238,
+            "max": 19.2238
+          },
+          "peak_rss_mib": {
+            "min": 10.609375,
+            "median": 10.625,
+            "p95": 10.6953125,
+            "p99": 10.6953125,
+            "max": 10.6953125
+          },
+          "decoded_mib_per_second": 765.4257202177636
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 124.9205,
+            "median": 127.2661,
+            "p95": 127.4813,
+            "p99": 127.4813,
+            "max": 127.4813
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.84375,
+            "median": 75.9921875,
+            "p95": 76.00390625,
+            "p99": 76.00390625,
+            "max": 76.00390625
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 416.2277,
+            "median": 420.4368,
+            "p95": 425.4852,
+            "p99": 425.4852,
+            "max": 425.4852
+          },
+          "first_output_ms": {
+            "min": 412.0817,
+            "median": 415.7209,
+            "p95": 420.9756,
+            "p99": 420.9756,
+            "max": 420.9756
+          },
+          "peak_rss_mib": {
+            "min": 77.734375,
+            "median": 77.7890625,
+            "p95": 77.83203125,
+            "p99": 77.83203125,
+            "max": 77.83203125
+          },
+          "decoded_mib_per_second": 38.05566020862113
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 127.5432,
+            "median": 133.7992,
+            "p95": 134.6607,
+            "p99": 134.6607,
+            "max": 134.6607
+          },
+          "first_output_ms": {
+            "min": 123.1966,
+            "median": 129.7601,
+            "p95": 130.3994,
+            "p99": 130.3994,
+            "max": 130.3994
+          },
+          "peak_rss_mib": {
+            "min": 60.83203125,
+            "median": 60.84375,
+            "p95": 60.86328125,
+            "p99": 60.86328125,
+            "max": 60.86328125
+          },
+          "decoded_mib_per_second": 119.58217986355673
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 99.7426,
+            "median": 101.3819,
+            "p95": 105.2232,
+            "p99": 105.2232,
+            "max": 105.2232
+          },
+          "first_output_ms": {
+            "min": 95.5741,
+            "median": 97.7202,
+            "p95": 101.0349,
+            "p99": 101.0349,
+            "max": 101.0349
+          },
+          "peak_rss_mib": {
+            "min": 60.94140625,
+            "median": 61.0078125,
+            "p95": 61.01171875,
+            "p99": 61.01171875,
+            "max": 61.01171875
+          },
+          "decoded_mib_per_second": 157.8190978863091
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 57.2629,
+            "median": 58.4961,
+            "p95": 61.628,
+            "p99": 61.628,
+            "max": 61.628
+          },
+          "first_output_ms": {
+            "min": 55.4223,
+            "median": 56.6553,
+            "p95": 59.4044,
+            "p99": 59.4044,
+            "max": 59.4044
+          },
+          "peak_rss_mib": {
+            "min": 10.6796875,
+            "median": 10.6875,
+            "p95": 10.7265625,
+            "p99": 10.7265625,
+            "max": 10.7265625
+          },
+          "decoded_mib_per_second": 273.5225083381627
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 20.1708,
+            "median": 20.9051,
+            "p95": 21.612,
+            "p99": 21.612,
+            "max": 21.612
+          },
+          "first_output_ms": {
+            "min": 18.2399,
+            "median": 19.0512,
+            "p95": 19.7608,
+            "p99": 19.7608,
+            "max": 19.7608
+          },
+          "peak_rss_mib": {
+            "min": 10.61328125,
+            "median": 10.6171875,
+            "p95": 10.68359375,
+            "p99": 10.68359375,
+            "max": 10.68359375
+          },
+          "decoded_mib_per_second": 765.3634758982258
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 130.563,
+            "median": 131.7292,
+            "p95": 136.6928,
+            "p99": 136.6928,
+            "max": 136.6928
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.87890625,
+            "median": 76.015625,
+            "p95": 76.12109375,
+            "p99": 76.12109375,
+            "max": 76.12109375
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 408.0761,
+            "median": 419.8296,
+            "p95": 427.7838,
+            "p99": 427.7838,
+            "max": 427.7838
+          },
+          "first_output_ms": {
+            "min": 403.5453,
+            "median": 415.2292,
+            "p95": 423.47,
+            "p99": 423.47,
+            "max": 423.47
+          },
+          "peak_rss_mib": {
+            "min": 77.765625,
+            "median": 77.859375,
+            "p95": 77.90234375,
+            "p99": 77.90234375,
+            "max": 77.90234375
+          },
+          "decoded_mib_per_second": 38.110700150727816
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 135.6817,
+            "median": 137.9704,
+            "p95": 141.773,
+            "p99": 141.773,
+            "max": 141.773
+          },
+          "first_output_ms": {
+            "min": 131.3915,
+            "median": 134.3989,
+            "p95": 138.0115,
+            "p99": 138.0115,
+            "max": 138.0115
+          },
+          "peak_rss_mib": {
+            "min": 60.89453125,
+            "median": 61.01171875,
+            "p95": 61.015625,
+            "p99": 61.015625,
+            "max": 61.015625
+          },
+          "decoded_mib_per_second": 115.9669030458707
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 100.9685,
+            "median": 104.5159,
+            "p95": 107.528,
+            "p99": 107.528,
+            "max": 107.528
+          },
+          "first_output_ms": {
+            "min": 97.2892,
+            "median": 100.94,
+            "p95": 103.4174,
+            "p99": 103.4174,
+            "max": 103.4174
+          },
+          "peak_rss_mib": {
+            "min": 60.84375,
+            "median": 60.90234375,
+            "p95": 61.015625,
+            "p99": 61.015625,
+            "max": 61.015625
+          },
+          "decoded_mib_per_second": 153.08675522097593
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 57.6282,
+            "median": 61.5471,
+            "p95": 63.563,
+            "p99": 63.563,
+            "max": 63.563
+          },
+          "first_output_ms": {
+            "min": 56.068,
+            "median": 59.5575,
+            "p95": 61.7823,
+            "p99": 61.7823,
+            "max": 61.7823
+          },
+          "peak_rss_mib": {
+            "min": 10.7109375,
+            "median": 10.71875,
+            "p95": 10.734375,
+            "p99": 10.734375,
+            "max": 10.734375
+          },
+          "decoded_mib_per_second": 259.9635076226175
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 38.817,
+            "median": 40.0751,
+            "p95": 41.5732,
+            "p99": 41.5732,
+            "max": 41.5732
+          },
+          "first_output_ms": {
+            "min": 36.9143,
+            "median": 38.302,
+            "p95": 39.5864,
+            "p99": 39.5864,
+            "max": 39.5864
+          },
+          "peak_rss_mib": {
+            "min": 10.66015625,
+            "median": 10.671875,
+            "p95": 10.70703125,
+            "p99": 10.70703125,
+            "max": 10.70703125
+          },
+          "decoded_mib_per_second": 399.2504073601812
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 128.2245,
+            "median": 132.6498,
+            "p95": 140.5707,
+            "p99": 140.5707,
+            "max": 140.5707
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.98046875,
+            "median": 75.984375,
+            "p95": 75.99609375,
+            "p99": 75.99609375,
+            "max": 75.99609375
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 435.1099,
+            "median": 442.7658,
+            "p95": 453.2059,
+            "p99": 453.2059,
+            "max": 453.2059
+          },
+          "first_output_ms": {
+            "min": 430.6601,
+            "median": 438.3416,
+            "p95": 449.1615,
+            "p99": 449.1615,
+            "max": 449.1615
+          },
+          "peak_rss_mib": {
+            "min": 77.83203125,
+            "median": 77.859375,
+            "p95": 77.96484375,
+            "p99": 77.96484375,
+            "max": 77.96484375
+          },
+          "decoded_mib_per_second": 36.136485699663346
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 135.7388,
+            "median": 141.4039,
+            "p95": 144.2256,
+            "p99": 144.2256,
+            "max": 144.2256
+          },
+          "first_output_ms": {
+            "min": 131.5985,
+            "median": 137.3655,
+            "p95": 139.9615,
+            "p99": 139.9615,
+            "max": 139.9615
+          },
+          "peak_rss_mib": {
+            "min": 60.8046875,
+            "median": 60.9765625,
+            "p95": 60.98046875,
+            "p99": 60.98046875,
+            "max": 60.98046875
+          },
+          "decoded_mib_per_second": 113.15105170366589
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 120.4517,
+            "median": 124.9804,
+            "p95": 129.8163,
+            "p99": 129.8163,
+            "max": 129.8163
+          },
+          "first_output_ms": {
+            "min": 116.2654,
+            "median": 121.3347,
+            "p95": 126.0099,
+            "p99": 126.0099,
+            "max": 126.0099
+          },
+          "peak_rss_mib": {
+            "min": 60.84375,
+            "median": 61.0390625,
+            "p95": 61.046875,
+            "p99": 61.046875,
+            "max": 61.046875
+          },
+          "decoded_mib_per_second": 128.02007354753223
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 38.5662,
+            "median": 41.0342,
+            "p95": 41.4846,
+            "p99": 41.4846,
+            "max": 41.4846
+          },
+          "first_output_ms": {
+            "min": 36.6057,
+            "median": 38.9768,
+            "p95": 39.4714,
+            "p99": 39.4714,
+            "max": 39.4714
+          },
+          "peak_rss_mib": {
+            "min": 10.6640625,
+            "median": 10.67578125,
+            "p95": 10.73046875,
+            "p99": 10.73046875,
+            "max": 10.73046875
+          },
+          "decoded_mib_per_second": 389.91865322097175
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 430.4804,
+            "median": 441.0278,
+            "p95": 445.0556,
+            "p99": 445.0556,
+            "max": 445.0556
+          },
+          "first_output_ms": {
+            "min": 425.8456,
+            "median": 435.7966,
+            "p95": 440.5187,
+            "p99": 440.5187,
+            "max": 440.5187
+          },
+          "peak_rss_mib": {
+            "min": 77.8515625,
+            "median": 77.953125,
+            "p95": 78.05859375,
+            "p99": 78.05859375,
+            "max": 78.05859375
+          },
+          "decoded_mib_per_second": 36.27889216960926
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 124.124,
+            "median": 124.8068,
+            "p95": 128.5906,
+            "p99": 128.5906,
+            "max": 128.5906
+          },
+          "first_output_ms": {
+            "min": 120.0202,
+            "median": 120.9096,
+            "p95": 124.7161,
+            "p99": 124.7161,
+            "max": 124.7161
+          },
+          "peak_rss_mib": {
+            "min": 60.953125,
+            "median": 60.9609375,
+            "p95": 61.0390625,
+            "p99": 61.0390625,
+            "max": 61.0390625
+          },
+          "decoded_mib_per_second": 128.19814304989794
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 57.2129,
+            "median": 60.4997,
+            "p95": 61.208,
+            "p99": 61.208,
+            "max": 61.208
+          },
+          "first_output_ms": {
+            "min": 55.6859,
+            "median": 58.6365,
+            "p95": 59.4587,
+            "p99": 59.4587,
+            "max": 59.4587
+          },
+          "peak_rss_mib": {
+            "min": 10.671875,
+            "median": 10.7109375,
+            "p95": 10.765625,
+            "p99": 10.765625,
+            "max": 10.765625
+          },
+          "decoded_mib_per_second": 264.4641213096925
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 37.5269,
+            "median": 38.8584,
+            "p95": 39.8759,
+            "p99": 39.8759,
+            "max": 39.8759
+          },
+          "first_output_ms": {
+            "min": 35.7603,
+            "median": 37.1279,
+            "p95": 38.209,
+            "p99": 38.209,
+            "max": 38.209
+          },
+          "peak_rss_mib": {
+            "min": 10.6328125,
+            "median": 10.66015625,
+            "p95": 10.69921875,
+            "p99": 10.69921875,
+            "max": 10.69921875
+          },
+          "decoded_mib_per_second": 411.7513845140304
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 130.8959,
+            "median": 132.7922,
+            "p95": 135.1177,
+            "p99": 135.1177,
+            "max": 135.1177
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.87890625,
+            "median": 76.015625,
+            "p95": 76.03125,
+            "p99": 76.03125,
+            "max": 76.03125
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 428.7083,
+            "median": 440.0531,
+            "p95": 443.7778,
+            "p99": 443.7778,
+            "max": 443.7778
+          },
+          "first_output_ms": {
+            "min": 424.363,
+            "median": 435.4653,
+            "p95": 439.4285,
+            "p99": 439.4285,
+            "max": 439.4285
+          },
+          "peak_rss_mib": {
+            "min": 77.82421875,
+            "median": 77.83203125,
+            "p95": 77.85546875,
+            "p99": 77.85546875,
+            "max": 77.85546875
+          },
+          "decoded_mib_per_second": 36.35924846342407
+        }
+      }
+    },
+    {
+      "mib": 16,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 135.262,
+            "median": 144.0276,
+            "p95": 144.7569,
+            "p99": 144.7569,
+            "max": 144.7569
+          },
+          "first_output_ms": {
+            "min": 130.9502,
+            "median": 139.8537,
+            "p95": 140.8614,
+            "p99": 140.8614,
+            "max": 140.8614
+          },
+          "peak_rss_mib": {
+            "min": 60.8984375,
+            "median": 60.90234375,
+            "p95": 61.0234375,
+            "p99": 61.0234375,
+            "max": 61.0234375
+          },
+          "decoded_mib_per_second": 111.08981889582275
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 116.372,
+            "median": 118.5396,
+            "p95": 122.1954,
+            "p99": 122.1954,
+            "max": 122.1954
+          },
+          "first_output_ms": {
+            "min": 112.4283,
+            "median": 114.6038,
+            "p95": 118.4302,
+            "p99": 118.4302,
+            "max": 118.4302
+          },
+          "peak_rss_mib": {
+            "min": 60.8046875,
+            "median": 60.90625,
+            "p95": 60.93359375,
+            "p99": 60.93359375,
+            "max": 60.93359375
+          },
+          "decoded_mib_per_second": 134.975991145575
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 232.3045,
+            "median": 239.5412,
+            "p95": 247.2869,
+            "p99": 247.2869,
+            "max": 247.2869
+          },
+          "first_output_ms": {
+            "min": 230.3795,
+            "median": 237.2707,
+            "p95": 244.8644,
+            "p99": 244.8644,
+            "max": 244.8644
+          },
+          "peak_rss_mib": {
+            "min": 10.6171875,
+            "median": 10.69140625,
+            "p95": 10.78125,
+            "p99": 10.78125,
+            "max": 10.78125
+          },
+          "decoded_mib_per_second": 417.4647160752542
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 44.4354,
+            "median": 45.8823,
+            "p95": 48.7386,
+            "p99": 48.7386,
+            "max": 48.7386
+          },
+          "first_output_ms": {
+            "min": 42.4172,
+            "median": 43.7725,
+            "p95": 46.7593,
+            "p99": 46.7593,
+            "max": 46.7593
+          },
+          "peak_rss_mib": {
+            "min": 10.61328125,
+            "median": 10.625,
+            "p95": 10.69140625,
+            "p99": 10.69140625,
+            "max": 10.69140625
+          },
+          "decoded_mib_per_second": 2179.489673497747
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 124.2652,
+            "median": 130.8336,
+            "p95": 135.5083,
+            "p99": 135.5083,
+            "max": 135.5083
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.84765625,
+            "median": 75.94921875,
+            "p95": 76.00390625,
+            "p99": 76.00390625,
+            "max": 76.00390625
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 2226.3126,
+            "median": 2266.041,
+            "p95": 2285.8263,
+            "p99": 2285.8263,
+            "max": 2285.8263
+          },
+          "first_output_ms": {
+            "min": 2222.2869,
+            "median": 2261.5057,
+            "p95": 2281.579,
+            "p99": 2281.579,
+            "max": 2281.579
+          },
+          "peak_rss_mib": {
+            "min": 78.1015625,
+            "median": 78.23828125,
+            "p95": 78.25,
+            "p99": 78.25,
+            "max": 78.25
+          },
+          "decoded_mib_per_second": 44.12982776848507
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 481.9204,
+            "median": 491.4234,
+            "p95": 508.1827,
+            "p99": 508.1827,
+            "max": 508.1827
+          },
+          "first_output_ms": {
+            "min": 477.1665,
+            "median": 486.9123,
+            "p95": 504.0686,
+            "p99": 504.0686,
+            "max": 504.0686
+          },
+          "peak_rss_mib": {
+            "min": 60.76953125,
+            "median": 60.921875,
+            "p95": 60.984375,
+            "p99": 60.984375,
+            "max": 60.984375
+          },
+          "decoded_mib_per_second": 203.4905115351155
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 308.6858,
+            "median": 310.1502,
+            "p95": 320.6804,
+            "p99": 320.6804,
+            "max": 320.6804
+          },
+          "first_output_ms": {
+            "min": 304.2663,
+            "median": 305.6462,
+            "p95": 316.1452,
+            "p99": 316.1452,
+            "max": 316.1452
+          },
+          "peak_rss_mib": {
+            "min": 60.9140625,
+            "median": 60.9921875,
+            "p95": 61.03515625,
+            "p99": 61.03515625,
+            "max": 61.03515625
+          },
+          "decoded_mib_per_second": 322.4244222519466
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 287.004,
+            "median": 296.2431,
+            "p95": 307.3927,
+            "p99": 307.3927,
+            "max": 307.3927
+          },
+          "first_output_ms": {
+            "min": 284.3029,
+            "median": 293.5115,
+            "p95": 304.9237,
+            "p99": 304.9237,
+            "max": 304.9237
+          },
+          "peak_rss_mib": {
+            "min": 10.70703125,
+            "median": 10.7109375,
+            "p95": 10.75,
+            "p99": 10.75,
+            "max": 10.75
+          },
+          "decoded_mib_per_second": 337.56060156785315
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 49.3077,
+            "median": 50.014,
+            "p95": 54.122,
+            "p99": 54.122,
+            "max": 54.122
+          },
+          "first_output_ms": {
+            "min": 47.2274,
+            "median": 47.5449,
+            "p95": 51.7875,
+            "p99": 51.7875,
+            "max": 51.7875
+          },
+          "peak_rss_mib": {
+            "min": 10.6015625,
+            "median": 10.64453125,
+            "p95": 10.68359375,
+            "p99": 10.68359375,
+            "max": 10.68359375
+          },
+          "decoded_mib_per_second": 1999.440137687961
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 129.6317,
+            "median": 133.2352,
+            "p95": 140.5522,
+            "p99": 140.5522,
+            "max": 140.5522
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.87109375,
+            "median": 76.01171875,
+            "p95": 76.03515625,
+            "p99": 76.03515625,
+            "max": 76.03515625
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 2298.8479,
+            "median": 2316.2532,
+            "p95": 2370.2202,
+            "p99": 2370.2202,
+            "max": 2370.2202
+          },
+          "first_output_ms": {
+            "min": 2294.4059,
+            "median": 2311.9029,
+            "p95": 2364.6554,
+            "p99": 2364.6554,
+            "max": 2364.6554
+          },
+          "peak_rss_mib": {
+            "min": 78.125,
+            "median": 78.23046875,
+            "p95": 78.2421875,
+            "p99": 78.2421875,
+            "max": 78.2421875
+          },
+          "decoded_mib_per_second": 43.17317253844514
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 554.0945,
+            "median": 565.2007,
+            "p95": 599.1883,
+            "p99": 599.1883,
+            "max": 599.1883
+          },
+          "first_output_ms": {
+            "min": 549.7098,
+            "median": 560.261,
+            "p95": 594.559,
+            "p99": 594.559,
+            "max": 594.559
+          },
+          "peak_rss_mib": {
+            "min": 60.8984375,
+            "median": 60.953125,
+            "p95": 60.9609375,
+            "p99": 60.9609375,
+            "max": 60.9609375
+          },
+          "decoded_mib_per_second": 176.9283000646066
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 313.7737,
+            "median": 320.3195,
+            "p95": 326.0907,
+            "p99": 326.0907,
+            "max": 326.0907
+          },
+          "first_output_ms": {
+            "min": 309.3416,
+            "median": 315.3037,
+            "p95": 321.2717,
+            "p99": 321.2717,
+            "max": 321.2717
+          },
+          "peak_rss_mib": {
+            "min": 60.9453125,
+            "median": 61.0859375,
+            "p95": 61.09375,
+            "p99": 61.09375,
+            "max": 61.09375
+          },
+          "decoded_mib_per_second": 312.18829651746364
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 295.1216,
+            "median": 297.896,
+            "p95": 310.4998,
+            "p99": 310.4998,
+            "max": 310.4998
+          },
+          "first_output_ms": {
+            "min": 292.9272,
+            "median": 295.2447,
+            "p95": 308.0373,
+            "p99": 308.0373,
+            "max": 308.0373
+          },
+          "peak_rss_mib": {
+            "min": 10.73828125,
+            "median": 10.7578125,
+            "p95": 10.76171875,
+            "p99": 10.76171875,
+            "max": 10.76171875
+          },
+          "decoded_mib_per_second": 335.6876193246156
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 162.4486,
+            "median": 168.2624,
+            "p95": 172.1006,
+            "p99": 172.1006,
+            "max": 172.1006
+          },
+          "first_output_ms": {
+            "min": 160.3909,
+            "median": 165.819,
+            "p95": 169.727,
+            "p99": 169.727,
+            "max": 169.727
+          },
+          "peak_rss_mib": {
+            "min": 10.69140625,
+            "median": 10.7109375,
+            "p95": 10.73828125,
+            "p99": 10.73828125,
+            "max": 10.73828125
+          },
+          "decoded_mib_per_second": 594.3098342013765
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 133.5054,
+            "median": 137.9838,
+            "p95": 139.2619,
+            "p99": 139.2619,
+            "max": 139.2619
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.98046875,
+            "median": 75.98828125,
+            "p95": 75.9921875,
+            "p99": 75.9921875,
+            "max": 75.9921875
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 2419.5363,
+            "median": 2443.7029,
+            "p95": 2465.5348,
+            "p99": 2465.5348,
+            "max": 2465.5348
+          },
+          "first_output_ms": {
+            "min": 2415.0011,
+            "median": 2437.7004,
+            "p95": 2461.3725,
+            "p99": 2461.3725,
+            "max": 2461.3725
+          },
+          "peak_rss_mib": {
+            "min": 78.2265625,
+            "median": 78.29296875,
+            "p95": 78.3359375,
+            "p99": 78.3359375,
+            "max": 78.3359375
+          },
+          "decoded_mib_per_second": 40.92150442933372
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 547.9037,
+            "median": 555.2762,
+            "p95": 570.18,
+            "p99": 570.18,
+            "max": 570.18
+          },
+          "first_output_ms": {
+            "min": 543.5848,
+            "median": 550.6312,
+            "p95": 565.0231,
+            "p99": 565.0231,
+            "max": 565.0231
+          },
+          "peak_rss_mib": {
+            "min": 60.84765625,
+            "median": 60.9921875,
+            "p95": 61.0078125,
+            "p99": 61.0078125,
+            "max": 61.0078125
+          },
+          "decoded_mib_per_second": 180.0905550180715
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 431.9154,
+            "median": 434.0496,
+            "p95": 451.1577,
+            "p99": 451.1577,
+            "max": 451.1577
+          },
+          "first_output_ms": {
+            "min": 427.4719,
+            "median": 429.4318,
+            "p95": 446.4703,
+            "p99": 446.4703,
+            "max": 446.4703
+          },
+          "peak_rss_mib": {
+            "min": 60.97265625,
+            "median": 60.98046875,
+            "p95": 61.109375,
+            "p99": 61.109375,
+            "max": 61.109375
+          },
+          "decoded_mib_per_second": 230.38841424188777
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 169.6132,
+            "median": 175.402,
+            "p95": 183.9939,
+            "p99": 183.9939,
+            "max": 183.9939
+          },
+          "first_output_ms": {
+            "min": 167.008,
+            "median": 172.8451,
+            "p95": 181.3487,
+            "p99": 181.3487,
+            "max": 181.3487
+          },
+          "peak_rss_mib": {
+            "min": 10.66796875,
+            "median": 10.73046875,
+            "p95": 10.73046875,
+            "p99": 10.73046875,
+            "max": 10.73046875
+          },
+          "decoded_mib_per_second": 570.1189213710545
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 2382.3039,
+            "median": 2423.8556,
+            "p95": 2448.9397,
+            "p99": 2448.9397,
+            "max": 2448.9397
+          },
+          "first_output_ms": {
+            "min": 2378.2041,
+            "median": 2419.5793,
+            "p95": 2444.1384,
+            "p99": 2444.1384,
+            "max": 2444.1384
+          },
+          "peak_rss_mib": {
+            "min": 78.05859375,
+            "median": 78.2265625,
+            "p95": 78.26171875,
+            "p99": 78.26171875,
+            "max": 78.26171875
+          },
+          "decoded_mib_per_second": 41.25658271322998
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 418.0743,
+            "median": 441.3291,
+            "p95": 450.0193,
+            "p99": 450.0193,
+            "max": 450.0193
+          },
+          "first_output_ms": {
+            "min": 413.9126,
+            "median": 437.2347,
+            "p95": 445.6533,
+            "p99": 445.6533,
+            "max": 445.6533
+          },
+          "peak_rss_mib": {
+            "min": 60.9609375,
+            "median": 60.9765625,
+            "p95": 61.046875,
+            "p99": 61.046875,
+            "max": 61.046875
+          },
+          "decoded_mib_per_second": 226.58827402572297
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 284.6029,
+            "median": 296.7503,
+            "p95": 300.2472,
+            "p99": 300.2472,
+            "max": 300.2472
+          },
+          "first_output_ms": {
+            "min": 282.33,
+            "median": 293.9788,
+            "p95": 297.8631,
+            "p99": 297.8631,
+            "max": 297.8631
+          },
+          "peak_rss_mib": {
+            "min": 10.70703125,
+            "median": 10.7109375,
+            "p95": 10.71875,
+            "p99": 10.71875,
+            "max": 10.71875
+          },
+          "decoded_mib_per_second": 336.98364937230286
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 150.0209,
+            "median": 156.6813,
+            "p95": 160.6917,
+            "p99": 160.6917,
+            "max": 160.6917
+          },
+          "first_output_ms": {
+            "min": 148.1749,
+            "median": 154.1869,
+            "p95": 158.2633,
+            "p99": 158.2633,
+            "max": 158.2633
+          },
+          "peak_rss_mib": {
+            "min": 10.63671875,
+            "median": 10.65625,
+            "p95": 10.6640625,
+            "p99": 10.6640625,
+            "max": 10.6640625
+          },
+          "decoded_mib_per_second": 638.2382520844906
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 137.2869,
+            "median": 138.9852,
+            "p95": 142.8642,
+            "p99": 142.8642,
+            "max": 142.8642
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 76.0234375,
+            "median": 76.03125,
+            "p95": 76.03515625,
+            "p99": 76.03515625,
+            "max": 76.03515625
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 2369.2069,
+            "median": 2456.9232,
+            "p95": 2494.6255,
+            "p99": 2494.6255,
+            "max": 2494.6255
+          },
+          "first_output_ms": {
+            "min": 2364.6222,
+            "median": 2452.7918,
+            "p95": 2489.6687,
+            "p99": 2489.6687,
+            "max": 2489.6687
+          },
+          "peak_rss_mib": {
+            "min": 78.09375,
+            "median": 78.1875,
+            "p95": 78.265625,
+            "p99": 78.265625,
+            "max": 78.265625
+          },
+          "decoded_mib_per_second": 40.70131253851389
+        }
+      }
+    },
+    {
+      "mib": 100,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 542.9795,
+            "median": 565.5126,
+            "p95": 568.0174,
+            "p99": 568.0174,
+            "max": 568.0174
+          },
+          "first_output_ms": {
+            "min": 538.6743,
+            "median": 560.6702,
+            "p95": 562.8836,
+            "p99": 562.8836,
+            "max": 562.8836
+          },
+          "peak_rss_mib": {
+            "min": 60.90625,
+            "median": 60.9609375,
+            "p95": 61.01953125,
+            "p99": 61.01953125,
+            "max": 61.01953125
+          },
+          "decoded_mib_per_second": 176.83071791207777
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 420.9395,
+            "median": 424.7511,
+            "p95": 434.2685,
+            "p99": 434.2685,
+            "max": 434.2685
+          },
+          "first_output_ms": {
+            "min": 415.0718,
+            "median": 419.3881,
+            "p95": 429.8271,
+            "p99": 429.8271,
+            "max": 429.8271
+          },
+          "peak_rss_mib": {
+            "min": 60.94921875,
+            "median": 61.00390625,
+            "p95": 61.01171875,
+            "p99": 61.01171875,
+            "max": 61.01171875
+          },
+          "decoded_mib_per_second": 235.43199545881268
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 542.9864,
+            "median": 575.7205,
+            "p95": 601.5491,
+            "p99": 601.5491,
+            "max": 601.5491
+          },
+          "first_output_ms": {
+            "min": 540.6088,
+            "median": 573.1367,
+            "p95": 599.0076,
+            "p99": 599.0076,
+            "max": 599.0076
+          },
+          "peak_rss_mib": {
+            "min": 10.65625,
+            "median": 10.6953125,
+            "p95": 10.70703125,
+            "p99": 10.70703125,
+            "max": 10.70703125
+          },
+          "decoded_mib_per_second": 444.66021272475103
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 87.2187,
+            "median": 95.74,
+            "p95": 98.2251,
+            "p99": 98.2251,
+            "max": 98.2251
+          },
+          "first_output_ms": {
+            "min": 85.248,
+            "median": 93.3969,
+            "p95": 96.1214,
+            "p99": 96.1214,
+            "max": 96.1214
+          },
+          "peak_rss_mib": {
+            "min": 10.60546875,
+            "median": 10.6484375,
+            "p95": 10.6953125,
+            "p99": 10.6953125,
+            "max": 10.6953125
+          },
+          "decoded_mib_per_second": 2673.9085021934407
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 127.5032,
+            "median": 133.1286,
+            "p95": 134.6203,
+            "p99": 134.6203,
+            "max": 134.6203
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.84375,
+            "median": 75.9765625,
+            "p95": 76,
+            "p99": 76,
+            "max": 76
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 5725.1144,
+            "median": 5749.2935,
+            "p95": 5776.29,
+            "p99": 5776.29,
+            "max": 5776.29
+          },
+          "first_output_ms": {
+            "min": 5720.8263,
+            "median": 5744.9583,
+            "p95": 5771.9028,
+            "p99": 5771.9028,
+            "max": 5771.9028
+          },
+          "peak_rss_mib": {
+            "min": 78.1171875,
+            "median": 78.2578125,
+            "p95": 78.26171875,
+            "p99": 78.26171875,
+            "max": 78.26171875
+          },
+          "decoded_mib_per_second": 44.527210169388646
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-8",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 1154.1893,
+            "median": 1164.9492,
+            "p95": 1179.4165,
+            "p99": 1179.4165,
+            "max": 1179.4165
+          },
+          "first_output_ms": {
+            "min": 1149.8788,
+            "median": 1160.5565,
+            "p95": 1174.6576,
+            "p99": 1174.6576,
+            "max": 1174.6576
+          },
+          "peak_rss_mib": {
+            "min": 60.83984375,
+            "median": 60.92578125,
+            "p95": 60.984375,
+            "p99": 60.984375,
+            "max": 60.984375
+          },
+          "decoded_mib_per_second": 219.752071592478
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 687.5096,
+            "median": 692.4957,
+            "p95": 698.1937,
+            "p99": 698.1937,
+            "max": 698.1937
+          },
+          "first_output_ms": {
+            "min": 683.3206,
+            "median": 688.0751,
+            "p95": 693.786,
+            "p99": 693.786,
+            "max": 693.786
+          },
+          "peak_rss_mib": {
+            "min": 60.89453125,
+            "median": 60.94921875,
+            "p95": 60.96484375,
+            "p99": 60.96484375,
+            "max": 60.96484375
+          },
+          "decoded_mib_per_second": 369.67738572239506
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 683.8242,
+            "median": 704.0373,
+            "p95": 710.8063,
+            "p99": 710.8063,
+            "max": 710.8063
+          },
+          "first_output_ms": {
+            "min": 681.2442,
+            "median": 701.7534,
+            "p95": 708.3209,
+            "p99": 708.3209,
+            "max": 708.3209
+          },
+          "peak_rss_mib": {
+            "min": 10.6875,
+            "median": 10.70703125,
+            "p95": 10.72265625,
+            "p99": 10.72265625,
+            "max": 10.72265625
+          },
+          "decoded_mib_per_second": 363.61709812818157
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 90.4706,
+            "median": 93.1697,
+            "p95": 95.3957,
+            "p99": 95.3957,
+            "max": 95.3957
+          },
+          "first_output_ms": {
+            "min": 88.2223,
+            "median": 90.3633,
+            "p95": 93.5877,
+            "p99": 93.5877,
+            "max": 93.5877
+          },
+          "peak_rss_mib": {
+            "min": 10.6171875,
+            "median": 10.65234375,
+            "p95": 10.69921875,
+            "p99": 10.69921875,
+            "max": 10.69921875
+          },
+          "decoded_mib_per_second": 2747.674404876263
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 132.0149,
+            "median": 134.9189,
+            "p95": 138.8214,
+            "p99": 138.8214,
+            "max": 138.8214
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 76.015625,
+            "median": 76.03515625,
+            "p95": 76.03515625,
+            "p99": 76.03515625,
+            "max": 76.03515625
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 5705.2162,
+            "median": 5740.1629,
+            "p95": 5941.822,
+            "p99": 5941.822,
+            "max": 5941.822
+          },
+          "first_output_ms": {
+            "min": 5700.9621,
+            "median": 5735.7909,
+            "p95": 5936.61,
+            "p99": 5936.61,
+            "max": 5936.61
+          },
+          "peak_rss_mib": {
+            "min": 78.12109375,
+            "median": 78.2109375,
+            "p95": 78.25390625,
+            "p99": 78.25390625,
+            "max": 78.25390625
+          },
+          "decoded_mib_per_second": 44.59803745290922
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-8",
+      "encoding": "utf-8",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 1283.6166,
+            "median": 1319.5862,
+            "p95": 1331.2844,
+            "p99": 1331.2844,
+            "max": 1331.2844
+          },
+          "first_output_ms": {
+            "min": 1279.3301,
+            "median": 1315.3049,
+            "p95": 1326.529,
+            "p99": 1326.529,
+            "max": 1326.529
+          },
+          "peak_rss_mib": {
+            "min": 60.90625,
+            "median": 60.984375,
+            "p95": 61.0234375,
+            "p99": 61.0234375,
+            "max": 61.0234375
+          },
+          "decoded_mib_per_second": 194.00021006585246
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 691.3667,
+            "median": 712.7454,
+            "p95": 718.9259,
+            "p99": 718.9259,
+            "max": 718.9259
+          },
+          "first_output_ms": {
+            "min": 686.8979,
+            "median": 708.2807,
+            "p95": 714.21,
+            "p99": 714.21,
+            "max": 714.21
+          },
+          "peak_rss_mib": {
+            "min": 60.78125,
+            "median": 60.90234375,
+            "p95": 60.96875,
+            "p99": 60.96875,
+            "max": 60.96875
+          },
+          "decoded_mib_per_second": 359.1745383414611
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 729.7002,
+            "median": 752.8125,
+            "p95": 760.423,
+            "p99": 760.423,
+            "max": 760.423
+          },
+          "first_output_ms": {
+            "min": 727.2396,
+            "median": 750.515,
+            "p95": 757.9425,
+            "p99": 757.9425,
+            "max": 757.9425
+          },
+          "peak_rss_mib": {
+            "min": 10.71875,
+            "median": 10.73828125,
+            "p95": 10.80078125,
+            "p99": 10.80078125,
+            "max": 10.80078125
+          },
+          "decoded_mib_per_second": 340.05811540058113
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 388.0448,
+            "median": 408.746,
+            "p95": 412.2923,
+            "p99": 412.2923,
+            "max": 412.2923
+          },
+          "first_output_ms": {
+            "min": 385.3331,
+            "median": 406.4717,
+            "p95": 410.0715,
+            "p99": 410.0715,
+            "max": 410.0715
+          },
+          "peak_rss_mib": {
+            "min": 10.66015625,
+            "median": 10.69140625,
+            "p95": 10.7421875,
+            "p99": 10.7421875,
+            "max": 10.7421875
+          },
+          "decoded_mib_per_second": 626.3058231762512
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 129.8075,
+            "median": 134.6268,
+            "p95": 136.8074,
+            "p99": 136.8074,
+            "max": 136.8074
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 75.98046875,
+            "median": 75.98828125,
+            "p95": 76.0625,
+            "p99": 76.0625,
+            "max": 76.0625
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 6080.1075,
+            "median": 6112.4294,
+            "p95": 6322.5723,
+            "p99": 6322.5723,
+            "max": 6322.5723
+          },
+          "first_output_ms": {
+            "min": 6075.3941,
+            "median": 6108.1168,
+            "p95": 6318.055,
+            "p99": 6318.055,
+            "max": 6318.055
+          },
+          "peak_rss_mib": {
+            "min": 78.16015625,
+            "median": 78.23828125,
+            "p95": 78.33203125,
+            "p99": 78.33203125,
+            "max": 78.33203125
+          },
+          "decoded_mib_per_second": 41.88187433297798
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "cp949",
+      "encoding": "cp949",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 1289.7201,
+            "median": 1309.4847,
+            "p95": 1352.0542,
+            "p99": 1352.0542,
+            "max": 1352.0542
+          },
+          "first_output_ms": {
+            "min": 1285.0746,
+            "median": 1304.9096,
+            "p95": 1347.611,
+            "p99": 1347.611,
+            "max": 1347.611
+          },
+          "peak_rss_mib": {
+            "min": 60.875,
+            "median": 60.9921875,
+            "p95": 61.015625,
+            "p99": 61.015625,
+            "max": 61.015625
+          },
+          "decoded_mib_per_second": 195.496747690141
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 994.3114,
+            "median": 1007.1006,
+            "p95": 1013.9287,
+            "p99": 1013.9287,
+            "max": 1013.9287
+          },
+          "first_output_ms": {
+            "min": 989.9408,
+            "median": 1002.7828,
+            "p95": 1009.6891,
+            "p99": 1009.6891,
+            "max": 1009.6891
+          },
+          "peak_rss_mib": {
+            "min": 60.90234375,
+            "median": 60.9296875,
+            "p95": 60.97265625,
+            "p99": 60.97265625,
+            "max": 60.97265625
+          },
+          "decoded_mib_per_second": 254.195062538936
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 392.336,
+            "median": 397.5852,
+            "p95": 402.9223,
+            "p99": 402.9223,
+            "max": 402.9223
+          },
+          "first_output_ms": {
+            "min": 390.0439,
+            "median": 394.6237,
+            "p95": 400.3582,
+            "p99": 400.3582,
+            "max": 400.3582
+          },
+          "peak_rss_mib": {
+            "min": 10.66796875,
+            "median": 10.6953125,
+            "p95": 10.734375,
+            "p99": 10.734375,
+            "max": 10.734375
+          },
+          "decoded_mib_per_second": 643.8871467046561
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 6056.7,
+            "median": 6137.0144,
+            "p95": 6204.7927,
+            "p99": 6204.7927,
+            "max": 6204.7927
+          },
+          "first_output_ms": {
+            "min": 6052.3425,
+            "median": 6132.7351,
+            "p95": 6199.8768,
+            "p99": 6199.8768,
+            "max": 6199.8768
+          },
+          "peak_rss_mib": {
+            "min": 78.30859375,
+            "median": 78.3125,
+            "p95": 78.40625,
+            "p99": 78.40625,
+            "max": 78.40625
+          },
+          "decoded_mib_per_second": 41.71409472332345
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "cp949",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "unsupported",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": null,
+        "candidate": {
+          "wall_ms": {
+            "min": 988.901,
+            "median": 1030.0264,
+            "p95": 1045.0965,
+            "p99": 1045.0965,
+            "max": 1045.0965
+          },
+          "first_output_ms": {
+            "min": 984.3729,
+            "median": 1025.6444,
+            "p95": 1040.6145,
+            "p99": 1040.6145,
+            "max": 1040.6145
+          },
+          "peak_rss_mib": {
+            "min": 60.953125,
+            "median": 61.02734375,
+            "p95": 61.03515625,
+            "p99": 61.03515625,
+            "max": 61.03515625
+          },
+          "decoded_mib_per_second": 248.53731904347308
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "literal-missing",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 706.4045,
+            "median": 726.3591,
+            "p95": 1183.371,
+            "p99": 1183.371,
+            "max": 1183.371
+          },
+          "first_output_ms": {
+            "min": 703.9593,
+            "median": 723.9314,
+            "p95": 1180.7852,
+            "p99": 1180.7852,
+            "max": 1180.7852
+          },
+          "peak_rss_mib": {
+            "min": 10.68359375,
+            "median": 10.70703125,
+            "p95": 10.7109375,
+            "p99": 10.7109375,
+            "max": 10.7109375
+          },
+          "decoded_mib_per_second": 352.44275180141614
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 354.5876,
+            "median": 363.052,
+            "p95": 379.2025,
+            "p99": 379.2025,
+            "max": 379.2025
+          },
+          "first_output_ms": {
+            "min": 352.1199,
+            "median": 360.7441,
+            "p95": 376.5195,
+            "p99": 376.5195,
+            "max": 376.5195
+          },
+          "peak_rss_mib": {
+            "min": 10.6328125,
+            "median": 10.6640625,
+            "p95": 10.69921875,
+            "p99": 10.69921875,
+            "max": 10.69921875
+          },
+          "decoded_mib_per_second": 705.1331489703954
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-auto-count",
+      "status": {
+        "baseline": "input-error",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 135.3619,
+            "median": 136.5258,
+            "p95": 141.2329,
+            "p99": 141.2329,
+            "max": 141.2329
+          },
+          "first_output_ms": null,
+          "peak_rss_mib": {
+            "min": 76.01953125,
+            "median": 76.02734375,
+            "p95": 76.03515625,
+            "p99": 76.03515625,
+            "max": 76.03515625
+          },
+          "decoded_mib_per_second": null
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 5998.6351,
+            "median": 6002.9376,
+            "p95": 6280.9603,
+            "p99": 6280.9603,
+            "max": 6280.9603
+          },
+          "first_output_ms": {
+            "min": 5994.3753,
+            "median": 5998.1908,
+            "p95": 6275.8283,
+            "p99": 6275.8283,
+            "max": 6275.8283
+          },
+          "peak_rss_mib": {
+            "min": 78.15234375,
+            "median": 78.29296875,
+            "p95": 78.37890625,
+            "p99": 78.37890625,
+            "max": 78.37890625
+          },
+          "decoded_mib_per_second": 42.64578728920987
+        }
+      }
+    },
+    {
+      "mib": 256,
+      "codec": "utf-16",
+      "encoding": "auto",
+      "workload": "smart-raw-count",
+      "status": {
+        "baseline": "complete",
+        "candidate": "complete"
+      },
+      "builds": {
+        "baseline": {
+          "wall_ms": {
+            "min": 1323.0804,
+            "median": 1329.8982,
+            "p95": 1348.3856,
+            "p99": 1348.3856,
+            "max": 1348.3856
+          },
+          "first_output_ms": {
+            "min": 1318.2328,
+            "median": 1325.084,
+            "p95": 1343.852,
+            "p99": 1343.852,
+            "max": 1343.852
+          },
+          "peak_rss_mib": {
+            "min": 60.91015625,
+            "median": 60.96484375,
+            "p95": 61.02734375,
+            "p99": 61.02734375,
+            "max": 61.02734375
+          },
+          "decoded_mib_per_second": 192.49593690705046
+        },
+        "candidate": {
+          "wall_ms": {
+            "min": 969.3944,
+            "median": 992.2462,
+            "p95": 999.2431,
+            "p99": 999.2431,
+            "max": 999.2431
+          },
+          "first_output_ms": {
+            "min": 964.5567,
+            "median": 987.6017,
+            "p95": 993.9353,
+            "p99": 993.9353,
+            "max": 993.9353
+          },
+          "peak_rss_mib": {
+            "min": 60.92578125,
+            "median": 61.0078125,
+            "p95": 61.01171875,
+            "p99": 61.01171875,
+            "max": 61.01171875
+          },
+          "decoded_mib_per_second": 258.00048415403353
+        }
+      }
+    }
+  ]
+}

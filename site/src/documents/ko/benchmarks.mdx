@@ -10,7 +10,7 @@ kfind 2.0의 검색 품질을 원문 범위로 평가합니다. 실행 비용에
 
 ## 평가 범위 [#evaluation-scope]
 
-Canonical은 검토한 표준 표기의 양성 500건과 음성 500건입니다. Query Matrix는 같은 문장에 여러 양성·음성 질의를 적용한 2,604건입니다. Robust는 KSL 자연 오류의 양성 250건과 음성 250건입니다. 외부 분석기는 분석 토큰에서 표제어와 품사가 맞는 원문 범위를 찾습니다. 비교 조건과 구현별 반환 범위의 차이는 [통합 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)에 있습니다.
+Canonical은 검토한 표준 표기의 양성 500건과 음성 500건입니다. Query Matrix는 같은 문장에 여러 양성·음성 질의를 적용한 2,604건입니다. Robust는 KSL 자연 오류의 양성 250건과 음성 250건입니다. 외부 분석기는 분석 토큰에서 표제어와 품사가 맞는 원문 범위를 찾습니다. 비교 조건과 구현별 반환 범위의 차이는 [평가 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md)에 있습니다.
 
 ## Raw와 contract-adjusted 지표 [#quality-contract]
 
@@ -36,7 +36,7 @@ Raw는 원래 정답을, contract-adjusted는 실행 전에 확정한 [품질 �
 
 ## 통합 검색 워크로드 [#comprehensive-workflows]
 
-최종 main의 [통합 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)에서 고정 revision, 리소스 해시, 실행 환경, 원본 관측과 재현 명령을 확인할 수 있습니다. 검색 정책과 플랫폼별 비용은 [성능](/benchmarks/performance)과 함께 확인할 수 있습니다.
+[평가 보고서](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md)에서 고정 revision, 리소스 해시, 실행 환경, 원본 관측과 재현 명령을 확인할 수 있습니다. 검색 정책과 플랫폼별 비용은 [성능](/benchmarks/performance)과 함께 확인할 수 있습니다.
 
 ## 문맥 정밀도 [#release-2-0]
 
@@ -46,5 +46,5 @@ Raw는 원래 정답을, contract-adjusted는 실행 전에 확정한 [품질 �
 
 - [평가 방법](/benchmarks/methodology)
 - [재현 절차](/benchmarks/reproducibility)
-- [통합 평가 원본과 revision](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md)
+- [통합 평가 원본과 revision](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md)
 - [이전 벤치마크 기록](https://github.com/kfind-project/kfind/tree/main/docs/benchmarks)

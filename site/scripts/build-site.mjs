@@ -8,12 +8,15 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { readDocumentRoutePaths } from './document-routes.mjs';
 
 const siteDirectory = fileURLToPath(new URL('..', import.meta.url));
+const reactRouterCli = fileURLToPath(
+  new URL('./bin.cjs', import.meta.resolve('@react-router/dev/package.json')),
+);
 const buildDirectory = join(siteDirectory, 'build');
 const clientDirectory = join(buildDirectory, 'client');
 const englishAssetDirectory = join(clientDirectory, '_i18n', 'en');
@@ -22,7 +25,7 @@ const siteBaseRelativePath = siteBasePath === '/' ? '' : siteBasePath.slice(1);
 
 async function runReactRouterBuild(locale) {
   await new Promise((resolve, reject) => {
-    const child = spawn('react-router', ['build'], {
+    const child = spawn(process.execPath, [reactRouterCli, 'build'], {
       cwd: siteDirectory,
       env: {
         ...process.env,
@@ -97,7 +100,8 @@ async function composeBuild() {
 }
 
 async function rewriteVersionedAssetUrls() {
-  const paths = await readdir(clientDirectory, { recursive: true });
+  const clientPaths = await readdir(clientDirectory, { recursive: true });
+  const paths = clientPaths.map((path) => path.split(sep).join('/'));
   const textPaths = paths.filter((path) => path.endsWith('.html'));
   await Promise.all(
     textPaths.map(async (path) => {

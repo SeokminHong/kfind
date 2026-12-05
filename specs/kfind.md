@@ -668,35 +668,17 @@ HTML 주석과 코드 펜스는 열린 상태를 유지해 완결된 구간을 �
 
 ## 18. crate 구조
 
-```text
-crates/
-  kfind/
-    public engine, compiled matcher, library errors
-
-  kfind-wasm/
-    wasm-bindgen API, JavaScript option parsing, match serialization
-
-  kfind-cli/
-    args, output, exit status, shell completion
-
-  kfind-query/
-    lexer, AST, POS inference, query plan
-
-  kfind-morph/
-    Hangul operations, lexicon, endings, alternations, consumption
-
-  kfind-matcher/
-    anchor planning, memmem/Aho-Corasick, grep_matcher adapter
-
-  kfind-search/
-    ignore walk, grep-searcher integration, parallel output
-
-  kfind-data/
-    data validation and binary compilation
-
-  kfind-testkit/
-    fixture loader, reference backend, corpus generator
-```
+| crate | 책임 |
+| --- | --- |
+| `kfind` | 공개 검색 엔진, 준비된 matcher와 라이브러리 오류 |
+| `kfind-wasm` | JavaScript 옵션, UTF-16 좌표 변환과 결과 직렬화 |
+| `kfind-cli` | 인자, locale, 출력, 종료 상태와 shell completion |
+| `kfind-query` | 질의 토큰화, AST, 품사 추론과 검색 계획 |
+| `kfind-morph` | 한글 연산, 사전, 조사·어미 전이와 형태 규칙 |
+| `kfind-matcher` | 앵커 탐색, 후보 검증, 복합 질의와 원문·표현 결과 병합 |
+| `kfind-search` | 파일 순회, 공통 점진적 디코딩·레코드 생산, 원문 저장소와 병렬 출력 |
+| `kfind-data` | 리소스 검증과 이진 데이터 컴파일 |
+| `kfind-testkit` | 고정 fixture, 참조 실행과 말뭉치 생성 |
 
 ## 19. 참조 구현과 검증 전략
 
@@ -886,7 +868,6 @@ crates/
 - [Rust `ignore` documentation](https://docs.rs/ignore/)
 - [Rust `grep-searcher` documentation](https://docs.rs/grep-searcher/)
 - [Rust `grep-matcher` documentation](https://docs.rs/grep-matcher/)
-- [Rust `grep-printer` documentation](https://docs.rs/grep-printer/)
 - [Homebrew Formula Cookbook](https://docs.brew.sh/Formula-Cookbook)
 - [Homebrew Bottles](https://docs.brew.sh/Bottles)
 - [Homebrew Taps](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap)

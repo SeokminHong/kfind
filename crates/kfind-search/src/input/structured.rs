@@ -106,10 +106,17 @@ pub(super) fn search(
     let mut markdown_root = stream_root_presentation;
     let mut inline_restart = false;
     let mut deferred = None;
-    let mut probe = |bytes: &[u8],
+    let mut probe = |decoded: decoder::Prefix<'_>,
                      line_end: usize,
                      offset: usize,
-                     store: Option<&mut SourceStore>| {
+                     store: Option<&mut SourceStore>,
+                     reference_definitions_absent: bool| {
+        let bytes = decoded.bytes();
+        let format = if reference_definitions_absent {
+            format.without_reference_definitions()
+        } else {
+            format
+        };
         state.position.bytes = offset;
         let at = state.position.raw_start.saturating_sub(offset);
         if capture_raw {
@@ -149,7 +156,10 @@ pub(super) fn search(
             }
             return PrefixAction::Discard(discard);
         }
-        let source = match std::str::from_utf8(bytes) {
+        let source = match decoded
+            .text()
+            .map_or_else(|| std::str::from_utf8(bytes), Ok)
+        {
             Ok(source) => source,
             Err(error) if error.error_len().is_none() => {
                 std::str::from_utf8(&bytes[..error.valid_up_to()]).expect("valid UTF-8 prefix")
@@ -353,7 +363,7 @@ pub(super) fn search(
                 .then(|| source.find('\n').map(|at| at + 1))
                 .flatten();
             let window = if let Some(end) = complete_line {
-                Some((end, end, &source[..end]))
+                Some((end, start..end, &source[..end]))
             } else if line_end == 0 {
                 let bounds = if matcher.is_advanced() {
                     matcher.advanced_raw_frontier(source, at)
@@ -361,26 +371,31 @@ pub(super) fn search(
                     matcher.standard_raw_frontier(source.as_bytes(), at)
                 };
                 bounds.and_then(|bounds| {
-                    let end = start
-                        + matcher.independent_presentation_inline_prefix(
-                            source.get(start..bounds.end)?,
-                            format,
-                        )?;
+                    let prefix = source.get(start..bounds.end)?;
+                    let Some(len) = matcher.independent_presentation_inline_prefix(prefix, format)
+                    else {
+                        // Plain continuation needs only the raw cursor until markup resumes.
+                        return (state.position.presentation_start.is_some()
+                            && format.permits_identity_progress(source.get(start..)?))
+                        .then_some((bounds.start, bounds.end..bounds.end, source));
+                    };
+                    let end = start + len;
                     let discard =
                         source.floor_char_boundary(end.saturating_sub(bounds.end - bounds.start));
-                    (discard > 0).then_some((discard, end, source))
+                    (discard > 0).then_some((discard, start..end, source))
                 })
             } else {
                 None
             };
-            if let Some((discard, end, source)) = window {
+            if let Some((discard, presentation, source)) = window {
+                let end = presentation.end;
                 if !search_decoded(
                     matcher,
                     InputBatch {
                         source,
                         view: Some(format),
                         more: true,
-                        presentation: Some(start..end),
+                        presentation: Some(presentation),
                     },
                     options,
                     &mut state,
@@ -561,6 +576,15 @@ pub(super) fn search(
             state.position.tail_line = OpenLine::Counted;
             return PrefixAction::SkipLine;
         }
+        if stream_root_presentation
+            && !reference_definitions_absent
+            && bytes.len() == workspace.decoder
+            && matcher
+                .independent_presentation_prefix(lines, format.without_reference_definitions())
+                .is_some()
+        {
+            return PrefixAction::CheckReferenceDefinitions;
+        }
         let Some(comment_prefix) = prefix else {
             return PrefixAction::Keep;
         };
@@ -581,6 +605,7 @@ pub(super) fn search(
         bytes,
         binary_offset,
         offset,
+        reference_definitions_absent,
     } = decoder::search(
         options.encoding,
         reader,
@@ -589,6 +614,8 @@ pub(super) fn search(
             incremental: stream_raw || stream_presentation,
             intra_line: summary || stream_presentation || capture_raw || capture_advanced_raw,
             probe_bytes: super::source::SOURCE_CHUNK_BYTES,
+            markdown_replay: stream_root_presentation,
+            cancelled,
         },
         store.as_mut(),
         &mut probe,
@@ -597,6 +624,11 @@ pub(super) fn search(
         state.check_record_workspace()?;
         return Ok(result);
     }
+    let format = if reference_definitions_absent {
+        format.without_reference_definitions()
+    } else {
+        format
+    };
     state.position.bytes = offset;
     result.binary_byte_offset = binary_offset;
     if binary_offset.is_some() {
@@ -927,6 +959,10 @@ fn search_decoded(
         view.at(position.bytes)
             .with_raw_match_start(position.raw_start)
     });
+    let group_adjacent = !matcher.is_advanced()
+        && matcher.standard().line_terminator() != Some(LineTerminator::byte(b'\n'))
+        && view
+            .is_some_and(|view| view.uses_raw_source(matcher.standard().plan().explicit_literal));
     let diagnostics = if presentation.is_none() && position.raw_start > position.bytes {
         SearchDiagnostics::with_verification_starts(position.raw_start..usize::MAX)
     } else {
@@ -944,7 +980,10 @@ fn search_decoded(
             if presentation.is_none() && span.start < position.raw_start {
                 return true;
             }
-            if span.start - position.bytes >= matched_line_end {
+            let start = span.start - position.bytes;
+            if start >= matched_line_end
+                && (!group_adjacent || matched_line_end == 0 || start > matched_line_end)
+            {
                 result.matching_lines += 1;
                 tail_counted = span.start - position.bytes >= tail_start;
             }
@@ -1013,28 +1052,34 @@ fn search_decoded(
         emit,
         result,
     }
-    .matches(source.as_bytes(), more, &diagnostics, |records| {
-        let emit = |matched| records.push(matched);
-        let Some(format) = format else {
-            return (true, SearchStatus::Complete);
-        };
-        if let Some(window) = presentation {
-            let (finished, status, next) = matcher.visit_auto_window(
-                source,
-                format,
-                window,
-                &diagnostics,
-                Some(options.capture_details),
-                emit,
-            );
-            next_raw = Some(next);
-            (finished, status)
-        } else if options.capture_details {
-            matcher.visit_source_matches(source, format, &diagnostics, true, emit)
-        } else {
-            matcher.visit_matches(source, format, &diagnostics, emit)
-        }
-    });
+    .matches_grouped(
+        source.as_bytes(),
+        more,
+        group_adjacent,
+        &diagnostics,
+        |records| {
+            let emit = |matched| records.push(matched);
+            let Some(format) = format else {
+                return (true, SearchStatus::Complete);
+            };
+            if let Some(window) = presentation {
+                let (finished, status, next) = matcher.visit_auto_window(
+                    source,
+                    format,
+                    window,
+                    &diagnostics,
+                    Some(options.capture_details),
+                    emit,
+                );
+                next_raw = Some(next);
+                (finished, status)
+            } else if options.capture_details {
+                matcher.visit_source_matches(source, format, &diagnostics, true, emit)
+            } else {
+                matcher.visit_matches(source, format, &diagnostics, emit)
+            }
+        },
+    );
     if let Some(next) = next_raw {
         state.position.raw_start = next;
     }
@@ -1158,6 +1203,7 @@ enum PrefixAction {
     Stop,
     Discard(usize),
     SkipLine,
+    CheckReferenceDefinitions,
     Keep,
 }
 
@@ -1199,14 +1245,15 @@ impl Records<'_> {
         let first_byte = self.line_start(first);
         let end_byte = self.position.bytes + self.starts.offset(end);
         if self.pending.as_ref().is_some_and(|pending| {
-            pending.lines.end < first_line
+            self.options.stop_after_first_match && first_line >= pending.lines.end
+                || pending.lines.end < first_line
                 || !self.group_adjacent && pending.lines.end == first_line
         }) && !self.flush()
         {
             return false;
         }
         if self.options.stop_after_first_match && self.result.has_match() {
-            self.first_match_limit = self.after_context(self.position.lines + first);
+            self.first_match_limit = self.after_context(self.position.lines + self.closed_lines);
             return false;
         }
         // A growing batch can retain spare capacity for one slot per live entry.
@@ -1254,6 +1301,9 @@ impl Records<'_> {
             return true;
         };
         self.result.matching_lines += 1;
+        if self.options.stop_after_first_match {
+            self.result.progress.enumeration = SearchEnumeration::Limited;
+        }
         let first_line = pending.lines.start;
         if !self.after_context(first_line) {
             return false;
@@ -1309,7 +1359,7 @@ impl Records<'_> {
             }
             relative_atoms(&mut matched.routed.matched, &mut matched.atoms, start);
             record.matches.push(matched.routed.matched);
-            if !self.group_adjacent {
+            if !self.group_adjacent || !matched.routed.query_atom_indices.is_empty() {
                 record
                     .query_atom_indices
                     .push(matched.routed.query_atom_indices);

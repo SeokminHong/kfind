@@ -59,14 +59,14 @@ impl MorphMatcher {
         Some(verified)
     }
 
-    pub(super) fn execute_program_without_decision(
+    pub(super) fn execute_program_without_decision<'a>(
         &self,
-        haystack: &[u8],
+        haystack: &'a [u8],
         hit: &AnchorHit,
         branch: &CandidateProgram,
         boundary: BoundaryPolicy,
         metadata: MatchMetadata,
-        structural_cache: &mut StructuralCache<'_>,
+        structural_cache: &mut StructuralCache<'a>,
     ) -> Option<ExecutedCandidate> {
         let anchor = std::str::from_utf8(haystack.get(hit.span.clone())?).ok()?;
         let core = mapped_core(&hit.span, branch.core_mapping, anchor)?;
@@ -109,7 +109,7 @@ impl MorphMatcher {
                 {
                     return None;
                 }
-                let following = valid_utf8_prefix(&haystack[hit.span.end..]);
+                let following = structural_cache.consumption_prefix(&haystack[hit.span.end..]);
                 let (consumption_anchor, consumption_following) =
                     normalized_consumption_text(anchor, following);
                 let original_offset = |offset| match &consumption_following {
@@ -462,7 +462,7 @@ impl MorphMatcher {
             | CandidateConsumption::NominalCopulaEndingChain {
                 allowed_rule_ids, ..
             } => 'nominal: {
-                let following = valid_utf8_prefix(&haystack[hit.span.end..]);
+                let following = structural_cache.consumption_prefix(&haystack[hit.span.end..]);
                 let (consumption_anchor, consumption_following) =
                     normalized_consumption_text(anchor, following);
                 if let Cow::Owned(normalized_anchor) = &consumption_anchor

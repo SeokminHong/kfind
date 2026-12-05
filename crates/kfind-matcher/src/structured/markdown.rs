@@ -208,10 +208,18 @@ pub(super) fn visit_local<B>(
     source: &str,
     syntax: LocalSyntax,
     preserve_plain_lines: bool,
+    reference_definitions_absent: bool,
     mut emit: &mut dyn FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     match syntax {
-        LocalSyntax::Markdown => visit(source, References::DisplayText, preserve_plain_lines, emit),
+        LocalSyntax::Markdown => {
+            let references = if reference_definitions_absent {
+                References::Document
+            } else {
+                References::DisplayText
+            };
+            visit(source, references, preserve_plain_lines, emit)
+        }
         LocalSyntax::Code { indentation } => {
             let mut region = RegionBuilder::new(source);
             visit_code_lines(&mut region, 0..source.len(), indentation, &mut emit)?;
@@ -229,6 +237,7 @@ pub(super) fn local_search_is_complete(
     range: &Range<usize>,
     syntax: LocalSyntax,
     preserve_plain_lines: bool,
+    reference_definitions_absent: bool,
     workspace: usize,
 ) -> bool {
     if !matches!(syntax, LocalSyntax::Markdown) {
@@ -276,7 +285,7 @@ pub(super) fn local_search_is_complete(
         return false;
     }
     let missing_link = Cell::new(false);
-    let mut parser = Parser::new_with_broken_link_callback(
+    let parser = Parser::new_with_broken_link_callback(
         checkpoint.as_deref().unwrap_or(body),
         OPTIONS,
         Some(|_: BrokenLink<'_>| {
@@ -292,24 +301,53 @@ pub(super) fn local_search_is_complete(
     {
         return false;
     }
-    if parser.any(|event| {
-        // List continuation can change tight paragraphs into explicit
-        // paragraphs. Preserve the unhinted plain-line policy if that happens.
-        preserve_plain_lines
-            && checkpoint.is_some()
-            && matches!(event, Event::SoftBreak | Event::HardBreak)
+    let content_end = body.trim_ascii_end().len();
+    let mut trailing_list = false;
+    if parser.into_offset_iter().any(|(event, span)| {
+        if !preserve_plain_lines || checkpoint.is_none() {
+            return false;
+        }
+        // A later item can change the last list's paragraph events.
+        // A closed root paragraph or earlier list cannot continue past the checkpoint.
+        match event {
+            Event::Start(Tag::List(_)) if span.end >= content_end && span.start < content_end => {
+                trailing_list = true;
+                false
+            }
+            Event::SoftBreak | Event::HardBreak => trailing_list,
+            _ => false,
+        }
     }) {
         return false;
     }
-    !missing_link.get()
+    reference_definitions_absent || !missing_link.get()
 }
 
 pub(super) fn independent_local_prefix(
     source: &str,
     preserve_plain_lines: bool,
+    reference_definitions_absent: bool,
     workspace: usize,
 ) -> usize {
-    let end = chunks::local_batch_len(source);
+    let mut end = chunks::local_batch_len(source);
+    if end == source.len() || source[end..].starts_with([' ', '\t']) {
+        // A restart needs lookahead. An indented next line can also extend
+        // a container, so use an earlier root checkpoint in either case.
+        let mut boundary = end;
+        end = source[..end]
+            .split_inclusive('\n')
+            .rev()
+            .find_map(|line| {
+                let end = boundary;
+                boundary -= line.len();
+                (end < source.len()
+                    && !source[end..].starts_with([' ', '\t'])
+                    && line.ends_with('\n')
+                    && line.trim_matches([' ', '\t', '\r', '\n']).is_empty())
+                .then_some(end)
+            })
+            .unwrap_or(0);
+    }
     if end > 0
         && end < source.len()
         && local_search_is_complete(
@@ -317,6 +355,7 @@ pub(super) fn independent_local_prefix(
             &(0..end),
             LocalSyntax::Markdown,
             preserve_plain_lines,
+            reference_definitions_absent,
             workspace,
         )
     {
@@ -469,7 +508,34 @@ fn visit_events<'source, B>(
 #[cfg(test)]
 mod completion_tests {
     use super::DEFAULT_PARSER_WORKSPACE;
-    use super::{LocalSyntax, independent_plain_prefix, local_search_is_complete};
+    use super::{
+        LocalSyntax, independent_local_prefix, independent_plain_prefix, local_search_is_complete,
+    };
+
+    #[test]
+    fn indented_lookahead_keeps_the_previous_root_checkpoint() {
+        let root = "# 제목\n본문을 이어 쓴다.\n\n";
+        let list = "- 목록입니다.\n\n";
+        for indent in [" ", "    ", "\t"] {
+            for tail in ["", &"계속되는 내용 ".repeat(8_000)] {
+                let source = format!("{root}{list}{indent}이어서 들여쓴 문단 {tail}");
+                assert_eq!(
+                    independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+                    root.len(),
+                );
+            }
+        }
+        let source = format!("{root}{list}다음 문단");
+        assert_eq!(
+            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+            root.len() + list.len(),
+        );
+        let source = format!("```md\n{root}{list}    아직 열린 코드");
+        assert_eq!(
+            independent_local_prefix(&source, true, false, DEFAULT_PARSER_WORKSPACE),
+            0,
+        );
+    }
 
     #[test]
     fn plain_sentence_restart_can_precede_local_markup() {
@@ -486,6 +552,7 @@ mod completion_tests {
                 &source,
                 &(0..end),
                 LocalSyntax::Markdown,
+                false,
                 false,
                 DEFAULT_PARSER_WORKSPACE,
             ));
@@ -520,6 +587,7 @@ mod completion_tests {
                     &(0..body.len()),
                     LocalSyntax::Markdown,
                     true,
+                    false,
                     DEFAULT_PARSER_WORKSPACE
                 ),
                 expected,

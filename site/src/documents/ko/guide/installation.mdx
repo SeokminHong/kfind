@@ -2,7 +2,7 @@
 
 # 설치와 CLI 선택
 
-네이티브 CLI와 npm CLI는 모두 `kfind` 명령을 제공합니다. 네이티브 CLI는 파일 탐색과 스트리밍 입력을, npm CLI는 Node.js의 UTF-8 입력을 지원합니다.
+네이티브 CLI와 npm CLI는 모두 `kfind` 명령을 제공합니다. 네이티브 CLI는 파일 탐색과 스트리밍 입력을, npm CLI는 Node.js에서 Unicode와 CP949 입력을 지원합니다.
 
 ## 배포 구성 [#distribution-profiles]
 
@@ -13,7 +13,7 @@ npm 패키지 `@kfind/kfind`는 브라우저 API와 Node.js CLI를 제공합니�
 | 항목      | 네이티브 CLI                | npm 경량 CLI                           |
 | --------- | --------------------------- | -------------------------------------- |
 | 파일 탐색 | Git ignore, glob, 파일 유형 | 고정 디렉터리 제외, ignore 파일 미적용 |
-| 입력      | 스트리밍, 명시적 인코딩     | UTF-8 파일·stdin 전체 적재             |
+| 입력      | 스트리밍, 명시적 인코딩     | Unicode·CP949 파일·stdin 전체 적재     |
 | 검색 사전 | 설치한 Full POS 사용        | 패키지의 Full POS 사용                 |
 | 일반 출력 | 일치한 줄과 선택적 문맥     | `path:line:column:surface`             |
 | JSON      | 줄·이벤트 단위              | 개별 일치 단위                         |

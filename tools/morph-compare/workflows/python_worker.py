@@ -104,10 +104,10 @@ def index_delete(db, mode, doc, body):
 
 
 def search_morphology(
-    documents, queries, schedule, backend, mode, directory, stages, external
+    documents, queries, schedule, backend, mode, directory, stages, external, dictionary
 ):
     if external:
-        by_doc, metadata = external_batch(backend, documents, external, stages)
+        by_doc, metadata = external_batch(backend, documents, external, stages, dictionary)
     else:
         started = now()
         tokenize, convert, version = load_analyzer(backend)
@@ -333,12 +333,14 @@ def measure_queries(queries, schedule, prepare, search):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "backend", choices=["literal", "kiwi", "mecab-ko", "lindera", "komoran"]
+        "backend",
+        choices=["literal", "kiwi", "mecab-ko", "lindera", "komoran", "kuromoji", "hephaex"],
     )
     parser.add_argument(
         "mode", choices=["scan", "regex", "trigram", "postings", "sqlite"]
     )
     parser.add_argument("--external")
+    parser.add_argument("--dictionary")
     args = parser.parse_args()
     started = now()
     workload = json.load(sys.stdin)
@@ -352,7 +354,8 @@ if __name__ == "__main__":
             )
         else:
             metadata, samples = search_morphology(
-                *inputs, args.backend, args.mode, Path(directory), stages, args.external
+                *inputs, args.backend, args.mode, Path(directory), stages, args.external,
+                args.dictionary,
             )
     json.dump(
         {**metadata, "stages_ns": stages, "samples": samples},

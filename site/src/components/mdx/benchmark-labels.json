@@ -6,6 +6,8 @@
     "komoran-scan": "KOMORAN",
     "lindera-scan": "Lindera",
     "garu-scan": "Garu",
+    "kuromoji-scan": "kuromoji-ko",
+    "hephaex-scan": "MeCab-ko Rust",
     "native-embedded-any": "kfind Broad · embedded",
     "native-literal": "kfind Literal",
     "native-inflection-any": "kfind Broad",

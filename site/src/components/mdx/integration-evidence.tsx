@@ -2,12 +2,11 @@ import { DocumentLocale, useDocumentLocale } from '../../app/i18n';
 import snapshot from '../../generated-benchmark/site-main-integration.json';
 
 import { BenchmarkChart } from './benchmark-chart';
-import labels from './benchmark-labels.json';
 import { MdxTable } from './components';
 
 type Workload = keyof typeof snapshot.workloads;
 type Quality = (typeof snapshot.workloads)[Workload][number]['raw'];
-const names: Readonly<Record<string, string>> = labels.integration;
+const names: Readonly<Record<string, string>> = snapshot.labels;
 
 export function IntegrationQuality({
   workload,

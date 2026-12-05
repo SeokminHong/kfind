@@ -4,11 +4,13 @@ import { createHash } from "node:crypto";
 import { closeSync, mkdtempSync, openSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { utf8JsonWithoutEncoding } from "./encoding-aware-json.mjs";
 
 const [baseline, candidate, resources] = process.argv.slice(2).map((entry) => resolve(entry));
 assert(baseline && candidate && resources, "usage: node plain-line-output-audit.mjs BASELINE CANDIDATE RESOURCE_DIR");
 const profile = process.argv[5] === "profile";
 const summary = process.argv[5] === "count";
+const json = process.argv[5] === "json";
 const verifyProgress = process.argv[5] === "progress";
 const directory = mkdtempSync(join(tmpdir(), "kfind-line-audit-"));
 const observations = [];
@@ -41,12 +43,15 @@ try {
       const start = performance.now();
       const child = spawn("/usr/bin/time", [
         "-l", binary, "--data-dir", resources, ...(scope === "Raw" ? ["--raw"] : []),
-        "--no-filename", "--color", "never", ...(summary ? ["--count"] : []), "--", "n:사용자", path,
+        "--no-filename", "--color", "never", ...(summary ? ["--count"] : []),
+        ...(json ? ["--json"] : []), "--", "n:사용자", path,
       ], {
         stdio: ["ignore", "pipe", "pipe"],
         env: profile ? { ...process.env, MallocStackLogging: "1" } : process.env,
       });
       const outputHash = createHash("sha256");
+      const canonical = json && build === "candidate" && process.env.KFIND_BENCH_UTF8_JSON === "1"
+        ? utf8JsonWithoutEncoding() : null;
       let outputBytes = 0;
       let firstMs;
       let stderr = "";
@@ -72,6 +77,7 @@ try {
         firstMs ??= performance.now() - start;
         outputBytes += part.length;
         outputHash.update(part);
+        canonical?.update(part);
       });
       child.stderr.setEncoding("utf8").on("data", (part) => { stderr += part; });
       const status = await new Promise((done, fail) => {
@@ -80,13 +86,17 @@ try {
       });
       const diagnostic = stderr.split("\n").find((line) => line.includes(path))?.replace(path, "source.txt") ?? null;
       const expected = summary ? Buffer.from("1\n") : null;
-      assert.equal(outputBytes, expected?.length ?? bytes);
       const outputSha256 = outputHash.digest("hex");
-      assert.equal(outputSha256, expected ? createHash("sha256").update(expected).digest("hex") : sha256);
+      if (!json) {
+        assert.equal(outputBytes, expected?.length ?? bytes,
+          `${build} ${scope} exit ${status}: ${diagnostic ?? stderr}`);
+        assert.equal(outputSha256, expected ? createHash("sha256").update(expected).digest("hex") : sha256);
+      }
       observations.push({
         scope, build, status, diagnostic, outputBytes, outputSha256, firstMs, ms: performance.now() - start,
         rss: Number(stderr.match(/(\d+)\s+maximum resident set size/)[1]),
         allocations,
+        ...(canonical ? { canonical: canonical.finish() } : {}),
       });
     }
     if (!profile) {
@@ -97,6 +107,12 @@ try {
       } else {
         assert.equal(candidateObservation.status, baselineObservation.status);
         assert.equal(candidateObservation.diagnostic, baselineObservation.diagnostic);
+        if (json) {
+          assert.equal(candidateObservation.canonical?.bytes ?? candidateObservation.outputBytes,
+            baselineObservation.outputBytes);
+          assert.equal(candidateObservation.canonical?.sha256 ?? candidateObservation.outputSha256,
+            baselineObservation.outputSha256);
+        }
       }
     }
   }

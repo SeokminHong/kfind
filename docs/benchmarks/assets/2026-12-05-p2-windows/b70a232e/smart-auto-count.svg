@@ -1,0 +1,19 @@
+<svg width="850" height="420" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" baseProfile="full" viewBox="0 0 850 420">
+<rect width="850" height="420" x="0" y="0" fill="none"></rect>
+<path d="M-237.7 0l475.3 0l0 56l-475.3 0Z" transform="translate(425 182)" fill="none" pointer-events="visible" class="zr1-cls-4"></path>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:17px;font-family:sans-serif;" xml:space="preserve" y="14" transform="translate(425 182)" fill="#475569">완료한 실행 없음</text>
+<text dominant-baseline="central" text-anchor="middle" style="font-size:17px;font-family:sans-serif;" xml:space="preserve" y="42" transform="translate(425 182)" fill="#475569">입력 오류와 미지원 조건은 시간·처리량 비교에서 제외합니다.</text>
+<path d="M-5 -5l221 0l0 28l-221 0Z" transform="translate(23 20)" fill="rgb(0,0,0)" fill-opacity="0" stroke="#3c3c41" stroke-width="0" class="zr1-cls-5"></path>
+<text dominant-baseline="central" text-anchor="start" style="font-size:18px;font-family:Microsoft YaHei;font-weight:bold;" xml:space="preserve" y="9" transform="translate(23 20)" fill="#3c3c41">256 MiB Smart Auto count</text>
+<style ><![CDATA[
+.zr1-cls-4:hover {
+cursor:pointer;
+}
+.zr1-cls-5:hover {
+pointer-events:none;
+}
+
+]]>
+
+</style>
+</svg>

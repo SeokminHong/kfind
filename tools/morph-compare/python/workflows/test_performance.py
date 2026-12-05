@@ -33,23 +33,27 @@ class CorpusSettingsTests(unittest.TestCase):
 
 class WorkflowCommandTests(unittest.TestCase):
     def test_commands_match_agent_and_human_contracts(self) -> None:
-        commands = workflow_commands(
-            Path("/bin/kfind"), Path("/data"), Path("/corpus")
-        )
+        commands = workflow_commands(Path("/bin/kfind"), Path("/data"), Path("/corpus"))
 
         self.assertEqual(
             [
-                "/bin/kfind",
+                str(Path("/bin/kfind")),
                 "--embedded",
                 "--broad",
                 "--json",
                 "n:학교",
-                "/corpus",
+                str(Path("/corpus")),
             ],
             commands["agent"],
         )
         self.assertEqual(
-            ["/bin/kfind", "--data-dir", "/data", "학교", "/corpus"],
+            [
+                str(Path("/bin/kfind")),
+                "--data-dir",
+                str(Path("/data")),
+                "학교",
+                str(Path("/corpus")),
+            ],
             commands["human"],
         )
 

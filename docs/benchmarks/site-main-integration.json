@@ -1,6 +1,47 @@
 {
-  "revision": "87957297128bf3d593310297bd103aae9df63ba3",
-  "sha256": "f8a7865557371bb9e9171312ec4d01f35ae80ac2d55d5f7c0a541e55d300c9f4",
+  "revision": "8df91f27a70816d046b1fb79cfac4bb6ba32254f",
+  "sha256": "d31bbee3f89da1f0e09f7b95ad4321645f9fcb1d70a4d7cd111953c4f981fc25",
+  "sources": {
+    "labels": "5be8bfb8edba74542058ab3b7c8d92766c7c97bdd90f184610dd2adb54afdc20",
+    "natural100": "5d12d09f32fac894e00958dede76f768fb350e12db9a416ea20253fe22aae2f0",
+    "natural1024": "fe4880c93da2e8b55a7fec54ab3755f8c856487fd25d168d554e5cb7f8a9715d"
+  },
+  "labels": {
+    "literal-scan": "Literal scan",
+    "kiwi-scan": "Kiwi",
+    "mecab-ko-scan": "MeCab-ko",
+    "komoran-scan": "KOMORAN",
+    "lindera-scan": "Lindera",
+    "garu-scan": "Garu",
+    "kuromoji-scan": "kuromoji-ko",
+    "hephaex-scan": "MeCab-ko Rust",
+    "native-embedded-any": "kfind Broad · embedded",
+    "native-literal": "kfind Literal",
+    "native-inflection-any": "kfind Broad",
+    "native-inflection-token": "kfind Exact",
+    "native-inflection-smart": "kfind Smart",
+    "native-smart-untagged": "kfind Smart · Auto POS",
+    "native-derivation": "kfind Derived",
+    "native-exploratory": "kfind Fuzzy",
+    "native-syntax": "kfind Precise · Syntax",
+    "native-frame": "kfind Precise · Frames",
+    "native-frame-fuzzy": "kfind Fuzzy + Precise",
+    "native-exact-fuzzy": "kfind Exact + Fuzzy",
+    "native-exact-frame": "kfind Exact + Precise",
+    "native-broad-frame": "kfind Broad + Precise"
+  },
+  "comparators": [
+    "native-inflection-smart",
+    "native-exploratory",
+    "native-frame",
+    "kiwi-scan",
+    "mecab-ko-scan",
+    "komoran-scan",
+    "lindera-scan",
+    "garu-scan",
+    "kuromoji-scan",
+    "hephaex-scan"
+  ],
   "workloads": {
     "canonical": [
       {
@@ -70,28 +111,6 @@
         "reviewed": 3
       },
       {
-        "adapter": "lindera-scan",
-        "raw": {
-          "tp": 390,
-          "fp": 0,
-          "tn": 500,
-          "fn": 110,
-          "precision": 1,
-          "recall": 0.78,
-          "f1": 0.8764044943820225
-        },
-        "adjusted": {
-          "tp": 390,
-          "fp": 0,
-          "tn": 501,
-          "fn": 107,
-          "precision": 1,
-          "recall": 0.7847082494969819,
-          "f1": 0.8793686583990981
-        },
-        "reviewed": 3
-      },
-      {
         "adapter": "komoran-scan",
         "raw": {
           "tp": 394,
@@ -114,6 +133,28 @@
         "reviewed": 3
       },
       {
+        "adapter": "lindera-scan",
+        "raw": {
+          "tp": 390,
+          "fp": 0,
+          "tn": 500,
+          "fn": 110,
+          "precision": 1,
+          "recall": 0.78,
+          "f1": 0.8764044943820225
+        },
+        "adjusted": {
+          "tp": 390,
+          "fp": 0,
+          "tn": 501,
+          "fn": 107,
+          "precision": 1,
+          "recall": 0.7847082494969819,
+          "f1": 0.8793686583990981
+        },
+        "reviewed": 3
+      },
+      {
         "adapter": "garu-scan",
         "raw": {
           "tp": 415,
@@ -132,6 +173,50 @@
           "precision": 1,
           "recall": 0.8350100603621731,
           "f1": 0.9100877192982456
+        },
+        "reviewed": 3
+      },
+      {
+        "adapter": "kuromoji-scan",
+        "raw": {
+          "tp": 374,
+          "fp": 0,
+          "tn": 500,
+          "fn": 126,
+          "precision": 1,
+          "recall": 0.748,
+          "f1": 0.8558352402745996
+        },
+        "adjusted": {
+          "tp": 374,
+          "fp": 0,
+          "tn": 501,
+          "fn": 123,
+          "precision": 1,
+          "recall": 0.7525150905432596,
+          "f1": 0.8587830080367393
+        },
+        "reviewed": 3
+      },
+      {
+        "adapter": "hephaex-scan",
+        "raw": {
+          "tp": 289,
+          "fp": 0,
+          "tn": 500,
+          "fn": 211,
+          "precision": 1,
+          "recall": 0.578,
+          "f1": 0.7325728770595691
+        },
+        "adjusted": {
+          "tp": 289,
+          "fp": 0,
+          "tn": 501,
+          "fn": 208,
+          "precision": 1,
+          "recall": 0.5814889336016097,
+          "f1": 0.7353689567430025
         },
         "reviewed": 3
       },
@@ -512,28 +597,6 @@
         "reviewed": 25
       },
       {
-        "adapter": "lindera-scan",
-        "raw": {
-          "tp": 1036,
-          "fp": 0,
-          "tn": 1302,
-          "fn": 266,
-          "precision": 1,
-          "recall": 0.7956989247311828,
-          "f1": 0.8862275449101796
-        },
-        "adjusted": {
-          "tp": 1035,
-          "fp": 0,
-          "tn": 1304,
-          "fn": 261,
-          "precision": 1,
-          "recall": 0.7986111111111112,
-          "f1": 0.888030888030888
-        },
-        "reviewed": 25
-      },
-      {
         "adapter": "komoran-scan",
         "raw": {
           "tp": 1069,
@@ -556,6 +619,28 @@
         "reviewed": 25
       },
       {
+        "adapter": "lindera-scan",
+        "raw": {
+          "tp": 1036,
+          "fp": 0,
+          "tn": 1302,
+          "fn": 266,
+          "precision": 1,
+          "recall": 0.7956989247311828,
+          "f1": 0.8862275449101796
+        },
+        "adjusted": {
+          "tp": 1035,
+          "fp": 0,
+          "tn": 1304,
+          "fn": 261,
+          "precision": 1,
+          "recall": 0.7986111111111112,
+          "f1": 0.888030888030888
+        },
+        "reviewed": 25
+      },
+      {
         "adapter": "garu-scan",
         "raw": {
           "tp": 1106,
@@ -574,6 +659,50 @@
           "precision": 1,
           "recall": 0.8533950617283951,
           "f1": 0.9208992506244796
+        },
+        "reviewed": 25
+      },
+      {
+        "adapter": "kuromoji-scan",
+        "raw": {
+          "tp": 995,
+          "fp": 0,
+          "tn": 1302,
+          "fn": 307,
+          "precision": 1,
+          "recall": 0.7642089093701997,
+          "f1": 0.8663474096647802
+        },
+        "adjusted": {
+          "tp": 994,
+          "fp": 0,
+          "tn": 1304,
+          "fn": 302,
+          "precision": 1,
+          "recall": 0.7669753086419753,
+          "f1": 0.868122270742358
+        },
+        "reviewed": 25
+      },
+      {
+        "adapter": "hephaex-scan",
+        "raw": {
+          "tp": 778,
+          "fp": 0,
+          "tn": 1302,
+          "fn": 524,
+          "precision": 1,
+          "recall": 0.5975422427035331,
+          "f1": 0.7480769230769231
+        },
+        "adjusted": {
+          "tp": 777,
+          "fp": 0,
+          "tn": 1304,
+          "fn": 519,
+          "precision": 1,
+          "recall": 0.5995370370370371,
+          "f1": 0.7496382054992764
         },
         "reviewed": 25
       },
@@ -954,28 +1083,6 @@
         "reviewed": 0
       },
       {
-        "adapter": "lindera-scan",
-        "raw": {
-          "tp": 207,
-          "fp": 0,
-          "tn": 250,
-          "fn": 43,
-          "precision": 1,
-          "recall": 0.828,
-          "f1": 0.9059080962800875
-        },
-        "adjusted": {
-          "tp": 207,
-          "fp": 0,
-          "tn": 250,
-          "fn": 43,
-          "precision": 1,
-          "recall": 0.828,
-          "f1": 0.9059080962800875
-        },
-        "reviewed": 0
-      },
-      {
         "adapter": "komoran-scan",
         "raw": {
           "tp": 205,
@@ -998,6 +1105,28 @@
         "reviewed": 0
       },
       {
+        "adapter": "lindera-scan",
+        "raw": {
+          "tp": 207,
+          "fp": 0,
+          "tn": 250,
+          "fn": 43,
+          "precision": 1,
+          "recall": 0.828,
+          "f1": 0.9059080962800875
+        },
+        "adjusted": {
+          "tp": 207,
+          "fp": 0,
+          "tn": 250,
+          "fn": 43,
+          "precision": 1,
+          "recall": 0.828,
+          "f1": 0.9059080962800875
+        },
+        "reviewed": 0
+      },
+      {
         "adapter": "garu-scan",
         "raw": {
           "tp": 200,
@@ -1016,6 +1145,50 @@
           "precision": 1,
           "recall": 0.8,
           "f1": 0.8888888888888888
+        },
+        "reviewed": 0
+      },
+      {
+        "adapter": "kuromoji-scan",
+        "raw": {
+          "tp": 205,
+          "fp": 0,
+          "tn": 250,
+          "fn": 45,
+          "precision": 1,
+          "recall": 0.82,
+          "f1": 0.9010989010989011
+        },
+        "adjusted": {
+          "tp": 205,
+          "fp": 0,
+          "tn": 250,
+          "fn": 45,
+          "precision": 1,
+          "recall": 0.82,
+          "f1": 0.9010989010989011
+        },
+        "reviewed": 0
+      },
+      {
+        "adapter": "hephaex-scan",
+        "raw": {
+          "tp": 146,
+          "fp": 0,
+          "tn": 250,
+          "fn": 104,
+          "precision": 1,
+          "recall": 0.584,
+          "f1": 0.7373737373737373
+        },
+        "adjusted": {
+          "tp": 146,
+          "fp": 0,
+          "tn": 250,
+          "fn": 104,
+          "precision": 1,
+          "recall": 0.584,
+          "f1": 0.7373737373737373
         },
         "reviewed": 0
       },
@@ -1332,203 +1505,223 @@
   "performance": [
     {
       "adapter": "literal-scan",
-      "process": 76950125,
+      "process": 76289125,
       "init": null,
-      "first": 13500,
+      "first": 10458,
       "p50": 1125,
-      "p95": 1500,
-      "p99": 2667,
-      "rss": 28835840
+      "p95": 1458,
+      "p99": 2542,
+      "rss": 28884992
     },
     {
       "adapter": "kiwi-scan",
-      "process": 1344711958,
-      "init": 939418667,
-      "first": 10292,
-      "p50": 1958,
-      "p95": 2750,
-      "p99": 3250,
-      "rss": 624361472
+      "process": 1393533667,
+      "init": 991141208,
+      "first": 10625,
+      "p50": 1916,
+      "p95": 2792,
+      "p99": 3709,
+      "rss": 623804416
     },
     {
       "adapter": "mecab-ko-scan",
-      "process": 143077416,
-      "init": 7465958,
-      "first": 7916,
-      "p50": 2041,
-      "p95": 2917,
-      "p99": 3875,
-      "rss": 99598336
-    },
-    {
-      "adapter": "lindera-scan",
-      "process": 262569333,
-      "init": null,
-      "first": 17042,
-      "p50": 2167,
-      "p95": 3583,
-      "p99": 4708,
-      "rss": 85393408
+      "process": 139258500,
+      "init": 7693959,
+      "first": 7250,
+      "p50": 1875,
+      "p95": 2667,
+      "p99": 3500,
+      "rss": 98451456
     },
     {
       "adapter": "komoran-scan",
-      "process": 1732805208,
+      "process": 1793913375,
       "init": null,
-      "first": 18375,
-      "p50": 2042,
+      "first": 14542,
+      "p50": 2000,
       "p95": 3167,
-      "p99": 5000,
-      "rss": 484196352
+      "p99": 4709,
+      "rss": 484966400
+    },
+    {
+      "adapter": "lindera-scan",
+      "process": 255671375,
+      "init": null,
+      "first": 16416,
+      "p50": 1958.5,
+      "p95": 3208,
+      "p99": 5166,
+      "rss": 85377024
     },
     {
       "adapter": "garu-scan",
-      "process": 925131500,
-      "init": 61067750,
-      "first": 72375,
-      "p50": 2333,
-      "p95": 5458,
-      "p99": 10792,
-      "rss": 139493376
+      "process": 920838584,
+      "init": 61376083,
+      "first": 74291,
+      "p50": 2250,
+      "p95": 4875,
+      "p99": 10750,
+      "rss": 138215424
+    },
+    {
+      "adapter": "kuromoji-scan",
+      "process": 1269337667,
+      "init": null,
+      "first": 14667,
+      "p50": 2000,
+      "p95": 3250,
+      "p99": 5042,
+      "rss": 520781824
+    },
+    {
+      "adapter": "hephaex-scan",
+      "process": 371768833,
+      "init": null,
+      "first": 16042,
+      "p50": 1958,
+      "p95": 3625,
+      "p99": 4959,
+      "rss": 303169536
     },
     {
       "adapter": "native-embedded-any",
-      "process": 40015417,
-      "init": 3496625,
-      "first": 45583,
-      "p50": 5042,
-      "p95": 70209,
-      "p99": 184166,
-      "rss": 9879552
+      "process": 39592042,
+      "init": 3353750,
+      "first": 46541,
+      "p50": 4979.5,
+      "p95": 70083,
+      "p99": 181292,
+      "rss": 9945088
     },
     {
       "adapter": "native-literal",
-      "process": 53096750,
-      "init": 36966167,
-      "first": 39750,
+      "process": 53772375,
+      "init": 36906291,
+      "first": 43666,
       "p50": 1209,
-      "p95": 1542,
-      "p99": 2083,
-      "rss": 63848448
+      "p95": 1584,
+      "p99": 2208,
+      "rss": 64012288
     },
     {
       "adapter": "native-inflection-any",
-      "process": 84100666,
-      "init": 36916167,
-      "first": 59625,
-      "p50": 6625,
-      "p95": 111000,
-      "p99": 234708,
-      "rss": 66584576
+      "process": 84747042,
+      "init": 37115125,
+      "first": 71791,
+      "p50": 6708,
+      "p95": 108584,
+      "p99": 229041,
+      "rss": 66666496
     },
     {
       "adapter": "native-inflection-token",
-      "process": 83352542,
-      "init": 36910041,
-      "first": 58167,
-      "p50": 6604,
-      "p95": 106583,
-      "p99": 224666,
-      "rss": 65945600
+      "process": 83971792,
+      "init": 37108833,
+      "first": 66250,
+      "p50": 6542,
+      "p95": 106166,
+      "p99": 224125,
+      "rss": 66043904
     },
     {
       "adapter": "native-inflection-smart",
-      "process": 98842750,
-      "init": 36908291,
-      "first": 77792,
-      "p50": 23646,
-      "p95": 142416,
-      "p99": 295625,
-      "rss": 67174400
+      "process": 99224625,
+      "init": 37028334,
+      "first": 80833,
+      "p50": 23437.5,
+      "p95": 139083,
+      "p99": 289208,
+      "rss": 67387392
     },
     {
       "adapter": "native-smart-untagged",
-      "process": 104852125,
-      "init": 36929042,
-      "first": 75834,
-      "p50": 24208.5,
-      "p95": 162125,
-      "p99": 310208,
-      "rss": 67551232
+      "process": 104557042,
+      "init": 37096208,
+      "first": 73458,
+      "p50": 23375,
+      "p95": 158834,
+      "p99": 307291,
+      "rss": 67747840
     },
     {
       "adapter": "native-derivation",
-      "process": 306919084,
-      "init": 36841292,
-      "first": 1193833,
-      "p50": 89833,
-      "p95": 612708,
-      "p99": 648209,
-      "rss": 67452928
+      "process": 304821083,
+      "init": 37123459,
+      "first": 1166333,
+      "p50": 88792,
+      "p95": 600917,
+      "p99": 644042,
+      "rss": 67747840
     },
     {
       "adapter": "native-exploratory",
-      "process": 327738875,
-      "init": 36976708,
-      "first": 102750,
-      "p50": 42854,
-      "p95": 869917,
-      "p99": 4092000,
-      "rss": 71319552
+      "process": 291358916,
+      "init": 36992167,
+      "first": 125875,
+      "p50": 42521,
+      "p95": 831209,
+      "p99": 2000542,
+      "rss": 70975488
     },
     {
       "adapter": "native-syntax",
-      "process": 100491250,
-      "init": 37019750,
-      "first": 81667,
-      "p50": 24021,
-      "p95": 144167,
-      "p99": 298375,
-      "rss": 67125248
+      "process": 101600000,
+      "init": 36940792,
+      "first": 102416,
+      "p50": 24687.5,
+      "p95": 141791,
+      "p99": 295292,
+      "rss": 67567616
     },
     {
       "adapter": "native-frame",
-      "process": 117634250,
-      "init": 47655583,
-      "first": 93042,
-      "p50": 26062,
-      "p95": 158375,
-      "p99": 293292,
-      "rss": 89833472
+      "process": 117817542,
+      "init": 47945750,
+      "first": 97042,
+      "p50": 24854,
+      "p95": 156000,
+      "p99": 290042,
+      "rss": 90079232
     },
     {
       "adapter": "native-frame-fuzzy",
-      "process": 347704209,
-      "init": 47755208,
-      "first": 123208,
-      "p50": 43750,
-      "p95": 878959,
-      "p99": 4103833,
-      "rss": 93257728
+      "process": 310503125,
+      "init": 48182125,
+      "first": 143291,
+      "p50": 42375,
+      "p95": 831375,
+      "p99": 2006625,
+      "rss": 93028352
     },
     {
       "adapter": "native-exact-fuzzy",
-      "process": 309383458,
-      "init": 36950833,
-      "first": 94958,
-      "p50": 26125,
-      "p95": 832333,
-      "p99": 4067333,
-      "rss": 70615040
+      "process": 272162125,
+      "init": 36902042,
+      "first": 113334,
+      "p50": 24875,
+      "p95": 793166,
+      "p99": 1930250,
+      "rss": 69959680
     },
     {
       "adapter": "native-exact-frame",
-      "process": 102455000,
-      "init": 47625292,
-      "first": 74209,
-      "p50": 7604.5,
-      "p95": 126542,
-      "p99": 235541,
-      "rss": 89456640
+      "process": 103491958,
+      "init": 47655959,
+      "first": 91083,
+      "p50": 7458.5,
+      "p95": 127791,
+      "p99": 231959,
+      "rss": 89554944
     },
     {
       "adapter": "native-broad-frame",
-      "process": 103334083,
-      "init": 47581500,
-      "first": 74083,
-      "p50": 7896,
-      "p95": 130458,
-      "p99": 242292,
-      "rss": 89653248
+      "process": 104382458,
+      "init": 48340417,
+      "first": 88958,
+      "p50": 7542,
+      "p95": 128916,
+      "p99": 236167,
+      "rss": 89817088
     }
   ]
 }

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 589" role="img"><title>Canonical search F1</title>
+<desc>Source SHA-256 d31bbee3f89da1f0e09f7b95ad4321645f9fcb1d70a4d7cd111953c4f981fc25. Values in %.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#172842">
+<text x="15" y="31" font-size="19">Canonical search F1 (%)</text>
+<rect x="187" y="47" width="12" height="12" fill="#3460a7"/><text x="206" y="58" font-size="14">Raw</text>
+<rect x="367" y="47" width="12" height="12" fill="#24776d"/><text x="386" y="58" font-size="14">Contract-adjusted</text>
+<text x="15" y="97" font-size="14">kfind Smart</text>
+<rect x="187" y="75" width="542" height="14" fill="#3460a7"/><text x="736" y="87" font-size="12">99.60</text>
+<rect x="187" y="93" width="543" height="14" fill="#24776d"/><text x="737" y="105" font-size="12">99.70</text>
+<text x="15" y="146" font-size="14">kfind Fuzzy</text>
+<rect x="187" y="124" width="542" height="14" fill="#3460a7"/><text x="736" y="136" font-size="12">99.60</text>
+<rect x="187" y="142" width="543" height="14" fill="#24776d"/><text x="737" y="154" font-size="12">99.70</text>
+<text x="15" y="195" font-size="14">kfind Precise · Frames</text>
+<rect x="187" y="173" width="542" height="14" fill="#3460a7"/><text x="736" y="185" font-size="12">99.60</text>
+<rect x="187" y="191" width="543" height="14" fill="#24776d"/><text x="737" y="203" font-size="12">99.70</text>
+<text x="15" y="244" font-size="14">Kiwi</text>
+<rect x="187" y="222" width="492" height="14" fill="#3460a7"/><text x="686" y="234" font-size="12">90.35</text>
+<rect x="187" y="240" width="494" height="14" fill="#24776d"/><text x="688" y="252" font-size="12">90.65</text>
+<text x="15" y="293" font-size="14">MeCab-ko</text>
+<rect x="187" y="271" width="478" height="14" fill="#3460a7"/><text x="672" y="283" font-size="12">87.77</text>
+<rect x="187" y="289" width="480" height="14" fill="#24776d"/><text x="674" y="301" font-size="12">88.06</text>
+<text x="15" y="342" font-size="14">KOMORAN</text>
+<rect x="187" y="320" width="480" height="14" fill="#3460a7"/><text x="674" y="332" font-size="12">88.14</text>
+<rect x="187" y="338" width="482" height="14" fill="#24776d"/><text x="676" y="350" font-size="12">88.44</text>
+<text x="15" y="391" font-size="14">Lindera</text>
+<rect x="187" y="369" width="477" height="14" fill="#3460a7"/><text x="671" y="381" font-size="12">87.64</text>
+<rect x="187" y="387" width="479" height="14" fill="#24776d"/><text x="673" y="399" font-size="12">87.94</text>
+<text x="15" y="440" font-size="14">Garu</text>
+<rect x="187" y="418" width="494" height="14" fill="#3460a7"/><text x="688" y="430" font-size="12">90.71</text>
+<rect x="187" y="436" width="496" height="14" fill="#24776d"/><text x="690" y="448" font-size="12">91.01</text>
+<text x="15" y="489" font-size="14">kuromoji-ko</text>
+<rect x="187" y="467" width="466" height="14" fill="#3460a7"/><text x="660" y="479" font-size="12">85.58</text>
+<rect x="187" y="485" width="468" height="14" fill="#24776d"/><text x="662" y="497" font-size="12">85.88</text>
+<text x="15" y="538" font-size="14">MeCab-ko Rust</text>
+<rect x="187" y="516" width="399" height="14" fill="#3460a7"/><text x="593" y="528" font-size="12">73.26</text>
+<rect x="187" y="534" width="401" height="14" fill="#24776d"/><text x="595" y="546" font-size="12">73.54</text>
+</g>
+</svg>

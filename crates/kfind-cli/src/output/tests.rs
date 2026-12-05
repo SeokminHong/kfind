@@ -487,13 +487,26 @@ fn spilled_source_keeps_utf8_base64_columns_and_highlights_across_reads() {
         }
         let expected = input.clone();
         input.extend_from_slice(b"\r\n");
-        let file = kfind_search::search_reader(
+        let mut searchable = input.clone();
+        if !valid {
+            let invalid = searchable.len() - 4;
+            searchable[invalid..invalid + 2].copy_from_slice(b"ab");
+        }
+        let mut file = kfind_search::search_reader(
             &matcher,
             PathBuf::from("source.txt"),
-            input.as_slice(),
+            searchable.as_slice(),
             kfind_search::InputOptions::default(),
         )
         .unwrap();
+        if !valid {
+            let mut backing = tempfile::tempfile().unwrap();
+            backing.write_all(&input).unwrap();
+            let SearchRecord::Line(line) = &mut file.records[0] else {
+                panic!("expected a complete physical line");
+            };
+            line.source = kfind_search::RecordFile::from(backing).range(0, input.len());
+        }
         assert_eq!(file.matched_spans, Some(1));
         let mut json = Vec::new();
         super::json::write_file(

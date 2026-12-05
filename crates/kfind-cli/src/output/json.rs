@@ -77,6 +77,8 @@ fn write_json_value(writer: impl Write, value: &impl Serialize) -> Result<(), Ou
 struct JsonLineHeader {
     #[serde(rename = "type")]
     record_type: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    input_encoding: Option<&'static str>,
     #[serde(flatten)]
     path: JsonPath,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -126,6 +128,7 @@ impl<'a> JsonLine<'a> {
         };
         Ok(Self {
             header: JsonLineHeader {
+                input_encoding: line.source.input_encoding(),
                 record_type: if is_match { "match" } else { "context" },
                 path: JsonPath::new(path),
                 line: line.line_number,

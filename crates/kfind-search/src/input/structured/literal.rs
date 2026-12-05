@@ -152,9 +152,11 @@ pub(super) fn search(
             } else {
                 SOURCE_CHUNK_BYTES
             },
+            markdown_replay: false,
+            cancelled: None,
         },
         store.as_mut(),
-        |bytes, _, offset, store| process(bytes, offset, true, store),
+        |prefix, _, offset, store, _| process(prefix.bytes(), offset, true, store),
     )?;
     if !stopped.get() {
         let initial_binary = tail

@@ -12,8 +12,8 @@ use super::handoff::{FileChannels, FileSender};
 use super::memory::WorkAllocation;
 use super::writer::{FileMessage, FileStream, WorkerEvent, write_events};
 use super::{
-    ExecutionOptions, InputOptions, InputSearcher, ResultOrder, SearchIssue, SearchIssueKind,
-    SearchRunError, SearchSummary, panic_message, send_stdin, send_worker_event,
+    ExecutionOptions, InputOptions, InputSearcher, ResultOrder, SearchIssue, SearchRunError,
+    SearchSummary, panic_message, send_stdin, send_worker_event,
 };
 
 enum OrderedSource {
@@ -217,21 +217,7 @@ fn run_worker(
     cancelled: Arc<AtomicBool>,
     workspace: crate::input::Workspace,
 ) {
-    let mut searcher =
-        match InputSearcher::cancellable(input_options, Arc::clone(&cancelled), workspace) {
-            Ok(searcher) => searcher,
-            Err(error) => {
-                for job in jobs {
-                    let issue = SearchIssue {
-                        kind: SearchIssueKind::Input,
-                        path: Some(job.path),
-                        message: error.to_string(),
-                    };
-                    job.sender.send(&cancelled, FileMessage::Issue(issue));
-                }
-                return;
-            }
-        };
+    let mut searcher = InputSearcher::cancellable(input_options, Arc::clone(&cancelled), workspace);
 
     for job in jobs {
         if cancelled.load(Ordering::Acquire) {

@@ -1,3 +1,10 @@
 *.tsv text eol=lf
+site/public/playground/*.txt text eol=lf
 data/lexicon/*.tsv whitespace=-blank-at-eol
 data/enriched/*.tsv whitespace=-blank-at-eol
+
+# 해시로 검증하는 benchmark 원본과 생성물은 플랫폼에 무관한 바이트를 유지한다.
+docs/benchmarks/**/*.json text eol=lf
+docs/benchmarks/**/*.jsonl text eol=lf
+docs/benchmarks/**/*.svg text eol=lf
+site/src/components/mdx/benchmark-labels.json text eol=lf

@@ -90,6 +90,48 @@ def adapters(args, resources):
                 )
             ),
         )
+    if args.hephaex:
+        executable = args.hephaex.resolve()
+        dictionary = args.hephaex_dictionary.resolve()
+        yield Adapter(
+            "hephaex-scan",
+            "analyzed-lemma-pos",
+            (
+                args.python,
+                str(HERE / "python_worker.py"),
+                "hephaex",
+                "scan",
+                "--external",
+                str(executable),
+                "--dictionary",
+                str(dictionary),
+            ),
+            "python",
+            (
+                str(executable),
+                *(str(file) for file in sorted(dictionary.iterdir()) if file.is_file()),
+            ),
+        )
+    if args.kuromoji:
+        package = args.kuromoji.parent.parent
+        dictionary = sorted((package / "dict").glob("*.gz"))
+        yield Adapter(
+            "kuromoji-scan",
+            "analyzed-lemma-pos",
+            (
+                args.python,
+                str(HERE / "python_worker.py"),
+                "kuromoji",
+                "scan",
+                "--external",
+                str(args.kuromoji),
+            ),
+            "node",
+            tuple(map(str, (
+                args.kuromoji, package / "package.json",
+                HERE / "kuromoji_worker.mjs", *dictionary,
+            ))),
+        )
     common = {
         key: value
         for key, value in resources.items()

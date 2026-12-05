@@ -1,0 +1,15 @@
+{
+  "id": "@kfind/kfind@2.0.0",
+  "size": 16143245,
+  "unpackedSize": 47502675,
+  "shasum": "5e0cd51b41d5944e425b1cda67abb822732b1404",
+  "integrity": "sha512-u+2mIF489s6ir6PFxUhffJJvSRmFqW1G4sYI7Yvn5dvWojfdiF/eE4rWrqwnRM3aiWNZh6hrtctFg8/l4ebi8A==",
+  "filename": "kfind-kfind-2.0.0.tgz",
+  "tarball_sha256": "fa93a6195b05a948c48de47bef6b3bda397122d1745fa7c0c7334e23d6263eaa",
+  "native_sha256": "11ba40502d81f04fddfeb7844f91807eb2bd8bb9976c939e97aebad051e257ba",
+  "manual_terminal": {
+    "date": "2026-12-05",
+    "encoding": "cp949",
+    "korean_highlight_and_q_exit": "사용자 확인 통과"
+  }
+}
