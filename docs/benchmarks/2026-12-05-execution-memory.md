@@ -72,6 +72,8 @@ atom의 순서와 범위를 검증했습니다. JSON Lines 279,427,186바이트�
 | 16 | 125.11 | 103.69 | 31.94 | 34.28 |
 | 64 | 172.97 | 104.95 | 128.27 | 147.13 |
 
+![입력 크기에 따른 밀집 Auto 검색의 최대 RSS](assets/2026-12-05-execution-memory/decoder-scaling.svg)
+
 모든 Auto 행에서 `1\n`, 종료 코드 0, 진단 없음이 일치했습니다. 64 MiB 실행에서
 최대 RSS는 39.3% 줄었고 전체 시간은 14.7% 늘었습니다. RSS는 프로세스 전체를 포함합니다.
 Text의 1·4·16·64 MiB 최대 RSS는 초안의 98.30·100.20·100.14·98.42 MiB에서
@@ -81,13 +83,16 @@ Text의 1·4·16·64 MiB 최대 RSS는 초안의 98.30·100.20·100.14·98.42 Mi
 Text 상세 JSON 459,617,862바이트의 전체 SHA-256과 종료 상태가 일치했습니다.
 두 실행의 후보 최대 RSS는 각각 115.02 MiB와 110.34 MiB였습니다.
 256 MiB 여러 줄 Raw Literal count도 256으로 일치했고 후보 최대 RSS는 8.72 MiB였습니다.
+같은 코드 커밋의 64 MiB Auto 재실행은 최대 RSS 105.22 MiB, 전체 139.38초였습니다.
+입력 SHA-256, count 1, 종료 코드 0, 진단 없음이 앞선 비교와 일치했습니다.
 
 별도 단위 검사에서 디코더가 작은 배정량을 채운 뒤 안전한 경계를 찾으면 원문을
 해제하고, 경계 없이 입력이 더 있으면 오류를 반환하는 동작을 확인했습니다.
 상세 후보 생산, 문맥 보존과 직접 전달의 예약을 포함한 실행 전체 상한의 검증은 남아 있습니다.
 
 [초안과 중간 빌드의 크기별 원시 관측](assets/2026-12-05-execution-memory/decoder-scaling.jsonl) ·
-[`d3cb564f` 상세 JSON 및 Literal 원시 관측](assets/2026-12-05-execution-memory/decoder-output.jsonl)
+[`d3cb564f` 상세 JSON 및 Literal 원시 관측](assets/2026-12-05-execution-memory/decoder-output.jsonl) ·
+[`d3cb564f` 64 MiB Auto 원시 관측](assets/2026-12-05-execution-memory/decoder-auto64.json)
 
 ## 반환 회귀
 
@@ -104,6 +109,13 @@ UTF-8 좌표와 원문 조각이 일치했습니다. Raw와 Auto에서 1,000,001
 열 수 없는 경우 입력 오류를 반환했습니다. 이 보고서의 비교에는 개발 중 산출물이 포함됩니다.
 
 [1,000,001개 결과의 원시 관측](assets/2026-12-05-execution-memory/enumeration.json)
+
+`d3cb564f` 코드의 재평가에서 고정 검색 12,408건, 독립 두벌식 2,622건, 자연 교정 66건의
+범위, 상태와 평가 지표가 저장된 관측과 일치했습니다. 지역 비교 5,040건의 좌표 해시도
+일치했습니다. 복합 Markdown 46,001개의 파일·stdin·Node WASM 좌표 해시는
+`25388c183bdeba2b7ce529fc751248a8830556170d8a5a621d72beb72dd9e1dc`였습니다.
+로컬 Chrome과 Node에서 이모지가 앞선 복합 Markdown의 UTF-16 범위 5–22와 불연속
+조각 5–8, 10–18, 20–22를 확인했습니다. 두 환경에서 정밀 검증 완료 상태가 일치했습니다.
 
 ## 재현
 
