@@ -106,6 +106,42 @@ impl SourceStore {
         }
     }
 
+    pub(super) fn line_endings(
+        &self,
+        range: Range<usize>,
+        mut next: impl FnMut(usize) -> bool,
+    ) -> io::Result<bool> {
+        assert!(range.start >= self.start && range.end <= self.end);
+        let mut position = range.start;
+        if let Some(file) = &self.file {
+            let mut buffer = [0; SOURCE_CHUNK_BYTES];
+            while position < range.end {
+                let count = (range.end - position).min(buffer.len());
+                read_at(
+                    file,
+                    (position - self.file_start) as u64,
+                    &mut buffer[..count],
+                )?;
+                for offset in memchr::memchr_iter(b'\n', &buffer[..count]) {
+                    if !next(position + offset + 1) {
+                        return Ok(false);
+                    }
+                }
+                position += count;
+            }
+        } else {
+            for offset in memchr::memchr_iter(
+                b'\n',
+                &self.inline[range.start - self.start..range.end - self.start],
+            ) {
+                if !next(position + offset + 1) {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
+    }
+
     pub(super) fn release_before(&mut self, position: usize) -> io::Result<()> {
         assert!((self.start..=self.end).contains(&position));
         if let Some(file) = &self.file {

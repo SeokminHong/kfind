@@ -168,6 +168,11 @@ impl Workspace {
             parser: bytes - decoder,
         }
     }
+
+    fn advanced_regions(self) -> (usize, usize) {
+        let verification = self.parser / 2;
+        (self.parser - verification, verification)
+    }
 }
 
 impl InputSearcher {
@@ -1645,6 +1650,170 @@ mod tests {
             SearchProgress::new(SearchEnumeration::Complete, SearchStatus::Complete, None);
         progress.observe_verification(status, &diagnostics);
         assert!(progress.presentation_limited);
+    }
+
+    #[test]
+    fn compound_candidate_workspace_retries_dense_regions_in_order() {
+        let query = "adj:아니다 v:고치다";
+        let dense = "답이 아니다면 고친다. 답이 아니라면 고친다. ".repeat(72);
+        let text = format!("{dense}{}{dense}", "padding ".repeat(3_000));
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let compile = CompileOptions::default();
+        let plan = compile_query(query, &compile, &analyzer).unwrap();
+        let features =
+            SearchFeatures::validate(compile.boundary, compile.normalization, true, false).unwrap();
+        let program = SearchProgram::compile(Arc::new(plan), None, features, None).unwrap();
+        let run = |workspace| {
+            let diagnostics = kfind_matcher::SearchDiagnostics::default();
+            let mut hits = Vec::new();
+            let state = program.visit_source_matches(
+                &text,
+                InputView::from(InputFormat::Raw).with_verification_workspace(workspace),
+                &diagnostics,
+                true,
+                |hit| {
+                    hits.push(hit);
+                    true
+                },
+            );
+            (hits, state, diagnostics.candidate_workspace_observation())
+        };
+        let (before, before_state, _) = run(16 * 1024 * 1024);
+        let workspace = 240 * 1024;
+        let (after, after_state, (peak, retries)) = run(workspace);
+        assert!(retries > 0, "canonical retained peak: {peak}");
+        assert!(peak > 0 && peak <= workspace / 2);
+        assert_eq!(before_state, after_state);
+        assert_eq!(before.len(), after.len());
+        assert!(
+            before == after,
+            "candidate batching changed ranges or evidence"
+        );
+    }
+
+    #[test]
+    fn text_replays_a_deferred_inline_destination_with_physical_coordinates() {
+        let destination = format!(
+            "https://example.org/{}(a\\)b)/권한",
+            "x".repeat(source::SOURCE_CHUNK_BYTES * 5)
+        );
+        for target in [destination.clone(), format!("<{}>", destination)] {
+            let input = format!("[사용자]({target}) 저장했다.\r\n\n사용자\n");
+            let run = |scope, query, capture_records| {
+                let mut searcher = InputSearcher::new(InputOptions {
+                    format: InputFormatSelection::Scope(scope),
+                    capture_records,
+                    ..InputOptions::default()
+                })
+                .unwrap();
+                searcher.workspace = Workspace::partition(source::SOURCE_CHUNK_BYTES * 4);
+                let mut lines = Vec::new();
+                let result = searcher
+                    .search_reader_stream(
+                        &matcher(query),
+                        PathBuf::from("input.md"),
+                        input.as_bytes(),
+                        |record| {
+                            if let SearchRecord::Line(line) = record {
+                                lines.push(line);
+                            }
+                            true
+                        },
+                    )
+                    .unwrap();
+                (result, lines)
+            };
+            assert_eq!(run(InputScope::Text, "n:권한", false).0.matching_lines, 0);
+            assert_eq!(run(InputScope::Text, "n:사용자", false).0.matching_lines, 2);
+            let (result, lines) = run(InputScope::Text, "n:사용자", true);
+            assert!(!result.progress.presentation_limited);
+            assert_eq!(result.matching_lines, 2);
+            assert_eq!(lines[0].matches[0].span, 1..1 + "사용자".len());
+            assert_eq!(lines[0].source.len(), input.find('\n').unwrap() + 1);
+            let (result, lines) = run(InputScope::Text, "v:저장하다", true);
+            assert_eq!(result.matching_lines, 1);
+            let start = input.find("저장했다").unwrap();
+            assert_eq!(lines[0].matches[0].span, start..start + "저장했다".len());
+            let (result, lines) = run(InputScope::Auto, "(n:사용자|n:권한)", true);
+            assert_eq!(result.matching_lines, 2);
+            assert!(!result.progress.presentation_limited);
+            let hidden = input.find("권한").unwrap();
+            assert_eq!(
+                lines[0]
+                    .matches
+                    .iter()
+                    .map(|hit| hit.span.clone())
+                    .collect::<Vec<_>>(),
+                [1..1 + "사용자".len(), hidden..hidden + "권한".len()],
+            );
+        }
+    }
+
+    #[test]
+    fn auto_replays_raw_hits_when_a_deferred_link_remains_unclosed() {
+        let input = format!(
+            "[사용자](https://example.org/{}/권한",
+            "x".repeat(source::SOURCE_CHUNK_BYTES * 5)
+        );
+        for scope in [InputScope::Auto, InputScope::Text] {
+            let mut searcher = InputSearcher::new(InputOptions {
+                format: InputFormatSelection::Scope(scope),
+                capture_records: false,
+                ..InputOptions::default()
+            })
+            .unwrap();
+            searcher.workspace = Workspace::partition(source::SOURCE_CHUNK_BYTES * 4);
+            let result = searcher
+                .search_reader(
+                    &matcher("n:권한"),
+                    PathBuf::from("input.md"),
+                    input.as_bytes(),
+                )
+                .unwrap();
+            assert!(result.progress.presentation_limited);
+            assert_eq!(result.matching_lines, u64::from(scope == InputScope::Auto));
+        }
+    }
+
+    #[test]
+    fn leading_context_is_read_from_the_source_store_one_line_at_a_time() {
+        let rows = 48_000;
+        let before = 30_000;
+        let source = format!("{}사용자\r\n뒤\r\n", "앞줄입니다\r\n".repeat(rows));
+        let line_bytes = "앞줄입니다\r\n".len();
+        let mut searcher = InputSearcher::new(InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Raw),
+            before_context: before,
+            after_context: 1,
+            ..InputOptions::default()
+        })
+        .unwrap();
+        let mut output_lines = 0;
+        searcher
+            .search_reader_stream(
+                &matcher("n:사용자"),
+                PathBuf::from("-"),
+                source.as_bytes(),
+                |record| {
+                    let SearchRecord::Line(line) = record else {
+                        return true;
+                    };
+                    let index = rows - before + output_lines;
+                    assert_eq!(line.line_number, Some(index as u64 + 1));
+                    if index < rows {
+                        assert_eq!(line.kind, SearchLineKind::BeforeContext);
+                        assert_eq!(line.absolute_byte_offset, (index * line_bytes) as u64);
+                        assert_eq!(
+                            line.source.read(0..line.source.len()).unwrap().as_ref(),
+                            "앞줄입니다\r\n".as_bytes(),
+                        );
+                    }
+                    output_lines += 1;
+                    true
+                },
+            )
+            .unwrap();
+        assert_eq!(output_lines, before + 2);
     }
 
     #[test]

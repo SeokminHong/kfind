@@ -2243,7 +2243,7 @@ pub(crate) enum MatchMetadata {
     Provenance,
 }
 
-fn single_atom_phrase(span: VerifiedSpan) -> PhraseMatch {
+pub(crate) fn single_atom_phrase(span: VerifiedSpan) -> PhraseMatch {
     PhraseMatch {
         span: span.token.clone(),
         atoms: vec![span],

@@ -1,4 +1,7 @@
+use std::borrow::Cow;
+use std::io;
 use std::iter::Peekable;
+use std::ops::Range;
 use std::vec::IntoIter;
 
 use grep_matcher::{LineTerminator, Matcher as _};
@@ -18,6 +21,74 @@ pub(super) fn merge<'source>(
     (details, end): (ProjectionDetails, usize),
     emit: &mut dyn FnMut(ProjectedMatch) -> bool,
 ) -> (bool, SearchStatus, usize) {
+    merge_source(
+        program,
+        RawSource::Borrowed(source),
+        raw_view,
+        regions,
+        diagnostics,
+        (details, end),
+        emit,
+    )
+    .expect("borrowed Raw windows do not require input I/O")
+}
+
+pub(super) type ReadWindow<'a> = dyn FnMut(Range<usize>) -> io::Result<Vec<u8>> + 'a;
+
+pub(super) enum RawSource<'a> {
+    Borrowed(&'a str),
+    Replay {
+        len: usize,
+        capacity: usize,
+        read: &'a mut ReadWindow<'a>,
+    },
+}
+
+impl RawSource<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Self::Borrowed(source) => source.len(),
+            Self::Replay { len, .. } => *len,
+        }
+    }
+
+    fn ceiling(&self, start: usize) -> usize {
+        match self {
+            Self::Borrowed(source) => source.len(),
+            Self::Replay { len, capacity, .. } => start.saturating_add(*capacity).min(*len),
+        }
+    }
+
+    fn read(&mut self, range: Range<usize>) -> io::Result<Cow<'_, str>> {
+        match self {
+            Self::Borrowed(source) => Ok(Cow::Borrowed(
+                &source[range.start..source.ceil_char_boundary(range.end)],
+            )),
+            Self::Replay { read, .. } => {
+                let mut bytes = read(range)?;
+                if let Err(error) = std::str::from_utf8(&bytes) {
+                    if error.error_len().is_some() {
+                        return Err(io::Error::new(io::ErrorKind::InvalidData, error));
+                    }
+                    bytes.truncate(error.valid_up_to());
+                }
+                String::from_utf8(bytes)
+                    .map(Cow::Owned)
+                    .map_err(io::Error::other)
+            }
+        }
+    }
+}
+
+pub(super) fn merge_source<'data, 'view>(
+    program: &SearchProgram,
+    source: RawSource<'data>,
+    raw_view: InputView,
+    regions: &mut dyn Iterator<Item = (&'view str, InputView)>,
+    diagnostics: &SearchDiagnostics,
+    (details, end): (ProjectionDetails, usize),
+    emit: &mut dyn FnMut(ProjectedMatch) -> bool,
+) -> io::Result<(bool, SearchStatus, usize)> {
     let mut windows = Windows {
         program,
         source,
@@ -35,18 +106,24 @@ pub(super) fn merge<'source>(
     };
     let mut formatted_status = program.initial_status();
     for (region, view) in regions {
-        if !windows.emit_before((view.source_offset(), 0), emit) {
-            return (
+        if !windows.emit_before((view.source_offset(), 0), emit)? {
+            return Ok((
                 false,
                 formatted_status.max(windows.status),
                 windows.next_start(),
-            );
+            ));
         }
+        let mut read_error = None;
         let (finished, status) =
             program.visit_projected(region, view, diagnostics, details, |formatted| {
                 let compare = key(&formatted);
-                if !windows.emit_before(compare, emit) {
-                    return false;
+                match windows.emit_before(compare, emit) {
+                    Ok(true) => {}
+                    Ok(false) => return false,
+                    Err(error) => {
+                        read_error = Some(error);
+                        return false;
+                    }
                 }
                 if let Some(hit) = windows.matches.peek_mut().filter(|hit| key(hit) == compare) {
                     hit.merge_analysis(formatted, details == ProjectionDetails::All);
@@ -55,30 +132,33 @@ pub(super) fn merge<'source>(
                     emit(formatted)
                 }
             });
+        if let Some(error) = read_error {
+            return Err(error);
+        }
         formatted_status = formatted_status.max(status);
         if !finished {
-            return (
+            return Ok((
                 false,
                 formatted_status.max(windows.status),
                 windows.next_start(),
-            );
+            ));
         }
     }
     loop {
-        windows.advance_through(usize::MAX);
+        windows.advance_through(usize::MAX)?;
         let Some(hit) = windows.matches.next() else {
-            return (
+            return Ok((
                 true,
                 formatted_status.max(windows.status),
                 windows.next_start(),
-            );
+            ));
         };
         if !emit(hit) {
-            return (
+            return Ok((
                 false,
                 formatted_status.max(windows.status),
                 windows.next_start(),
-            );
+            ));
         }
     }
 }
@@ -88,9 +168,9 @@ fn key(hit: &ProjectedMatch) -> (usize, usize) {
     (span.start, span.end)
 }
 
-struct Windows<'source> {
+struct Windows<'source, 'data> {
     program: &'source SearchProgram,
-    source: &'source str,
+    source: RawSource<'data>,
     view: InputView,
     diagnostics: &'source SearchDiagnostics,
     details: ProjectionDetails,
@@ -102,7 +182,7 @@ struct Windows<'source> {
     status: SearchStatus,
 }
 
-impl Windows<'_> {
+impl Windows<'_, '_> {
     fn next_start(&self) -> usize {
         self.view.source_offset() + self.at
     }
@@ -111,56 +191,67 @@ impl Windows<'_> {
         &mut self,
         position: (usize, usize),
         emit: &mut dyn FnMut(ProjectedMatch) -> bool,
-    ) -> bool {
+    ) -> io::Result<bool> {
         loop {
-            self.advance_through(position.0);
+            self.advance_through(position.0)?;
             if self.matches.peek().is_none_or(|hit| key(hit) >= position) {
-                return true;
+                return Ok(true);
             }
             if !emit(self.matches.next().expect("peeked raw match")) {
-                return false;
+                return Ok(false);
             }
         }
     }
 
-    fn advance_through(&mut self, position: usize) {
+    fn advance_through(&mut self, position: usize) -> io::Result<()> {
         while self.matches.peek().is_none()
             && self.read_end < self.source.len()
             && self.next_start() <= position
             && self.next_start() < self.end
         {
-            self.fill();
+            self.fill()?;
         }
+        Ok(())
     }
 
-    fn fill(&mut self) {
+    fn fill(&mut self) -> io::Result<()> {
         let at = self.at - self.window_start;
         let line_local =
             self.program.standard.line_terminator() == Some(LineTerminator::byte(b'\n'));
-        let (discard, frontier) = loop {
-            self.read_end = self.source.ceil_char_boundary(
-                self.read_end
-                    .saturating_add(READ_BYTES)
-                    .min(self.source.len()),
-            );
-            if !line_local || self.read_end == self.source.len() {
-                self.read_end = self.source.len();
-                let remaining = self.read_end - self.window_start;
-                break (remaining, remaining);
+        let total = self.source.len();
+        let ceiling = self.source.ceiling(self.window_start);
+        let mut requested = self.read_end;
+        let (discard, frontier, window) = loop {
+            let next = if line_local {
+                requested.saturating_add(READ_BYTES)
+            } else {
+                total
             }
-            let window = &self.source[self.window_start..self.read_end];
+            .min(ceiling);
+            if next <= requested {
+                return Err(io::Error::other(
+                    "Raw replay cannot settle a search boundary within its workspace",
+                ));
+            }
+            requested = next;
+            let window = self.source.read(self.window_start..requested)?;
+            self.read_end = self.window_start + window.len();
+            if self.read_end == total {
+                let len = window.len();
+                break (len, len, window);
+            }
             if let Some(end) = window.get(at..).and_then(|tail| tail.rfind('\n')) {
                 let end = at + end + 1;
                 self.read_end = self.window_start + end;
-                break (end, end);
+                break (end, end, window);
             }
             let bounds = if self.program.is_advanced() {
-                self.program.advanced_raw_frontier(window, at)
+                self.program.advanced_raw_frontier(&window, at)
             } else {
                 self.program.standard_raw_frontier(window.as_bytes(), at)
             };
             if let Some(bounds) = bounds {
-                break (bounds.start, bounds.end);
+                break (bounds.start, bounds.end, window);
             }
         };
         let base = self.view.source_offset() + self.window_start;
@@ -175,7 +266,7 @@ impl Windows<'_> {
         let mut next = accepted;
         let mut matches = Vec::new();
         let (_, status) = self.program.visit_projected(
-            &self.source[self.window_start..self.read_end],
+            &window[..self.read_end - self.window_start],
             view,
             &diagnostics,
             self.details,
@@ -199,6 +290,7 @@ impl Windows<'_> {
         self.window_start += discard;
         self.at = next - self.view.source_offset();
         self.matches = matches.into_iter().peekable();
+        Ok(())
     }
 }
 
@@ -210,6 +302,45 @@ mod tests {
 
     use super::*;
     use crate::structured::{InputScope, SearchFeatures};
+
+    #[test]
+    fn replay_reads_bounded_windows_and_preserves_unicode_matches() {
+        let analyzer = LexiconQueryAnalyzer::new(Arc::new(Lexicons::embedded().unwrap()));
+        let options = CompileOptions {
+            boundary: kfind_query::BoundaryPolicy::Token,
+            ..CompileOptions::default()
+        };
+        let plan = compile_query("n:권한", &options, &analyzer).unwrap();
+        let program =
+            SearchProgram::from(Arc::new(crate::MorphMatcher::new(Arc::new(plan)).unwrap()));
+        let source = format!("{} /권한)", "가".repeat(105_000));
+        let span = source.find("권한").unwrap();
+        let mut peak = 0;
+        let mut read_total = 0;
+        let mut hits = Vec::new();
+        let (finished, status) = program
+            .visit_auto_replay(
+                (None, InputScope::Auto.for_extension("md")),
+                (source.len(), READ_BYTES, |range: Range<usize>| {
+                    peak = peak.max(range.len());
+                    read_total += range.len();
+                    Ok(source.as_bytes()[range].to_vec())
+                }),
+                &SearchDiagnostics::default(),
+                None,
+                |hit| {
+                    hits.push(hit.routed.matched.span);
+                    true
+                },
+            )
+            .unwrap();
+        assert!(finished);
+        assert_eq!(status, SearchStatus::Complete);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0], span..span + "권한".len());
+        assert!(peak <= READ_BYTES);
+        assert!(read_total >= source.len() && read_total <= source.len() + READ_BYTES);
+    }
 
     #[test]
     fn auto_merges_windows_with_the_same_ranges_routes_and_evidence() {

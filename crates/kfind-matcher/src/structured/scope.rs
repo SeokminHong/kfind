@@ -48,6 +48,9 @@ impl InputScope {
             offset: 0,
             match_start: 0,
             parser_workspace: markdown::DEFAULT_PARSER_WORKSPACE,
+            source_gap: None,
+            #[cfg(feature = "robust")]
+            verification_workspace: None,
         }
     }
 }
@@ -65,6 +68,9 @@ pub struct InputView {
     offset: usize,
     match_start: usize,
     parser_workspace: usize,
+    source_gap: Option<(usize, usize)>,
+    #[cfg(feature = "robust")]
+    verification_workspace: Option<usize>,
 }
 
 impl From<InputFormat> for InputView {
@@ -80,11 +86,61 @@ impl From<InputFormat> for InputView {
             offset: 0,
             match_start: 0,
             parser_workspace: markdown::DEFAULT_PARSER_WORKSPACE,
+            source_gap: None,
+            #[cfg(feature = "robust")]
+            verification_workspace: None,
         }
     }
 }
 
 impl InputView {
+    /// Assigns work space for batches that retain verified candidates.
+    #[doc(hidden)]
+    #[cfg(feature = "robust")]
+    pub fn with_verification_workspace(self, bytes: usize) -> Self {
+        Self {
+            verification_workspace: Some(bytes),
+            ..self
+        }
+    }
+
+    #[cfg(feature = "robust")]
+    pub(super) fn verification_workspace(self) -> usize {
+        self.verification_workspace.unwrap_or(usize::MAX)
+    }
+
+    /// Projects a compact presentation buffer across a known hidden byte range.
+    #[doc(hidden)]
+    pub fn with_source_gap(self, suffix: usize, omitted: usize) -> Self {
+        Self {
+            source_gap: Some((suffix, omitted)),
+            ..self
+        }
+    }
+
+    /// Checks the compact form of a streamed inline destination with the Markdown parser.
+    #[doc(hidden)]
+    pub fn accepts_inline_destination(self, source: &str, placeholder: usize) -> bool {
+        markdown::accepts_inline_destination(source, placeholder, self.parser_workspace)
+    }
+
+    pub(super) fn deferred_markdown(self) -> Self {
+        Self {
+            auto: false,
+            format: InputFormat::Markdown,
+            ..self
+        }
+    }
+
+    pub(super) fn replay_raw(self) -> Self {
+        Self {
+            auto: false,
+            format: InputFormat::Raw,
+            source_gap: None,
+            ..self
+        }
+    }
+
     /// Assigns the execution's parser workspace to this input.
     #[must_use]
     pub fn with_parser_workspace(self, parser_workspace: usize) -> Self {
@@ -460,7 +516,13 @@ impl InputView {
         diagnostics: Option<&crate::SearchDiagnostics>,
         mut visit: impl FnMut(LogicalRegion<'_>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
+        let packed = self
+            .source_gap
+            .map(|(suffix, omitted)| LogicalRegion::around_gap(source, suffix, omitted));
         let mut visit = |mut region: LogicalRegion<'_>| {
+            if let Some(packed) = &packed {
+                region = packed.compose(region);
+            }
             region.shift_source(self.offset);
             visit(region)
         };

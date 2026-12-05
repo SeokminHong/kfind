@@ -147,7 +147,10 @@ pub(crate) fn verified_atoms(
     text: &str,
     representatives: &[usize],
     diagnostics: &SearchDiagnostics,
-) -> Vec<Vec<PhraseMatch>> {
+    workspace: usize,
+) -> Option<Vec<Vec<VerifiedSpan>>> {
+    let mut remaining =
+        workspace.checked_sub(matcher.plan.atoms.len() * size_of::<Vec<VerifiedSpan>>())?;
     let mut candidates = CandidateStream::new(
         matcher,
         text.as_bytes(),
@@ -162,11 +165,21 @@ pub(crate) fn verified_atoms(
         .is_some()
     {
         for candidate in group.drain(..) {
-            atoms[candidate.atom_index]
-                .push(super::single_atom_phrase(candidate.span.into_owned()));
+            let spans = &mut atoms[candidate.atom_index];
+            if spans.len() == spans.capacity() {
+                let next = spans.capacity().max(2) * 2;
+                remaining =
+                    remaining.checked_sub((next - spans.capacity()) * size_of::<VerifiedSpan>())?;
+                spans.try_reserve_exact(next - spans.len()).ok()?;
+                diagnostics.observe_candidate_batch(workspace - remaining);
+            }
+            let nested = crate::robust::retained_origin_bytes(&candidate.span.origins);
+            remaining = remaining.checked_sub(nested + size_of::<PhraseMatch>())?;
+            spans.push(candidate.span.into_owned());
+            diagnostics.observe_candidate_batch(workspace - remaining);
         }
     }
-    atoms
+    Some(atoms)
 }
 
 #[cfg(all(feature = "contextual-evidence", feature = "robust"))]

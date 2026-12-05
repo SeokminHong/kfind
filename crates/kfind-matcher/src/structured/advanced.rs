@@ -175,8 +175,12 @@ impl AdvancedSearch {
                         region.text(),
                         self.frames.as_deref(),
                         None,
-                        precision.as_mut(),
+                        precision.as_mut().map_or(
+                            crate::robust::PrecisionEvidence::None,
+                            crate::robust::PrecisionEvidence::All,
+                        ),
                         &observe_status,
+                        None,
                     )
                 } else {
                     Ok(matcher.find_all_with_structural_diagnostics(

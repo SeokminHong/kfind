@@ -543,6 +543,47 @@ impl SearchProgram {
         )
     }
 
+    /// Merges a compact presentation with bounded reads of its original source.
+    #[doc(hidden)]
+    pub fn visit_auto_replay(
+        &self,
+        (presentation, view): (Option<&str>, InputView),
+        (len, capacity, mut read): (
+            usize,
+            usize,
+            impl FnMut(Range<usize>) -> std::io::Result<Vec<u8>>,
+        ),
+        diagnostics: &SearchDiagnostics,
+        details: Option<bool>,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> std::io::Result<(bool, SearchStatus)> {
+        let view = self.line_local_view(view);
+        let origin = view.source_offset();
+        let raw = view.replay_raw();
+        let details = match details {
+            Some(true) => ProjectionDetails::All,
+            Some(false) => ProjectionDetails::Origins,
+            None => ProjectionDetails::Spans,
+        };
+        let mut regions = presentation
+            .into_iter()
+            .map(|source| (source, view.deferred_markdown()));
+        let (finished, status, _) = raw_windows::merge_source(
+            self,
+            raw_windows::RawSource::Replay {
+                len,
+                capacity,
+                read: &mut read,
+            },
+            raw,
+            &mut regions,
+            diagnostics,
+            (details, origin + len),
+            &mut emit,
+        )?;
+        Ok((finished, status))
+    }
+
     #[cfg(all(test, feature = "robust"))]
     fn merge_formatted_regions<'source>(
         &self,
@@ -807,14 +848,19 @@ pub(super) fn verification_frontier(
     source: &str,
     at: usize,
 ) -> Option<Range<usize>> {
+    let (left, right) = verification_context(matcher)?;
+    let next_start = source.floor_char_boundary(source.len().checked_sub(right)?);
+    let discard = source.floor_char_boundary(next_start.checked_sub(left)?);
+    (discard > 0 && next_start > at).then_some(discard..next_start)
+}
+
+pub(super) fn verification_context(matcher: &MorphMatcher) -> Option<(usize, usize)> {
     let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
     let halo = matcher
         .source_boundary_halo()
         .checked_add(sentence.checked_mul(2)?)?;
     let width = phrase_width(matcher, halo)?;
-    let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
-    let discard = source.floor_char_boundary(next_start.checked_sub(halo.checked_add(width)?)?);
-    (discard > 0 && next_start > at).then_some(discard..next_start)
+    Some((halo.checked_add(width)?, width))
 }
 
 fn raw_char_boundary(source: &[u8], position: usize) -> usize {

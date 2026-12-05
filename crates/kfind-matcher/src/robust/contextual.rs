@@ -8,7 +8,8 @@ use kfind_query::PhraseMatch;
 use super::coordinates::RecoveryProjectionError;
 use super::{
     RecoveredWindow, RecoveryDiagnostics, RecoveryEvidence, RecoverySearchReport,
-    RecoverySearchStatus, RecoveryVerification, RobustMatch, RobustMatcher, project_match,
+    RecoverySearchStatus, RecoveryVerification, RecoveryWorkspace, RobustMatch, RobustMatcher,
+    project_match,
 };
 use crate::morph::{AdjacentTokenDirection, checked_adjacent_token_span};
 use crate::window::AnalysisWindowRef;
@@ -19,6 +20,12 @@ use crate::{
 };
 
 pub(crate) type PrecisionObservations = HashMap<(usize, usize), PrecisionObservation>;
+
+pub(crate) enum PrecisionEvidence<'a> {
+    None,
+    All(&'a mut PrecisionObservations),
+    Recovered(&'a mut PrecisionObservations),
+}
 
 #[derive(Default)]
 pub(crate) struct PrecisionObservation {
@@ -144,7 +151,14 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
-        self.precision_for_atom_candidates(input, frames, None, None, &|_| true)
+        self.precision_for_atom_candidates(
+            input,
+            frames,
+            None,
+            PrecisionEvidence::None,
+            &|_| true,
+            None,
+        )
     }
 
     pub(crate) fn precision_for_atom_candidates(
@@ -152,31 +166,59 @@ impl RobustMatcher {
         input: &str,
         frames: Option<&PredicateFrames>,
         candidates: Option<Vec<PhraseMatch>>,
-        mut details: Option<&mut PrecisionObservations>,
+        evidence: PrecisionEvidence<'_>,
         observe_status: &impl Fn(usize) -> bool,
+        mut workspace: Option<&mut RecoveryWorkspace>,
     ) -> Result<(Vec<RobustMatch>, RecoverySearchReport), ContextualQueryError> {
         let resolver = self
             .component
             .as_ref()
             .map(|resource| ConstraintResolver::new(resource.clone()));
+        let (mut details, canonical_details) = match evidence {
+            PrecisionEvidence::None => (None, false),
+            PrecisionEvidence::All(observations) => (Some(observations), true),
+            PrecisionEvidence::Recovered(observations) => (Some(observations), false),
+        };
         let (canonical, precision_status) = self.matcher.contextual_precision_with_status(
             input,
             resolver.as_ref(),
             frames,
             candidates,
-            details.as_deref_mut(),
+            if canonical_details {
+                details.as_deref_mut()
+            } else {
+                None
+            },
             observe_status,
         )?;
-        let (candidates, mut report) =
-            self.find_with_canonical::<true, true>(input, canonical, &(), observe_status);
+        let (candidates, mut report) = self.find_with_recovery_workspace::<true, true>(
+            input,
+            canonical,
+            &(),
+            observe_status,
+            workspace.as_deref_mut(),
+        );
         report.status = report.status.max(precision_status);
         let diagnostics = &mut report.diagnostics;
         let mut verified = Vec::with_capacity(candidates.len());
         for mut candidate in candidates {
+            if workspace
+                .as_deref()
+                .is_some_and(RecoveryWorkspace::exhausted)
+            {
+                break;
+            }
             let Some(evidence) = candidate.recovery.as_mut() else {
                 verified.push(candidate);
                 continue;
             };
+            if details.is_some()
+                && workspace.as_deref_mut().is_some_and(|workspace| {
+                    !workspace.reserve(4 * size_of::<((usize, usize), PrecisionObservation)>())
+                })
+            {
+                break;
+            }
             let mut observation = details.is_some().then(PrecisionObservation::default);
             let incomplete = match self.refine_recovery(
                 input,
@@ -184,7 +226,7 @@ impl RobustMatcher {
                 evidence,
                 resolver.as_ref(),
                 frames,
-                observation.as_mut(),
+                (observation.as_mut(), workspace.as_deref_mut()),
             )? {
                 Refinement::Excluded => continue,
                 Refinement::Verified => None,
@@ -221,7 +263,10 @@ impl RobustMatcher {
         evidence: &mut RecoveryEvidence,
         resolver: Option<&ConstraintResolver>,
         frames: Option<&PredicateFrames>,
-        mut observation: Option<&mut PrecisionObservation>,
+        (mut observation, mut workspace): (
+            Option<&mut PrecisionObservation>,
+            Option<&mut RecoveryWorkspace>,
+        ),
     ) -> Result<Refinement, ContextualQueryError> {
         let window = match contextual_window(input, evidence) {
             Ok(window) => window,
@@ -283,6 +328,31 @@ impl RobustMatcher {
                 || construction.is_none() && contextual.construction.is_some()
             {
                 return Ok(Refinement::Unavailable(RecoverySearchStatus::Partial));
+            }
+            if workspace.as_deref_mut().is_some_and(|workspace| {
+                let observed = if observation.is_some() {
+                    alternatives.capacity() * size_of::<ContextualAlternative>()
+                        + alternatives
+                            .iter()
+                            .map(|alternative| {
+                                (alternative.observed_subjects.capacity()
+                                    + alternative.observed_objects.capacity())
+                                    * size_of::<Range<usize>>()
+                            })
+                            .sum::<usize>()
+                } else {
+                    0
+                };
+                !workspace.reserve(
+                    observed
+                        + repair.analysis().len()
+                        + super::retained_phrase_bytes(&matched)
+                        + super::retained_phrase_bytes(&hit.matched),
+                )
+            }) {
+                return Ok(Refinement::Unavailable(
+                    RecoverySearchStatus::VerificationLimit,
+                ));
             }
             *candidate = matched;
             evidence.raw_window = repair.raw_window();

@@ -203,6 +203,25 @@ impl<'a> LogicalRegion<'a> {
         }
     }
 
+    pub(super) fn around_gap(text: &'a str, suffix: usize, omitted: usize) -> Self {
+        Self {
+            text: Cow::Borrowed(text),
+            runs: vec![
+                SourceMapping {
+                    logical: 0..suffix,
+                    source: 0..suffix,
+                    verbatim: true,
+                },
+                SourceMapping {
+                    logical: suffix..text.len(),
+                    source: suffix + omitted..text.len() + omitted,
+                    verbatim: true,
+                },
+            ],
+            identity_start: 0,
+        }
+    }
+
     pub fn text(&self) -> &str {
         &self.text
     }

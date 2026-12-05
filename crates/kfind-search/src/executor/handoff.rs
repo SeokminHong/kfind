@@ -66,8 +66,14 @@ impl FileSender {
         // A writer can be waiting on an earlier file even when later files
         // hold every byte of queue credit. The direct channel preserves order
         // and allows that writer to proceed without waiting for credit.
-        let (sender, receiver) = bounded(0);
-        self.send(cancelled, FileMessage::Direct(receiver)) && sender.send(record).is_ok()
+        let (worker_slot, released) = bounded(0);
+        if !self.send(cancelled, FileMessage::Direct(record, worker_slot)) {
+            return false;
+        }
+        // The writer releases the producer's slot after the callback, even
+        // when cancellation closes a file stream before reading the record.
+        let _ = released.recv();
+        !cancelled.load(Ordering::Acquire)
     }
 }
 
@@ -133,10 +139,12 @@ mod tests {
         });
         std::thread::scope(|scope| {
             scope.spawn(|| assert!(worker.record(&cancelled, record)));
-            let FileMessage::Direct(receiver) = output.recv().unwrap() else {
+            let FileMessage::Direct(record, slot) = output.recv().unwrap() else {
                 panic!("match storage exceeds the budget even though the source is small");
             };
-            assert!(receiver.recv().is_ok());
+            assert!(record_memory::retained_bytes(&record) > MAX_QUEUED_BYTES);
+            drop(record);
+            drop(slot);
         });
         assert_eq!(channels.pool.used.load(Ordering::Relaxed), 0);
     }
@@ -169,11 +177,19 @@ mod tests {
         );
 
         std::thread::scope(|scope| {
-            scope.spawn(|| assert!(active.record(&cancelled, record(1))));
-            let FileMessage::Direct(receiver) = active_receiver.recv().unwrap() else {
+            let (finished, done) = bounded(1);
+            scope.spawn(move || {
+                assert!(active.record(&cancelled, record(1)));
+                finished.send(()).unwrap();
+            });
+            let FileMessage::Direct(direct, slot) = active_receiver.recv().unwrap() else {
                 panic!("the active file must be able to send without queue credit");
             };
-            assert_eq!(receiver.recv().unwrap(), record(1));
+            assert_eq!(direct, record(1));
+            assert_eq!(done.try_recv(), Err(crossbeam_channel::TryRecvError::Empty));
+            drop(direct);
+            drop(slot);
+            done.recv().unwrap();
         });
         drop(later);
         drop(later_receiver);

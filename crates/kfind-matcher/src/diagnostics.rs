@@ -36,9 +36,45 @@ pub struct SearchDiagnostics {
     structural_verification_incomplete: Cell<bool>,
     presentation_limited: Cell<bool>,
     verification_starts: Option<Range<usize>>,
+    candidate_batch_peak: Cell<usize>,
+    candidate_batch_retries: Cell<usize>,
+    recovery_batch_reservation_peak: Cell<usize>,
 }
 
 impl SearchDiagnostics {
+    /// Reports the accounted canonical-batch peak and the number of retries.
+    #[doc(hidden)]
+    pub fn candidate_workspace_observation(&self) -> (usize, usize) {
+        (
+            self.candidate_batch_peak.get(),
+            self.candidate_batch_retries.get(),
+        )
+    }
+
+    /// Returns the largest modeled recovery reservation in a batch.
+    #[doc(hidden)]
+    pub fn recovery_workspace_reservation_peak(&self) -> usize {
+        self.recovery_batch_reservation_peak.get()
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn observe_recovery_batch(&self, bytes: usize) {
+        self.recovery_batch_reservation_peak
+            .set(self.recovery_batch_reservation_peak.get().max(bytes));
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn observe_candidate_batch(&self, bytes: usize) {
+        self.candidate_batch_peak
+            .set(self.candidate_batch_peak.get().max(bytes));
+    }
+
+    #[cfg(feature = "robust")]
+    pub(crate) fn retry_candidate_batch(&self) {
+        self.candidate_batch_retries
+            .set(self.candidate_batch_retries.get() + 1);
+    }
+
     /// Limits contextual diagnostic aggregation to committed source starts.
     /// The caller still supplies the surrounding input needed by the verifier.
     #[must_use]

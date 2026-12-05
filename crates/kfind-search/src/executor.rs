@@ -191,10 +191,13 @@ where
     let cancelled = Arc::new(AtomicBool::new(false));
     let (file_paths, search_stdin) = split_paths(&config.paths);
     let ordered = config.execution.order == ResultOrder::Path && !config.execution.quiet;
-    let worker_threads = if file_paths.is_empty() {
-        1
+    let requested_workers = crate::walker::worker_threads(&config.walk);
+    // Explicit files contribute one search each. Directory roots can discover
+    // further work, so their worker count follows the traversal configuration.
+    let worker_threads = if file_paths.iter().all(|path| path.is_file()) {
+        requested_workers.min(file_paths.len().max(1))
     } else {
-        crate::walker::worker_threads(&config.walk)
+        requested_workers
     };
     let allocation = WorkAllocation::new(
         config.execution.work_memory_bytes,

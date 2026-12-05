@@ -80,7 +80,14 @@ for coincident ranges, and releases confirmed results.
 Root fenced code blocks and HTML comments retain their state across local regions.
 Morphological verification retains position-specific data for the current word. The decoder discards each
 independent segment after the search processes it. When the buffer reaches its assigned capacity, the decoder checks
-for a boundary again. It reports an input error if it needs more input and cannot establish a safe point to continue.
+for a boundary again. Long destinations in root inline links and images go to the source store while the decoder tracks
+delimiters. Text maps display text to physical coordinates. Auto rereads bounded ranges and merges Raw and presentation
+results. Search reports a presentation limit for unresolved markup and an input error when it needs more input and
+cannot establish a safe point to continue.
+
+Advanced compound search checks space for retained standard candidates and recovery evidence before expanding a batch.
+It splits the range of candidate starts and retries with the required verification context when a batch runs out of space.
+Detailed precision evidence for standard candidates is generated after result selection.
 
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |

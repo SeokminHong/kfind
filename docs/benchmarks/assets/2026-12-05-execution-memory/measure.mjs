@@ -56,7 +56,7 @@ async function compare(workload, args, input, keepText) {
       const contract = { exit, bytes, sha256, diagnostics };
       expected ??= contract;
       console.log(JSON.stringify({ workload, round, build, ...result }));
-      if (kind !== 'scaling') assert.deepEqual(contract, expected);
+      if (kind !== 'scaling' && kind !== 'link') assert.deepEqual(contract, expected);
     }
   }
 }
@@ -71,6 +71,18 @@ try {
     chunks.forEach(chunk => hash.update(chunk));
     await compare({ kind, bytes: 256 * chunk.length, sha256: hash.digest('hex') },
       ['--raw', '--literal', '--count', '--', 'left\nright', '-'], chunks, true);
+  } else if (kind === 'link') {
+    for (const mib of levels) {
+      const prefix = '[사용자](https://example.org/';
+      const suffix = '/권한) 저장했다.\n';
+      const source = prefix + 'a'.repeat(mib * 1024 ** 2 - Buffer.byteLength(prefix + suffix)) + suffix;
+      writeFileSync(join(directory, 'link.md'), source);
+      for (const [scope, query] of [['text', 'n:사용자'], ['text', 'n:권한'], ['auto', 'n:권한']]) {
+        await compare({ kind, mib, scope, query, bytes: Buffer.byteLength(source), sha256: digest(source) },
+          ['--data-dir', resources, '--threads', '1', ...(scope === 'text' ? ['--text'] : []),
+            '--count', '--', query, 'link.md'], undefined, true);
+      }
+    }
   } else {
     assert(kind === 'detail' || kind === 'scaling');
     const unit = '**권핟**을 검증했다. ';

@@ -47,6 +47,34 @@ fn parser_cost_fits(source: &str, limit: usize) -> bool {
     source.len() <= limit / SOURCE_BYTE_COST && parser_cost(source) <= limit
 }
 
+pub(super) fn accepts_inline_destination(
+    source: &str,
+    placeholder: usize,
+    workspace: usize,
+) -> bool {
+    parser_cost_fits(source, workspace)
+        && Parser::new_ext(source, OPTIONS)
+            .into_offset_iter()
+            .any(|(event, range)| {
+                let destination = match event {
+                    Event::Start(
+                        Tag::Link {
+                            link_type: LinkType::Inline,
+                            dest_url,
+                            ..
+                        }
+                        | Tag::Image {
+                            link_type: LinkType::Inline,
+                            dest_url,
+                            ..
+                        },
+                    ) => dest_url,
+                    _ => return false,
+                };
+                destination.as_ref() == "x" && range.contains(&placeholder)
+            })
+}
+
 const SOURCE_BYTE_COST: usize = 4;
 const STRUCTURAL_BYTE_COST: usize = 128;
 
