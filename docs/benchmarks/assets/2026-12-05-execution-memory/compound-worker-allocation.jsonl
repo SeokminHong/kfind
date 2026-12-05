@@ -1,0 +1,2 @@
+{"build":"5347720d","binary":"/private/tmp/kfind-p1-audit-5347720d","threads":"8","status":0,"counts":["1","1","1","1","1","1","1","1"],"verification":0,"rss":190464000,"time":"        3.48 real        24.37 user         0.24 sys"}
+{"build":"candidate","requestedWorkers":8,"allocatedWorkers":4,"inputFiles":8,"bytesPerFile":1048572,"sha256":"6f47d9c6b89e2bc02dac0014804c132fe1630bb7504bc487313b1cbee168dd7c","status":0,"output":"0.md:1\n1.md:1\n2.md:1\n3.md:1\n4.md:1\n5.md:1\n6.md:1\n7.md:1\n","rss":129105920,"elapsed":12.81}

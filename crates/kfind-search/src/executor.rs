@@ -18,10 +18,12 @@ use crate::{
 };
 
 mod handoff;
+mod memory;
 mod ordered;
 mod writer;
 
 use handoff::FileChannels;
+use memory::WorkAllocation;
 use writer::{FileMessage, FileStream, WorkerEvent, write_events};
 
 const DEFAULT_CHANNEL_CAPACITY: usize = 64;
@@ -38,6 +40,8 @@ pub struct ExecutionOptions {
     pub quiet: bool,
     pub order: ResultOrder,
     pub channel_capacity: usize,
+    /// Capacity for execution workspace, shared by workers and the output queue.
+    pub work_memory_bytes: usize,
 }
 
 impl Default for ExecutionOptions {
@@ -46,6 +50,7 @@ impl Default for ExecutionOptions {
             quiet: false,
             order: ResultOrder::Unspecified,
             channel_capacity: DEFAULT_CHANNEL_CAPACITY,
+            work_memory_bytes: memory::DEFAULT_WORK_BYTES,
         }
     }
 }
@@ -185,15 +190,34 @@ where
     }
     let matcher = matcher.into();
     let cancelled = Arc::new(AtomicBool::new(false));
-    let mut stdin_searcher = InputSearcher::cancellable(input_options, Arc::clone(&cancelled))
-        .map_err(SearchRunError::Input)?;
     let (file_paths, search_stdin) = split_paths(&config.paths);
+    let ordered = config.execution.order == ResultOrder::Path && !config.execution.quiet;
+    let requested_workers = crate::walker::worker_threads(&config.walk);
+    // Explicit files contribute one search each. Directory roots can discover
+    // further work, so their worker count follows the traversal configuration.
+    let worker_threads = if file_paths.iter().all(|path| path.is_file()) {
+        requested_workers.min(file_paths.len().max(1))
+    } else {
+        requested_workers
+    };
+    let allocation = WorkAllocation::new(
+        config.execution.work_memory_bytes,
+        worker_threads,
+        ordered && search_stdin && !file_paths.is_empty(),
+        input_options.capture_records,
+        matcher.retains_compound_candidates(),
+    )
+    .map_err(|error| SearchRunError::Input(error.into()))?;
+    let mut stdin_searcher =
+        InputSearcher::cancellable(input_options, Arc::clone(&cancelled), allocation.workspace)
+            .map_err(SearchRunError::Input)?;
+    let mut walk = config.walk;
+    walk.threads = Some(allocation.workers);
     let walker = (!file_paths.is_empty())
-        .then(|| build_walker(&file_paths, &config.walk))
+        .then(|| build_walker(&file_paths, &walk))
         .transpose()
         .map_err(SearchRunError::Walk)?;
-    if config.execution.order == ResultOrder::Path && !config.execution.quiet {
-        let worker_threads = crate::walker::worker_threads(&config.walk);
+    if ordered {
         return ordered::execute(
             ordered::OrderedExecution {
                 matcher,
@@ -203,14 +227,14 @@ where
                 stdin,
                 walker,
                 search_stdin,
-                worker_threads,
+                allocation,
                 cancelled,
             },
             callback,
         );
     }
     let capacity = config.execution.channel_capacity.max(1);
-    let streams = FileChannels::new(capacity);
+    let streams = FileChannels::new(capacity, allocation);
     let (sender, receiver) = bounded::<WorkerEvent>(capacity);
     thread::scope(|scope| {
         let writer_cancelled = Arc::clone(&cancelled);
@@ -327,24 +351,27 @@ fn run_walker(
             let sender = sender.clone();
             let cancelled = Arc::clone(&cancelled);
             let initialization_error_sent = Arc::clone(&initialization_error_sent);
-            let mut searcher =
-                match InputSearcher::cancellable(input_options, Arc::clone(&cancelled)) {
-                    Ok(searcher) => Some(searcher),
-                    Err(error) => {
-                        if !initialization_error_sent.swap(true, Ordering::AcqRel) {
-                            send_worker_event(
-                                &sender,
-                                &cancelled,
-                                WorkerEvent::Issue(SearchIssue {
-                                    kind: SearchIssueKind::Input,
-                                    path: None,
-                                    message: error.to_string(),
-                                }),
-                            );
-                        }
-                        None
+            let mut searcher = match InputSearcher::cancellable(
+                input_options,
+                Arc::clone(&cancelled),
+                streams.workspace(),
+            ) {
+                Ok(searcher) => Some(searcher),
+                Err(error) => {
+                    if !initialization_error_sent.swap(true, Ordering::AcqRel) {
+                        send_worker_event(
+                            &sender,
+                            &cancelled,
+                            WorkerEvent::Issue(SearchIssue {
+                                kind: SearchIssueKind::Input,
+                                path: None,
+                                message: error.to_string(),
+                            }),
+                        );
                     }
-                };
+                    None
+                }
+            };
             Box::new(move |entry| {
                 if cancelled.load(Ordering::Acquire) {
                     return WalkState::Quit;

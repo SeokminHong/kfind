@@ -4,7 +4,7 @@ mod aspiration;
 #[cfg(feature = "contextual-evidence")]
 mod contextual;
 #[cfg(feature = "contextual-evidence")]
-pub(crate) use contextual::{PrecisionObservation, PrecisionObservations};
+pub(crate) use contextual::{PrecisionEvidence, PrecisionObservation, PrecisionObservations};
 mod coordinates;
 mod dubeolsik;
 mod particles;
@@ -140,6 +140,82 @@ pub use crate::SearchStatus as RecoverySearchStatus;
 pub struct RecoverySearchReport {
     pub status: RecoverySearchStatus,
     pub diagnostics: RecoveryDiagnostics,
+}
+
+pub(crate) struct RecoveryWorkspace {
+    remaining: usize,
+    minimum_remaining: usize,
+    exhausted: bool,
+}
+
+impl RecoveryWorkspace {
+    pub(crate) fn new(bytes: usize) -> Self {
+        Self {
+            remaining: bytes,
+            minimum_remaining: bytes,
+            exhausted: false,
+        }
+    }
+
+    pub(crate) fn exhausted(&self) -> bool {
+        self.exhausted
+    }
+
+    pub(crate) fn reserved_from(&self, total: usize) -> usize {
+        total - self.minimum_remaining
+    }
+
+    fn reserve(&mut self, bytes: usize) -> bool {
+        if let Some(remaining) = self.remaining.checked_sub(bytes) {
+            self.remaining = remaining;
+            self.minimum_remaining = self.minimum_remaining.min(remaining);
+            true
+        } else {
+            self.exhausted = true;
+            false
+        }
+    }
+
+    // The old payload is replaced in this batch. At most one replacement
+    // coexists with its predecessor in the verifier's local scratch space.
+    fn replace(&mut self, previous: usize, next: usize) -> bool {
+        if next > previous {
+            self.reserve(next - previous)
+        } else {
+            self.remaining += previous - next;
+            true
+        }
+    }
+}
+
+struct RetainedRecoveries<'a> {
+    matches: BTreeMap<(usize, usize), RobustMatch>,
+    workspace: Option<&'a mut RecoveryWorkspace>,
+}
+
+#[cfg(test)]
+mod workspace_tests {
+    use super::RecoveryWorkspace;
+
+    #[test]
+    fn replacing_evidence_reuses_capacity_and_preserves_peak() {
+        let mut workspace = RecoveryWorkspace::new(100);
+        assert!(workspace.reserve(80));
+        assert!(workspace.replace(60, 72));
+        assert!(workspace.replace(72, 12));
+        assert_eq!(workspace.reserved_from(100), 92);
+        assert!(workspace.reserve(60));
+        assert!(!workspace.reserve(9));
+        assert!(workspace.exhausted());
+    }
+}
+
+impl RetainedRecoveries<'_> {
+    fn exhausted(&self) -> bool {
+        self.workspace
+            .as_ref()
+            .is_some_and(|workspace| workspace.exhausted())
+    }
 }
 
 /// Competition checks to disable in a recovery evaluation.
@@ -306,6 +382,10 @@ impl RobustMatcher {
         self.matcher.plan()
     }
 
+    pub(crate) fn standard(&self) -> &MorphMatcher {
+        &self.matcher
+    }
+
     /// Measures the unchanged canonical verifier for comparison with recovery diagnostics.
     pub fn canonical_work(&self, input: &str) -> crate::VerificationCounters {
         self.matcher.verification_counters(input.as_bytes())
@@ -316,8 +396,15 @@ impl RobustMatcher {
         input: &str,
         candidates: Vec<PhraseMatch>,
         observe_status: &impl Fn(usize) -> bool,
+        workspace: &mut RecoveryWorkspace,
     ) -> (Vec<RobustMatch>, RecoverySearchReport) {
-        self.find_with_canonical::<true, true>(input, candidates, &(), observe_status)
+        self.find_with_recovery_workspace::<true, true>(
+            input,
+            candidates,
+            &(),
+            observe_status,
+            Some(workspace),
+        )
     }
 
     fn find_with_canonical<const CHECK_SOURCE: bool, const CHECK_LOCAL: bool>(
@@ -327,13 +414,33 @@ impl RobustMatcher {
         trace: &impl RecoveryTrace,
         observe_status: &impl Fn(usize) -> bool,
     ) -> (Vec<RobustMatch>, RecoverySearchReport) {
+        self.find_with_recovery_workspace::<CHECK_SOURCE, CHECK_LOCAL>(
+            input,
+            canonical,
+            trace,
+            observe_status,
+            None,
+        )
+    }
+
+    fn find_with_recovery_workspace<const CHECK_SOURCE: bool, const CHECK_LOCAL: bool>(
+        &self,
+        input: &str,
+        canonical: Vec<PhraseMatch>,
+        trace: &impl RecoveryTrace,
+        observe_status: &impl Fn(usize) -> bool,
+        workspace: Option<&mut RecoveryWorkspace>,
+    ) -> (Vec<RobustMatch>, RecoverySearchReport) {
         let matcher = &self.matcher;
         let mut status = self.initial_recovery_status();
         let mut diagnostics = RecoveryDiagnostics {
             plan_limit_reached: self.recovery.limit_reached(),
             ..RecoveryDiagnostics::default()
         };
-        let mut recovered = BTreeMap::new();
+        let mut recovered = RetainedRecoveries {
+            matches: BTreeMap::new(),
+            workspace,
+        };
         let mut trailing_jamo_window_start = None;
         let mut predicate_variant_window_start = None;
         if let RecoveryPlanState::Ready(plan) = &self.recovery
@@ -354,6 +461,9 @@ impl RobustMatcher {
             };
             let mut verification_reuse = VerificationReuse::default();
             for hit in anchors.hits(input.as_bytes(), 0) {
+                if recovered.exhausted() {
+                    break;
+                }
                 diagnostics.anchor_hits += 1;
                 let site = RecoverySite {
                     anchor: &hit.span,
@@ -755,13 +865,22 @@ impl RobustMatcher {
             }
         }
 
+        if recovered.exhausted() {
+            return (
+                Vec::new(),
+                RecoverySearchReport {
+                    status,
+                    diagnostics,
+                },
+            );
+        }
         let mut matches: Vec<_> = canonical
             .into_iter()
             .map(|matched| RobustMatch {
                 matched,
                 recovery: None,
             })
-            .chain(recovered.into_values())
+            .chain(recovered.matches.into_values())
             .collect();
         matches.sort_unstable_by_key(|result| (result.matched.span.start, result.matched.span.end));
         (
@@ -848,8 +967,11 @@ fn verify_repair<const CHECK_SOURCE: bool>(
     verification: (&RecoveredWindow<'_>, &[PhraseMatch], EditTarget),
     rule: RecoveryRule,
     word_break: Option<WordBreak>,
-    recovered: &mut BTreeMap<(usize, usize), RobustMatch>,
+    recovered: &mut RetainedRecoveries<'_>,
 ) {
+    if recovered.exhausted() {
+        return;
+    }
     let (repair, analysis_matches, target) = verification;
     let edit = repair.analysis_edit();
     let record = |stage, candidate: Option<&Range<usize>>| {
@@ -953,7 +1075,14 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             continue;
         }
         record(RecoveryTraceStage::Verified, Some(span));
-        let result = recovered.entry((span.start, span.end));
+        let RetainedRecoveries { matches, workspace } = recovered;
+        let result = matches.entry((span.start, span.end));
+        let payload = || {
+            repair.analysis().len()
+                + retained_phrase_bytes(&matched)
+                + retained_phrase_bytes(analysis_match)
+                + size_of::<RecoveryRule>()
+        };
         let evidence = || RecoveryEvidence {
             rule,
             supporting_rules: vec![rule],
@@ -971,6 +1100,11 @@ fn verify_repair<const CHECK_SOURCE: bool>(
         };
         match result {
             std::collections::btree_map::Entry::Vacant(entry) => {
+                if workspace.as_deref_mut().is_some_and(|space| {
+                    !space.reserve(4 * size_of::<((usize, usize), RobustMatch)>() + payload())
+                }) {
+                    return;
+                }
                 entry.insert(RobustMatch {
                     matched,
                     recovery: Some(evidence()),
@@ -989,6 +1123,14 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                     && current.analysis_match == *analysis_match
                 {
                     if let Err(index) = current.supporting_rules.binary_search(&rule) {
+                        let capacity = current.supporting_rules.capacity();
+                        if current.supporting_rules.len() == capacity
+                            && workspace.as_deref_mut().is_some_and(|space| {
+                                !space.reserve(capacity.max(4) * size_of::<RecoveryRule>())
+                            })
+                        {
+                            return;
+                        }
                         current.supporting_rules.insert(index, rule);
                     }
                     current.rule = current.rule.min(rule);
@@ -999,6 +1141,14 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                         current.analysis_input.as_str(),
                     )
                 {
+                    if workspace.as_deref_mut().is_some_and(|space| {
+                        !space.replace(
+                            retained_phrase_bytes(&previous.matched) + recovery_payload(current),
+                            payload(),
+                        )
+                    }) {
+                        return;
+                    }
                     *previous = RobustMatch {
                         matched,
                         recovery: Some(evidence()),
@@ -1007,6 +1157,36 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             }
         }
     }
+}
+
+fn recovery_payload(evidence: &RecoveryEvidence) -> usize {
+    evidence.analysis_input.capacity()
+        + retained_phrase_bytes(&evidence.analysis_match)
+        + evidence.supporting_rules.capacity() * size_of::<RecoveryRule>()
+}
+
+pub(crate) fn retained_phrase_bytes(matched: &PhraseMatch) -> usize {
+    matched.atoms.capacity() * size_of::<VerifiedSpan>()
+        + matched
+            .atoms
+            .iter()
+            .map(|span| retained_origin_bytes(&span.origins))
+            .sum::<usize>()
+}
+
+pub(crate) fn retained_origin_bytes(origins: &Vec<kfind_query::Origin>) -> usize {
+    origins.capacity() * size_of::<kfind_query::Origin>()
+        + origins
+            .iter()
+            .map(|origin| {
+                origin.rule_path.capacity() * size_of::<kfind_morph::RuleId>()
+                    + origin
+                        .rule_path
+                        .iter()
+                        .map(kfind_morph::RuleId::owned_capacity)
+                        .sum::<usize>()
+            })
+            .sum::<usize>()
 }
 
 struct StandardSpans<'a> {

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crossbeam_channel::Receiver;
+use crossbeam_channel::{Receiver, Sender};
 
 use super::handoff::QueuedBytes;
 use super::{
@@ -25,7 +25,7 @@ pub(super) struct FileStream {
 
 pub(super) enum FileMessage {
     Record(SearchRecord, QueuedBytes),
-    Direct(Receiver<SearchRecord>),
+    Direct(SearchRecord, Sender<()>),
     Finished(FileSearchResult),
     Issue(SearchIssue),
 }
@@ -88,26 +88,25 @@ where
         return Ok(false);
     }
     for message in stream.receiver {
-        let (event, _credit) = match message {
+        let (event, _credit, _worker_slot) = match message {
             FileMessage::Record(record, credit) => (
                 SearchEvent::Record {
                     path: path.clone(),
                     record,
                 },
                 Some(credit),
-            ),
-            FileMessage::Direct(receiver) => (
-                match receiver.recv() {
-                    Ok(record) => SearchEvent::Record {
-                        path: path.clone(),
-                        record,
-                    },
-                    Err(_) => SearchEvent::Issue(disconnected_stream_issue(path.clone())),
-                },
                 None,
             ),
-            FileMessage::Finished(result) => (SearchEvent::FileEnd(result), None),
-            FileMessage::Issue(issue) => (SearchEvent::Issue(issue), None),
+            FileMessage::Direct(record, worker_slot) => (
+                SearchEvent::Record {
+                    path: path.clone(),
+                    record,
+                },
+                None,
+                Some(worker_slot),
+            ),
+            FileMessage::Finished(result) => (SearchEvent::FileEnd(result), None, None),
+            FileMessage::Issue(issue) => (SearchEvent::Issue(issue), None, None),
         };
         let complete = matches!(event, SearchEvent::FileEnd(_) | SearchEvent::Issue(_));
         if !write_search_event(event, summary, cancelled, options, callback)? {

@@ -20,6 +20,7 @@ pub(super) struct LineOffsets<'a> {
     checkpoints: LineCheckpoints,
     block_index: Option<usize>,
     block_offsets: Vec<usize>,
+    gap: Option<(usize, usize)>,
 }
 
 impl<'a> LineOffsets<'a> {
@@ -29,6 +30,20 @@ impl<'a> LineOffsets<'a> {
             checkpoints,
             block_index: None,
             block_offsets: Vec::new(),
+            gap: None,
+        }
+    }
+
+    pub(super) fn around_gap(source: &'a [u8], packed_cut: usize, omitted: usize) -> Self {
+        let mut checkpoints = LineCheckpoints::default();
+        let mut offset = 0;
+        for line in source.split_inclusive(|&byte| byte == b'\n') {
+            checkpoints.push(offset);
+            offset += line.len();
+        }
+        Self {
+            gap: Some((packed_cut, omitted)),
+            ..Self::new(source, checkpoints)
         }
     }
 
@@ -37,6 +52,13 @@ impl<'a> LineOffsets<'a> {
     }
 
     pub(super) fn line_at(&mut self, offset: usize) -> usize {
+        let offset = self.gap.map_or(offset, |(cut, omitted)| {
+            if offset < cut {
+                offset
+            } else {
+                offset.saturating_sub(omitted).max(cut)
+            }
+        });
         let block = self
             .checkpoints
             .blocks
@@ -47,13 +69,20 @@ impl<'a> LineOffsets<'a> {
     }
 
     pub(super) fn offset(&mut self, line: usize) -> usize {
-        if line == self.len() {
-            return self.source.len();
-        }
-        if line.is_multiple_of(BLOCK_LINES) {
-            return self.checkpoints.blocks[line / BLOCK_LINES];
-        }
-        self.offsets_in(line / BLOCK_LINES)[line % BLOCK_LINES]
+        let offset = if line == self.len() {
+            self.source.len()
+        } else if line.is_multiple_of(BLOCK_LINES) {
+            self.checkpoints.blocks[line / BLOCK_LINES]
+        } else {
+            self.offsets_in(line / BLOCK_LINES)[line % BLOCK_LINES]
+        };
+        self.gap.map_or(offset, |(cut, omitted)| {
+            if offset < cut {
+                offset
+            } else {
+                offset + omitted
+            }
+        })
     }
 
     fn offsets_in(&mut self, block: usize) -> &[usize] {

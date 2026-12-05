@@ -60,7 +60,12 @@ impl SourceStore {
     }
 
     pub(super) fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
-        if self.file.is_none() && self.inline.len() + bytes.len() <= STAGING_LIMIT {
+        let required = self.inline.len().saturating_add(bytes.len());
+        if self.file.is_none() && required <= STAGING_LIMIT {
+            if required > self.inline.capacity() {
+                let next = required.max(self.inline.capacity() * 2).min(STAGING_LIMIT);
+                self.inline.reserve_exact(next - self.inline.len());
+            }
             self.inline.extend_from_slice(bytes);
             self.end += bytes.len();
             Ok(())
@@ -80,7 +85,7 @@ impl SourceStore {
             file.write_all(bytes)?;
             self.file_start = self.start;
             self.file = Some(Arc::new(Mutex::new(file)));
-            self.inline.clear();
+            self.inline = Vec::new();
         }
         self.end += bytes.len();
         Ok(())
@@ -99,6 +104,42 @@ impl SourceStore {
                 .to_vec()
                 .into()
         }
+    }
+
+    pub(super) fn line_endings(
+        &self,
+        range: Range<usize>,
+        mut next: impl FnMut(usize) -> bool,
+    ) -> io::Result<bool> {
+        assert!(range.start >= self.start && range.end <= self.end);
+        let mut position = range.start;
+        if let Some(file) = &self.file {
+            let mut buffer = [0; SOURCE_CHUNK_BYTES];
+            while position < range.end {
+                let count = (range.end - position).min(buffer.len());
+                read_at(
+                    file,
+                    (position - self.file_start) as u64,
+                    &mut buffer[..count],
+                )?;
+                for offset in memchr::memchr_iter(b'\n', &buffer[..count]) {
+                    if !next(position + offset + 1) {
+                        return Ok(false);
+                    }
+                }
+                position += count;
+            }
+        } else {
+            for offset in memchr::memchr_iter(
+                b'\n',
+                &self.inline[range.start - self.start..range.end - self.start],
+            ) {
+                if !next(position + offset + 1) {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
     }
 
     pub(super) fn release_before(&mut self, position: usize) -> io::Result<()> {

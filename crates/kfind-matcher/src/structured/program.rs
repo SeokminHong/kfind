@@ -67,6 +67,21 @@ impl From<Arc<MorphMatcher>> for SearchProgram {
 }
 
 impl SearchProgram {
+    /// Reports whether native workers require room for compound candidate batches.
+    #[doc(hidden)]
+    pub fn retains_compound_candidates(&self) -> bool {
+        #[cfg(feature = "robust")]
+        {
+            self.advanced
+                .as_ref()
+                .is_some_and(|advanced| advanced.retains_compound_candidates())
+        }
+        #[cfg(not(feature = "robust"))]
+        {
+            false
+        }
+    }
+
     pub fn compile(
         plan: Arc<QueryPlan>,
         component: Option<Arc<ComponentResource>>,
@@ -287,14 +302,7 @@ impl SearchProgram {
     }
 
     fn raw_phrase_width(&self, halo: usize) -> Option<usize> {
-        let plan = self.standard.plan();
-        let atoms = plan.atoms.len();
-        let gap = plan
-            .phrase_policy
-            .max_gap
-            .checked_mul(atoms - 1)?
-            .checked_mul(4)?;
-        halo.checked_mul(atoms)?.checked_add(gap)
+        phrase_width(&self.standard, halo)
     }
 
     /// Returns the retained left context and first start awaiting more input.
@@ -344,15 +352,7 @@ impl SearchProgram {
     /// Returns the retained left context and first undecided Raw start for advanced verification.
     #[must_use]
     pub fn advanced_raw_frontier(&self, source: &str, at: usize) -> Option<Range<usize>> {
-        let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
-        let halo = self
-            .standard
-            .source_boundary_halo()
-            .checked_add(sentence.checked_mul(2)?)?;
-        let width = self.raw_phrase_width(halo)?;
-        let next_start = source.floor_char_boundary(source.len().checked_sub(width)?);
-        let discard = source.floor_char_boundary(next_start.checked_sub(halo.checked_add(width)?)?);
-        (discard > 0 && next_start > at).then_some(discard..next_start)
+        verification_frontier(&self.standard, source, at)
     }
 
     /// Visits standard Raw spans after a previously checked source prefix.
@@ -417,38 +417,7 @@ impl SearchProgram {
     ) -> (bool, SearchStatus) {
         let view = self.line_local_view(view);
         if view.has_presentation(self.standard.plan().explicit_literal) {
-            let mut regions =
-                view.presentation_sections(source)
-                    .flat_map(|(range, view)| {
-                        let section = &source[range.clone()];
-                        let view = view.at(range.start);
-                        let local = (!view.fits_parser_budget(section)).then(|| {
-                            markdown::local_batches(section).map(move |(range, syntax)| {
-                                if !view.local_search_is_complete(section, &range, syntax) {
-                                    diagnostics.record_presentation_limit();
-                                }
-                                (
-                                    &section[range.clone()],
-                                    view.local_markdown(syntax).at(range.start),
-                                )
-                            })
-                        });
-                        let independent = local
-                            .is_none()
-                            .then(|| view.independent_batches(section))
-                            .flatten();
-                        let whole =
-                            (local.is_none() && independent.is_none()).then_some((section, view));
-                        local
-                            .into_iter()
-                            .flatten()
-                            .chain(
-                                independent.into_iter().flatten().map(move |range| {
-                                    (&section[range.clone()], view.at(range.start))
-                                }),
-                            )
-                            .chain(whole)
-                    });
+            let mut regions = Self::presentation_regions(source, view, diagnostics);
             let first = regions.next();
             let raw = view.raw_pass();
             return if let Some(first) = first {
@@ -466,26 +435,70 @@ impl SearchProgram {
         }
         let view = view.raw_pass();
         if view.uses_raw_source(self.standard.plan().explicit_literal)
-            || view.fits_parser_budget(source)
+            || view.needs_document_parse(source)
         {
             return self.visit_projected(source, view, diagnostics, details, emit);
         }
         let mut status = self.initial_status();
-        let finished = markdown::local_batches(source).all(|(range, syntax)| {
-            if !view.local_search_is_complete(source, &range, syntax) {
-                diagnostics.record_presentation_limit();
-            }
-            let (finished, batch_status) = self.visit_projected(
-                &source[range.clone()],
-                view.local_markdown(syntax).at(range.start),
-                diagnostics,
-                details,
-                &mut *emit,
-            );
-            status = status.max(batch_status);
-            finished
-        });
+        let finished =
+            Self::local_presentation_regions(source, view, diagnostics).all(|(region, view)| {
+                let (finished, batch_status) =
+                    self.visit_projected(region, view, diagnostics, details, &mut *emit);
+                status = status.max(batch_status);
+                finished
+            });
         (finished, status)
+    }
+
+    fn local_presentation_regions<'source>(
+        source: &'source str,
+        view: InputView,
+        diagnostics: &'source SearchDiagnostics,
+    ) -> impl Iterator<Item = (&'source str, InputView)> {
+        markdown::local_batches(source, view.parser_workspace()).map_while(
+            move |(range, syntax)| {
+                if !view.local_search_is_complete(source, &range, syntax) {
+                    diagnostics.record_presentation_limit();
+                    // Preserve the semantics of complete documents when the assigned workspace is small.
+                    if source.len() <= 4 * 1024 * 1024
+                        && matches!(syntax, markdown::LocalSyntax::Markdown)
+                    {
+                        return None;
+                    }
+                }
+                let start = range.start;
+                Some((&source[range], view.local_markdown(syntax).at(start)))
+            },
+        )
+    }
+
+    fn presentation_regions<'source>(
+        source: &'source str,
+        view: InputView,
+        diagnostics: &'source SearchDiagnostics,
+    ) -> impl Iterator<Item = (&'source str, InputView)> {
+        view.presentation_sections(source)
+            .flat_map(move |(range, view)| {
+                let section = &source[range.clone()];
+                let view = view.at(range.start);
+                let local = (!view.needs_document_parse(section))
+                    .then(|| Self::local_presentation_regions(section, view, diagnostics));
+                let independent = local
+                    .is_none()
+                    .then(|| view.independent_batches(section))
+                    .flatten();
+                let whole = (local.is_none() && independent.is_none()).then_some((section, view));
+                local
+                    .into_iter()
+                    .flatten()
+                    .chain(
+                        independent
+                            .into_iter()
+                            .flatten()
+                            .map(move |range| (&section[range.clone()], view.at(range.start))),
+                    )
+                    .chain(whole)
+            })
     }
 
     fn visit_presentation<'source>(
@@ -497,17 +510,96 @@ impl SearchProgram {
         details: ProjectionDetails,
         emit: &mut dyn FnMut(ProjectedMatch) -> bool,
     ) -> (bool, SearchStatus) {
-        #[cfg(feature = "robust")]
-        if self.is_advanced()
-            && self.standard.line_terminator() == Some(LineTerminator::byte(b'\n'))
-            && source.len() > raw_windows::READ_BYTES
-            && !source.strip_suffix('\n').unwrap_or(source).contains('\n')
-        {
-            return raw_windows::merge(self, source, raw, regions, diagnostics, details, emit);
-        }
-        self.merge_formatted_regions(source, raw, regions, diagnostics, details, emit)
+        let (finished, status, _) = raw_windows::merge(
+            self,
+            source,
+            raw,
+            regions,
+            diagnostics,
+            (details, raw.source_offset() + source.len()),
+            emit,
+        );
+        (finished, status)
     }
 
+    /// Merges an independent presentation region with Raw starts through the same cut.
+    /// The retained source includes the Raw context outside the presentation range.
+    pub fn visit_auto_window(
+        &self,
+        source: &str,
+        view: InputView,
+        presentation: Range<usize>,
+        diagnostics: &SearchDiagnostics,
+        details: Option<bool>,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> (bool, SearchStatus, usize) {
+        let view = self.line_local_view(view);
+        let raw = view.raw_pass();
+        let end = view.source_offset() + presentation.end;
+        let section = &source[presentation.clone()];
+        let mut regions = Self::presentation_regions(
+            section,
+            view.at(presentation.start).with_raw_match_start(0),
+            diagnostics,
+        );
+        let details = match details {
+            Some(true) => ProjectionDetails::All,
+            Some(false) => ProjectionDetails::Origins,
+            None => ProjectionDetails::Spans,
+        };
+        raw_windows::merge(
+            self,
+            source,
+            raw,
+            &mut regions,
+            diagnostics,
+            (details, end),
+            &mut emit,
+        )
+    }
+
+    /// Merges a compact presentation with bounded reads of its original source.
+    #[doc(hidden)]
+    pub fn visit_auto_replay(
+        &self,
+        (presentation, view): (Option<&str>, InputView),
+        (len, capacity, mut read): (
+            usize,
+            usize,
+            impl FnMut(Range<usize>) -> std::io::Result<Vec<u8>>,
+        ),
+        diagnostics: &SearchDiagnostics,
+        details: Option<bool>,
+        mut emit: impl FnMut(ProjectedMatch) -> bool,
+    ) -> std::io::Result<(bool, SearchStatus)> {
+        let view = self.line_local_view(view);
+        let origin = view.source_offset();
+        let raw = view.replay_raw();
+        let details = match details {
+            Some(true) => ProjectionDetails::All,
+            Some(false) => ProjectionDetails::Origins,
+            None => ProjectionDetails::Spans,
+        };
+        let mut regions = presentation
+            .into_iter()
+            .map(|source| (source, view.deferred_markdown()));
+        let (finished, status, _) = raw_windows::merge_source(
+            self,
+            raw_windows::RawSource::Replay {
+                len,
+                capacity,
+                read: &mut read,
+            },
+            raw,
+            &mut regions,
+            diagnostics,
+            (details, origin + len),
+            &mut emit,
+        )?;
+        Ok((finished, status))
+    }
+
+    #[cfg(all(test, feature = "robust"))]
     fn merge_formatted_regions<'source>(
         &self,
         source: &'source str,
@@ -611,7 +703,7 @@ impl SearchProgram {
         let view = self.line_local_view(view);
         let literal = self.standard.plan().explicit_literal;
         if view.has_presentation(literal)
-            || (!view.uses_raw_source(literal) && !view.fits_parser_budget(source))
+            || (!view.uses_raw_source(literal) && !view.needs_document_parse(source))
         {
             return self.visit_in_scope(
                 source,
@@ -731,14 +823,60 @@ impl SearchProgram {
             None
         }
     }
+
+    /// Finds a presentation restart inside an independently searchable paragraph.
+    #[must_use]
+    pub fn independent_presentation_inline_prefix(
+        &self,
+        source: &str,
+        view: InputView,
+    ) -> Option<usize> {
+        if !self.standard.plan().explicit_literal
+            && self.standard.line_terminator() == Some(LineTerminator::byte(b'\n'))
+        {
+            view.independent_inline_prefix(source)
+        } else {
+            None
+        }
+    }
 }
 
 fn guard_letter(character: char) -> bool {
     character.is_alphabetic() && !matches!(character, '\u{1100}'..='\u{11ff}')
 }
 
-#[cfg(feature = "robust")]
 mod raw_windows;
+
+fn phrase_width(matcher: &MorphMatcher, halo: usize) -> Option<usize> {
+    let plan = matcher.plan();
+    let atoms = plan.atoms.len();
+    let gap = plan
+        .phrase_policy
+        .max_gap
+        .checked_mul(atoms - 1)?
+        .checked_mul(4)?;
+    halo.checked_mul(atoms)?.checked_add(gap)
+}
+
+pub(super) fn verification_frontier(
+    matcher: &MorphMatcher,
+    source: &str,
+    at: usize,
+) -> Option<Range<usize>> {
+    let (left, right) = verification_context(matcher)?;
+    let next_start = source.floor_char_boundary(source.len().checked_sub(right)?);
+    let discard = source.floor_char_boundary(next_start.checked_sub(left)?);
+    (discard > 0 && next_start > at).then_some(discard..next_start)
+}
+
+pub(super) fn verification_context(matcher: &MorphMatcher) -> Option<(usize, usize)> {
+    let sentence = crate::DEFAULT_ANALYSIS_WINDOW_LIMITS.raw_sentence_bytes();
+    let halo = matcher
+        .source_boundary_halo()
+        .checked_add(sentence.checked_mul(2)?)?;
+    let width = phrase_width(matcher, halo)?;
+    Some((halo.checked_add(width)?, width))
+}
 
 fn raw_char_boundary(source: &[u8], position: usize) -> usize {
     let mut boundary = position;

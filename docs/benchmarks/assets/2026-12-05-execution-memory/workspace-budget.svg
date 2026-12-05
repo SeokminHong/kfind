@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 755 264" role="img" aria-labelledby="title desc">
+  <title id="title">밀집 Markdown 파일 8개 검색의 작업 공간별 비용</title>
+  <desc id="desc">64와 128 MiB에서 배치 재시도가 504회 발생했습니다. 256과 512 MiB에서는 재시도 없이 약 3.2초에 끝났습니다.</desc>
+  <rect width="755" height="264" fill="#fff"/>
+  <g font-family="system-ui, sans-serif" font-size="13" fill="#172b46">
+    <text x="24" y="29" font-size="18" font-weight="600">밀집 Markdown 8개 검색</text>
+    <text x="150" y="62">전체 시간 (초)</text>
+    <text x="497" y="62">최대 RSS (MiB)</text>
+    <text x="632" y="62">배치 재시도</text>
+    <text x="24" y="96">64 MiB</text>
+    <rect x="150" y="83" width="252" height="17" rx="2" fill="#416b9f"/>
+    <text x="414" y="96">10.07</text>
+    <text x="497" y="96">123.08</text>
+    <text x="632" y="96">504</text>
+    <text x="24" y="135">128 MiB</text>
+    <rect x="150" y="122" width="134" height="17" rx="2" fill="#416b9f"/>
+    <text x="296" y="135">5.37</text>
+    <text x="497" y="135">156.92</text>
+    <text x="632" y="135">504</text>
+    <text x="24" y="174">256 MiB</text>
+    <rect x="150" y="161" width="81" height="17" rx="2" fill="#11766b"/>
+    <text x="243" y="174">3.25</text>
+    <text x="497" y="174">183.80</text>
+    <text x="632" y="174">0</text>
+    <text x="24" y="213">512 MiB</text>
+    <rect x="150" y="200" width="80" height="17" rx="2" fill="#416b9f"/>
+    <text x="242" y="213">3.21</text>
+    <text x="497" y="213">185.36</text>
+    <text x="632" y="213">0</text>
+  </g>
+</svg>

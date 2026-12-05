@@ -27,6 +27,21 @@ enum AdvancedMatcher {
 }
 
 impl AdvancedSearch {
+    pub(super) fn retains_compound_candidates(&self) -> bool {
+        let AdvancedMatcher::Compound(matcher) = &self.matcher else {
+            return false;
+        };
+        #[cfg(feature = "contextual-evidence")]
+        {
+            !self.precise || !matcher.skips_recovery()
+        }
+        #[cfg(not(feature = "contextual-evidence"))]
+        {
+            let _ = matcher;
+            true
+        }
+    }
+
     pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
         match &self.matcher {
             AdvancedMatcher::Single(matcher) => matcher.has_recovery_anchor(source),
@@ -119,10 +134,15 @@ impl AdvancedSearch {
             }
         };
         let mut status = matcher.initial_recovery_status();
-        let complete =
-            view.visit_advanced_batches(source, matcher.plan().explicit_literal, |region| {
-                let observe_status =
-                    |at| diagnostics.observes_verification_start(|| region.cover(at..at).start);
+        let complete = view.visit_advanced_batches(
+            source,
+            matcher.standard(),
+            diagnostics,
+            |region, starts, _| {
+                let observe_status = |at| {
+                    starts.contains(&at)
+                        && diagnostics.observes_verification_start(|| region.cover(at..at).start)
+                };
                 #[cfg(feature = "contextual-evidence")]
                 if self.precise
                     && let Some(evaluated) = matcher.visit_canonical_precision(
@@ -130,12 +150,13 @@ impl AdvancedSearch {
                         self.frames.as_deref(),
                         details,
                         |atom| {
-                            diagnostics.observes_verification_start(|| {
-                                region.cover(atom.token.clone()).start
-                            })
+                            starts.contains(&atom.token.start)
+                                && diagnostics.observes_verification_start(|| {
+                                    region.cover(atom.token.clone()).start
+                                })
                         },
                         |matched, evidence| {
-                            if region.cover(matched.span.clone()).start < view.match_start() {
+                            if !starts.contains(&matched.span.start) {
                                 return true;
                             }
                             let mut physical = region.project_match(RoutedMatch {
@@ -145,7 +166,7 @@ impl AdvancedSearch {
                             if let Some(evidence) = evidence {
                                 physical
                                     .precision
-                                    .push(region.project_precision(0, evidence));
+                                    .push(region.project_precision(0, &evidence));
                             }
                             emit(physical)
                         },
@@ -169,8 +190,12 @@ impl AdvancedSearch {
                         region.text(),
                         self.frames.as_deref(),
                         None,
-                        precision.as_mut(),
+                        precision.as_mut().map_or(
+                            crate::robust::PrecisionEvidence::None,
+                            crate::robust::PrecisionEvidence::All,
+                        ),
                         &observe_status,
+                        None,
                     )
                 } else {
                     Ok(matcher.find_all_with_structural_diagnostics(
@@ -192,7 +217,7 @@ impl AdvancedSearch {
                 };
                 status = status.max(report.status);
                 for hit in hits {
-                    if region.cover(hit.matched.span.clone()).start < view.match_start() {
+                    if !starts.contains(&hit.matched.span.start) {
                         continue;
                     }
                     #[cfg(feature = "contextual-evidence")]
@@ -201,7 +226,7 @@ impl AdvancedSearch {
                         .and_then(|observations| {
                             observations.remove(&(hit.matched.span.start, hit.matched.span.end))
                         })
-                        .map(|observation| region.project_precision(0, observation));
+                        .map(|observation| region.project_precision(0, &observation));
                     let recovery = details
                         .then(|| {
                             hit.recovery.as_ref().map(|evidence| {
@@ -224,7 +249,8 @@ impl AdvancedSearch {
                     }
                 }
                 ControlFlow::Continue(())
-            });
+            },
+        );
         if diagnostics.structural_verification_incomplete() {
             status = status.max(SearchStatus::Partial);
         }

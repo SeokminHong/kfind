@@ -71,14 +71,24 @@ The CLI flushes the first result record to the output stream immediately.
 A contiguous region uses a slice of the source. For transformed or discontinuous regions,
 the builder records source coordinates while assembling the logical text.
 
-Auto and Text bound input to one Markdown parser invocation. An oversized region that cannot be split into
-independent batches is divided at blank lines or confirmed sentence endings when possible. Auto holds the
-presentation matches for one local region at a time and merges them with matches from the full physical
-source. The result records a presentation limit when constructs or references across regions may require
-further interpretation. The parser budget is separate from decoded source and results collected by the caller.
+Auto and Text estimate parsing costs from source bytes and delimiter density before handing a region to the Markdown parser.
+Full parsing runs when its estimated cost fits the assigned workspace. Large regions use blank lines and confirmed
+sentence endings as preferred split points. Reference definitions shared by local batches also take workspace.
+Search reports a presentation limit when it cannot resolve a boundary within the workspace.
+Auto tracks physical and presentation progress, merges evidence
+for coincident ranges, and releases confirmed results.
 Root fenced code blocks and HTML comments retain their state across local regions.
 Morphological verification retains position-specific data for the current word. The decoder discards each
-independent segment after the search processes it.
+independent segment after the search processes it. When the buffer reaches its assigned capacity, the decoder checks
+for a boundary again. Long destinations in root inline links and images go to the source store while the decoder tracks
+delimiters. Text maps display text to physical coordinates. Auto rereads bounded ranges and merges Raw and presentation
+results. Search reports a presentation limit for unresolved markup and an input error when it needs more input and
+cannot establish a safe point to continue.
+
+Advanced compound search checks space for retained standard candidates and recovery evidence before expanding a batch.
+It splits the range of candidate starts and retries with the required verification context when a batch runs out of space.
+Detailed precision evidence for standard candidates is generated after result selection.
+The candidate workspace also determines how many workers can run concurrently.
 
 | Path                                         | Default                    | Additional-cost condition               |
 | -------------------------------------------- | -------------------------- | --------------------------------------- |
@@ -92,7 +102,7 @@ With recovery off, Precise verifies standard candidates as they arrive. Compound
 
 Fuzzy and Precise searches in Raw and plain identity regions advance by verified candidate starts and recovery anchors. Once both sides have the verifier's full analysis reach, the search retains its count and diagnostics while the decoder releases earlier source bytes. If a NUL byte invalidates the open line, the search discards its provisional data.
 
-Verification can also batch at logical line breaks established by presentation processing. Results and evidence from each batch use absolute source offsets and source fragments. On long single lines, Auto Fuzzy and Precise use the Raw verification frontier to prepare physical matches in batches and merge them as presentation results arrive. [Recovery and precision measurements on formatted input](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-projected-verification-batches.md)
+Verification uses logical line breaks and the verifier's required lookaround on long projected lines. Results and evidence from each batch use absolute source offsets and source fragments. [Recovery and precision measurements on formatted input](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-projected-verification-batches.md)
 
 The matcher resolves overlaps using the leftmost-longest match based on core and token spans. It builds provenance objects for output that needs them, such as JSON or explanations.
 
@@ -100,6 +110,6 @@ The JSON Lines writer serializes confirmed spans and detailed evidence in batche
 
 ## Performance-metric boundaries [#metric-boundaries]
 
-Parallel file-output queues share a 4 MiB budget for records and their owned source bytes, match ranges, and evidence. When a record would exceed the available queue budget, the worker waits for the writer to receive it directly. Each worker can have one such transfer pending. [Parallel queue measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
+Native execution has a default 256 MiB workspace limit. Workers and an output queue of up to 4 MiB share that capacity. Usage depends on the input, verification, and output data each search needs. When the queue fills, a worker can hold one pending record in its own workspace for direct delivery. Peak RSS also includes shared search resources, query plans, and allocator and runtime costs. Caller-collected results and source or intermediate data in temporary files are accounted for separately. [Execution workspace measurements](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-execution-memory.md)
 
 Startup, lexicon load, query compile, filesystem walk, scan, verification, and output are separate workloads. Fixture [cases/s](/reference/glossary#throughput) is not corpus throughput. A 1 GiB literal scan does not measure morphology quality or component initialization. Latency, throughput, RSS, and program count retain their own units.

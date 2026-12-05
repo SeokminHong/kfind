@@ -1,0 +1,115 @@
+diff --git a/crates/kfind-cli/src/run.rs b/crates/kfind-cli/src/run.rs
+index 99cc7c2d..b863b958 100644
+--- a/crates/kfind-cli/src/run.rs
++++ b/crates/kfind-cli/src/run.rs
+@@ -252,6 +252,14 @@ where
+     })
+     .map_err(CliError::Search)?;
+
++    if env::var_os("KFIND_BENCH_CANDIDATES").is_some() {
++        writeln!(
++            stderr,
++            "candidate-batches: {:?}",
++            kfind_matcher::SearchDiagnostics::probe_candidate_totals()
++        )
++        .map_err(CliError::Stderr)?;
++    }
+     if !summary.output_closed {
+         if let Err(error) = output.flush()
+             && !error.is_broken_pipe()
+@@ -747,6 +755,11 @@ fn search_config(args: &Args, paths: Vec<PathBuf>) -> SearchConfig {
+             stop_after_first_match: args.files_with_matches || args.quiet,
+         },
+         execution: ExecutionOptions {
++            work_memory_bytes: env::var("KFIND_BENCH_WORK_MIB")
++                .ok()
++                .and_then(|value| value.parse::<usize>().ok())
++                .and_then(|value| value.checked_mul(1024 * 1024))
++                .unwrap_or_else(|| ExecutionOptions::default().work_memory_bytes),
+             quiet: args.quiet,
+             order: match args.sort {
+                 Some(SortArg::Path) => ResultOrder::Path,
+diff --git a/crates/kfind-matcher/src/diagnostics.rs b/crates/kfind-matcher/src/diagnostics.rs
+index 6f31ac0d..c2bc60c4 100644
+--- a/crates/kfind-matcher/src/diagnostics.rs
++++ b/crates/kfind-matcher/src/diagnostics.rs
+@@ -1,5 +1,14 @@
+ use std::cell::Cell;
+ use std::ops::Range;
++use std::sync::OnceLock;
++use std::sync::atomic::{AtomicUsize, Ordering};
++
++static PROBE_ENABLED: OnceLock<bool> = OnceLock::new();
++static PROBE_ATTEMPTS: AtomicUsize = AtomicUsize::new(0);
++static PROBE_BYTES: AtomicUsize = AtomicUsize::new(0);
++static PROBE_LARGEST: AtomicUsize = AtomicUsize::new(0);
++static PROBE_RETRIES: AtomicUsize = AtomicUsize::new(0);
++static PROBE_VERIFICATIONS: AtomicUsize = AtomicUsize::new(0);
+
+ /// Completion of the requested verification policy.
+ #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
+@@ -42,6 +51,31 @@ pub struct SearchDiagnostics {
+ }
+
+ impl SearchDiagnostics {
++    #[cfg(feature = "robust")]
++    pub(crate) fn probe_candidate_window(&self, bytes: usize) {
++        if *PROBE_ENABLED.get_or_init(|| std::env::var_os("KFIND_BENCH_CANDIDATES").is_some()) {
++            PROBE_ATTEMPTS.fetch_add(1, Ordering::Relaxed);
++            PROBE_BYTES.fetch_add(bytes, Ordering::Relaxed);
++            PROBE_LARGEST.fetch_max(bytes, Ordering::Relaxed);
++        }
++    }
++
++    #[cfg(feature = "robust")]
++    pub(crate) fn probe_verifications(&self, count: usize) {
++        if *PROBE_ENABLED.get_or_init(|| std::env::var_os("KFIND_BENCH_CANDIDATES").is_some()) {
++            PROBE_VERIFICATIONS.fetch_add(count, Ordering::Relaxed);
++        }
++    }
++
++    pub fn probe_candidate_totals() -> [usize; 5] {
++        [
++            PROBE_ATTEMPTS.load(Ordering::Relaxed),
++            PROBE_BYTES.load(Ordering::Relaxed),
++            PROBE_LARGEST.load(Ordering::Relaxed),
++            PROBE_RETRIES.load(Ordering::Relaxed),
++            PROBE_VERIFICATIONS.load(Ordering::Relaxed),
++        ]
++    }
+     /// Reports the accounted canonical-batch peak and the number of retries.
+     #[doc(hidden)]
+     pub fn candidate_workspace_observation(&self) -> (usize, usize) {
+@@ -71,6 +105,9 @@ impl SearchDiagnostics {
+
+     #[cfg(feature = "robust")]
+     pub(crate) fn retry_candidate_batch(&self) {
++        if *PROBE_ENABLED.get_or_init(|| std::env::var_os("KFIND_BENCH_CANDIDATES").is_some()) {
++            PROBE_RETRIES.fetch_add(1, Ordering::Relaxed);
++        }
+         self.candidate_batch_retries
+             .set(self.candidate_batch_retries.get() + 1);
+     }
+diff --git a/crates/kfind-matcher/src/structured/advanced_phrase.rs b/crates/kfind-matcher/src/structured/advanced_phrase.rs
+index 6e13c25c..6b53cd8e 100644
+--- a/crates/kfind-matcher/src/structured/advanced_phrase.rs
++++ b/crates/kfind-matcher/src/structured/advanced_phrase.rs
+@@ -378,6 +378,8 @@ impl CompoundSearch {
+                                 status = status.max(SearchStatus::Unsupported);
+                                 return ControlFlow::Continue(());
+                             };
++                            diagnostics
++                                .probe_verifications(report.diagnostics.verification_attempts);
+                             if recovery_workspace.exhausted() {
+                                 return ControlFlow::Continue(());
+                             }
+@@ -559,6 +561,9 @@ impl CandidateBatches<'_> {
+             return ControlFlow::Continue(());
+         }
+         let source = region.text();
++        if !attempted {
++            self.diagnostics.probe_candidate_window(source.len());
++        }
+         if !attempted
+             && let Some(candidates) = verified_atoms(
+                 self.matcher,

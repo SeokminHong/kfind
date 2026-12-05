@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 336" role="img" aria-labelledby="title desc">
+<title id="title">밀집 Auto 검색의 입력 크기와 최대 RSS</title>
+<desc id="desc">초안과 디코더 상한을 적용한 중간 빌드의 1, 4, 16, 64 MiB 입력별 단회 관측입니다.</desc>
+<rect width="700" height="336" fill="#fff"/>
+<g font-family="system-ui, sans-serif" font-size="14" fill="#182232">
+<text x="24" y="30" font-size="19" font-weight="700">밀집 Auto 검색의 최대 RSS</text>
+<path d="M100 56h20" stroke="#576b8a" stroke-width="3"/><text x="127" y="61">PR 초안</text>
+<path d="M260 56h20" stroke="#097d76" stroke-width="3"/><text x="287" y="61">디코더 상한을 적용한 중간 빌드</text>
+<path d="M85 278H650" stroke="#e0e5eb"/><text x="76" y="283" text-anchor="end">0</text>
+<path d="M85 232H650" stroke="#e0e5eb"/><text x="76" y="237" text-anchor="end">40</text>
+<path d="M85 186H650" stroke="#e0e5eb"/><text x="76" y="191" text-anchor="end">80</text>
+<path d="M85 140H650" stroke="#e0e5eb"/><text x="76" y="145" text-anchor="end">120</text>
+<path d="M85 94H650" stroke="#e0e5eb"/><text x="76" y="99" text-anchor="end">160</text>
+<text x="76" y="79" text-anchor="end">MiB</text>
+<text x="150" y="308" text-anchor="middle">1 MiB</text>
+<text x="300" y="308" text-anchor="middle">4 MiB</text>
+<text x="450" y="308" text-anchor="middle">16 MiB</text>
+<text x="600" y="308" text-anchor="middle">64 MiB</text>
+<polyline points="150,155.4 300,150.9 450,134.1 600,79.1" fill="none" stroke="#576b8a" stroke-width="3"/>
+<circle cx="150" cy="155.4" r="4" fill="#576b8a"/>
+<circle cx="300" cy="150.9" r="4" fill="#576b8a"/>
+<circle cx="450" cy="134.1" r="4" fill="#576b8a"/>
+<circle cx="600" cy="79.1" r="4" fill="#576b8a"/>
+<polyline points="150,163.7 300,164.9 450,158.8 600,157.3" fill="none" stroke="#097d76" stroke-width="3"/>
+<circle cx="150" cy="163.7" r="4" fill="#097d76"/>
+<circle cx="300" cy="164.9" r="4" fill="#097d76"/>
+<circle cx="450" cy="158.8" r="4" fill="#097d76"/>
+<circle cx="600" cy="157.3" r="4" fill="#097d76"/>
+</g>
+</svg>

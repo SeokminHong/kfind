@@ -9,6 +9,7 @@ use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
 use ignore::{DirEntry, Error as IgnoreError, WalkParallel, WalkState};
 
 use super::handoff::{FileChannels, FileSender};
+use super::memory::WorkAllocation;
 use super::writer::{FileMessage, FileStream, WorkerEvent, write_events};
 use super::{
     ExecutionOptions, InputOptions, InputSearcher, ResultOrder, SearchIssue, SearchIssueKind,
@@ -44,7 +45,7 @@ pub(super) struct OrderedExecution<R> {
     pub stdin: R,
     pub walker: Option<WalkParallel>,
     pub search_stdin: bool,
-    pub worker_threads: usize,
+    pub allocation: WorkAllocation,
     pub cancelled: Arc<AtomicBool>,
 }
 
@@ -64,26 +65,34 @@ where
         stdin,
         walker,
         search_stdin,
-        worker_threads,
+        allocation,
         cancelled,
     } = execution;
     let sources = collect_sources(walker, search_stdin);
     let mut stdin = Some(stdin);
     let capacity = execution_options.channel_capacity.max(1);
-    let streams = FileChannels::new(capacity);
+    let streams = FileChannels::new(capacity, allocation);
     let (sender, receiver) = bounded::<WorkerEvent>(capacity);
     thread::scope(|scope| {
         let writer_cancelled = Arc::clone(&cancelled);
         execution_options.order = ResultOrder::Unspecified;
         let writer = scope
             .spawn(move || write_events(receiver, writer_cancelled, execution_options, callback));
-        let (job_sender, job_receiver) = bounded::<FileJob>(worker_threads.max(1));
-        let mut workers = Vec::with_capacity(worker_threads.max(1));
-        for _ in 0..worker_threads.max(1) {
+        let (job_sender, job_receiver) = bounded::<FileJob>(allocation.workers);
+        let mut workers = Vec::with_capacity(allocation.workers);
+        for _ in 0..allocation.workers {
             let jobs = job_receiver.clone();
             let matcher = matcher.clone();
             let cancelled = Arc::clone(&cancelled);
-            workers.push(scope.spawn(move || run_worker(jobs, &matcher, input_options, cancelled)));
+            workers.push(scope.spawn(move || {
+                run_worker(
+                    jobs,
+                    &matcher,
+                    input_options,
+                    cancelled,
+                    allocation.workspace,
+                )
+            }));
         }
         drop(job_receiver);
 
@@ -206,21 +215,23 @@ fn run_worker(
     matcher: &super::SearchProgram,
     input_options: InputOptions,
     cancelled: Arc<AtomicBool>,
+    workspace: crate::input::Workspace,
 ) {
-    let mut searcher = match InputSearcher::cancellable(input_options, Arc::clone(&cancelled)) {
-        Ok(searcher) => searcher,
-        Err(error) => {
-            for job in jobs {
-                let issue = SearchIssue {
-                    kind: SearchIssueKind::Input,
-                    path: Some(job.path),
-                    message: error.to_string(),
-                };
-                job.sender.send(&cancelled, FileMessage::Issue(issue));
+    let mut searcher =
+        match InputSearcher::cancellable(input_options, Arc::clone(&cancelled), workspace) {
+            Ok(searcher) => searcher,
+            Err(error) => {
+                for job in jobs {
+                    let issue = SearchIssue {
+                        kind: SearchIssueKind::Input,
+                        path: Some(job.path),
+                        message: error.to_string(),
+                    };
+                    job.sender.send(&cancelled, FileMessage::Issue(issue));
+                }
+                return;
             }
-            return;
-        }
-    };
+        };
 
     for job in jobs {
         if cancelled.load(Ordering::Acquire) {
