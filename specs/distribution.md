@@ -554,27 +554,30 @@ positive`처럼 code, 현재 언어의 이름, 영문 원문 순서로 표시하
 
 ## 17. Rust 기술 스택
 
-| 목적           | crate                                        |
-| -------------- | -------------------------------------------- |
-| CLI            | `clap`, `clap_complete`, `clap_mangen`       |
-| 파일 순회      | `ignore`                                     |
-| 검색 I/O       | `grep-searcher`, `grep-matcher`              |
-| 단일 앵커      | `memchr::memmem`                             |
-| 다중 앵커      | `aho-corasick`                               |
-| 바이트 문자열  | `bstr`                                       |
-| Unicode 정규화 | `unicode-normalization`                      |
-| 인코딩         | `encoding_rs` 또는 `grep-searcher` 연동 계층 |
-| 출력           | `grep-printer`, `serde`, `serde_json`        |
-| 오류           | `thiserror`                                  |
-| 병렬 결과 채널 | `crossbeam-channel`                          |
-| 작은 벡터      | `smallvec` 선택                              |
-| 벤치마크       | `criterion`                                  |
-| 속성 테스트    | `proptest`                                   |
-| fuzz           | `cargo-fuzz`                                 |
+| 목적 | 구현·crate |
+| --- | --- |
+| CLI | `clap`, `clap_complete`, `clap_mangen` |
+| 파일 순회 | `ignore` |
+| 검색 I/O | `std::io::Read`, 공통 점진적 디코더와 원문 저장소 |
+| 매처 어댑터 | `grep-matcher` |
+| 단일 앵커 | `memchr::memmem` |
+| 다중 앵커 | `aho-corasick` |
+| Unicode 정규화 | `unicode-normalization` |
+| 인코딩 | `encoding_rs`, `simdutf8` |
+| 출력 | CLI 레코드 소비자, `serde`, `serde_json` |
+| 터미널 | `crossterm`, `unicode-width` |
+| 임시 원문·출력 저장 | `tempfile` |
+| 오류 | `std::error::Error`, `std::io::Error` |
+| 병렬 결과 채널 | `crossbeam-channel` |
+| 벤치마크 | `criterion` |
+| 속성 테스트 | `proptest` |
+| fuzz | `cargo-fuzz` |
 
 `ignore::WalkParallel`이 파일 단위 병렬 처리를 담당하므로 별도 `rayon` 의존성은 기본 구조에 필요하지 않다.
 
-`memmap2`를 직접 다루기보다 `grep-searcher`의 mmap 정책을 우선 사용한다.
+Native 입력은 파일과 stdin을 같은 `Read` 경로로 처리한다. 출력이 보존하는 원문 범위는
+작은 메모리 버퍼와 임시 파일로 관리한다. `grep-searcher`는 제품 의존성이 아닌 테스트
+참조 구현에서 사용한다.
 
 ## 21. Native package 배포
 

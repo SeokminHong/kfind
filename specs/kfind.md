@@ -868,7 +868,6 @@ HTML 주석과 코드 펜스는 열린 상태를 유지해 완결된 구간을 �
 - [Rust `ignore` documentation](https://docs.rs/ignore/)
 - [Rust `grep-searcher` documentation](https://docs.rs/grep-searcher/)
 - [Rust `grep-matcher` documentation](https://docs.rs/grep-matcher/)
-- [Rust `grep-printer` documentation](https://docs.rs/grep-printer/)
 - [Homebrew Formula Cookbook](https://docs.brew.sh/Formula-Cookbook)
 - [Homebrew Bottles](https://docs.brew.sh/Bottles)
 - [Homebrew Taps](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap)
