@@ -1,0 +1,43 @@
+# 입력 인코딩 검증과 Windows 측정
+
+Native와 npm CLI의 UTF-8·UTF-16·CP949 파일 및 stdin 결과를 같은 Unicode 원문과 비교합니다.
+검색 모드, 입력 범위, LF·CRLF, BOM, CP949 확장 한글, 긴 ASCII 접두부, 잘못된 바이트와
+좌표 단위를 검증합니다. UTF-8 기준 반환 범위와 정규화된 결과 해시를 보고서에 보존합니다.
+
+```console
+python -X utf8 tools/input-encoding/validate.py --native target/release/kfind.exe --data-dir DATA_DIR --npm packages/kfind/bin/kfind.js --output target/input-validation.json
+```
+
+`DATA_DIR`에는 같은 revision의 Full POS, compact component, enriched predicate와 predicate frame을
+준비합니다. npm 패키지도 같은 리소스로 빌드합니다. `--runtime native` 또는 `--runtime npm`으로
+해당 실행 환경만 검증할 수 있습니다. Windows에서는 PowerShell 5.1·7과 CMD의 코드 페이지
+949·65001, 파이프와 파일 출력을 확인합니다. 없는 shell은 `unavailable`로 기록하며 통과 수에
+포함하지 않습니다. 실제 Windows Terminal의 화면 표시 검증은 이 실행기의 범위에 포함하지 않습니다.
+
+## 인코딩별 CLI 비용
+
+```console
+python -X utf8 tools/input-encoding/benchmark.py --baseline BASELINE_EXE --candidate CANDIDATE_EXE --baseline-revision BASELINE_REV --candidate-revision CANDIDATE_REV --data-dir DATA_DIR --output target/input-benchmark.json
+```
+
+고정 위키백과 원문의 완전한 줄 중 CP949로 손실 없이 표현할 수 있는 줄을 순서대로 사용합니다.
+같은 원문을 디코딩된 UTF-8 기준 1·16·100·256 MiB로 반복하고 인코딩별 물리적 입력 크기와
+SHA-256을 기록합니다. `--source`로 다른 원문, `--sizes`와 `--workload`로 비교 범위를 지정합니다.
+원문과 기준·후보 실행 파일, 리소스 해시 및 실제 명령을 JSON에 보존합니다.
+
+각 조건은 독립 프로세스 예열 1회 뒤 5회를 측정하고 기준·후보의 실행 순서를 교대합니다.
+전체 시간, 첫 stdout 바이트 시간, Windows `GetProcessMemoryInfo`의 PeakWorkingSetSize,
+종료 상태, 출력 해시와 진단을 보존합니다. count의 첫 출력은 집계가 끝난 시점이며 첫 일치 시간이
+아닙니다. 입력 오류가 있는 행은 `input-error`, 기준선이 제공하지 않는 CP949 Auto는 `unsupported`로
+분리합니다. 실패한 실행의 시간으로 검색 처리량을 계산하지 않습니다.
+
+## Literal과 LF 복합 질의
+
+```console
+python -X utf8 tools/input-encoding/compare_literals.py --baseline BASELINE_EXE --candidate CANDIDATE_EXE --baseline-revision BASELINE_REV --candidate-revision CANDIDATE_REV --output target/literal-benchmark.json
+```
+
+256 MiB ASCII 여러 줄 Literal과 510,000바이트 LF 복합·대안 입력을 비교합니다. 예열 1회 뒤
+교대 측정 5회에서 전체 stdout SHA-256, 종료 상태와 진단이 일치해야 합니다. 복합 입력의 count와
+JSON Lines는 같은 Unicode 원문과 질의를 사용합니다. JSON 스키마 변경을 포함한 비교에서는
+같은 스키마를 제공하는 기준 revision을 선택합니다.
