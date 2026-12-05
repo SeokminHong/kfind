@@ -209,6 +209,7 @@ def main():
                             "encoding": encoding,
                             "workload": workload,
                             "input_bytes": len(data),
+                            "decoded_utf8_bytes": len(text.encode()),
                             "input_sha256": hashlib.sha256(data).hexdigest(),
                             "commands": commands,
                             "observations": observations,

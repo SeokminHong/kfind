@@ -31,6 +31,17 @@ SHA-256을 기록합니다. `--source`로 다른 원문, `--sizes`와 `--workloa
 아닙니다. 입력 오류가 있는 행은 `input-error`, 기준선이 제공하지 않는 CP949 Auto는 `unsupported`로
 분리합니다. 실패한 실행의 시간으로 검색 처리량을 계산하지 않습니다.
 
+```console
+corepack pnpm@10.33.0 --dir site install --frozen-lockfile
+node tools/input-encoding/render.mjs target/input-benchmark.json OUTPUT_DIRECTORY
+```
+
+같은 원시 관측에서 통계 JSON, 전체 결과 표와 256 MiB SVG 세 개를 생성합니다.
+통계는 median/min/max와 nearest-rank p95·p99를 보존합니다. 5회 표본의 p95·p99는
+모두 최댓값이므로 장기 지연 분포로 해석하지 않습니다. 처리량은 디코딩된 UTF-8 크기를
+사용합니다. Windows에서는 Unix `fcntl`에 의존하는 공통 guard를 사용할 수 없으므로
+빌드와 검증을 마친 뒤 다른 측정과 겹치지 않게 순차 실행합니다.
+
 ## Literal과 LF 복합 질의
 
 ```console
