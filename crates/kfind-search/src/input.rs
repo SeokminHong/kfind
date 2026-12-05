@@ -800,6 +800,47 @@ mod tests {
     }
 
     #[test]
+    fn markdown_replays_unresolved_references_only_after_checking_the_remainder() {
+        let paragraph = "제목\n이어서 [안내]를 살폈다.\n\n";
+        let body = format!(
+            "{paragraph}다시 **걸**었다.\n\n{}다시 걸었다.\n",
+            paragraph.repeat(source::SOURCE_CHUNK_BYTES * 8 / paragraph.len()),
+        );
+        let path = PathBuf::from("source.txt");
+        let program = matcher("걷다");
+        for capture_records in [false, true] {
+            let options = InputOptions {
+                format: InputFormatSelection::Scope(InputScope::Auto),
+                capture_records,
+                ..InputOptions::default()
+            };
+            let expected = search_reader(&program, path.clone(), body.as_bytes(), options).unwrap();
+            let mut searcher = InputSearcher::new(options).unwrap();
+            searcher.workspace.decoder = body.len() + 1;
+            let at_eof = searcher
+                .search_reader(&program, path.clone(), body.as_bytes())
+                .unwrap();
+            assert_eq!(at_eof, expected);
+            searcher.workspace.decoder = source::SOURCE_CHUNK_BYTES * 2;
+            let result = searcher
+                .search_reader(&program, path.clone(), body.as_bytes())
+                .unwrap();
+            assert_eq!(result, expected);
+            assert_eq!(result.matching_lines, 2);
+            assert!(!result.progress.presentation_limited);
+
+            let defined_late = format!("{body}\n[안내]: /guide\n");
+            let result = searcher.search_reader(&program, path.clone(), defined_late.as_bytes());
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("no settled boundary")
+            );
+        }
+    }
+
+    #[test]
     fn structured_context_keeps_physical_lines_across_both_region_edges() {
         let filler = "독립 문장입니다.\r\n";
         let hit = "다시 **걸**었다.\r\n";

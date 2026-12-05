@@ -109,7 +109,13 @@ pub(super) fn search(
     let mut probe = |bytes: &[u8],
                      line_end: usize,
                      offset: usize,
-                     store: Option<&mut SourceStore>| {
+                     store: Option<&mut SourceStore>,
+                     reference_definitions_absent: bool| {
+        let format = if reference_definitions_absent {
+            format.without_reference_definitions()
+        } else {
+            format
+        };
         state.position.bytes = offset;
         let at = state.position.raw_start.saturating_sub(offset);
         if capture_raw {
@@ -566,6 +572,15 @@ pub(super) fn search(
             state.position.tail_line = OpenLine::Counted;
             return PrefixAction::SkipLine;
         }
+        if stream_root_presentation
+            && !reference_definitions_absent
+            && bytes.len() == workspace.decoder
+            && matcher
+                .independent_presentation_prefix(lines, format.without_reference_definitions())
+                .is_some()
+        {
+            return PrefixAction::CheckReferenceDefinitions;
+        }
         let Some(comment_prefix) = prefix else {
             return PrefixAction::Keep;
         };
@@ -586,6 +601,7 @@ pub(super) fn search(
         bytes,
         binary_offset,
         offset,
+        reference_definitions_absent,
     } = decoder::search(
         options.encoding,
         reader,
@@ -594,6 +610,8 @@ pub(super) fn search(
             incremental: stream_raw || stream_presentation,
             intra_line: summary || stream_presentation || capture_raw || capture_advanced_raw,
             probe_bytes: super::source::SOURCE_CHUNK_BYTES,
+            markdown_replay: stream_root_presentation,
+            cancelled,
         },
         store.as_mut(),
         &mut probe,
@@ -602,6 +620,11 @@ pub(super) fn search(
         state.check_record_workspace()?;
         return Ok(result);
     }
+    let format = if reference_definitions_absent {
+        format.without_reference_definitions()
+    } else {
+        format
+    };
     state.position.bytes = offset;
     result.binary_byte_offset = binary_offset;
     if binary_offset.is_some() {
@@ -1176,6 +1199,7 @@ enum PrefixAction {
     Stop,
     Discard(usize),
     SkipLine,
+    CheckReferenceDefinitions,
     Keep,
 }
 

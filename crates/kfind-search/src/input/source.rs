@@ -240,6 +240,18 @@ impl RecordSource {
         }
     }
 
+    pub(super) fn read_into(&self, at: usize, buffer: &mut [u8]) -> io::Result<()> {
+        let range = at..at + buffer.len();
+        self.check(&range)?;
+        match &self.0 {
+            Storage::Memory(bytes) => {
+                buffer.copy_from_slice(&bytes[range]);
+                Ok(())
+            }
+            Storage::Temporary { file, start, .. } => read_at(file, *start + at as u64, buffer),
+        }
+    }
+
     pub fn visit(
         &self,
         range: Range<usize>,

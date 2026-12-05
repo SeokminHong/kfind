@@ -44,6 +44,7 @@ impl InputScope {
             complete_source: true,
             local_markdown: None,
             preserve_plain_lines: self == Self::Auto,
+            reference_definitions_absent: false,
             line_local: false,
             offset: 0,
             match_start: 0,
@@ -64,6 +65,7 @@ pub struct InputView {
     complete_source: bool,
     local_markdown: Option<markdown::LocalSyntax>,
     preserve_plain_lines: bool,
+    reference_definitions_absent: bool,
     line_local: bool,
     offset: usize,
     match_start: usize,
@@ -82,6 +84,7 @@ impl From<InputFormat> for InputView {
             complete_source: true,
             local_markdown: None,
             preserve_plain_lines: false,
+            reference_definitions_absent: false,
             line_local: false,
             offset: 0,
             match_start: 0,
@@ -94,6 +97,16 @@ impl From<InputFormat> for InputView {
 }
 
 impl InputView {
+    /// Records whole-source evidence that no Markdown reference can resolve.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn without_reference_definitions(self) -> Self {
+        Self {
+            reference_definitions_absent: true,
+            ..self
+        }
+    }
+
     /// Assigns work space for batches that retain verified candidates.
     #[doc(hidden)]
     #[cfg(feature = "robust")]
@@ -301,7 +314,12 @@ impl InputView {
         }
         if !self.auto {
             let end = if self.format == InputFormat::Markdown {
-                markdown::independent_local_prefix(source, false, self.parser_workspace)
+                markdown::independent_local_prefix(
+                    source,
+                    false,
+                    self.reference_definitions_absent,
+                    self.parser_workspace,
+                )
             } else {
                 0
             };
@@ -330,6 +348,7 @@ impl InputView {
                         let end = markdown::independent_local_prefix(
                             source,
                             self.preserve_plain_lines,
+                            self.reference_definitions_absent,
                             self.parser_workspace,
                         );
                         if comments::can_restart_markdown(&source[..end], None) {
@@ -456,6 +475,7 @@ impl InputView {
             range,
             syntax,
             self.preserve_plain_lines,
+            self.reference_definitions_absent,
             self.parser_workspace,
         )
     }
@@ -539,7 +559,13 @@ impl InputView {
         } else if literal {
             comments::visit_physical(source, self.format, self.complete_source, visit)
         } else if let Some(syntax) = self.local_markdown {
-            markdown::visit_local(source, syntax, self.preserve_plain_lines, &mut visit)
+            markdown::visit_local(
+                source,
+                syntax,
+                self.preserve_plain_lines,
+                self.reference_definitions_absent,
+                &mut visit,
+            )
         } else if self.format == InputFormat::Markdown {
             markdown::visit_regions(
                 source,
