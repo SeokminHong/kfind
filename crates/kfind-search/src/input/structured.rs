@@ -106,11 +106,12 @@ pub(super) fn search(
     let mut markdown_root = stream_root_presentation;
     let mut inline_restart = false;
     let mut deferred = None;
-    let mut probe = |bytes: &[u8],
+    let mut probe = |decoded: decoder::Prefix<'_>,
                      line_end: usize,
                      offset: usize,
                      store: Option<&mut SourceStore>,
                      reference_definitions_absent: bool| {
+        let bytes = decoded.bytes();
         let format = if reference_definitions_absent {
             format.without_reference_definitions()
         } else {
@@ -155,7 +156,10 @@ pub(super) fn search(
             }
             return PrefixAction::Discard(discard);
         }
-        let source = match std::str::from_utf8(bytes) {
+        let source = match decoded
+            .text()
+            .map_or_else(|| std::str::from_utf8(bytes), Ok)
+        {
             Ok(source) => source,
             Err(error) if error.error_len().is_none() => {
                 std::str::from_utf8(&bytes[..error.valid_up_to()]).expect("valid UTF-8 prefix")

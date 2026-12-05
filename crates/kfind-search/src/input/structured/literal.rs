@@ -156,7 +156,7 @@ pub(super) fn search(
             cancelled: None,
         },
         store.as_mut(),
-        |bytes, _, offset, store, _| process(bytes, offset, true, store),
+        |prefix, _, offset, store, _| process(prefix.bytes(), offset, true, store),
     )?;
     if !stopped.get() {
         let initial_binary = tail

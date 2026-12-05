@@ -1,5 +1,6 @@
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::io::{self, Read};
+use std::ops::Range;
 use std::sync::atomic::AtomicBool;
 
 use memchr::{memchr, memmem, memrchr};
@@ -25,12 +26,38 @@ pub(super) struct Window<'a> {
     pub(super) cancelled: Option<&'a AtomicBool>,
 }
 
+pub(super) struct Prefix<'a> {
+    pending: &'a [u8],
+    range: Range<usize>,
+    validated: &'a OnceCell<Option<&'a str>>,
+}
+
+impl Prefix<'_> {
+    pub(super) fn bytes(&self) -> &[u8] {
+        &self.pending[self.range.clone()]
+    }
+
+    pub(super) fn text(&self) -> Option<&str> {
+        let text = self
+            .validated
+            .get_or_init(|| match simdutf8::compat::from_utf8(self.pending) {
+                Ok(text) => Some(text),
+                Err(error) if error.error_len().is_none() => {
+                    simdutf8::compat::from_utf8(&self.pending[..error.valid_up_to()]).ok()
+                }
+                Err(_) => None,
+            })
+            .as_ref()?;
+        text.get(self.range.start..self.range.end.min(text.len()))
+    }
+}
+
 pub(super) fn search(
     encoding: InputEncoding,
     source: impl Read,
     window: Window<'_>,
     mut store: Option<&mut SourceStore>,
-    mut visit: impl FnMut(&[u8], usize, usize, Option<&mut SourceStore>, bool) -> PrefixAction,
+    mut visit: impl FnMut(Prefix<'_>, usize, usize, Option<&mut SourceStore>, bool) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
     let selected = Cell::new(None);
     let mut reader = DecodedReader::new(source, encoding, &selected);
@@ -115,17 +142,26 @@ pub(super) fn search(
             bytes.truncate(complete_line_end);
             break Some(binary as u64);
         }
+        // Allow several settled batches to share this input and its UTF-8
+        // view. Compact the buffer once before reading more decoded bytes.
+        let validated = OnceCell::new();
+        let mut discarded = 0;
         loop {
+            let pending = bytes.len() - discarded;
             let ready = if window.intra_line {
-                bytes.len()
+                pending
             } else {
                 complete_line_end
             };
-            if !window.incremental || ready < probe_at && bytes.len() != window.limit {
+            if !window.incremental || ready < probe_at && pending != window.limit {
                 break;
             }
             match visit(
-                &bytes[..ready],
+                Prefix {
+                    pending: &bytes,
+                    range: discarded..discarded + ready,
+                    validated: &validated,
+                },
                 complete_line_end,
                 position,
                 store.as_deref_mut(),
@@ -139,22 +175,22 @@ pub(super) fn search(
                 PrefixAction::Discard(consumed) => {
                     debug_assert!(consumed > 0);
                     if window.markdown_replay && !reference_definitions_absent {
-                        reference_markers.observe(&bytes[..consumed]);
+                        reference_markers.observe(&bytes[discarded..discarded + consumed]);
                     }
-                    bytes.drain(..consumed);
+                    discarded += consumed;
                     position += consumed;
                     complete_line_end = complete_line_end.saturating_sub(consumed);
                     probe_at = window.probe_bytes;
                 }
                 PrefixAction::SkipLine => {
-                    position += bytes.len();
-                    bytes.clear();
+                    position += pending;
+                    discarded = bytes.len();
                     probe_at = window.probe_bytes;
                     skip_line = true;
                     break;
                 }
                 PrefixAction::CheckReferenceDefinitions => {
-                    reference_markers.observe(&bytes);
+                    reference_markers.observe(&bytes[discarded..]);
                     if reference_markers.found {
                         return Err(exhausted(position, window.limit));
                     }
@@ -162,7 +198,7 @@ pub(super) fn search(
                         &mut reader,
                         &mut buffer,
                         store.as_deref_mut(),
-                        position + bytes.len(),
+                        position + pending,
                         &mut reference_markers,
                     )?;
                     if replay.is_none() {
@@ -176,6 +212,9 @@ pub(super) fn search(
                     break;
                 }
             }
+        }
+        if discarded != 0 {
+            bytes.drain(..discarded);
         }
         if eof {
             break None;
@@ -286,6 +325,44 @@ mod tests {
     }
 
     #[test]
+    fn settled_lines_reuse_the_decoded_window() {
+        let input = "첫 줄.\n둘째 줄.\n셋째 줄.\n";
+        let mut offset = 0;
+        let mut shared_window = false;
+        let tail = search(
+            InputEncoding::Utf8,
+            input.as_bytes(),
+            Window {
+                limit: 256,
+                incremental: true,
+                intra_line: true,
+                probe_bytes: 1,
+                markdown_replay: false,
+                cancelled: None,
+            },
+            None,
+            |prefix, _, start, _, _| {
+                assert_eq!(start, offset);
+                if prefix.range.start != 0 {
+                    assert!(prefix.validated.get().is_some());
+                    shared_window = true;
+                }
+                let text = prefix.text().expect("valid decoded input");
+                assert_eq!(text, &input[offset..offset + text.len()]);
+                let Some(line_end) = text.find('\n') else {
+                    return PrefixAction::Keep;
+                };
+                offset += line_end + 1;
+                PrefixAction::Discard(line_end + 1)
+            },
+        )
+        .unwrap();
+        assert!(shared_window);
+        assert_eq!(tail.offset, input.len());
+        assert!(tail.bytes.is_empty());
+    }
+
+    #[test]
     fn exhausted_window_checks_progress_before_admitting_another_byte() {
         let limit = SOURCE_CHUNK_BYTES + 7;
         let input = vec![b'a'; limit * 3];
@@ -304,7 +381,7 @@ mod tests {
             window(),
             None,
             |bytes, _, offset, _, _| {
-                assert_eq!((bytes.len(), offset), (limit, 0));
+                assert_eq!((bytes.bytes().len(), offset), (limit, 0));
                 PrefixAction::Keep
             },
         )
@@ -324,8 +401,8 @@ mod tests {
             window(),
             None,
             |bytes, _, offset, _, _| {
-                assert_eq!((bytes.len(), offset), (limit, settled));
-                let consumed = bytes.len() - 1;
+                assert_eq!((bytes.bytes().len(), offset), (limit, settled));
+                let consumed = bytes.bytes().len() - 1;
                 settled += consumed;
                 PrefixAction::Discard(consumed)
             },
