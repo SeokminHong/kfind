@@ -151,6 +151,19 @@ pub(crate) fn verified_atoms(
 ) -> Option<Vec<Vec<VerifiedSpan>>> {
     let mut remaining =
         workspace.checked_sub(matcher.plan.atoms.len() * size_of::<Vec<VerifiedSpan>>())?;
+    let atoms = collect_verified_atoms(matcher, text, representatives, diagnostics, &mut remaining);
+    diagnostics.observe_candidate_batch(workspace - remaining);
+    atoms
+}
+
+#[cfg(feature = "robust")]
+fn collect_verified_atoms(
+    matcher: &MorphMatcher,
+    text: &str,
+    representatives: &[usize],
+    diagnostics: &SearchDiagnostics,
+    remaining: &mut usize,
+) -> Option<Vec<Vec<VerifiedSpan>>> {
     let mut candidates = CandidateStream::new(
         matcher,
         text.as_bytes(),
@@ -168,15 +181,13 @@ pub(crate) fn verified_atoms(
             let spans = &mut atoms[candidate.atom_index];
             if spans.len() == spans.capacity() {
                 let next = spans.capacity().max(2) * 2;
-                remaining =
+                *remaining =
                     remaining.checked_sub((next - spans.capacity()) * size_of::<VerifiedSpan>())?;
                 spans.try_reserve_exact(next - spans.len()).ok()?;
-                diagnostics.observe_candidate_batch(workspace - remaining);
             }
             let nested = crate::robust::retained_origin_bytes(&candidate.span.origins);
-            remaining = remaining.checked_sub(nested + size_of::<PhraseMatch>())?;
+            *remaining = remaining.checked_sub(nested + size_of::<PhraseMatch>())?;
             spans.push(candidate.span.into_owned());
-            diagnostics.observe_candidate_batch(workspace - remaining);
         }
     }
     Some(atoms)

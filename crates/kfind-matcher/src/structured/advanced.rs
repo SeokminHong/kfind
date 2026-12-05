@@ -32,12 +32,14 @@ impl AdvancedSearch {
             return false;
         };
         #[cfg(feature = "contextual-evidence")]
-        if self.precise && matcher.skips_recovery() {
-            return false;
+        {
+            !self.precise || !matcher.skips_recovery()
         }
         #[cfg(not(feature = "contextual-evidence"))]
-        let _ = matcher;
-        true
+        {
+            let _ = matcher;
+            true
+        }
     }
 
     pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {

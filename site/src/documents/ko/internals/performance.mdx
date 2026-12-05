@@ -106,6 +106,6 @@ JSON Lines 출력기는 확정된 일치 범위와 상세 근거를 묶음별로
 
 ## 성능 지표의 경계 [#metric-boundaries]
 
-네이티브 실행은 기본 64 MiB에서 작업자별 공간과 최대 4 MiB의 출력 대기열을 배정합니다. 대기열이 차면 작업자는 출력기가 직접 받아갈 때까지 레코드 한 건을 보유할 수 있습니다. 최대 RSS에는 불변 검색 리소스, 질의 계획, 할당기와 런타임 등 프로세스의 상주 비용도 포함됩니다. 호출자가 보유한 결과와 임시 파일에 기록한 원문·중간 결과는 별도로 집계합니다. [병렬 대기열 측정](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-04-output-handoff.md)
+네이티브 실행의 기본 작업 공간 한도는 256 MiB입니다. 작업자와 최대 4 MiB의 출력 대기열이 이 용량을 나눠 쓰며, 실제 사용량은 입력·검증·출력 자료에 따라 달라집니다. 대기열이 차면 작업자는 자기 공간에 레코드 한 건을 보유해 출력기에 직접 전달할 수 있습니다. 최대 RSS에는 공유 검색 리소스, 질의 계획, 할당기와 런타임의 비용도 포함됩니다. 호출자가 수집한 결과와 임시 파일에 기록한 원문·중간 결과는 별도로 집계합니다. [실행 작업 공간 측정](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-execution-memory.md)
 
 프로세스 시작, [형태 사전](/reference/glossary#lexicon) 적재, 질의 컴파일, 파일 탐색, 검증과 출력은 서로 다른 실행 구간입니다. 표준문 검사 처리량은 [cases/s](/reference/glossary#throughput), 원문 탐색 처리량은 바이트 기준으로 기록합니다. [성능 측정](/benchmarks/performance)의 각 표에 포함된 실행 구간과 단위가 나와 있습니다.

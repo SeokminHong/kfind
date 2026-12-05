@@ -162,7 +162,10 @@ pub(crate) struct Workspace {
 
 impl Workspace {
     pub(crate) fn partition(bytes: usize) -> Self {
-        let decoder = (bytes / 4).max(source::SOURCE_CHUNK_BYTES);
+        // Leave room for the incoming chunk while preserving the regional
+        // decoding and spill boundary independently of the execution budget.
+        const DECODE_REGION: usize = 16 * 1024 * 1024 - source::SOURCE_CHUNK_BYTES;
+        let decoder = (bytes / 4).clamp(source::SOURCE_CHUNK_BYTES, DECODE_REGION);
         Self {
             decoder,
             parser: bytes - decoder,

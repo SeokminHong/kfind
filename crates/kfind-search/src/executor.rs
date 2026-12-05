@@ -40,6 +40,7 @@ pub struct ExecutionOptions {
     pub quiet: bool,
     pub order: ResultOrder,
     pub channel_capacity: usize,
+    /// Capacity for execution workspace, shared by workers and the output queue.
     pub work_memory_bytes: usize,
 }
 

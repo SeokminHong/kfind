@@ -343,7 +343,10 @@ impl RobustMatcher {
                 } else {
                     0
                 };
-                !workspace.reserve(
+                !workspace.replace(
+                    evidence.analysis_input.capacity()
+                        + super::retained_phrase_bytes(candidate)
+                        + super::retained_phrase_bytes(&evidence.analysis_match),
                     observed
                         + repair.analysis().len()
                         + super::retained_phrase_bytes(&matched)

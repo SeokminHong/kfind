@@ -144,6 +144,7 @@ pub struct RecoverySearchReport {
 
 pub(crate) struct RecoveryWorkspace {
     remaining: usize,
+    minimum_remaining: usize,
     exhausted: bool,
 }
 
@@ -151,6 +152,7 @@ impl RecoveryWorkspace {
     pub(crate) fn new(bytes: usize) -> Self {
         Self {
             remaining: bytes,
+            minimum_remaining: bytes,
             exhausted: false,
         }
     }
@@ -160,16 +162,28 @@ impl RecoveryWorkspace {
     }
 
     pub(crate) fn reserved_from(&self, total: usize) -> usize {
-        total - self.remaining
+        total - self.minimum_remaining
     }
 
     fn reserve(&mut self, bytes: usize) -> bool {
         if let Some(remaining) = self.remaining.checked_sub(bytes) {
             self.remaining = remaining;
+            self.minimum_remaining = self.minimum_remaining.min(remaining);
             true
         } else {
             self.exhausted = true;
             false
+        }
+    }
+
+    // The old payload is replaced in this batch. At most one replacement
+    // coexists with its predecessor in the verifier's local scratch space.
+    fn replace(&mut self, previous: usize, next: usize) -> bool {
+        if next > previous {
+            self.reserve(next - previous)
+        } else {
+            self.remaining += previous - next;
+            true
         }
     }
 }
@@ -177,6 +191,23 @@ impl RecoveryWorkspace {
 struct RetainedRecoveries<'a> {
     matches: BTreeMap<(usize, usize), RobustMatch>,
     workspace: Option<&'a mut RecoveryWorkspace>,
+}
+
+#[cfg(test)]
+mod workspace_tests {
+    use super::RecoveryWorkspace;
+
+    #[test]
+    fn replacing_evidence_reuses_capacity_and_preserves_peak() {
+        let mut workspace = RecoveryWorkspace::new(100);
+        assert!(workspace.reserve(80));
+        assert!(workspace.replace(60, 72));
+        assert!(workspace.replace(72, 12));
+        assert_eq!(workspace.reserved_from(100), 92);
+        assert!(workspace.reserve(60));
+        assert!(!workspace.reserve(9));
+        assert!(workspace.exhausted());
+    }
 }
 
 impl RetainedRecoveries<'_> {
@@ -1046,16 +1077,11 @@ fn verify_repair<const CHECK_SOURCE: bool>(
         record(RecoveryTraceStage::Verified, Some(span));
         let RetainedRecoveries { matches, workspace } = recovered;
         let result = matches.entry((span.start, span.end));
-        let mut reserve_evidence = || {
-            workspace.as_deref_mut().is_none_or(|workspace| {
-                // Include spare map/list slots and both the mapped and analysis
-                // matches while the evidence survives the selection pass.
-                let retained = 4 * size_of::<((usize, usize), RobustMatch)>()
-                    + repair.analysis().len()
-                    + retained_phrase_bytes(&matched)
-                    + retained_phrase_bytes(analysis_match);
-                workspace.reserve(retained)
-            })
+        let payload = || {
+            repair.analysis().len()
+                + retained_phrase_bytes(&matched)
+                + retained_phrase_bytes(analysis_match)
+                + size_of::<RecoveryRule>()
         };
         let evidence = || RecoveryEvidence {
             rule,
@@ -1074,7 +1100,9 @@ fn verify_repair<const CHECK_SOURCE: bool>(
         };
         match result {
             std::collections::btree_map::Entry::Vacant(entry) => {
-                if !reserve_evidence() {
+                if workspace.as_deref_mut().is_some_and(|space| {
+                    !space.reserve(4 * size_of::<((usize, usize), RobustMatch)>() + payload())
+                }) {
                     return;
                 }
                 entry.insert(RobustMatch {
@@ -1113,7 +1141,12 @@ fn verify_repair<const CHECK_SOURCE: bool>(
                         current.analysis_input.as_str(),
                     )
                 {
-                    if !reserve_evidence() {
+                    if workspace.as_deref_mut().is_some_and(|space| {
+                        !space.replace(
+                            retained_phrase_bytes(&previous.matched) + recovery_payload(current),
+                            payload(),
+                        )
+                    }) {
                         return;
                     }
                     *previous = RobustMatch {
@@ -1124,6 +1157,12 @@ fn verify_repair<const CHECK_SOURCE: bool>(
             }
         }
     }
+}
+
+fn recovery_payload(evidence: &RecoveryEvidence) -> usize {
+    evidence.analysis_input.capacity()
+        + retained_phrase_bytes(&evidence.analysis_match)
+        + evidence.supporting_rules.capacity() * size_of::<RecoveryRule>()
 }
 
 pub(crate) fn retained_phrase_bytes(matched: &PhraseMatch) -> usize {

@@ -1,6 +1,6 @@
 use std::io;
 
-pub(super) const DEFAULT_WORK_BYTES: usize = 64 * 1024 * 1024;
+pub(super) const DEFAULT_WORK_BYTES: usize = 256 * 1024 * 1024;
 pub(super) const MAX_QUEUED_BYTES: usize = 4 * 1024 * 1024;
 
 // Space for a produced batch and its converted record, the decoded input
@@ -78,8 +78,14 @@ mod tests {
                 <= limit
         );
         assert!(WorkAllocation::new(BASE_WORKER_BYTES, 8, false, false, false).is_err());
-        let compound = WorkAllocation::new(DEFAULT_WORK_BYTES, 8, false, true, true).unwrap();
-        assert_eq!(compound.workers, 4);
-        assert!(compound.workspace.parser >= COMPOUND_WORKING_REGION * 3 / 4);
+    }
+
+    #[test]
+    fn compound_concurrency_scales_with_workspace() {
+        let constrained = WorkAllocation::new(64 * 1024 * 1024, 8, false, true, true).unwrap();
+        assert_eq!(constrained.workers, 4);
+        assert!(constrained.workspace.parser >= COMPOUND_WORKING_REGION * 3 / 4);
+        let default = WorkAllocation::new(DEFAULT_WORK_BYTES, 8, false, true, true).unwrap();
+        assert_eq!(default.workers, 8);
     }
 }
