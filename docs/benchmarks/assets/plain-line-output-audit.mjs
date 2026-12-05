@@ -88,7 +88,8 @@ try {
       const expected = summary ? Buffer.from("1\n") : null;
       const outputSha256 = outputHash.digest("hex");
       if (!json) {
-        assert.equal(outputBytes, expected?.length ?? bytes);
+        assert.equal(outputBytes, expected?.length ?? bytes,
+          `${build} ${scope} exit ${status}: ${diagnostic ?? stderr}`);
         assert.equal(outputSha256, expected ? createHash("sha256").update(expected).digest("hex") : sha256);
       }
       observations.push({
