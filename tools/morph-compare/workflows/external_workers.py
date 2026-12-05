@@ -10,7 +10,12 @@ import tempfile
 from pathlib import Path
 from time import perf_counter_ns as now
 
-from python.adapters import komoran_utf16_candidates, lindera_candidates, mecab_candidates
+from python.adapters import (
+    candidate,
+    komoran_utf16_candidates,
+    lindera_candidates,
+    mecab_candidates,
+)
 
 
 def lindera_batch(documents, runner, stages):
@@ -134,13 +139,84 @@ def kuromoji_batch(documents, binding, stages):
     }
 
 
-def external_batch(backend, documents, executable, stages):
+def hephaex_projection(source, tokens, offset):
+    # The lattice removes Unicode White_Space before assigning byte offsets.
+    compact = bytearray()
+    starts, ends = {}, {}
+    source_byte = offset
+    for character in source:
+        encoded = character.encode()
+        if not character.isspace() or character in "\x1c\x1d\x1e\x1f":
+            starts[len(compact)] = source_byte
+            compact.extend(encoded)
+            ends[len(compact)] = source_byte + len(encoded)
+        source_byte += len(encoded)
+    candidates = set()
+    for token in tokens:
+        start, end = token["start"], token["end"]
+        if (
+            start not in starts
+            or end not in ends
+            or compact[start:end] != token["surface"].encode()
+        ):
+            raise ValueError("MeCab-Ko Rust returned a token outside its compact source span")
+        result = candidate(
+            token.get("lemma") or token["surface"], token["pos"], starts[start], ends[end],
+        )
+        if result is not None:
+            candidates.add(result)
+    return candidates
+
+
+def hephaex_batch(documents, executable, dictionary, stages):
+    started = now()
+    lines = []
+    for doc_id, document in enumerate(documents):
+        offset = 0
+        for line in document.split("\n"):
+            # The official CLI analyzes each nonempty physical line on stdin.
+            if body := line.removesuffix("\r"):
+                lines.append((doc_id, offset, body))
+            offset += len(line.encode()) + 1
+    payload = ("\n".join(line for _, _, line in lines) + "\n").encode()
+    stages["document_bridge_input"] = now() - started
+    started = now()
+    process = subprocess.run(
+        [executable, "--dicdir", dictionary, "-O", "json"],
+        input=payload,
+        check=True,
+        capture_output=True,
+    )
+    stages["analyzer_process_inclusive"] = now() - started
+    started = now()
+    output = process.stdout.decode("utf-8")
+    decoder = json.JSONDecoder()
+    position = 0
+    by_doc = [set() for _ in documents]
+    for doc_id, offset, source in lines:
+        while position < len(output) and output[position].isspace():
+            position += 1
+        tokens, position = decoder.raw_decode(output, position)
+        by_doc[doc_id].update(hephaex_projection(source, tokens, offset))
+    if output[position:].strip():
+        raise ValueError("MeCab-Ko Rust emitted extra results after the last source line")
+    stages["document_bridge_output"] = now() - started
+    version = subprocess.check_output([executable, "--version"], text=True).strip()
+    return by_doc, {"version": {"package": version, "dictionary": Path(dictionary).name}}
+
+
+def external_batch(backend, documents, executable, stages, dictionary=None):
     run = {
         "lindera": lindera_batch,
         "komoran": komoran_batch,
         "kuromoji": kuromoji_batch,
+        "hephaex": hephaex_batch,
     }[backend]
-    by_doc, metadata = run(documents, executable, stages)
+    by_doc, metadata = (
+        run(documents, executable, dictionary, stages)
+        if backend == "hephaex"
+        else run(documents, executable, stages)
+    )
     peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     metadata["analyzer_peak_rss_bytes"] = peak * (
         1024 if platform.system() == "Linux" else 1
