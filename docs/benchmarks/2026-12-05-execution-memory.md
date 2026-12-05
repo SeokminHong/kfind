@@ -178,6 +178,71 @@ count 1과 종료 코드 0을 반환했습니다. `--threads 8` 요청에 후보
 [밀집 상세 원시 관측](assets/2026-12-05-execution-memory/bounded-compound-detail.jsonl) ·
 [64 MiB 밀집 Auto 원시 관측](assets/2026-12-05-execution-memory/bounded-compound-auto64.json)
 
+## 실행 작업 공간과 병렬 처리량
+
+감사 기준 `5347720dc5ad9a478c0d0843b922c106e646111a`과 후보에서 1,048,572바이트의
+동일한 Markdown 파일 8개를 `--fuzzy --precise --sort path`로 검색했습니다. 입력은
+`**권핟**을 검증했다. `의 반복이며 질의는 `n:권한 v:검증하다`입니다. 원문과 출력의
+SHA-256, 종료 상태, 전체 시간과 첫 출력 시간을 원시 관측에 보존했습니다. 앞선
+실행으로 파일 캐시를 예열했습니다. 예산별 표는 계측 빌드의 단회 관측입니다.
+
+| 작업 공간 (MiB) | 활성 작업자 (요청 8) | 최대 RSS (MiB) | 첫 출력 (초) | 전체 (초) | MiB/s | 배치 시도 | 재시도 | 복구 검증 시도 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 4 | 123.08 | 5.33 | 10.07 | 0.79 | 1,400 | 504 | 1,664,208 |
+| 128 | 8 | 156.92 | 5.29 | 5.37 | 1.49 | 1,400 | 504 | 1,664,208 |
+| 256 | 8 | 183.80 | 3.20 | 3.25 | 2.46 | 392 | 0 | 688,624 |
+| 512 | 8 | 185.36 | 3.17 | 3.21 | 2.49 | 392 | 0 | 688,624 |
+
+![작업 공간별 전체 시간, 최대 RSS와 배치 재시도](assets/2026-12-05-execution-memory/workspace-budget.svg)
+
+64 MiB와 128 MiB는 같은 배치·검증량을 각각 네 작업자와 여덟 작업자로 처리했습니다.
+여덟 작업자를 유지한 128 → 256 MiB 비교에서 복구 검증 시도는 58.6% 줄었습니다.
+최대 배치는 네 예산 모두 65,537바이트였고, 시도한 배치의 바이트 합계는
+46,878,680에서 18,081,456으로 줄었습니다. 이 합계에는 Auto의 Raw·표현 경로, 경계
+겹침과 재시도가 포함됩니다. 복구 검증 시도는 검증기가 계산한 재작성 검증 요청 수입니다.
+예산이 충분하면 동일 후보를 교체할 때 기존 보존 공간을 재사용하고 배치 분할과 재검증을 피합니다.
+256 MiB와 512 MiB의 배치와 검증 요청 수가 일치해 256 MiB를 기본값으로 정했습니다.
+
+프로세스 단위 임시 계측을 비활성화하고 여덟 작업자 감사 기준과 256 MiB 후보를
+번갈아 세 번 실행했습니다. 전체 시간 중앙값은 3.34 → 3.24초, 최대 RSS 중앙값은
+179.44 → 184.53 MiB였습니다. 2작업자 상세 검색은 네 예산과 감사 기준에서
+343,662,914바이트의 Auto JSON Lines, 전체 해시, 종료 코드 0과 진단 없음이 일치했습니다.
+상세 256 MiB는 첫 출력 2.85초, 전체 5.49초, 최대 RSS 128.05 MiB였습니다.
+
+제품 빌드 `fc0d8176`은 기본 배분으로 감사 기준과 같은 작업자 수에서 비교했습니다.
+각 작업자 수를 번갈아 실행한 단회 관측이며 모든 count 출력의 해시와 종료 상태가 일치했습니다.
+
+| 활성 작업자 | 감사 기준 전체 (초) | 후보 전체 (초) | 후보 첫 출력 (초) | 후보 MiB/s |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 16.58 | 16.94 | 2.78 | 0.47 |
+| 2 | 10.36 | 10.74 | 2.66 | 0.74 |
+| 4 | 5.63 | 5.52 | 2.83 | 1.45 |
+| 8 | 3.07 | 2.91 | 2.80 | 2.75 |
+
+작업 공간은 요청에 따라 쓰는 용량입니다. 운영체제가 기록한 최대 RSS에는 공유 리소스,
+할당기와 런타임 비용도 포함됩니다. 디코더는 총예산과 별도로 제한된 창을 사용합니다.
+Markdown 파서 비용과 일부 후보 보존량은 입력 크기와 구분자 밀도를 바탕으로 계산한
+보수적 추정치입니다. 최대 RSS 열은 프로세스의 상주 메모리 관측값입니다.
+
+[예산별 원시 관측](assets/2026-12-05-execution-memory/workspace-budget.jsonl) ·
+[8작업자 반복 원시 관측](assets/2026-12-05-execution-memory/workspace-repeat.jsonl) ·
+[동일 작업자 수 비교 원시 관측](assets/2026-12-05-execution-memory/workspace-workers.jsonl) ·
+[상세 JSON 원시 관측](assets/2026-12-05-execution-memory/workspace-detail.jsonl) ·
+[변경 전 예산·작업자 탐색](assets/2026-12-05-execution-memory/workspace-initial-matrix.jsonl)
+
+격리된 작업 트리에서 [계측 패치](assets/2026-12-05-execution-memory/workspace-probe.patch)를
+적용한 뒤 `cargo build --locked --release -p kfind-cli`로 계측 바이너리를 빌드합니다.
+패치는 예산 주입과 배치 관측을 추가합니다. `repeat`와 `detail`은 아래 환경 변수를
+지정하지 않고 실행합니다. 원시 파일의 `threads`는 요청한 작업자 수입니다.
+`audit` 행의 예산 필드는 호출 인수이며 감사 바이너리는 자체 실행 배분을 사용합니다.
+
+```sh
+KFIND_BENCH_CANDIDATES=1 node docs/benchmarks/assets/2026-12-05-execution-memory/workspace.mjs BASELINE PROBE RESOURCE_DIR probe
+node docs/benchmarks/assets/2026-12-05-execution-memory/workspace.mjs BASELINE PROBE RESOURCE_DIR repeat
+node docs/benchmarks/assets/2026-12-05-execution-memory/workspace.mjs BASELINE PROBE RESOURCE_DIR detail
+node docs/benchmarks/assets/2026-12-05-execution-memory/workspace.mjs BASELINE CANDIDATE RESOURCE_DIR workers
+```
+
 ```sh
 node docs/benchmarks/assets/2026-12-05-execution-memory/measure.mjs BASELINE CANDIDATE RESOURCE_DIR link 1 16,64
 ```
