@@ -4,7 +4,6 @@ import base64
 import json
 import os
 import platform
-import resource
 import subprocess
 import tempfile
 from pathlib import Path
@@ -159,9 +158,14 @@ def hephaex_projection(source, tokens, offset):
             or end not in ends
             or compact[start:end] != token["surface"].encode()
         ):
-            raise ValueError("MeCab-Ko Rust returned a token outside its compact source span")
+            raise ValueError(
+                "MeCab-Ko Rust returned a token outside its compact source span"
+            )
         result = candidate(
-            token.get("lemma") or token["surface"], token["pos"], starts[start], ends[end],
+            token.get("lemma") or token["surface"],
+            token["pos"],
+            starts[start],
+            ends[end],
         )
         if result is not None:
             candidates.add(result)
@@ -199,13 +203,21 @@ def hephaex_batch(documents, executable, dictionary, stages):
         tokens, position = decoder.raw_decode(output, position)
         by_doc[doc_id].update(hephaex_projection(source, tokens, offset))
     if output[position:].strip():
-        raise ValueError("MeCab-Ko Rust emitted extra results after the last source line")
+        raise ValueError(
+            "MeCab-Ko Rust emitted extra results after the last source line"
+        )
     stages["document_bridge_output"] = now() - started
     version = subprocess.check_output([executable, "--version"], text=True).strip()
-    return by_doc, {"version": {"package": version, "dictionary": Path(dictionary).name}}
+    return by_doc, {
+        "version": {"package": version, "dictionary": Path(dictionary).name}
+    }
 
 
 def external_batch(backend, documents, executable, stages, dictionary=None):
+    if platform.system() not in {"Linux", "Darwin"}:
+        raise RuntimeError("외부 분석기 RSS 측정은 Linux와 macOS에서 지원합니다.")
+    import resource
+
     run = {
         "lindera": lindera_batch,
         "komoran": komoran_batch,
