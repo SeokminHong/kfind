@@ -1,0 +1,589 @@
+{
+  "revisions": {
+    "baseline": "3c9d92c7f9104207fd3957fdece992478660f52d",
+    "candidate": "8df91f27a70816d046b1fb79cfac4bb6ba32254f"
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.5",
+  "binary_sha256": {
+    "baseline": "60a9b4cf85397a1a3aeb2c85cd3e584e057ce7b8768c199da94b5fc97966eea8",
+    "candidate": "11ba40502d81f04fddfeb7844f91807eb2bd8bb9976c939e97aebad051e257ba"
+  },
+  "warmups": 1,
+  "runs": 5,
+  "rows": [
+    {
+      "input_bytes": 268435456,
+      "input_sha256": "ea5a812ba5790242d5b3f82554c1be7c9e53a1e1ec99588225e00256bb4c430f",
+      "commands": {
+        "baseline": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\pre-unification\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--literal",
+          "--count",
+          "alpha\nbeta",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\ascii256.txt"
+        ],
+        "candidate": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--literal",
+          "--count",
+          "alpha\nbeta",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\ascii256.txt"
+        ]
+      },
+      "query": "alpha\nbeta",
+      "flags": [
+        "--literal",
+        "--count"
+      ],
+      "observations": {
+        "baseline": [
+          {
+            "wall_ms": 75.4417,
+            "first_output_ms": 73.3206,
+            "peak_rss_bytes": 11198464,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 75.6742,
+            "first_output_ms": 73.5594,
+            "peak_rss_bytes": 11214848,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 70.2044,
+            "first_output_ms": 68.2189,
+            "peak_rss_bytes": 11210752,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 74.601,
+            "first_output_ms": 71.6125,
+            "peak_rss_bytes": 11198464,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 73.6899,
+            "first_output_ms": 71.1948,
+            "peak_rss_bytes": 11202560,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          }
+        ],
+        "candidate": [
+          {
+            "wall_ms": 72.3025,
+            "first_output_ms": 70.1434,
+            "peak_rss_bytes": 11096064,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 71.59,
+            "first_output_ms": 68.7915,
+            "peak_rss_bytes": 11096064,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 73.2331,
+            "first_output_ms": 70.5815,
+            "peak_rss_bytes": 11046912,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 73.3514,
+            "first_output_ms": 70.8223,
+            "peak_rss_bytes": 11051008,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 73.31,
+            "first_output_ms": 70.7541,
+            "peak_rss_bytes": 11096064,
+            "exit": 0,
+            "stdout_sha256": "f16c302d5d30e1d3fbe955cf4f637f58a871adeba597922e3baad0aeeb13f656",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    {
+      "input_bytes": 510000,
+      "input_sha256": "4693bbf18eb693cce14498f7cf2ef3ba58b665db4458a05fd72cb0a5266ab480",
+      "commands": {
+        "baseline": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\pre-unification\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--count",
+          "\"권한\n검증\" lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ],
+        "candidate": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--count",
+          "\"권한\n검증\" lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ]
+      },
+      "query": "\"권한\n검증\" lit:완료",
+      "flags": [
+        "--count"
+      ],
+      "observations": {
+        "baseline": [
+          {
+            "wall_ms": 2434.3881,
+            "first_output_ms": 2431.8765,
+            "peak_rss_bytes": 12242944,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2490.185,
+            "first_output_ms": 2487.4699,
+            "peak_rss_bytes": 12341248,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2445.9381,
+            "first_output_ms": 2443.335,
+            "peak_rss_bytes": 12328960,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2430.3327,
+            "first_output_ms": 2427.6801,
+            "peak_rss_bytes": 12320768,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2479.5198,
+            "first_output_ms": 2476.7233,
+            "peak_rss_bytes": 12251136,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          }
+        ],
+        "candidate": [
+          {
+            "wall_ms": 31.653,
+            "first_output_ms": 29.6535,
+            "peak_rss_bytes": 11911168,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 30.5812,
+            "first_output_ms": 28.3942,
+            "peak_rss_bytes": 11948032,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 31.5362,
+            "first_output_ms": 29.3208,
+            "peak_rss_bytes": 11943936,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 29.0855,
+            "first_output_ms": 27.3026,
+            "peak_rss_bytes": 11948032,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 32.4212,
+            "first_output_ms": 30.0934,
+            "peak_rss_bytes": 11931648,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    {
+      "input_bytes": 510000,
+      "input_sha256": "4693bbf18eb693cce14498f7cf2ef3ba58b665db4458a05fd72cb0a5266ab480",
+      "commands": {
+        "baseline": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\pre-unification\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--count",
+          "(\"권한\n검증\"|lit:승인) lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ],
+        "candidate": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--count",
+          "(\"권한\n검증\"|lit:승인) lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ]
+      },
+      "query": "(\"권한\n검증\"|lit:승인) lit:완료",
+      "flags": [
+        "--count"
+      ],
+      "observations": {
+        "baseline": [
+          {
+            "wall_ms": 2493.4105,
+            "first_output_ms": 2490.8734,
+            "peak_rss_bytes": 12349440,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2498.6778,
+            "first_output_ms": 2496.0264,
+            "peak_rss_bytes": 12353536,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2445.0774,
+            "first_output_ms": 2442.3916,
+            "peak_rss_bytes": 12320768,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2479.2978,
+            "first_output_ms": 2476.5438,
+            "peak_rss_bytes": 12304384,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2475.1726,
+            "first_output_ms": 2472.2547,
+            "peak_rss_bytes": 12349440,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          }
+        ],
+        "candidate": [
+          {
+            "wall_ms": 39.4214,
+            "first_output_ms": 36.936,
+            "peak_rss_bytes": 11943936,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 36.0363,
+            "first_output_ms": 33.576,
+            "peak_rss_bytes": 11939840,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 31.8773,
+            "first_output_ms": 30.0923,
+            "peak_rss_bytes": 11976704,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 31.1454,
+            "first_output_ms": 28.9948,
+            "peak_rss_bytes": 11993088,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 33.6559,
+            "first_output_ms": 31.4358,
+            "peak_rss_bytes": 11943936,
+            "exit": 0,
+            "stdout_sha256": "876e13f4e07bb39705302c01f445ffd2d2c3b180a207e4d959d6b671c67da09b",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    {
+      "input_bytes": 510000,
+      "input_sha256": "4693bbf18eb693cce14498f7cf2ef3ba58b665db4458a05fd72cb0a5266ab480",
+      "commands": {
+        "baseline": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\pre-unification\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--json",
+          "\"권한\n검증\" lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ],
+        "candidate": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--json",
+          "\"권한\n검증\" lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ]
+      },
+      "query": "\"권한\n검증\" lit:완료",
+      "flags": [
+        "--json"
+      ],
+      "observations": {
+        "baseline": [
+          {
+            "wall_ms": 2533.0832,
+            "first_output_ms": 17.1538,
+            "peak_rss_bytes": 12509184,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2510.5285,
+            "first_output_ms": 18.2857,
+            "peak_rss_bytes": 12529664,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2487.2696,
+            "first_output_ms": 17.743,
+            "peak_rss_bytes": 12492800,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2491.7294,
+            "first_output_ms": 15.9184,
+            "peak_rss_bytes": 12500992,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2489.0826,
+            "first_output_ms": 16.6006,
+            "peak_rss_bytes": 12513280,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          }
+        ],
+        "candidate": [
+          {
+            "wall_ms": 185.0595,
+            "first_output_ms": 17.9851,
+            "peak_rss_bytes": 12152832,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 181.2471,
+            "first_output_ms": 16.3985,
+            "peak_rss_bytes": 12156928,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 172.403,
+            "first_output_ms": 16.7533,
+            "peak_rss_bytes": 12165120,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 174.3181,
+            "first_output_ms": 16.926,
+            "peak_rss_bytes": 12140544,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 174.826,
+            "first_output_ms": 17.996,
+            "peak_rss_bytes": 12169216,
+            "exit": 0,
+            "stdout_sha256": "6693c73aa2e15e0c379acf0a95eee96c4a693ea5ce60d85a16a90438fbff0e7c",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    {
+      "input_bytes": 510000,
+      "input_sha256": "4693bbf18eb693cce14498f7cf2ef3ba58b665db4458a05fd72cb0a5266ab480",
+      "commands": {
+        "baseline": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\pre-unification\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--json",
+          "(\"권한\n검증\"|lit:승인) lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ],
+        "candidate": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--embedded",
+          "--no-pager",
+          "--raw",
+          "--json",
+          "(\"권한\n검증\"|lit:승인) lit:완료",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-literal-bench-f031yu6p\\compound.txt"
+        ]
+      },
+      "query": "(\"권한\n검증\"|lit:승인) lit:완료",
+      "flags": [
+        "--json"
+      ],
+      "observations": {
+        "baseline": [
+          {
+            "wall_ms": 2542.0488,
+            "first_output_ms": 16.6516,
+            "peak_rss_bytes": 12546048,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2516.11,
+            "first_output_ms": 16.1393,
+            "peak_rss_bytes": 12521472,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2517.0176,
+            "first_output_ms": 16.0937,
+            "peak_rss_bytes": 12533760,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2504.3996,
+            "first_output_ms": 16.2859,
+            "peak_rss_bytes": 12537856,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 2541.8665,
+            "first_output_ms": 17.1853,
+            "peak_rss_bytes": 12546048,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          }
+        ],
+        "candidate": [
+          {
+            "wall_ms": 173.5648,
+            "first_output_ms": 16.3525,
+            "peak_rss_bytes": 12066816,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 171.5314,
+            "first_output_ms": 15.1889,
+            "peak_rss_bytes": 12095488,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 173.0578,
+            "first_output_ms": 17.3494,
+            "peak_rss_bytes": 12050432,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 171.4448,
+            "first_output_ms": 16.458,
+            "peak_rss_bytes": 12161024,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 176.0935,
+            "first_output_ms": 18.374,
+            "peak_rss_bytes": 12148736,
+            "exit": 0,
+            "stdout_sha256": "1b40bfecb4573d4aa975c1731fb91f89667405bfd93ed9515dff844e34644709",
+            "stderr": ""
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,637 @@
+{
+  "revisions": {
+    "baseline": "f91768577746a3327e326e618c4391452d962fe8",
+    "candidate": "8df91f27a70816d046b1fb79cfac4bb6ba32254f"
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.5",
+  "source_sha256": "ff9b0a1698e624f0a1ac4cf3cfddd527942bbd6c8029c6dacb7a7cfce2437b98",
+  "binary_sha256": {
+    "baseline": "9d2ea652218711214368b893bfdcd3329343677b5595b2d14a22cd0da84a4ca3",
+    "candidate": "11ba40502d81f04fddfeb7844f91807eb2bd8bb9976c939e97aebad051e257ba"
+  },
+  "resource_sha256": {
+    "krdict.kfpf": "3416d1f17761dc0d8a5c8215dc0890257553b73abcefbd5af3959173f13b4e83",
+    "lexicon.bin": "83dbefd455b04d9e8a00e059f34711ec6e31cfb9dcf4f48a72f27c12654a94d0",
+    "MANIFEST.toml": "405ae2cf70478ab54a77e5d24dde058059e8b175f2f876dfa820f05b4a2bc068",
+    "morphology-component-compact.kfc": "fb094e7244de83f88f76c1fa9e58491866048bb9d91c1ec6e1663c5c1e5bf1e4",
+    "predicates.enriched.tsv": "c4e0a5923dcae8e6980a9d9c88413e173d22969e5b7ead5fd07fb73cdf653a03"
+  },
+  "warmups": 1,
+  "runs": 5,
+  "inputs": {
+    "candidate-mixed": [
+      {
+        "name": "한글-4096-0.txt",
+        "codec": "utf-8",
+        "bytes": 4095,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "9cde5b82913cb619fba6f24c74292120363e2ff7dd1a9e5cca872366788d4a5b"
+      },
+      {
+        "name": "한글-4096-1.txt",
+        "codec": "cp949",
+        "bytes": 3069,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "dde4ef3b72f1383cba5f37a8e0fa6acf1d0cd2ded09e30820289baa6c6f025ac"
+      },
+      {
+        "name": "한글-4096-2.txt",
+        "codec": "utf-16",
+        "bytes": 4088,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "30e370b26692875a8cb618461b6a11c8cb0ff420e7a71d4ed7a0cadf0c239b27"
+      },
+      {
+        "name": "한글-65536-0.txt",
+        "codec": "utf-8",
+        "bytes": 65536,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "8b0b8ffb6807a5b73d3a5c28707051a6409366b1b8f6ca753526da6973d29005"
+      },
+      {
+        "name": "한글-65536-1.txt",
+        "codec": "cp949",
+        "bytes": 47262,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "3a36d5b92415aae412db9b77f1d03b6a36801ca5f503daa1ddac0cce11202049"
+      },
+      {
+        "name": "한글-65536-2.txt",
+        "codec": "utf-16",
+        "bytes": 57904,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "96320d8d24caa69966c761553411e157ef2b2c40fd06629e5ca1d95ec260fd8d"
+      },
+      {
+        "name": "한글-1048576-0.txt",
+        "codec": "utf-8",
+        "bytes": 1048575,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "da93302d00fd106a0080d0924fb7704741b5f3d7f2a73876efab2feda2072aab"
+      },
+      {
+        "name": "한글-1048576-1.txt",
+        "codec": "cp949",
+        "bytes": 758779,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "7245221eea33ff6700ed7ec652e267ccf74ccd1533a7380a0b55242a4766d643"
+      },
+      {
+        "name": "한글-1048576-2.txt",
+        "codec": "utf-16",
+        "bytes": 937470,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "51ee7989840defe27065c1a30f1243d5881925b042025c87d4455f48c608c216"
+      },
+      {
+        "name": "한글-16777216-0.txt",
+        "codec": "utf-8",
+        "bytes": 16777214,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "41dd6f5eb7ece879e6bc317f397de62342d34910bfdad2afd26675501794cb91"
+      },
+      {
+        "name": "한글-16777216-1.txt",
+        "codec": "cp949",
+        "bytes": 12143696,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "3717cd0eb9282795fab8c205b59a47978e8553f8c4cc2a45d619ec5672b173c7"
+      },
+      {
+        "name": "한글-16777216-2.txt",
+        "codec": "utf-16",
+        "bytes": 15012946,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "abf6abd7b7c0f8e3496698d14ab7e73ffe238feb07c450ba569b8808152b56d5"
+      }
+    ],
+    "candidate-utf8": [
+      {
+        "name": "한글-4096-0.txt",
+        "codec": "utf-8",
+        "bytes": 4095,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "9cde5b82913cb619fba6f24c74292120363e2ff7dd1a9e5cca872366788d4a5b"
+      },
+      {
+        "name": "한글-4096-1.txt",
+        "codec": "utf-8",
+        "bytes": 4095,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "9cde5b82913cb619fba6f24c74292120363e2ff7dd1a9e5cca872366788d4a5b"
+      },
+      {
+        "name": "한글-4096-2.txt",
+        "codec": "utf-8",
+        "bytes": 4095,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "9cde5b82913cb619fba6f24c74292120363e2ff7dd1a9e5cca872366788d4a5b"
+      },
+      {
+        "name": "한글-65536-0.txt",
+        "codec": "utf-8",
+        "bytes": 65536,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "8b0b8ffb6807a5b73d3a5c28707051a6409366b1b8f6ca753526da6973d29005"
+      },
+      {
+        "name": "한글-65536-1.txt",
+        "codec": "utf-8",
+        "bytes": 65536,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "8b0b8ffb6807a5b73d3a5c28707051a6409366b1b8f6ca753526da6973d29005"
+      },
+      {
+        "name": "한글-65536-2.txt",
+        "codec": "utf-8",
+        "bytes": 65536,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "8b0b8ffb6807a5b73d3a5c28707051a6409366b1b8f6ca753526da6973d29005"
+      },
+      {
+        "name": "한글-1048576-0.txt",
+        "codec": "utf-8",
+        "bytes": 1048575,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "da93302d00fd106a0080d0924fb7704741b5f3d7f2a73876efab2feda2072aab"
+      },
+      {
+        "name": "한글-1048576-1.txt",
+        "codec": "utf-8",
+        "bytes": 1048575,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "da93302d00fd106a0080d0924fb7704741b5f3d7f2a73876efab2feda2072aab"
+      },
+      {
+        "name": "한글-1048576-2.txt",
+        "codec": "utf-8",
+        "bytes": 1048575,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "da93302d00fd106a0080d0924fb7704741b5f3d7f2a73876efab2feda2072aab"
+      },
+      {
+        "name": "한글-16777216-0.txt",
+        "codec": "utf-8",
+        "bytes": 16777214,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "41dd6f5eb7ece879e6bc317f397de62342d34910bfdad2afd26675501794cb91"
+      },
+      {
+        "name": "한글-16777216-1.txt",
+        "codec": "utf-8",
+        "bytes": 16777214,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "41dd6f5eb7ece879e6bc317f397de62342d34910bfdad2afd26675501794cb91"
+      },
+      {
+        "name": "한글-16777216-2.txt",
+        "codec": "utf-8",
+        "bytes": 16777214,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "41dd6f5eb7ece879e6bc317f397de62342d34910bfdad2afd26675501794cb91"
+      }
+    ],
+    "baseline-utf8": [
+      {
+        "name": "한글-4096-0.txt",
+        "codec": "utf-8",
+        "bytes": 4095,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "9cde5b82913cb619fba6f24c74292120363e2ff7dd1a9e5cca872366788d4a5b"
+      },
+      {
+        "name": "한글-4096-1.txt",
+        "codec": "utf-8",
+        "bytes": 4095,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "9cde5b82913cb619fba6f24c74292120363e2ff7dd1a9e5cca872366788d4a5b"
+      },
+      {
+        "name": "한글-4096-2.txt",
+        "codec": "utf-8",
+        "bytes": 4095,
+        "decoded_utf8_bytes": 4095,
+        "sha256": "9cde5b82913cb619fba6f24c74292120363e2ff7dd1a9e5cca872366788d4a5b"
+      },
+      {
+        "name": "한글-65536-0.txt",
+        "codec": "utf-8",
+        "bytes": 65536,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "8b0b8ffb6807a5b73d3a5c28707051a6409366b1b8f6ca753526da6973d29005"
+      },
+      {
+        "name": "한글-65536-1.txt",
+        "codec": "utf-8",
+        "bytes": 65536,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "8b0b8ffb6807a5b73d3a5c28707051a6409366b1b8f6ca753526da6973d29005"
+      },
+      {
+        "name": "한글-65536-2.txt",
+        "codec": "utf-8",
+        "bytes": 65536,
+        "decoded_utf8_bytes": 65536,
+        "sha256": "8b0b8ffb6807a5b73d3a5c28707051a6409366b1b8f6ca753526da6973d29005"
+      },
+      {
+        "name": "한글-1048576-0.txt",
+        "codec": "utf-8",
+        "bytes": 1048575,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "da93302d00fd106a0080d0924fb7704741b5f3d7f2a73876efab2feda2072aab"
+      },
+      {
+        "name": "한글-1048576-1.txt",
+        "codec": "utf-8",
+        "bytes": 1048575,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "da93302d00fd106a0080d0924fb7704741b5f3d7f2a73876efab2feda2072aab"
+      },
+      {
+        "name": "한글-1048576-2.txt",
+        "codec": "utf-8",
+        "bytes": 1048575,
+        "decoded_utf8_bytes": 1048575,
+        "sha256": "da93302d00fd106a0080d0924fb7704741b5f3d7f2a73876efab2feda2072aab"
+      },
+      {
+        "name": "한글-16777216-0.txt",
+        "codec": "utf-8",
+        "bytes": 16777214,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "41dd6f5eb7ece879e6bc317f397de62342d34910bfdad2afd26675501794cb91"
+      },
+      {
+        "name": "한글-16777216-1.txt",
+        "codec": "utf-8",
+        "bytes": 16777214,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "41dd6f5eb7ece879e6bc317f397de62342d34910bfdad2afd26675501794cb91"
+      },
+      {
+        "name": "한글-16777216-2.txt",
+        "codec": "utf-8",
+        "bytes": 16777214,
+        "decoded_utf8_bytes": 16777214,
+        "sha256": "41dd6f5eb7ece879e6bc317f397de62342d34910bfdad2afd26675501794cb91"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "workload": "literal-missing",
+      "commands": {
+        "candidate-mixed": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--data-dir",
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\current-resources",
+          "--raw",
+          "--threads",
+          "1",
+          "--sort",
+          "path",
+          "--no-pager",
+          "--literal",
+          "--count",
+          "missing-anchor-9f23",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-mixed-bench-6oorwa9i"
+        ],
+        "candidate-utf8": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--data-dir",
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\current-resources",
+          "--raw",
+          "--threads",
+          "1",
+          "--sort",
+          "path",
+          "--no-pager",
+          "--literal",
+          "--count",
+          "missing-anchor-9f23",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-mixed-bench-6oorwa9i"
+        ],
+        "baseline-utf8": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\baseline\\kfind.exe",
+          "--data-dir",
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\current-resources",
+          "--raw",
+          "--threads",
+          "1",
+          "--sort",
+          "path",
+          "--no-pager",
+          "--literal",
+          "--count",
+          "missing-anchor-9f23",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-mixed-bench-6oorwa9i"
+        ]
+      },
+      "observations": {
+        "baseline-utf8": [
+          {
+            "wall_ms": 177.1103,
+            "first_output_ms": 25.3354,
+            "peak_rss_bytes": 11370496,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 180.3061,
+            "first_output_ms": 25.7792,
+            "peak_rss_bytes": 11370496,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 182.3906,
+            "first_output_ms": 25.5365,
+            "peak_rss_bytes": 11493376,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 178.3725,
+            "first_output_ms": 27.3486,
+            "peak_rss_bytes": 11472896,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 181.5847,
+            "first_output_ms": 24.6719,
+            "peak_rss_bytes": 11493376,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          }
+        ],
+        "candidate-utf8": [
+          {
+            "wall_ms": 86.1598,
+            "first_output_ms": 24.0006,
+            "peak_rss_bytes": 11329536,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 86.7069,
+            "first_output_ms": 23.8573,
+            "peak_rss_bytes": 11317248,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 86.0123,
+            "first_output_ms": 24.0384,
+            "peak_rss_bytes": 11337728,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 84.2631,
+            "first_output_ms": 23.2553,
+            "peak_rss_bytes": 11493376,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 86.3507,
+            "first_output_ms": 22.9959,
+            "peak_rss_bytes": 11419648,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          }
+        ],
+        "candidate-mixed": [
+          {
+            "wall_ms": 115.5321,
+            "first_output_ms": 23.3807,
+            "peak_rss_bytes": 11370496,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 119.1291,
+            "first_output_ms": 24.659,
+            "peak_rss_bytes": 11366400,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 114.9921,
+            "first_output_ms": 23.1097,
+            "peak_rss_bytes": 11325440,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 115.2091,
+            "first_output_ms": 23.2142,
+            "peak_rss_bytes": 11444224,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 114.6817,
+            "first_output_ms": 23.3935,
+            "peak_rss_bytes": 11534336,
+            "exit": 1,
+            "stdout_sha256": "b0c12e49366ca59809ddf8a9ed7959f500b3e3ce8ed510fe566a49d069ac604e",
+            "stderr": ""
+          }
+        ]
+      }
+    },
+    {
+      "workload": "smart-raw-count",
+      "commands": {
+        "candidate-mixed": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--data-dir",
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\current-resources",
+          "--raw",
+          "--threads",
+          "1",
+          "--sort",
+          "path",
+          "--no-pager",
+          "--count",
+          "v:걷다",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-mixed-bench-6oorwa9i"
+        ],
+        "candidate-utf8": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\release\\kfind.exe",
+          "--data-dir",
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\current-resources",
+          "--raw",
+          "--threads",
+          "1",
+          "--sort",
+          "path",
+          "--no-pager",
+          "--count",
+          "v:걷다",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-mixed-bench-6oorwa9i"
+        ],
+        "baseline-utf8": [
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\baseline\\kfind.exe",
+          "--data-dir",
+          "C:\\Users\\ghdtj\\.codex\\worktrees\\aac2\\kfind\\target\\p2\\current-resources",
+          "--raw",
+          "--threads",
+          "1",
+          "--sort",
+          "path",
+          "--no-pager",
+          "--count",
+          "v:걷다",
+          "C:\\Users\\ghdtj\\AppData\\Local\\Temp\\kfind-mixed-bench-6oorwa9i"
+        ]
+      },
+      "observations": {
+        "baseline-utf8": [
+          {
+            "wall_ms": 332.8257,
+            "first_output_ms": 71.6616,
+            "peak_rss_bytes": 64077824,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 329.4462,
+            "first_output_ms": 69.6422,
+            "peak_rss_bytes": 64016384,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 339.9603,
+            "first_output_ms": 75.9287,
+            "peak_rss_bytes": 64155648,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 334.309,
+            "first_output_ms": 71.7486,
+            "peak_rss_bytes": 64090112,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 337.9089,
+            "first_output_ms": 70.325,
+            "peak_rss_bytes": 64077824,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          }
+        ],
+        "candidate-utf8": [
+          {
+            "wall_ms": 242.3158,
+            "first_output_ms": 68.887,
+            "peak_rss_bytes": 64409600,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 242.0966,
+            "first_output_ms": 69.1812,
+            "peak_rss_bytes": 64245760,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 240.9052,
+            "first_output_ms": 66.9068,
+            "peak_rss_bytes": 64176128,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 247.9705,
+            "first_output_ms": 71.9264,
+            "peak_rss_bytes": 64294912,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 245.4791,
+            "first_output_ms": 71.9951,
+            "peak_rss_bytes": 64249856,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          }
+        ],
+        "candidate-mixed": [
+          {
+            "wall_ms": 278.7282,
+            "first_output_ms": 73.5628,
+            "peak_rss_bytes": 64274432,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 267.6836,
+            "first_output_ms": 68.972,
+            "peak_rss_bytes": 64147456,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 275.2129,
+            "first_output_ms": 69.473,
+            "peak_rss_bytes": 64139264,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 277.9947,
+            "first_output_ms": 72.0939,
+            "peak_rss_bytes": 64196608,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          },
+          {
+            "wall_ms": 269.2189,
+            "first_output_ms": 67.7897,
+            "peak_rss_bytes": 64286720,
+            "exit": 0,
+            "stdout_sha256": "e899d3ff806d3014204e295aa7382ce81217827d9e5448f732c9ce986eb9cd5b",
+            "stderr": ""
+          }
+        ]
+      }
+    }
+  ]
+}
