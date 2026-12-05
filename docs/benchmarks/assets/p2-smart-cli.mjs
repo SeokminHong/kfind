@@ -22,6 +22,8 @@ const variants = builds.map((build) => {
   const path = resolve(binary);
   return { revision, path, sha256: sha(readFileSync(path)) };
 });
+const encodingRevision = process.env.KFIND_BENCH_UTF8_METADATA_REVISION;
+if (encodingRevision) assert(variants.some(({ revision }) => revision === encodingRevision));
 const identity = ["lexicon.bin", "morphology-component-compact.kfc", "krdict.kfpf"]
   .map((name) => [name, sha(readFileSync(join(resources, name)))]);
 const queries = ["n:한국", "v:되다", "n:한국 v:되다", "n:췩쟉"];
@@ -41,6 +43,7 @@ const workloads = [
 console.log(JSON.stringify({
   inputs: Object.entries(inputs).map(([name, data]) => ({ name, bytes: data.length, sha256: sha(data) })),
   variants, resources: Object.fromEntries(identity),
+  ...(encodingRevision && { encodingRevision }),
   system: spawnSync("sw_vers", [], { encoding: "utf8" }).stdout.trim(),
   cpu: spawnSync("sysctl", ["-n", "machdep.cpu.brand_string"], { encoding: "utf8" }).stdout.trim(),
   node: process.version,
@@ -58,6 +61,7 @@ try {
         const child = spawn("/usr/bin/time", ["-l", path, ...args], { cwd: directory });
         const done = once(child, "close");
         const hash = createHash("sha256");
+        const jsonChunks = [];
         let bytes = 0;
         let firstMs = null;
         let diagnostics = "";
@@ -65,6 +69,7 @@ try {
           firstMs ??= performance.now() - start;
           bytes += part.length;
           hash.update(part);
+          if (encodingRevision) jsonChunks.push(part);
         });
         child.stderr.setEncoding("utf8").on("data", (part) => { diagnostics += part; });
         const [status, signal] = await done;
@@ -73,10 +78,24 @@ try {
         assert.match(String(status), /^[01]$/, diagnostics);
         const rss = Number(diagnostics.match(/(\d+)\s+maximum resident set size/)?.[1]);
         assert(rss > 0, diagnostics);
-        const contract = { status, bytes, sha256: hash.digest("hex") };
+        const rawSha256 = hash.digest("hex");
+        let contract = { status, bytes, sha256: rawSha256 };
+        if (encodingRevision) {
+          const json = Buffer.concat(jsonChunks).toString("utf8");
+          const expectedEncoding = revision === encodingRevision ? "utf-8" : undefined;
+          const canonical = json.trimEnd().split("\n").filter(Boolean).map((line) => {
+            const { input_encoding, ...record } = JSON.parse(line);
+            assert.equal(input_encoding, expectedEncoding, `${scope}: ${query}`);
+            return JSON.stringify(record);
+          }).join("\n");
+          contract = { status, bytes: Buffer.byteLength(canonical), sha256: sha(canonical) };
+        }
         expected ??= contract;
         assert.deepEqual(contract, expected, `${scope}: ${query}`);
-        console.log(JSON.stringify({ revision, scope, file, query, round, firstMs, elapsedMs, rss, ...contract }));
+        console.log(JSON.stringify({
+          revision, scope, file, query, round, firstMs, elapsedMs, rss, ...contract,
+          ...(encodingRevision && { rawBytes: bytes, rawSha256 }),
+        }));
       }
     }
   }
