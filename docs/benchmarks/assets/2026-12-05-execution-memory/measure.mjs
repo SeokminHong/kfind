@@ -74,8 +74,9 @@ try {
     const chunks = Array.from({ length: 256 }, () => chunk);
     const hash = createHash('sha256');
     chunks.forEach(chunk => hash.update(chunk));
-    await compare({ kind, bytes: 256 * chunk.length, sha256: hash.digest('hex') },
-      ['--raw', '--literal', '--count', '--', 'left\nright', '-'], chunks, true);
+    const encoding = process.env.KFIND_BENCH_LITERAL_ENCODING ?? 'auto';
+    await compare({ kind, encoding, bytes: 256 * chunk.length, sha256: hash.digest('hex') },
+      ['--raw', '--literal', '--count', '--encoding', encoding, '--', 'left\nright', '-'], chunks, true);
   } else if (kind === 'link') {
     for (const mib of levels) {
       const prefix = '[사용자](https://example.org/';
