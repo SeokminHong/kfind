@@ -991,6 +991,32 @@ mod tests {
     }
 
     #[test]
+    fn markdown_auto_advances_through_plain_text_after_an_inline_checkpoint() {
+        let leading = "앞부분 ".repeat(1024);
+        let continuation = "평문 ".repeat(source::SOURCE_CHUNK_BYTES / 2);
+        let source = format!("{leading}다시 **걸**었다. {continuation}다시 걸었다\n");
+        let path = PathBuf::from("source.md");
+        let program = matcher("걷다");
+        let options = InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Auto),
+            ..InputOptions::default()
+        };
+        let expected = search_reader(&program, path.clone(), source.as_bytes(), options).unwrap();
+        let mut searcher = InputSearcher::new(options).unwrap();
+        searcher.workspace = Workspace {
+            decoder: source::SOURCE_CHUNK_BYTES * 2,
+            parser: searcher.workspace.parser,
+        };
+        let actual = searcher
+            .search_reader(&program, path, source.as_bytes())
+            .unwrap();
+        assert_eq!(actual, expected);
+        assert_eq!(actual.matching_lines, 1);
+        assert_eq!(actual.matched_spans, Some(2));
+        assert_eq!(actual.progress.enumeration, SearchEnumeration::Complete);
+    }
+
+    #[test]
     fn structured_context_keeps_physical_lines_across_both_region_edges() {
         let filler = "독립 문장입니다.\r\n";
         let hit = "다시 **걸**었다.\r\n";

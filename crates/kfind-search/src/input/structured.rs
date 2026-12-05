@@ -353,7 +353,7 @@ pub(super) fn search(
                 .then(|| source.find('\n').map(|at| at + 1))
                 .flatten();
             let window = if let Some(end) = complete_line {
-                Some((end, end, &source[..end]))
+                Some((end, start..end, &source[..end]))
             } else if line_end == 0 {
                 let bounds = if matcher.is_advanced() {
                     matcher.advanced_raw_frontier(source, at)
@@ -361,26 +361,31 @@ pub(super) fn search(
                     matcher.standard_raw_frontier(source.as_bytes(), at)
                 };
                 bounds.and_then(|bounds| {
-                    let end = start
-                        + matcher.independent_presentation_inline_prefix(
-                            source.get(start..bounds.end)?,
-                            format,
-                        )?;
+                    let prefix = source.get(start..bounds.end)?;
+                    let Some(len) = matcher.independent_presentation_inline_prefix(prefix, format)
+                    else {
+                        // Plain continuation needs only the raw cursor until markup resumes.
+                        return (state.position.presentation_start.is_some()
+                            && format.permits_identity_progress(source.get(start..)?))
+                        .then_some((bounds.start, bounds.end..bounds.end, source));
+                    };
+                    let end = start + len;
                     let discard =
                         source.floor_char_boundary(end.saturating_sub(bounds.end - bounds.start));
-                    (discard > 0).then_some((discard, end, source))
+                    (discard > 0).then_some((discard, start..end, source))
                 })
             } else {
                 None
             };
-            if let Some((discard, end, source)) = window {
+            if let Some((discard, presentation, source)) = window {
+                let end = presentation.end;
                 if !search_decoded(
                     matcher,
                     InputBatch {
                         source,
                         view: Some(format),
                         more: true,
-                        presentation: Some(start..end),
+                        presentation: Some(presentation),
                     },
                     options,
                     &mut state,
