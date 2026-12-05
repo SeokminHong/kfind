@@ -186,18 +186,21 @@ const naturalChart = graph(
   `${snapshot.sources.natural100}, ${snapshot.sources.natural1024}`,
 );
 
-for (const [path, bytes] of [
+const outputs = [
   ['site-main-integration.json', `${JSON.stringify(snapshot, null, 2)}\n`],
   [`${asset}integrated-quality/canonical-f1.svg`, canonicalChart],
   [`${asset}integrated-regression/natural-scale.svg`, naturalChart],
-]) {
-  if (check) {
-    if ((await readFile(source(path), 'utf8')) !== bytes) {
-      throw new Error(
-        `${path} differs from its sources; regenerate with ${import.meta.url}`,
-      );
+];
+await Promise.all(
+  outputs.map(async ([path, bytes]) => {
+    if (check) {
+      if ((await readFile(source(path), 'utf8')) !== bytes) {
+        throw new Error(
+          `${path} differs from its sources; regenerate with ${import.meta.url}`,
+        );
+      }
+    } else {
+      await writeFile(source(path), bytes);
     }
-  } else {
-    await writeFile(source(path), bytes);
-  }
-}
+  }),
+);
