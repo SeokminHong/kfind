@@ -77,7 +77,7 @@ matcher만 해제 시점까지 재사용합니다. 초기화·전처리·색인 
 | 그룹 | 검색 방식 | 결과 |
 | --- | --- | --- |
 | 원문 | Python bytes, 겹침을 허용한 리터럴 정규식, SQLite FTS5 trigram 후보 후 원문 확인 | 원래 검색 문자열의 byte 범위 |
-| 분석 토큰 | Kiwi, MeCab-ko, Lindera, KOMORAN, Garu의 기본 분석에서 명시된 표제어·coarse POS를 비교 | 분석기가 제공한 원문 범위에 복원한 byte 범위 |
+| 분석 토큰 | Kiwi, MeCab-ko, Lindera, KOMORAN, Garu, kuromoji-ko의 기본 분석에서 명시된 표제어·coarse POS를 비교 | 분석기가 제공한 원문 범위에 복원한 byte 범위 |
 | Kiwi 인덱스 | 같은 정규화 토큰을 메모리 posting 또는 SQLite B-tree에 저장하고 검색 | 분석 캐시 스캔과 같은 결과 |
 | Lucene | 기본 Nori 분석기의 질의 토큰 합집합을 영구 posting에서 조회 | postings offset을 원문 byte 범위로 변환 |
 | kfind | literal·inflection·derivation, smart·token·any, 명시 및 무품사, Robust와 Precision | 제품 API의 최종 범위 |
@@ -94,6 +94,10 @@ prefix에 한 번만 포함합니다. `compare.py`는 원문 검색과 trigram,
 Kiwi 스캔과 두 인덱스의 반환 범위 동일성을 검사합니다. 같은
 입력·환경·질의 순서의 report로 re-run 비교를 수행하며, 표본 사이 중첩을
 고려해 중앙값 증감과 신뢰구간 분리를 함께 기록합니다.
+
+`--kuromoji NODE_MODULES/kuromoji-ko/dist/index.js --backend kuromoji-scan`은
+패키지에 포함된 사전을 사용합니다. MeCab 출력 형식을 공통 어댑터로 읽어
+원문 범위와 품사를 대응하며, Node 초기화·원문 분석과 캐시된 토큰 검색의 시간을 각각 기록합니다.
 
 `setup.sh legacy-python`은 이전 Kiwi와 모델을 별도 환경에 설치합니다.
 이전 MeCab-ko wheel까지 같은 Python 3.12 조건에서 비교하려면

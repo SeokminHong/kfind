@@ -480,6 +480,7 @@ def main():
     parser.add_argument("--native", type=lambda path: Path(path).resolve())
     parser.add_argument("--wasm", action="append", default=[], type=named_path)
     parser.add_argument("--garu", type=lambda path: Path(path).resolve())
+    parser.add_argument("--kuromoji", type=lambda path: Path(path).resolve())
     parser.add_argument("--nori", type=lambda path: Path(path).resolve())
     parser.add_argument("--lindera", type=lambda path: Path(path).resolve())
     parser.add_argument("--komoran", type=lambda path: Path(path).resolve())

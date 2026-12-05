@@ -333,7 +333,7 @@ def measure_queries(queries, schedule, prepare, search):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "backend", choices=["literal", "kiwi", "mecab-ko", "lindera", "komoran"]
+        "backend", choices=["literal", "kiwi", "mecab-ko", "lindera", "komoran", "kuromoji"]
     )
     parser.add_argument(
         "mode", choices=["scan", "regex", "trigram", "postings", "sqlite"]

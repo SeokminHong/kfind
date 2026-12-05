@@ -90,6 +90,26 @@ def adapters(args, resources):
                 )
             ),
         )
+    if args.kuromoji:
+        package = args.kuromoji.parent.parent
+        dictionary = sorted((package / "dict").glob("*.gz"))
+        yield Adapter(
+            "kuromoji-scan",
+            "analyzed-lemma-pos",
+            (
+                args.python,
+                str(HERE / "python_worker.py"),
+                "kuromoji",
+                "scan",
+                "--external",
+                str(args.kuromoji),
+            ),
+            "node",
+            tuple(map(str, (
+                args.kuromoji, package / "package.json",
+                HERE / "kuromoji_worker.mjs", *dictionary,
+            ))),
+        )
     common = {
         key: value
         for key, value in resources.items()
