@@ -57,3 +57,14 @@ Auto·Text의 4 MiB Fuzzy+Precise 상세 JSON은 입력 인코딩 필드 25바�
 후 기준과 전체 해시 및 종료 상태가 일치했습니다. 유효 범위는 각각
 689,580,999바이트와 459,617,862바이트였고, 통합 후보 RSS는 112.98·99.52 MiB였습니다.
 16·64 MiB 긴 링크, 256 MiB Raw 페이저 및 1,000,001개 전체 열거도 통합 후보에서 확인했습니다.
+
+### 평문 진행점 수정 실험
+
+`3c9d92c7`과 matcher 변경을 결합한 격리 트리에서 진행점 뒤의 전체 입력 창이 같은
+원문 표현임을 확인할 수 있을 때 Raw 진행점으로 처리했습니다. 이전 표현 범위의
+처리 위치와 원문 오른쪽 검증 문맥을 보존했습니다. 256 MiB 텍스트의 268,435,456바이트
+출력과 JSON Lines의 268,435,882바이트 검색 결과가 Raw·Auto 모두 기준과 일치했습니다.
+JSON은 `input_encoding` 25바이트를 검증한 뒤 전체 나머지를 비교했습니다.
+실험 바이너리 SHA-256은 `05a044be5f4c8149c7428df4ac2a8abef498240e9ab65d432436b7c995fa6e0c`입니다.
+[재현 패치](assets/2026-12-05-p2-m1/auto-identity-continuation-probe.patch) ·
+[원시 관측](assets/2026-12-05-p2-m1/auto-identity-continuation-probe.jsonl)
