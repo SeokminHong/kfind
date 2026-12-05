@@ -224,3 +224,39 @@ KFIND_BENCH_DECODER_REFERENCE=PREVIOUS_CLI scripts/benchmark-run.sh run --name p
 [일반 검색](assets/2026-12-05-p2-m1/simd-smart-cli.jsonl) ·
 [256 MiB JSON Lines](assets/2026-12-05-p2-m1/simd-auto-json256.json) ·
 [UTF-8 경계](assets/2026-12-05-p2-m1/simd-utf8-boundaries.json)
+
+### CP949 자동 감지 접두부
+
+Windows의 `0311fa49dabd7a2d5fd3afdc62b6e31a8b1aabc2`를 동일한 M1 matcher와 Auto
+수정에 결합했습니다. 측정 커밋은 `eaaaaecee4690047352900a37a805c9f829dd5c8`,
+트리는 `7d742d67ebeb034b67aae86a145bf1a5e1e4f487`, Native 실행 파일 SHA-256은
+`a404b4f2b52500d411beee37bd4fbaef15c918e85772dae4733d73737e3831c1`입니다.
+
+Native의 CP949 첫 음절 11,172개 회귀와 검색·CLI 테스트 232건이 통과했습니다.
+npm 디코더에서 같은 첫 음절 11,172개를 CP949와 UTF-8로 각각 인코딩해
+원문과 선택 인코딩을 22,344건 대조했습니다. Native stdin과 npm 디코더의 경계
+비교에는 양쪽 인코딩에서 유효한 `c5 b8`을 사용했습니다. 앞쪽 ASCII를
+0·65,535·65,536바이트 붙인 뒤 첫 쌍 기준 오프셋 8,189~8,193에 CP949
+`b0 a1`을 배치한 15건에서, 8 KiB 안의 9건은 CP949로 디코딩했습니다.
+경계 이후의 6건은 UTF-8 검증 오류를 보고했습니다.
+
+256 MiB UTF-8 파일의 Raw Literal count를 세 빌드에서 예열 1회와 교대 측정 5회로
+비교했습니다. 출력과 종료 상태가 일치했습니다.
+
+| 인코딩 | `main` 시간 중앙값 (ms) | SIMD 직전 후보 (ms) | 감지 수정 후보 (ms) | 후보 RSS 중앙값 (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Auto | 641.90 | 484.37 | 487.43 | 9.70 |
+| UTF-8 명시 | 787.93 | 485.52 | 489.13 | 9.69 |
+
+256 MiB ASCII 여러 줄 Literal은 같은 256건을 반환했습니다. 기준은 52.35 ms,
+후보는 60.87 ms였고 후보 RSS는 8.45 MiB였습니다. 1 MiB 위키 입력의 16조건에서
+Smart는 −5.43%~+1.10%, Literal은 −3.86%~+0.16%의 시간 중앙값 차이를 보였습니다.
+16조건의 결과와 종료 상태가 일치했습니다. 256 MiB 단일 행 Raw·Auto의 전체
+JSON Lines도 인코딩 필드를 확인한 뒤 기준과 일치했습니다.
+
+[한글 전체 첫 음절](assets/2026-12-05-p2-m1/detect-npm.json) ·
+[8 KiB 경계](assets/2026-12-05-p2-m1/detect-boundaries.json) ·
+[UTF-8](assets/2026-12-05-p2-m1/detect-literal-utf8.jsonl) ·
+[ASCII](assets/2026-12-05-p2-m1/detect-literal-ascii.jsonl) ·
+[일반 검색](assets/2026-12-05-p2-m1/detect-smart-cli.jsonl) ·
+[256 MiB JSON Lines](assets/2026-12-05-p2-m1/detect-auto-json256.json)

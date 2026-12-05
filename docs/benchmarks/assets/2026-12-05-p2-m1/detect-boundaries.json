@@ -1,0 +1,95 @@
+{
+  "cases": 15,
+  "results": [
+    {
+      "prefix": 0,
+      "at": 8189,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 0,
+      "at": 8190,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 0,
+      "at": 8191,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 0,
+      "at": 8192,
+      "encoding": "utf-8",
+      "exit": 2
+    },
+    {
+      "prefix": 0,
+      "at": 8193,
+      "encoding": "utf-8",
+      "exit": 2
+    },
+    {
+      "prefix": 65535,
+      "at": 8189,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 65535,
+      "at": 8190,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 65535,
+      "at": 8191,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 65535,
+      "at": 8192,
+      "encoding": "utf-8",
+      "exit": 2
+    },
+    {
+      "prefix": 65535,
+      "at": 8193,
+      "encoding": "utf-8",
+      "exit": 2
+    },
+    {
+      "prefix": 65536,
+      "at": 8189,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 65536,
+      "at": 8190,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 65536,
+      "at": 8191,
+      "encoding": "cp949",
+      "exit": 0
+    },
+    {
+      "prefix": 65536,
+      "at": 8192,
+      "encoding": "utf-8",
+      "exit": 2
+    },
+    {
+      "prefix": 65536,
+      "at": 8193,
+      "encoding": "utf-8",
+      "exit": 2
+    }
+  ]
+}
