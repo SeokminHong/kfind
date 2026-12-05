@@ -182,3 +182,45 @@ Brotli quality 6을 적용했습니다. Full POS, component, 문형의 체크섬
 | npm WASM | 3,967,208 | 1,314,554 | 1,087,082 |
 
 [산출물 체크섬 및 원시 관측](assets/2026-12-05-p2-m1/next-sizes.jsonl)
+
+### Apple M1 UTF-8 SIMD 검증
+
+Windows 입력 커밋 `fa54d006513fe2b66a35d3fbdc408b9931ccde0d`을 M1 matcher와
+Auto 수정에 결합했습니다. 측정 커밋은 `a5bdadb4f9dc4fdeeeac481b0f6e89671c692fd0`,
+트리는 `2e6741010b3bdb669cd8882f22243bd5864bf252`, Native 실행 파일 SHA-256은
+`96168e53691525808cb8af1530c708d9560b0a240198056881767706cdd4660e`입니다.
+공통 레코드 후보 `2f9b7f43`와의 제품 코드 차이는 UTF-8 검증 함수 두 호출에
+사용하는 구현과 해당 의존성입니다.
+
+사이트의 고정 1 MiB 위키백과 UTF-8 원문을 256번 이어 만든 파일에서 일치가 없는
+Raw Literal count를 실행했습니다. 예열 1회와 측정 5회에서 빌드 순서를 바꿨습니다.
+세 빌드의 stdout은 `0\n`, 종료 코드는 1이며 전체 출력 해시와 진단이 일치했습니다.
+
+| 인코딩 | `main` 시간 중앙값 (ms) | 직전 후보 시간 중앙값 (ms) | SIMD 시간 중앙값 (ms) | SIMD RSS 중앙값 (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Auto | 642.15 | 867.73 | 485.01 | 9.86 |
+| UTF-8 명시 | 786.80 | 867.13 | 484.68 | 9.86 |
+
+256 MiB ASCII 여러 줄 Literal은 같은 256건을 반환했습니다. 중앙값은 기준
+48.28 ms, SIMD 후보 58.41 ms로 21.0% 증가했고 후보 RSS는 8.56 MiB였습니다.
+1 MiB 위키 입력의 16조건에서 Smart 시간 중앙값은 −3.83%~+1.35%, Literal은
+−2.28%~+7.30% 변했습니다. 모두 검색 결과와 종료 상태가 일치했습니다.
+256 MiB 희소 단일 행의 Raw·Auto도 종료 0이었고, 인코딩 필드를 확인한 JSON Lines
+268,435,882바이트가 각 기준과 일치했습니다.
+
+M1에서 검색 단위 테스트 82건과 CLI 단위·통합 테스트 149건이 통과했습니다.
+유효한 한글과 이모지, UTF-8 surrogate, overlong 시퀀스, 고립된 연속 바이트,
+EOF의 미완성 시퀀스를 13개 바이트 위치의 Raw·Auto stdin에 넣어 비교했습니다.
+유효 입력 26건과 잘못된 입력 104건의 stdout, stderr와 종료 코드가 직전 후보와 일치했습니다.
+
+```sh
+KFIND_BENCH_DECODER_REFERENCE=PREVIOUS_CLI scripts/benchmark-run.sh run --name p2-m1-simd-utf8 -- \
+  node docs/benchmarks/assets/2026-12-05-execution-memory/measure.mjs \
+  BASELINE_CLI SIMD_CLI RESOURCE_DIR literal-utf8 6
+```
+
+[UTF-8](assets/2026-12-05-p2-m1/simd-literal-utf8.jsonl) ·
+[ASCII](assets/2026-12-05-p2-m1/simd-literal-ascii.jsonl) ·
+[일반 검색](assets/2026-12-05-p2-m1/simd-smart-cli.jsonl) ·
+[256 MiB JSON Lines](assets/2026-12-05-p2-m1/simd-auto-json256.json) ·
+[UTF-8 경계](assets/2026-12-05-p2-m1/simd-utf8-boundaries.json)
