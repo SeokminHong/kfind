@@ -437,6 +437,14 @@ impl InputView {
         self.format == InputFormat::Markdown || self.auto && self.format == InputFormat::Raw
     }
 
+    /// Finds the first byte that can affect the HTML comment lexer.
+    #[doc(hidden)]
+    pub fn html_comment_free_prefix(self, source: &str) -> Option<usize> {
+        (self.format == InputFormat::HtmlComments)
+            .then(|| source.find('<').unwrap_or(source.len()))
+            .filter(|&end| end != 0)
+    }
+
     pub(super) fn local_search_is_complete(
         self,
         source: &str,

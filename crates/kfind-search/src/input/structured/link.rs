@@ -163,7 +163,9 @@ impl DeferredLink {
             result,
             workspace,
             auto,
+            cancelled,
         } = capture;
+        crate::input::check_cancelled(cancelled)?;
         let offset = self.suffix.unwrap_or(self.frontier);
         let capacity = (workspace / 4).min(SOURCE_CHUNK_BYTES);
         let compact_len = self.placeholder + 1 + suffix.len();
@@ -203,6 +205,7 @@ impl DeferredLink {
         let physical_len = offset + suffix.len() - self.origin;
         let original = auto.then(|| source.range(first..first + physical_len));
         let mut replay = |range| {
+            crate::input::check_cancelled(cancelled)?;
             let original = original.as_ref().expect("Auto retains original bytes");
             Ok(original.read(range)?.into_owned())
         };

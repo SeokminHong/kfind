@@ -1,6 +1,7 @@
 use std::io::{self, Read};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use grep_matcher::{LineTerminator, Matcher as _};
 use kfind_matcher::structured::{
@@ -44,7 +45,7 @@ pub(super) fn search(
     reader: impl Read,
     format: InputView,
     options: InputOptions,
-    workspace: Workspace,
+    (workspace, cancelled): (Workspace, Option<&AtomicBool>),
     mut emit: impl FnMut(SearchRecord) -> bool,
 ) -> Result<FileSearchResult, InputSearchError> {
     let mut result = FileSearchResult {
@@ -198,6 +199,30 @@ pub(super) fn search(
             }
         };
         let lines = &source[..line_end];
+        if let Some(end) = format.html_comment_free_prefix(source) {
+            let irrelevant = &source[..end];
+            if !search_decoded(
+                matcher,
+                InputBatch {
+                    source: irrelevant,
+                    view: None,
+                    more: true,
+                    presentation: None,
+                },
+                options,
+                &mut state,
+                store.as_deref(),
+                &mut emit,
+                &mut result,
+            ) {
+                stopped = true;
+                return PrefixAction::Stop;
+            }
+            if let Err(error) = state.advance_capture(irrelevant.as_bytes(), store) {
+                return PrefixAction::Error(error.into());
+            }
+            return PrefixAction::Discard(end);
+        }
         if deferred.is_none()
             && stream_root_presentation
             && markdown_root
@@ -231,6 +256,7 @@ pub(super) fn search(
                     result: &mut result,
                     workspace: parser_space,
                     auto: auto_root,
+                    cancelled,
                 },
                 true,
             ) {
@@ -632,6 +658,7 @@ pub(super) fn search(
                 result: &mut result,
                 workspace: parser_space,
                 auto: auto_root,
+                cancelled,
             },
             false,
         )?;
@@ -702,6 +729,7 @@ struct LinkCapture<'a> {
     result: &'a mut FileSearchResult,
     workspace: usize,
     auto: bool,
+    cancelled: Option<&'a AtomicBool>,
 }
 
 impl BatchState {

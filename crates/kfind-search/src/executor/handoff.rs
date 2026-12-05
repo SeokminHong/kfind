@@ -150,6 +150,22 @@ mod tests {
     }
 
     #[test]
+    fn cancelled_direct_consumer_releases_the_worker_slot() {
+        let allocation = WorkAllocation::new(DEFAULT_WORK_BYTES, 1, false, false).unwrap();
+        let channels = FileChannels::new(1, allocation);
+        let cancelled = AtomicBool::new(false);
+        let (worker, output) = channels.file();
+        std::thread::scope(|scope| {
+            let waiting = scope.spawn(|| worker.record(&cancelled, SearchRecord::ContextBreak));
+            let message = output.recv().unwrap();
+            assert!(matches!(message, FileMessage::Direct(_, _)));
+            cancelled.store(true, Ordering::Release);
+            drop(message);
+            assert!(!waiting.join().unwrap());
+        });
+    }
+
+    #[test]
     fn a_full_later_queue_can_yield_directly_to_the_active_file() {
         let allocation = WorkAllocation::new(2 * 1024 * 1024, 2, false, true).unwrap();
         let channels = FileChannels::new(2, allocation);

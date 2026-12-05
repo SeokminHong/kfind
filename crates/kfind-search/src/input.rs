@@ -266,7 +266,7 @@ impl InputSearcher {
                 reader,
                 format,
                 self.options,
-                self.workspace,
+                (self.workspace, self.cancelled.as_deref()),
                 emit,
             );
         }
@@ -333,18 +333,20 @@ struct CancelledReader<'a, R> {
 
 impl<R: Read> Read for CancelledReader<'_, R> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        if self
-            .cancelled
-            .is_some_and(|cancelled| cancelled.load(Ordering::Acquire))
-        {
-            // Interrupted would cause the decoder to retry the read.
-            return Err(io::Error::new(
-                io::ErrorKind::ConnectionAborted,
-                "search cancelled",
-            ));
-        }
+        check_cancelled(self.cancelled)?;
         self.reader.read(buffer)
     }
+}
+
+fn check_cancelled(cancelled: Option<&AtomicBool>) -> io::Result<()> {
+    if cancelled.is_some_and(|cancelled| cancelled.load(Ordering::Acquire)) {
+        // Interrupted would cause the decoder to retry the read.
+        return Err(io::Error::new(
+            io::ErrorKind::ConnectionAborted,
+            "search cancelled",
+        ));
+    }
+    Ok(())
 }
 
 pub fn search_path(
@@ -1747,6 +1749,85 @@ mod tests {
                 [1..1 + "사용자".len(), hidden..hidden + "권한".len()],
             );
         }
+    }
+
+    #[test]
+    fn html_comments_discard_long_non_comment_prefixes() {
+        let input = format!(
+            "[사용자](https://example.org/{}/권한)\n<!-- 권한 -->\n",
+            "a".repeat(source::SOURCE_CHUNK_BYTES * 5)
+        );
+        let mut searcher = InputSearcher::new(InputOptions {
+            format: InputFormatSelection::Scope(InputScope::Comments),
+            before_context: 1,
+            ..InputOptions::default()
+        })
+        .unwrap();
+        searcher.workspace = Workspace::partition(source::SOURCE_CHUNK_BYTES * 4);
+        let result = searcher
+            .search_reader(
+                &matcher("n:권한"),
+                PathBuf::from("input.md"),
+                input.as_bytes(),
+            )
+            .unwrap();
+        assert_eq!(result.matching_lines, 1);
+        let [SearchRecord::Line(before), SearchRecord::Line(hit)] = result.records.as_slice()
+        else {
+            panic!("expected one context line and one match");
+        };
+        assert_eq!(before.kind, SearchLineKind::BeforeContext);
+        assert_eq!(before.line_number, Some(1));
+        assert_eq!(hit.line_number, Some(2));
+        assert_eq!(
+            hit.absolute_byte_offset,
+            (input.find('\n').unwrap() + 1) as u64
+        );
+    }
+
+    #[test]
+    fn cancellation_at_end_of_input_stops_deferred_link_replay() {
+        struct CancelOnEof<'a> {
+            input: &'a [u8],
+            cancelled: &'a AtomicBool,
+        }
+        impl Read for CancelOnEof<'_> {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                let bytes = self.input.read(buffer)?;
+                if bytes == 0 {
+                    self.cancelled.store(true, Ordering::Release);
+                }
+                Ok(bytes)
+            }
+        }
+        let input = format!(
+            "[사용자](https://example.org/{}/권한)",
+            "a".repeat(source::SOURCE_CHUNK_BYTES * 5)
+        );
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let mut searcher = InputSearcher::cancellable(
+            InputOptions {
+                format: InputFormatSelection::Scope(InputScope::Auto),
+                ..InputOptions::default()
+            },
+            Arc::clone(&cancelled),
+            Workspace::partition(source::SOURCE_CHUNK_BYTES * 4),
+        )
+        .unwrap();
+        let error = searcher
+            .search_reader_stream(
+                &matcher("n:권한"),
+                PathBuf::from("input.md"),
+                CancelOnEof {
+                    input: input.as_bytes(),
+                    cancelled: &cancelled,
+                },
+                |_| panic!("a cancelled search must not publish replay results"),
+            )
+            .unwrap_err();
+        assert!(
+            matches!(error, InputSearchError::Io(error) if error.kind() == io::ErrorKind::ConnectionAborted)
+        );
     }
 
     #[test]
