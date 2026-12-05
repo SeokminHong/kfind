@@ -10,6 +10,8 @@ benchmark_dir="$site_dir/src/generated-benchmark"
 benchmark_snapshot="$repo_root/docs/benchmarks/site-morphology.json"
 search_baseline_snapshot="$repo_root/docs/benchmarks/site-search-baseline.json"
 
+node "$site_dir/scripts/export-integration-benchmarks.mjs" --check
+
 rm -rf "$wasm_dir" "$benchmark_dir"
 mkdir -p "$wasm_dir" "$benchmark_dir"
 
