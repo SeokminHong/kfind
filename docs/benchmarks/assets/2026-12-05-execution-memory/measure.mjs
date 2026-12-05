@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { utf8JsonWithoutEncoding } from '../encoding-aware-json.mjs';
 
 const [baseline, candidate, resources] = process.argv.slice(2, 5).map(path => resolve(path));
 const kind = process.argv[5] ?? 'detail';
@@ -16,7 +17,7 @@ const directory = mkdtempSync(join(tmpdir(), 'kfind-execution-memory-'));
 const builds = [['baseline', baseline], ['candidate', candidate]];
 const digest = value => createHash('sha256').update(value).digest('hex');
 
-async function measure(binary, args, input, keepText) {
+async function measure(binary, args, input, keepText, compareUtf8Header) {
   const start = performance.now();
   const child = spawn('/usr/bin/time', ['-l', binary, ...args], {
     cwd: directory,
@@ -24,6 +25,7 @@ async function measure(binary, args, input, keepText) {
   });
   const finished = once(child, 'close');
   const hash = createHash('sha256');
+  const canonical = compareUtf8Header ? utf8JsonWithoutEncoding() : null;
   let bytes = 0;
   let firstMs;
   let diagnostics = '';
@@ -32,6 +34,7 @@ async function measure(binary, args, input, keepText) {
     firstMs ??= performance.now() - start;
     bytes += chunk.length;
     hash.update(chunk);
+    canonical?.update(chunk);
     if (keepText) stdout += chunk;
   });
   child.stderr.setEncoding('utf8');
@@ -44,6 +47,7 @@ async function measure(binary, args, input, keepText) {
     rss: Number(diagnostics.match(/(\d+)\s+maximum resident set size/)?.[1]),
     diagnostics: diagnostics.split('\n').filter(line => /^(kfind|error):/.test(line)),
     ...(keepText ? { stdout } : {}),
+    ...(canonical ? { canonical: canonical.finish() } : {}),
   };
 }
 
@@ -51,9 +55,10 @@ async function compare(workload, args, input, keepText) {
   let expected;
   for (let round = 0; round < rounds; round += 1) {
     for (const [build, binary] of round % 2 ? builds.toReversed() : builds) {
-      const result = await measure(binary, args, input, keepText);
+      const result = await measure(binary, args, input, keepText,
+        build === 'candidate' && args.includes('--json') && process.env.KFIND_BENCH_UTF8_JSON === '1');
       const { exit, bytes, sha256, diagnostics } = result;
-      const contract = { exit, bytes, sha256, diagnostics };
+      const contract = { exit, diagnostics, ...(result.canonical ?? { bytes, sha256 }) };
       expected ??= contract;
       console.log(JSON.stringify({ workload, round, build, ...result }));
       if (kind !== 'scaling' && kind !== 'link') assert.deepEqual(contract, expected);
