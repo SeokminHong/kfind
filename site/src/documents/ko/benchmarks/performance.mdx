@@ -1,3 +1,5 @@
+import naturalScaleChart from '../../../../../docs/benchmarks/assets/2026-12-05-p2-m1/integrated-regression/natural-scale.svg';
+
 <Eyebrow>벤치마크 · 성능</Eyebrow>
 
 # 성능 측정
@@ -19,6 +21,19 @@ Node.js와 Chrome에서 새 엔진의 첫 컴파일, 첫 결과, 준비된 검�
 ### 대형 Markdown과 코드 주석 [#structured-files]
 
 17.0 MB Markdown Auto의 최대 RSS 중앙값은 90.66 MiB, 16.2 MB 연속 주석 검색은 88.58 MiB였습니다. 파일 4개를 병렬 검색한 경우는 193.19 MiB였습니다. [파일 원문과 측정 조건](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-03-kfind-2.0-main-integration.md#파일-검색과-구조화-메모리)
+
+### 인코딩과 입력 크기 [#input-encoding]
+
+Windows Native 측정은 같은 원문을 UTF-8, CP949와 UTF-16으로 저장한 파일과 혼합 디렉터리를 사용합니다. 처리량은 검색을 완료한 실행으로 계산합니다. [인코딩별 차트와 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-windows-input.md)
+
+### 대형 자연 원문 [#natural-input]
+
+Apple M1에서 한국어 위키백과 100 MiB와 1 GiB의 Raw 개수 검색을 예열 1회와 교대 측정 5회로 비교했습니다. [원문 체크섬과 원시 관측](https://github.com/kfind-project/kfind/blob/main/docs/benchmarks/2026-12-05-p2-m1-quality.md#자연-원문의-표현-경계)
+
+<img
+  src={naturalScaleChart}
+  alt="한국어 위키백과 100 MiB와 1 GiB의 Raw Literal·Smart 처리량"
+/>
 
 ## 배포 크기와 측정 통계 [#statistics]
 
