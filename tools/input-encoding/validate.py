@@ -36,6 +36,7 @@ def main():
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--npm", type=Path, required=True)
     parser.add_argument("--runtime", choices=["native", "npm"], action="append")
+    parser.add_argument("--large-auto", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     native = str(args.native.resolve())
@@ -246,6 +247,65 @@ def main():
                 )
                 assert "검증했다" in colored.stdout.decode("utf-8"), runtime
                 checks.append([runtime, "UTF-8 ANSI output from CP949 input"])
+
+            if runtime == "native" and args.large_auto:
+                # EOF 처리만으로 통과하지 않도록 진행 창 두 개보다 크게 만든다.
+                corpus = Path(
+                    "site/public/playground/korean-wikipedia-20231101-ko-1mib.txt"
+                )
+                original = corpus.read_bytes()
+                original *= 32 * 1024 * 1024 // len(original) + 1
+                large_source = root / "자연 원문.txt"
+                large_source.write_bytes(original)
+                command = entry + ["--json", "걷다"]
+                expected = run(command + [str(large_source)], expected_encoding="utf-8")
+                assert expected[0] == 0 and expected[1] and not expected[2], expected
+                actual = run(command + ["-"], original, "utf-8")
+                assert actual == expected, actual
+                hashes["large-auto:original-utf8"] = hashlib.sha256(
+                    original
+                ).hexdigest()
+                references["native:large-auto-original"] = {"records": expected[1]}
+                checks.extend(
+                    [
+                        [runtime, "large-original-auto", kind]
+                        for kind in ["file", "stdin"]
+                    ]
+                )
+                lines = []
+                for line in corpus.read_text(encoding="utf-8").splitlines(
+                    keepends=True
+                ):
+                    try:
+                        line.encode("cp949")
+                    except UnicodeEncodeError:
+                        continue
+                    lines.append(line)
+                paragraph = "".join(lines)
+                document = paragraph * (32 * 1024 * 1024 // len(paragraph.encode()) + 1)
+                large_source.write_bytes(document.encode())
+                expected = run(command + [str(large_source)], expected_encoding="utf-8")
+                assert expected[0] == 0 and expected[1] and not expected[2], expected
+                references["native:large-auto"] = {"records": expected[1]}
+                for codec, selected in [
+                    ("utf-8", "utf-8"),
+                    ("cp949", "cp949"),
+                    ("utf-16", "utf-16le"),
+                    ("utf-16-be", "utf-16be"),
+                ]:
+                    data = document.encode(codec)
+                    if codec == "utf-16-be":
+                        data = b"\xfe\xff" + data
+                    hashes[f"large-auto:{codec}"] = hashlib.sha256(data).hexdigest()
+                    large_source.write_bytes(data)
+                    for kind, path, stdin in [
+                        ("file", str(large_source), None),
+                        ("stdin", "-", data),
+                    ]:
+                        actual = run(command + [path], stdin, selected)
+                        assert actual == expected, (codec, kind, actual)
+                        checks.append([runtime, "large-natural-auto", codec, kind])
+                save()
 
         if os.name == "nt":
             source.write_bytes(text.encode("cp949"))

@@ -14,6 +14,11 @@ python -X utf8 tools/input-encoding/validate.py --native target/release/kfind.ex
 949·65001, 파이프와 파일 출력을 확인합니다. 없는 shell은 `unavailable`로 기록하며 통과 수에
 포함하지 않습니다. 실제 Windows Terminal의 화면 표시 검증은 이 실행기의 범위에 포함하지 않습니다.
 
+`--large-auto`는 고정 위키 원본 UTF-8과 CP949 호환 줄의 같은 Unicode 원문을
+각각 32 MiB 이상으로 반복합니다. 디코딩 진행 창을 두 번 이상 지나도록 구성하고,
+파일·stdin의 전체 JSON 결과·좌표와 선택 인코딩을 확인합니다. 원본 UTF-8 2조건과
+UTF-8·CP949·BOM UTF-16 LE/BE의 8조건을 기본 행렬에 추가합니다.
+
 ## 인코딩별 CLI 비용
 
 ```console
