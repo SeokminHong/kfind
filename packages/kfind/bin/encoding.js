@@ -1,3 +1,5 @@
+import iconv from "iconv-lite";
+
 const aliases = new Map([
   ["auto", "auto"],
   ["utf-8", "utf-8"],
@@ -88,4 +90,3 @@ export function decodeInput(bytes, requested = "auto") {
     throw new Error(`올바르지 않은 ${encoding} 입력입니다.`);
   }
 }
-import iconv from "iconv-lite";
