@@ -1,0 +1,50 @@
+{
+  "bytes": 268435456,
+  "sha256": "092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672",
+  "observations": [
+    {
+      "scope": "Raw",
+      "build": "baseline",
+      "status": 0,
+      "diagnostic": null,
+      "outputBytes": 268435456,
+      "outputSha256": "092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672",
+      "firstMs": 354.69212500000003,
+      "ms": 2196.0247499999996,
+      "rss": 67616768
+    },
+    {
+      "scope": "Raw",
+      "build": "candidate",
+      "status": 0,
+      "diagnostic": null,
+      "outputBytes": 268435456,
+      "outputSha256": "092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672",
+      "firstMs": 842.0305829999998,
+      "ms": 2682.4440409999997,
+      "rss": 67649536
+    },
+    {
+      "scope": "Auto",
+      "build": "baseline",
+      "status": 0,
+      "diagnostic": null,
+      "outputBytes": 268435456,
+      "outputSha256": "092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672",
+      "firstMs": 977.167375,
+      "ms": 2797.5218749999995,
+      "rss": 67878912
+    },
+    {
+      "scope": "Auto",
+      "build": "candidate",
+      "status": 0,
+      "diagnostic": null,
+      "outputBytes": 268435456,
+      "outputSha256": "092d9b5a96cf93642113e587049c2b9899e235aca5596345f17fb753e4652672",
+      "firstMs": 1287.825167,
+      "ms": 3700.150375,
+      "rss": 67911680
+    }
+  ]
+}

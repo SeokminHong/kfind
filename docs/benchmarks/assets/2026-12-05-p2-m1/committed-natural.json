@@ -1,0 +1,3745 @@
+{
+  "engines": [
+    {
+      "results": {
+        "smart": {
+          "before": {
+            "raw": {
+              "documents": {
+                "tp": 6,
+                "fp": 0,
+                "tn": 3,
+                "fn": 2,
+                "precision": 1,
+                "recall": 0.75,
+                "f1": 0.8571428571428571
+              },
+              "spans": {
+                "tp": 24,
+                "fp": 0,
+                "tn": 3,
+                "fn": 7,
+                "precision": 1,
+                "recall": 0.7741935483870968,
+                "f1": 0.8727272727272727
+              }
+            },
+            "contractAdjusted": {
+              "documents": {
+                "tp": 6,
+                "fp": 0,
+                "tn": 3,
+                "fn": 2,
+                "precision": 1,
+                "recall": 0.75,
+                "f1": 0.8571428571428571
+              },
+              "spans": {
+                "tp": 24,
+                "fp": 0,
+                "tn": 3,
+                "fn": 7,
+                "precision": 1,
+                "recall": 0.7741935483870968,
+                "f1": 0.8727272727272727
+              }
+            },
+            "reviewed": 0,
+            "verificationComplete": 1
+          },
+          "after": {
+            "raw": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 31,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            },
+            "contractAdjusted": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 31,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            },
+            "reviewed": 0,
+            "verificationComplete": 1
+          }
+        },
+        "fuzzy": {
+          "before": {
+            "raw": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 28,
+                "fp": 0,
+                "tn": 3,
+                "fn": 3,
+                "precision": 1,
+                "recall": 0.9032258064516129,
+                "f1": 0.9491525423728814
+              }
+            },
+            "contractAdjusted": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 28,
+                "fp": 0,
+                "tn": 3,
+                "fn": 3,
+                "precision": 1,
+                "recall": 0.9032258064516129,
+                "f1": 0.9491525423728814
+              }
+            },
+            "reviewed": 0,
+            "verificationComplete": 1
+          },
+          "after": {
+            "raw": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 31,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            },
+            "contractAdjusted": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 31,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            },
+            "reviewed": 0,
+            "verificationComplete": 1
+          }
+        },
+        "fuzzy-precise": {
+          "before": {
+            "raw": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 28,
+                "fp": 0,
+                "tn": 3,
+                "fn": 3,
+                "precision": 1,
+                "recall": 0.9032258064516129,
+                "f1": 0.9491525423728814
+              }
+            },
+            "contractAdjusted": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 28,
+                "fp": 0,
+                "tn": 3,
+                "fn": 3,
+                "precision": 1,
+                "recall": 0.9032258064516129,
+                "f1": 0.9491525423728814
+              }
+            },
+            "reviewed": 0,
+            "verificationComplete": 1
+          },
+          "after": {
+            "raw": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 31,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            },
+            "contractAdjusted": {
+              "documents": {
+                "tp": 8,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              },
+              "spans": {
+                "tp": 31,
+                "fp": 0,
+                "tn": 3,
+                "fn": 0,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            },
+            "reviewed": 0,
+            "verificationComplete": 1
+          }
+        }
+      },
+      "recovery": {
+        "fuzzy": {
+          "categories": {
+            "syllable-substitution": {
+              "total": 5,
+              "exact": 3
+            },
+            "following-copula": {
+              "total": 1,
+              "exact": 1
+            },
+            "multisyllable-spelling": {
+              "total": 1,
+              "exact": 0
+            },
+            "particle-allomorph": {
+              "total": 1,
+              "exact": 1
+            }
+          },
+          "recoveredFn": 4,
+          "newFn": 0,
+          "newFp": 0,
+          "partialToExact": 0,
+          "newReturnPrecision": 1,
+          "baselineFnRecovery": 0.5714285714285714,
+          "targetMicroRecall": 0.625,
+          "targetMacroRecall": 0.65
+        },
+        "fuzzy-precise": {
+          "categories": {
+            "syllable-substitution": {
+              "total": 5,
+              "exact": 3
+            },
+            "following-copula": {
+              "total": 1,
+              "exact": 1
+            },
+            "multisyllable-spelling": {
+              "total": 1,
+              "exact": 0
+            },
+            "particle-allomorph": {
+              "total": 1,
+              "exact": 1
+            }
+          },
+          "recoveredFn": 4,
+          "newFn": 0,
+          "newFp": 0,
+          "partialToExact": 0,
+          "newReturnPrecision": 1,
+          "baselineFnRecovery": 0.5714285714285714,
+          "targetMicroRecall": 0.625,
+          "targetMacroRecall": 0.65
+        }
+      },
+      "rows": {
+        "smart": [
+          {
+            "id": "22421-before",
+            "case": 22421,
+            "phase": "before",
+            "query": "n:때",
+            "gold": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "predicted": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              18990,
+              18999
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                18990,
+                18999
+              ]
+            ]
+          },
+          {
+            "id": "22421-after",
+            "case": 22421,
+            "phase": "after",
+            "query": "n:때",
+            "gold": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "predicted": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              18990,
+              18999
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-before",
+            "case": 22399,
+            "phase": "before",
+            "query": "n:시간대",
+            "gold": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "predicted": [
+              [
+                631,
+                643
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              192,
+              204
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                631,
+                643
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                192,
+                204
+              ]
+            ]
+          },
+          {
+            "id": "22399-after",
+            "case": 22399,
+            "phase": "after",
+            "query": "n:시간대",
+            "gold": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "predicted": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              192,
+              204
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "12957-before",
+            "case": 12957,
+            "phase": "before",
+            "query": "n:오류",
+            "gold": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "predicted": [
+              [
+                1958,
+                1967
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              2312,
+              2318
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1958,
+                1967
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                2312,
+                2318
+              ]
+            ]
+          },
+          {
+            "id": "12957-after",
+            "case": 12957,
+            "phase": "after",
+            "query": "n:오류",
+            "gold": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "predicted": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              2312,
+              2318
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1507-before",
+            "case": 1507,
+            "phase": "before",
+            "query": "adv:때때로",
+            "gold": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "predicted": [],
+            "errorKind": "syllable-substitution",
+            "target": [
+              5675,
+              5684
+            ],
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": [
+              [
+                5675,
+                5684
+              ]
+            ]
+          },
+          {
+            "id": "1507-after",
+            "case": 1507,
+            "phase": "after",
+            "query": "adv:때때로",
+            "gold": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "predicted": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              5675,
+              5684
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1493-before",
+            "case": 1493,
+            "phase": "before",
+            "query": "n:이유",
+            "gold": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "predicted": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "errorKind": "following-copula",
+            "target": [
+              4598,
+              4604
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1493-after",
+            "case": 1493,
+            "phase": "after",
+            "query": "n:이유",
+            "gold": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "predicted": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "errorKind": "following-copula",
+            "target": [
+              4598,
+              4604
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "953-before",
+            "case": 953,
+            "phase": "before",
+            "query": "n:애플리케이션",
+            "gold": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "predicted": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ]
+            ],
+            "errorKind": "multisyllable-spelling",
+            "target": [
+              4759,
+              4780
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                4759,
+                4780
+              ]
+            ]
+          },
+          {
+            "id": "953-after",
+            "case": 953,
+            "phase": "after",
+            "query": "n:애플리케이션",
+            "gold": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "predicted": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "errorKind": "multisyllable-spelling",
+            "target": [
+              4759,
+              4780
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-before",
+            "case": 574,
+            "phase": "before",
+            "query": "adv:직접",
+            "gold": [
+              [
+                196,
+                202
+              ]
+            ],
+            "predicted": [],
+            "errorKind": "syllable-substitution",
+            "target": [
+              196,
+              202
+            ],
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": [
+              [
+                196,
+                202
+              ]
+            ]
+          },
+          {
+            "id": "574-after",
+            "case": 574,
+            "phase": "after",
+            "query": "adv:직접",
+            "gold": [
+              [
+                196,
+                202
+              ]
+            ],
+            "predicted": [
+              [
+                196,
+                202
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              196,
+              202
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                196,
+                202
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-before",
+            "case": 53134,
+            "phase": "before",
+            "query": "n:파이널라이저",
+            "gold": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "predicted": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "errorKind": "particle-allomorph",
+            "target": [
+              1412,
+              1433
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                1412,
+                1433
+              ]
+            ]
+          },
+          {
+            "id": "53134-after",
+            "case": 53134,
+            "phase": "after",
+            "query": "n:파이널라이저",
+            "gold": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "predicted": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "errorKind": "particle-allomorph",
+            "target": [
+              1412,
+              1433
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-before-negative",
+            "case": 574,
+            "phase": "before",
+            "query": "adv:때때로",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-after-negative",
+            "case": 574,
+            "phase": "after",
+            "query": "adv:때때로",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-before-negative",
+            "case": 22399,
+            "phase": "before",
+            "query": "n:파이널라이저",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-after-negative",
+            "case": 22399,
+            "phase": "after",
+            "query": "n:파이널라이저",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-before-negative",
+            "case": 53134,
+            "phase": "before",
+            "query": "n:애플리케이션",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-after-negative",
+            "case": 53134,
+            "phase": "after",
+            "query": "n:애플리케이션",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          }
+        ],
+        "fuzzy": [
+          {
+            "id": "22421-before",
+            "case": 22421,
+            "phase": "before",
+            "query": "n:때",
+            "gold": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "predicted": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              18990,
+              18999
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                18990,
+                18999
+              ]
+            ]
+          },
+          {
+            "id": "22421-after",
+            "case": 22421,
+            "phase": "after",
+            "query": "n:때",
+            "gold": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "predicted": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              18990,
+              18999
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-before",
+            "case": 22399,
+            "phase": "before",
+            "query": "n:시간대",
+            "gold": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "predicted": [
+              [
+                631,
+                643
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              192,
+              204
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                631,
+                643
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                192,
+                204
+              ]
+            ]
+          },
+          {
+            "id": "22399-after",
+            "case": 22399,
+            "phase": "after",
+            "query": "n:시간대",
+            "gold": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "predicted": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              192,
+              204
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "12957-before",
+            "case": 12957,
+            "phase": "before",
+            "query": "n:오류",
+            "gold": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "predicted": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              2312,
+              2318
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "12957-after",
+            "case": 12957,
+            "phase": "after",
+            "query": "n:오류",
+            "gold": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "predicted": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              2312,
+              2318
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1507-before",
+            "case": 1507,
+            "phase": "before",
+            "query": "adv:때때로",
+            "gold": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "predicted": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              5675,
+              5684
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1507-after",
+            "case": 1507,
+            "phase": "after",
+            "query": "adv:때때로",
+            "gold": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "predicted": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              5675,
+              5684
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1493-before",
+            "case": 1493,
+            "phase": "before",
+            "query": "n:이유",
+            "gold": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "predicted": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "errorKind": "following-copula",
+            "target": [
+              4598,
+              4604
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1493-after",
+            "case": 1493,
+            "phase": "after",
+            "query": "n:이유",
+            "gold": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "predicted": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "errorKind": "following-copula",
+            "target": [
+              4598,
+              4604
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "953-before",
+            "case": 953,
+            "phase": "before",
+            "query": "n:애플리케이션",
+            "gold": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "predicted": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ]
+            ],
+            "errorKind": "multisyllable-spelling",
+            "target": [
+              4759,
+              4780
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                4759,
+                4780
+              ]
+            ]
+          },
+          {
+            "id": "953-after",
+            "case": 953,
+            "phase": "after",
+            "query": "n:애플리케이션",
+            "gold": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "predicted": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "errorKind": "multisyllable-spelling",
+            "target": [
+              4759,
+              4780
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-before",
+            "case": 574,
+            "phase": "before",
+            "query": "adv:직접",
+            "gold": [
+              [
+                196,
+                202
+              ]
+            ],
+            "predicted": [
+              [
+                196,
+                202
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              196,
+              202
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                196,
+                202
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-after",
+            "case": 574,
+            "phase": "after",
+            "query": "adv:직접",
+            "gold": [
+              [
+                196,
+                202
+              ]
+            ],
+            "predicted": [
+              [
+                196,
+                202
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              196,
+              202
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                196,
+                202
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-before",
+            "case": 53134,
+            "phase": "before",
+            "query": "n:파이널라이저",
+            "gold": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "predicted": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "errorKind": "particle-allomorph",
+            "target": [
+              1412,
+              1433
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-after",
+            "case": 53134,
+            "phase": "after",
+            "query": "n:파이널라이저",
+            "gold": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "predicted": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "errorKind": "particle-allomorph",
+            "target": [
+              1412,
+              1433
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-before-negative",
+            "case": 574,
+            "phase": "before",
+            "query": "adv:때때로",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-after-negative",
+            "case": 574,
+            "phase": "after",
+            "query": "adv:때때로",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-before-negative",
+            "case": 22399,
+            "phase": "before",
+            "query": "n:파이널라이저",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-after-negative",
+            "case": 22399,
+            "phase": "after",
+            "query": "n:파이널라이저",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-before-negative",
+            "case": 53134,
+            "phase": "before",
+            "query": "n:애플리케이션",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-after-negative",
+            "case": 53134,
+            "phase": "after",
+            "query": "n:애플리케이션",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          }
+        ],
+        "fuzzy-precise": [
+          {
+            "id": "22421-before",
+            "case": 22421,
+            "phase": "before",
+            "query": "n:때",
+            "gold": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "predicted": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              18990,
+              18999
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                18990,
+                18999
+              ]
+            ]
+          },
+          {
+            "id": "22421-after",
+            "case": 22421,
+            "phase": "after",
+            "query": "n:때",
+            "gold": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "predicted": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              18990,
+              18999
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5871,
+                5874
+              ],
+              [
+                9289,
+                9292
+              ],
+              [
+                9733,
+                9736
+              ],
+              [
+                9956,
+                9959
+              ],
+              [
+                18990,
+                18999
+              ],
+              [
+                19340,
+                19349
+              ],
+              [
+                20895,
+                20901
+              ],
+              [
+                27850,
+                27853
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-before",
+            "case": 22399,
+            "phase": "before",
+            "query": "n:시간대",
+            "gold": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "predicted": [
+              [
+                631,
+                643
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              192,
+              204
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                631,
+                643
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                192,
+                204
+              ]
+            ]
+          },
+          {
+            "id": "22399-after",
+            "case": 22399,
+            "phase": "after",
+            "query": "n:시간대",
+            "gold": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "predicted": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              192,
+              204
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                192,
+                204
+              ],
+              [
+                631,
+                643
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "12957-before",
+            "case": 12957,
+            "phase": "before",
+            "query": "n:오류",
+            "gold": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "predicted": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              2312,
+              2318
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "12957-after",
+            "case": 12957,
+            "phase": "after",
+            "query": "n:오류",
+            "gold": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "predicted": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              2312,
+              2318
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1958,
+                1967
+              ],
+              [
+                2312,
+                2318
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1507-before",
+            "case": 1507,
+            "phase": "before",
+            "query": "adv:때때로",
+            "gold": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "predicted": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              5675,
+              5684
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1507-after",
+            "case": 1507,
+            "phase": "after",
+            "query": "adv:때때로",
+            "gold": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "predicted": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              5675,
+              5684
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                5675,
+                5684
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1493-before",
+            "case": 1493,
+            "phase": "before",
+            "query": "n:이유",
+            "gold": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "predicted": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "errorKind": "following-copula",
+            "target": [
+              4598,
+              4604
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "1493-after",
+            "case": 1493,
+            "phase": "after",
+            "query": "n:이유",
+            "gold": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "predicted": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "errorKind": "following-copula",
+            "target": [
+              4598,
+              4604
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                3446,
+                3455
+              ],
+              [
+                4598,
+                4604
+              ],
+              [
+                14669,
+                14678
+              ],
+              [
+                26523,
+                26532
+              ],
+              [
+                26841,
+                26850
+              ],
+              [
+                40628,
+                40637
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "953-before",
+            "case": 953,
+            "phase": "before",
+            "query": "n:애플리케이션",
+            "gold": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "predicted": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ]
+            ],
+            "errorKind": "multisyllable-spelling",
+            "target": [
+              4759,
+              4780
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ]
+            ],
+            "fp": [],
+            "fn": [
+              [
+                4759,
+                4780
+              ]
+            ]
+          },
+          {
+            "id": "953-after",
+            "case": 953,
+            "phase": "after",
+            "query": "n:애플리케이션",
+            "gold": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "predicted": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "errorKind": "multisyllable-spelling",
+            "target": [
+              4759,
+              4780
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                1653,
+                1677
+              ],
+              [
+                4249,
+                4270
+              ],
+              [
+                4759,
+                4780
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-before",
+            "case": 574,
+            "phase": "before",
+            "query": "adv:직접",
+            "gold": [
+              [
+                196,
+                202
+              ]
+            ],
+            "predicted": [
+              [
+                196,
+                202
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              196,
+              202
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                196,
+                202
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-after",
+            "case": 574,
+            "phase": "after",
+            "query": "adv:직접",
+            "gold": [
+              [
+                196,
+                202
+              ]
+            ],
+            "predicted": [
+              [
+                196,
+                202
+              ]
+            ],
+            "errorKind": "syllable-substitution",
+            "target": [
+              196,
+              202
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                196,
+                202
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-before",
+            "case": 53134,
+            "phase": "before",
+            "query": "n:파이널라이저",
+            "gold": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "predicted": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "errorKind": "particle-allomorph",
+            "target": [
+              1412,
+              1433
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-after",
+            "case": 53134,
+            "phase": "after",
+            "query": "n:파이널라이저",
+            "gold": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "predicted": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "errorKind": "particle-allomorph",
+            "target": [
+              1412,
+              1433
+            ],
+            "verification": "complete",
+            "tp": [
+              [
+                11,
+                29
+              ],
+              [
+                429,
+                450
+              ],
+              [
+                670,
+                691
+              ],
+              [
+                863,
+                884
+              ],
+              [
+                1259,
+                1283
+              ],
+              [
+                1412,
+                1433
+              ],
+              [
+                1592,
+                1613
+              ],
+              [
+                1776,
+                1797
+              ]
+            ],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-before-negative",
+            "case": 574,
+            "phase": "before",
+            "query": "adv:때때로",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "574-after-negative",
+            "case": 574,
+            "phase": "after",
+            "query": "adv:때때로",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-before-negative",
+            "case": 22399,
+            "phase": "before",
+            "query": "n:파이널라이저",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "22399-after-negative",
+            "case": 22399,
+            "phase": "after",
+            "query": "n:파이널라이저",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-before-negative",
+            "case": 53134,
+            "phase": "before",
+            "query": "n:애플리케이션",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          },
+          {
+            "id": "53134-after-negative",
+            "case": 53134,
+            "phase": "after",
+            "query": "n:애플리케이션",
+            "gold": [],
+            "predicted": [],
+            "errorKind": null,
+            "target": null,
+            "verification": "complete",
+            "tp": [],
+            "fp": [],
+            "fn": []
+          }
+        ]
+      }
+    }
+  ]
+}
