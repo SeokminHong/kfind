@@ -840,6 +840,47 @@ mod tests {
     }
 
     #[test]
+    fn markdown_replay_keeps_decoded_coordinates_and_input_encoding() {
+        let paragraph = "제목\n이어서 [안내]를 살폈다.\n\n";
+        let body = format!(
+            "{}다시 **걸**었다.\n\n<!-- 다시 걸었다. -->\n",
+            paragraph.repeat(source::SOURCE_CHUNK_BYTES * 3 / paragraph.len()),
+        );
+        let program = matcher("걷다");
+        let path = PathBuf::from("source.md");
+        let (cp949, _, malformed) = encoding_rs::EUC_KR.encode(&body);
+        assert!(!malformed);
+        let utf16: Vec<_> = [0xfeff]
+            .into_iter()
+            .chain(body.encode_utf16())
+            .flat_map(u16::to_le_bytes)
+            .collect();
+
+        for scope in [InputScope::Auto, InputScope::Text, InputScope::Comments] {
+            let options = InputOptions {
+                format: InputFormatSelection::Scope(scope),
+                ..InputOptions::default()
+            };
+            let expected = search_reader(&program, path.clone(), body.as_bytes(), options).unwrap();
+            assert!(!expected.progress.presentation_limited);
+            for (bytes, encoding) in [(cp949.as_ref(), "cp949"), (&utf16, "utf-16le")] {
+                let mut searcher = InputSearcher::new(options);
+                searcher.workspace.decoder = source::SOURCE_CHUNK_BYTES;
+                let actual = searcher
+                    .search_reader(&program, path.clone(), bytes)
+                    .unwrap_or_else(|error| panic!("{scope:?} {encoding}: {error}"));
+                assert_eq!(actual, expected, "{scope:?} {encoding}");
+                assert!(actual.matching_lines > 0);
+                for record in actual.records {
+                    if let SearchRecord::Line(line) = record {
+                        assert_eq!(line.source.input_encoding(), Some(encoding));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn structured_context_keeps_physical_lines_across_both_region_edges() {
         let filler = "독립 문장입니다.\r\n";
         let hit = "다시 **걸**었다.\r\n";

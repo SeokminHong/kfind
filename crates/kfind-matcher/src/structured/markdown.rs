@@ -329,7 +329,24 @@ pub(super) fn independent_local_prefix(
     reference_definitions_absent: bool,
     workspace: usize,
 ) -> usize {
-    let end = chunks::local_batch_len(source);
+    let mut end = chunks::local_batch_len(source);
+    if end == source.len() {
+        // Restart checks need the following input. A small decoded window
+        // can end at the same point as the proposed batch.
+        let mut boundary = source.len();
+        end = source
+            .split_inclusive('\n')
+            .rev()
+            .find_map(|line| {
+                let end = boundary;
+                boundary -= line.len();
+                (end < source.len()
+                    && line.ends_with('\n')
+                    && line.trim_matches([' ', '\t', '\r', '\n']).is_empty())
+                .then_some(end)
+            })
+            .unwrap_or(0);
+    }
     if end > 0
         && end < source.len()
         && local_search_is_complete(
