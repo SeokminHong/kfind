@@ -7,6 +7,9 @@ pub(super) const MAX_QUEUED_BYTES: usize = 4 * 1024 * 1024;
 // chunks, the source staging area, and the writer's direct read buffer.
 const BASE_WORKER_BYTES: usize = 896 * 1024;
 const MIN_PARSER_BYTES: usize = 128 * 1024;
+// Keep at least 2.25 MiB each for canonical and recovery data when
+// the run can provide this region to a compound verification worker.
+const COMPOUND_WORKING_REGION: usize = 12 * 1024 * 1024;
 
 #[derive(Clone, Copy)]
 pub(super) struct WorkAllocation {
@@ -21,6 +24,7 @@ impl WorkAllocation {
         requested_workers: usize,
         concurrent_stdin: bool,
         captures_records: bool,
+        compound_candidates: bool,
     ) -> io::Result<Self> {
         let stdin_slots = usize::from(concurrent_stdin);
         let queued_bytes = if captures_records {
@@ -29,7 +33,17 @@ impl WorkAllocation {
             0
         };
         let searchable_bytes = limit - queued_bytes;
-        let slots = searchable_bytes / (BASE_WORKER_BYTES + MIN_PARSER_BYTES);
+        let minimum = if compound_candidates {
+            // A smaller injected run still gets one useful worker and can
+            // report pressure through the ordinary verification status.
+            (searchable_bytes / (stdin_slots + 1)).clamp(
+                BASE_WORKER_BYTES + MIN_PARSER_BYTES,
+                BASE_WORKER_BYTES + COMPOUND_WORKING_REGION,
+            )
+        } else {
+            BASE_WORKER_BYTES + MIN_PARSER_BYTES
+        };
+        let slots = searchable_bytes / minimum;
         let workers = requested_workers.min(slots.saturating_sub(stdin_slots));
         if workers == 0 {
             return Err(io::Error::other(
@@ -53,7 +67,7 @@ mod tests {
     #[test]
     fn sorted_input_and_queue_share_the_worker_reservation() {
         let limit = 4 * 1024 * 1024;
-        let allocation = WorkAllocation::new(limit, 8, true, true).unwrap();
+        let allocation = WorkAllocation::new(limit, 8, true, true, false).unwrap();
         assert_eq!(allocation.workers, 2);
         assert!(
             allocation.queued_bytes
@@ -63,6 +77,9 @@ mod tests {
                         + allocation.workspace.parser)
                 <= limit
         );
-        assert!(WorkAllocation::new(BASE_WORKER_BYTES, 8, false, false).is_err());
+        assert!(WorkAllocation::new(BASE_WORKER_BYTES, 8, false, false, false).is_err());
+        let compound = WorkAllocation::new(DEFAULT_WORK_BYTES, 8, false, true, true).unwrap();
+        assert_eq!(compound.workers, 4);
+        assert!(compound.workspace.parser >= COMPOUND_WORKING_REGION * 3 / 4);
     }
 }

@@ -519,7 +519,7 @@ impl CompoundSearch {
                     workspace: view.verification_workspace() / 2,
                     exhausted: &mut exhausted,
                 }
-                .visit(region, starts, next, &mut visit)
+                .visit(&region, starts, next, false, &mut visit)
             },
         );
         if exhausted {
@@ -543,9 +543,10 @@ struct CandidateBatches<'a> {
 impl CandidateBatches<'_> {
     fn visit(
         &mut self,
-        region: LogicalRegion<'_>,
+        region: &LogicalRegion<'_>,
         starts: Range<usize>,
         next: &mut usize,
+        attempted: bool,
         emit: &mut impl FnMut(
             &LogicalRegion<'_>,
             Range<usize>,
@@ -558,22 +559,26 @@ impl CandidateBatches<'_> {
             return ControlFlow::Continue(());
         }
         let source = region.text();
-        if let Some(candidates) = verified_atoms(
-            self.matcher,
-            source,
-            self.representatives,
-            self.diagnostics,
-            self.workspace,
-        ) {
+        if !attempted
+            && let Some(candidates) = verified_atoms(
+                self.matcher,
+                source,
+                self.representatives,
+                self.diagnostics,
+                self.workspace,
+            )
+        {
             let mut workspace = RecoveryWorkspace::new(self.workspace);
-            let flow = emit(&region, starts.clone(), next, candidates, &mut workspace);
+            let flow = emit(region, starts.clone(), next, candidates, &mut workspace);
             self.diagnostics
                 .observe_recovery_batch(workspace.reserved_from(self.workspace));
             if !workspace.exhausted() {
                 return flow;
             }
         }
-        self.diagnostics.retry_candidate_batch();
+        if !attempted {
+            self.diagnostics.retry_candidate_batch();
+        }
         let mid = source.floor_char_boundary(starts.start + starts.len() / 2);
         let Some((left, right)) =
             super::program::verification_context(self.matcher).filter(|_| mid > starts.start)
@@ -581,6 +586,19 @@ impl CandidateBatches<'_> {
             *self.exhausted = true;
             return ControlFlow::Continue(());
         };
+        let first_end = source.ceil_char_boundary(
+            starts
+                .start
+                .saturating_add(right)
+                .saturating_add(1)
+                .min(source.len()),
+        );
+        let last_start =
+            source.floor_char_boundary(starts.end.saturating_sub(left.saturating_add(1)));
+        if first_end == source.len() && last_start == 0 {
+            *self.exhausted = true;
+            return ControlFlow::Continue(());
+        }
         let mut lower = starts.start;
         for upper in [mid, starts.end] {
             if lower >= upper {
@@ -588,13 +606,19 @@ impl CandidateBatches<'_> {
             }
             let start = source.floor_char_boundary(lower.saturating_sub(left));
             let end = source.ceil_char_boundary(upper.saturating_add(right).min(source.len()));
-            if start == 0 && end == source.len() {
-                *self.exhausted = true;
-                continue;
-            }
             let mut advance = upper - start;
-            let window = region.compose(LogicalRegion::identity(&source[start..end], start));
-            self.visit(window, lower - start..upper - start, &mut advance, emit)?;
+            if start == 0 && end == source.len() {
+                self.visit(region, lower..upper, &mut advance, true, emit)?;
+            } else {
+                let window = region.compose(LogicalRegion::identity(&source[start..end], start));
+                self.visit(
+                    &window,
+                    lower - start..upper - start,
+                    &mut advance,
+                    false,
+                    emit,
+                )?;
+            }
             lower = (start + advance).max(upper);
             *next = (*next).max(lower);
         }

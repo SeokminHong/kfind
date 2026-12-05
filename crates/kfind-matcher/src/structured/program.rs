@@ -67,6 +67,21 @@ impl From<Arc<MorphMatcher>> for SearchProgram {
 }
 
 impl SearchProgram {
+    /// Reports whether native workers require room for compound candidate batches.
+    #[doc(hidden)]
+    pub fn retains_compound_candidates(&self) -> bool {
+        #[cfg(feature = "robust")]
+        {
+            self.advanced
+                .as_ref()
+                .is_some_and(|advanced| advanced.retains_compound_candidates())
+        }
+        #[cfg(not(feature = "robust"))]
+        {
+            false
+        }
+    }
+
     pub fn compile(
         plan: Arc<QueryPlan>,
         component: Option<Arc<ComponentResource>>,

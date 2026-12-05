@@ -204,6 +204,7 @@ where
         worker_threads,
         ordered && search_stdin && !file_paths.is_empty(),
         input_options.capture_records,
+        matcher.retains_compound_candidates(),
     )
     .map_err(|error| SearchRunError::Input(error.into()))?;
     let mut stdin_searcher =

@@ -27,6 +27,19 @@ enum AdvancedMatcher {
 }
 
 impl AdvancedSearch {
+    pub(super) fn retains_compound_candidates(&self) -> bool {
+        let AdvancedMatcher::Compound(matcher) = &self.matcher else {
+            return false;
+        };
+        #[cfg(feature = "contextual-evidence")]
+        if self.precise && matcher.skips_recovery() {
+            return false;
+        }
+        #[cfg(not(feature = "contextual-evidence"))]
+        let _ = matcher;
+        true
+    }
+
     pub(super) fn has_recovery_anchor(&self, source: &[u8]) -> bool {
         match &self.matcher {
             AdvancedMatcher::Single(matcher) => matcher.has_recovery_anchor(source),
