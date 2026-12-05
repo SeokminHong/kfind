@@ -24,7 +24,9 @@ class ApplyFixtureContractTests(unittest.TestCase):
                 "text": text,
             }
             cases_path.write_text(
-                json.dumps(case, ensure_ascii=False) + "\n", encoding="utf-8"
+                json.dumps(case, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+                newline="\n",
             )
             metadata_path.write_text(
                 json.dumps(

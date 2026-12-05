@@ -32,7 +32,7 @@ class RobustnessDatasetTests(unittest.TestCase):
     def test_source_signals_include_typo_rows(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.conllu"
-            path.write_text(FIXTURE, encoding="utf-8")
+            path.write_bytes(FIXTURE.encode("utf-8"))
             signals = parse_source_signals(path)
 
         self.assertEqual(set(signals), {"noisy-positive", "noisy-negative"})
@@ -63,7 +63,7 @@ class RobustnessDatasetTests(unittest.TestCase):
             sources = root / "corpora"
             sources.mkdir()
             source_path = sources / "sample.conllu"
-            source_path.write_text(FIXTURE, encoding="utf-8")
+            source_path.write_bytes(FIXTURE.encode("utf-8"))
             signals = parse_source_signals(source_path)
             review = {
                 "schema_version": 1,
@@ -139,10 +139,13 @@ class RobustnessDatasetTests(unittest.TestCase):
         self.assertEqual(metadata["cases"], 2)
         self.assertEqual(metadata["positive_cases"], 1)
         self.assertEqual(metadata["negative_cases"], 1)
-        self.assertEqual(metadata["noise_scope_counts"], {
-            "context-only": 1,
-            "target-span": 1,
-        })
+        self.assertEqual(
+            metadata["noise_scope_counts"],
+            {
+                "context-only": 1,
+                "target-span": 1,
+            },
+        )
         self.assertEqual(metadata["case_review"]["status"], "draft")
 
 

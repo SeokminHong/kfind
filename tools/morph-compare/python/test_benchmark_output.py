@@ -48,14 +48,18 @@ class BenchmarkOutputTests(unittest.TestCase):
             output = Path(directory) / "report.json"
             stdout = io.StringIO()
             with (
-                mock.patch.object(benchmark, "render_markdown", return_value="# report\n"),
+                mock.patch.object(
+                    benchmark, "render_markdown", return_value="# report\n"
+                ),
                 contextlib.redirect_stdout(stdout),
             ):
                 result = benchmark.write_report(output, {"result": "ok"})
 
             self.assertEqual(result, 0)
             self.assertEqual(stdout.getvalue(), "")
-            self.assertEqual(output.read_text(encoding="utf-8"), '{\n  "result": "ok"\n}\n')
+            self.assertEqual(
+                output.read_text(encoding="utf-8"), '{\n  "result": "ok"\n}\n'
+            )
             self.assertEqual(
                 output.with_suffix(".md").read_text(encoding="utf-8"), "# report\n"
             )
@@ -65,7 +69,9 @@ class BenchmarkOutputTests(unittest.TestCase):
             output = Path(directory) / "report.json"
             stdout = io.StringIO()
             with (
-                mock.patch.object(benchmark, "render_markdown", return_value="# report\n"),
+                mock.patch.object(
+                    benchmark, "render_markdown", return_value="# report\n"
+                ),
                 contextlib.redirect_stdout(stdout),
             ):
                 benchmark.write_report(output, {"result": "ok"}, print_report=True)
@@ -89,7 +95,7 @@ class BenchmarkOutputTests(unittest.TestCase):
         changed_sha = hashlib.sha256(changed_text.encode()).hexdigest()
         with tempfile.TemporaryDirectory() as directory:
             fixture = Path(directory) / "fixture.jsonl"
-            fixture.write_text(source_text, encoding="utf-8")
+            fixture.write_bytes(source_text.encode("utf-8"))
             fixture_arg = str(fixture)
             arm = [fixture_arg, "test", fixture_arg, fixture_arg, fixture_arg]
             for kind, checksum in (
@@ -112,16 +118,28 @@ class BenchmarkOutputTests(unittest.TestCase):
                         payload["fixture_sha256"] = checksum
 
                     def runner(command, **_):
-                        Path(command[-1]).write_text(json.dumps(payload), encoding="utf-8")
+                        Path(command[-1]).write_text(
+                            json.dumps(payload), encoding="utf-8"
+                        )
 
                     argv = [
-                        str(SMART_MEASURE_PATH), fixture_arg, str(output),
-                        "--baseline", *arm, "--candidate", *arm,
+                        str(SMART_MEASURE_PATH),
+                        fixture_arg,
+                        str(output),
+                        "--baseline",
+                        *arm,
+                        "--candidate",
+                        *arm,
                     ]
                     main = script["main"]
                     with (
                         mock.patch.object(sys, "argv", argv),
-                        mock.patch.dict(main.__globals__, subprocess=mock.Mock(run=runner)),
+                        mock.patch.object(
+                            main.__globals__["platform"], "system", return_value="Linux"
+                        ),
+                        mock.patch.dict(
+                            main.__globals__, subprocess=mock.Mock(run=runner)
+                        ),
                     ):
                         if kind == "matching":
                             self.assertEqual(main(), 0)
