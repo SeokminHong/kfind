@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const siteDirectory = fileURLToPath(new URL('..', import.meta.url));
@@ -15,7 +15,8 @@ if (
   throw new Error('KFIND_SITE_BASE_PATH must select a versioned site build');
 }
 
-const paths = await readdir(clientDirectory, { recursive: true });
+const clientPaths = await readdir(clientDirectory, { recursive: true });
+const paths = clientPaths.map((path) => path.split(sep).join('/'));
 const htmlPaths = paths.filter((path) => path.endsWith('.html'));
 if (!htmlPaths.includes('index.html') || !htmlPaths.includes('404.html')) {
   throw new Error('versioned site build is missing required HTML files');
