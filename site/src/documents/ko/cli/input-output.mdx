@@ -20,6 +20,8 @@ Native는 점진적으로 디코딩하고 npm은 입력 전체를 적재합니�
 
 ## 출력 형식 [#output]
 
+Native JSON의 `input_encoding`과 npm의 `inputEncoding`은 판별한 입력 인코딩입니다. Native가 아직 ASCII만 읽었을 때 내보낸 레코드에는 `undetermined-ascii`를 기록합니다. 이는 뒤쪽 인코딩을 확정한 값이 아닙니다.
+
 네이티브 CLI의 일반 출력에는 일치한 줄과 선택한 주변 문맥이 들어갑니다. POSIX 터미널과 Windows Terminal의 PowerShell에서는 조건에 따라 TUI 페이저를 사용합니다. `--no-pager`는 결과를 표준 출력에 바로 기록합니다.
 페이저에 전달하는 레코드는 일치와 강조의 경계에 해당하는 표시 열을 기록합니다.
 

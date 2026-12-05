@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::io::{self, Read};
 
 use encoding_rs::{Decoder, DecoderResult, EUC_KR, Encoding, UTF_8, UTF_16BE, UTF_16LE};
@@ -7,9 +8,10 @@ use super::InputEncoding;
 const INPUT_BYTES: usize = 8 * 1024;
 
 /// Incremental Unicode input shared by regional and grep-based searches.
-pub(super) struct DecodedReader<R> {
+pub(super) struct DecodedReader<'a, R> {
     source: R,
     requested: InputEncoding,
+    selected: &'a Cell<Option<&'static str>>,
     decoder: Option<Decoder>,
     input: [u8; INPUT_BYTES],
     start: usize,
@@ -22,11 +24,16 @@ pub(super) struct DecodedReader<R> {
     finished: bool,
 }
 
-impl<R: Read> DecodedReader<R> {
-    pub(super) fn new(source: R, requested: InputEncoding) -> Self {
+impl<'a, R: Read> DecodedReader<'a, R> {
+    pub(super) fn new(
+        source: R,
+        requested: InputEncoding,
+        selected: &'a Cell<Option<&'static str>>,
+    ) -> Self {
         Self {
             source,
             requested,
+            selected,
             decoder: None,
             input: [0; INPUT_BYTES],
             start: 0,
@@ -58,6 +65,15 @@ impl<R: Read> DecodedReader<R> {
     }
 
     fn select(&mut self, encoding: &'static Encoding) {
+        self.selected.set(Some(if encoding == EUC_KR {
+            "cp949"
+        } else if encoding == UTF_16LE {
+            "utf-16le"
+        } else if encoding == UTF_16BE {
+            "utf-16be"
+        } else {
+            "utf-8"
+        }));
         self.decoder = Some(encoding.new_decoder_without_bom_handling());
     }
 
@@ -163,7 +179,7 @@ impl<R: Read> DecodedReader<R> {
     }
 }
 
-impl<R: Read> Read for DecodedReader<R> {
+impl<R: Read> Read for DecodedReader<'_, R> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         if buffer.is_empty() {
             return Ok(0);
@@ -212,12 +228,14 @@ mod tests {
 
     fn decoded(bytes: &[u8], encoding: InputEncoding, chunk: usize) -> io::Result<String> {
         let mut text = String::new();
+        let selected = Cell::new(None);
         DecodedReader::new(
             Chunked {
                 bytes,
                 limit: chunk,
             },
             encoding,
+            &selected,
         )
         .read_to_string(&mut text)?;
         Ok(text)
@@ -290,7 +308,8 @@ mod tests {
     #[test]
     fn an_ascii_match_can_stop_before_an_unread_legacy_suffix() {
         let mut source = io::Cursor::new([vec![b'a'; INPUT_BYTES * 2], vec![0x94, 0xee]].concat());
-        let mut decoder = DecodedReader::new(&mut source, InputEncoding::Auto);
+        let selected = Cell::new(None);
+        let mut decoder = DecodedReader::new(&mut source, InputEncoding::Auto, &selected);
         let mut byte = [0];
         decoder.read_exact(&mut byte).unwrap();
         assert_eq!(byte, [b'a']);

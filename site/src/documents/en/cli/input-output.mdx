@@ -20,6 +20,8 @@ Coordinates refer to decoded source rather than physical file bytes. BOMs are ex
 
 ## Output formats [#output]
 
+Native JSON uses `input_encoding` and npm uses `inputEncoding` for the detected input encoding. Native records emitted before any non-ASCII input use `undetermined-ascii`, which leaves the encoding of the unread suffix undecided.
+
 Native text output contains matching lines and any requested context. The native CLI can use a TUI pager on POSIX terminals and in PowerShell hosted by Windows Terminal. `--no-pager` sends output directly to stdout.
 Records sent to the pager include display columns for match and highlight boundaries.
 

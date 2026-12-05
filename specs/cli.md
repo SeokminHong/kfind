@@ -303,6 +303,9 @@ UTF-16 코드 단위다. BOM은 좌표에서 제외하고 CRLF는 보존한다. 
 열은 해당 출력 계약의 문자 단위로 센다. 표현 변환의 불연속 조각도 디코딩된 원문에 투영한다.
 stdout의 JSON Lines는 입력 인코딩과 관계없이 UTF-8이다. PowerShell 5.1의 텍스트 파이프와
 `>` 리디렉션은 shell에서 다시 인코딩할 수 있으므로 바이트 보존 또는 명시적 UTF-8 설정이 필요하다.
+Native JSON의 `input_encoding`과 npm의 `inputEncoding`은 선택한 입력 인코딩을 나타낸다.
+Native가 비 ASCII 문자를 읽기 전에 내보낸 레코드는 `undetermined-ascii`를 사용한다.
+이 값은 ASCII 접두부가 뒤쪽 파일의 인코딩을 확정하지 않는다는 뜻이다.
 
 ## 14. CLI 사양
 

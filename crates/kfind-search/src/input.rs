@@ -9,6 +9,7 @@ use kfind_matcher::structured::{
     ProjectedRecovery, SearchEnumeration, SearchProgram, SearchProgress,
 };
 use kfind_query::PhraseMatch;
+use std::cell::Cell;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::fs::File;
@@ -253,10 +254,12 @@ impl InputSearcher {
         }
         let line_matcher = LineMatcher::new(matcher, self.options);
         let mut sink = MatchSink::new(display_path, &line_matcher, self.options, emit);
+        let selected = Cell::new(None);
+        sink.input_encoding = Some(&selected);
         multiline_searcher(&mut self.searcher, self.options, self.workspace.decoder)?
             .search_reader(
                 &line_matcher,
-                encoding::DecodedReader::new(reader, self.options.encoding),
+                encoding::DecodedReader::new(reader, self.options.encoding, &selected),
                 &mut sink,
             )?;
         Ok(sink.finish())
@@ -377,6 +380,7 @@ struct MatchSink<'a, F> {
     matcher: &'a LineMatcher<'a>,
     options: InputOptions,
     source: SourceStore,
+    input_encoding: Option<&'a Cell<Option<&'static str>>>,
     emit: F,
 }
 
@@ -401,6 +405,7 @@ where
             matcher,
             options,
             source: SourceStore::default(),
+            input_encoding: None,
             emit,
         }
     }
@@ -427,6 +432,9 @@ where
             SinkContextKind::After => SearchLineKind::AfterContext,
             SinkContextKind::Other => SearchLineKind::OtherContext,
         };
+        if let Some(encoding) = self.input_encoding {
+            self.source.set_encoding(encoding.get());
+        }
         let source = self.source.capture(context.bytes())?;
         Ok(self.send(SearchRecord::Line(SearchLine {
             kind,
@@ -460,6 +468,9 @@ where
             let evaluation = self.matcher.evaluate(matched.bytes());
             if let Some(count) = &mut self.result.matched_spans {
                 *count += evaluation.matches.len() as u64;
+            }
+            if let Some(encoding) = self.input_encoding {
+                self.source.set_encoding(encoding.get());
             }
             let source = self.source.capture(matched.bytes())?;
             return Ok(self.send(SearchRecord::Line(SearchLine {

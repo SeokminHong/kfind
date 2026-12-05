@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::io::{self, Read};
 
 use memchr::{memchr, memrchr};
@@ -27,7 +28,8 @@ pub(super) fn search(
     mut store: Option<&mut SourceStore>,
     mut visit: impl FnMut(&[u8], usize, usize, Option<&mut SourceStore>) -> PrefixAction,
 ) -> Result<Tail, InputSearchError> {
-    let mut reader = DecodedReader::new(source, encoding);
+    let selected = Cell::new(None);
+    let mut reader = DecodedReader::new(source, encoding, &selected);
     let mut bytes = Vec::with_capacity(SOURCE_CHUNK_BYTES.min(window.limit));
     let mut buffer = [0; SOURCE_CHUNK_BYTES];
     let mut position = 0;
@@ -82,6 +84,7 @@ pub(super) fn search(
                 .map_err(io::Error::other)?;
         }
         if let Some(store) = store.as_deref_mut() {
+            store.set_encoding(selected.get());
             store.append(added)?;
         }
         bytes.extend_from_slice(added);
